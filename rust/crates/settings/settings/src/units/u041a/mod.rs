@@ -1759,6 +1759,31 @@ mod tests {
         SchemaNode::object(dict)
     }
 
+    fn array_schema() -> SchemaNode {
+        let mut row = BTreeMap::new();
+        row.insert("name".into(), SchemaNode::scalar("string"));
+        row.insert("token".into(), SchemaNode::secret("string"));
+        let mut dict = BTreeMap::new();
+        dict.insert(
+            "list".into(),
+            SchemaNode::array(SchemaNode::object(row)).volatile(),
+        );
+        dict.insert("count".into(), SchemaNode::scalar("number").volatile());
+        dict.insert("ordinary".into(), SchemaNode::scalar("string"));
+        SchemaNode::object(dict)
+    }
+
+    fn nested_schema() -> SchemaNode {
+        let mut nested = BTreeMap::new();
+        nested.insert("fixed".into(), SchemaNode::scalar("string"));
+        nested.insert("live".into(), SchemaNode::scalar("number").volatile());
+        let mut dict = BTreeMap::new();
+        dict.insert("ordinary".into(), SchemaNode::scalar("string"));
+        dict.insert("nested".into(), SchemaNode::object(nested));
+        dict.insert("count".into(), SchemaNode::scalar("number").volatile());
+        SchemaNode::object(dict)
+    }
+
     #[test]
     fn volatile_form_selects_live_fields_and_secret_redacts() {
         let form = volatile_form(&schema()).unwrap();
@@ -1947,7 +1972,15 @@ mod tests {
                 .get(&entry.id)
                 .cloned()
                 .unwrap_or_default();
-            runtime.effective_config = Value::Object(raw.clone()).into();
+            let raw_value = Value::Object(raw.clone());
+            runtime.effective_config = match &runtime.schema {
+                Some(SettingsSchema::Native(schema)) => schema
+                    .validate_json(&raw_value)
+                    .map(|value| value.snapshot_json())
+                    .unwrap_or(raw_value)
+                    .into(),
+                _ => raw_value.into(),
+            };
             runtime.raw_config = raw;
             Some(runtime)
         }
@@ -1987,7 +2020,11 @@ mod tests {
         value.as_object().expect("object fixture").clone()
     }
 
-    fn service_fixture() -> (
+    fn service_fixture_with_schema(
+        schema: SettingsSchema,
+        raw: Value,
+        inherited: Value,
+    ) -> (
         Arc<SettingsForms>,
         Arc<MemoryEditor>,
         Arc<MemoryCatalog>,
@@ -2002,8 +2039,8 @@ mod tests {
         let editor = Arc::new(MemoryEditor::default().with_entry(entry.clone()));
         editor.add_with_entry(
             entry.clone(),
-            map_config(json!({"model":"custom","staticField":"keep","apiKey":"private"})),
-            map_config(json!({"model":"base"})),
+            map_config(raw.clone()),
+            map_config(inherited),
             Map::new(),
         );
         let catalog = Arc::new(MemoryCatalog::new(editor.clone()));
@@ -2011,9 +2048,9 @@ mod tests {
             &entry,
             SettingsRuntimeEntry::active(
                 7,
-                SettingsSchema::Serialized(schema()),
-                map_config(json!({"model":"custom","staticField":"keep","apiKey":"private"})),
-                json!({"model":"custom","staticField":"keep","apiKey":"private"}).into(),
+                schema,
+                map_config(raw.clone()),
+                raw.into(),
                 PresentationOwner::new("first-owner"),
             ),
         );
@@ -2029,6 +2066,20 @@ mod tests {
             logger.clone(),
         );
         (service, editor, catalog, logger, entry)
+    }
+
+    fn service_fixture() -> (
+        Arc<SettingsForms>,
+        Arc<MemoryEditor>,
+        Arc<MemoryCatalog>,
+        Arc<MemoryLogger>,
+        Entry,
+    ) {
+        service_fixture_with_schema(
+            SettingsSchema::Serialized(schema()),
+            json!({"model":"custom","staticField":"keep","apiKey":"private"}),
+            json!({"model":"base"}),
+        )
     }
 
     #[tokio::test]
@@ -2153,6 +2204,342 @@ mod tests {
                 .auto_generate
         );
         assert!(next.dispose());
+    }
+
+    #[tokio::test]
+    async fn array_path_edits_append_remove_and_reject_out_of_range_without_partial_writes() {
+        let (service, editor, _catalog, _logger, _entry) = service_fixture_with_schema(
+            SettingsSchema::Serialized(array_schema()),
+            json!({"ordinary":"fixed","count":2,"list":[]}),
+            json!({"ordinary":"fixed","count":2,"list":[]}),
+        );
+        service
+            .update(
+                "first",
+                map_config(json!({"list":[{"name":"first","token":"hidden"}]})),
+                None,
+            )
+            .await
+            .unwrap();
+        service
+            .mutate(
+                "first",
+                vec![
+                    SettingsPathOp::Set {
+                        path: vec!["list".into(), "0".into(), "name".into()],
+                        value: json!("renamed"),
+                    },
+                    SettingsPathOp::Set {
+                        path: vec!["list".into(), "1".into()],
+                        value: json!({"name":"second"}),
+                    },
+                ],
+                None,
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            editor.current.lock().unwrap()["first"]["list"],
+            json!([{ "name":"renamed", "token":"hidden" }, { "name":"second" }])
+        );
+        service
+            .mutate(
+                "first",
+                vec![SettingsPathOp::Unset {
+                    path: vec!["list".into(), "1".into()],
+                }],
+                None,
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            editor.current.lock().unwrap()["first"]["list"],
+            json!([{ "name":"renamed", "token":"hidden" }])
+        );
+
+        let before = editor.current.lock().unwrap()["first"].clone();
+        for op in [
+            SettingsPathOp::Set {
+                path: vec!["list".into(), "-1".into()],
+                value: json!("x"),
+            },
+            SettingsPathOp::Set {
+                path: vec!["list".into(), "2".into()],
+                value: json!("x"),
+            },
+            SettingsPathOp::Set {
+                path: vec!["list".into(), "1".into(), "name".into()],
+                value: json!("x"),
+            },
+            SettingsPathOp::Unset {
+                path: vec!["list".into(), "1".into()],
+            },
+            SettingsPathOp::Set {
+                path: vec![],
+                value: json!([]),
+            },
+        ] {
+            assert!(
+                service
+                    .mutate("first", vec![op], None)
+                    .await
+                    .unwrap_err()
+                    .message()
+                    .contains("Config")
+            );
+        }
+        assert_eq!(editor.current.lock().unwrap()["first"], before);
+    }
+
+    #[tokio::test]
+    async fn nested_writes_reject_ordinary_fields_and_reset_preserves_ordinary_siblings() {
+        let (service, editor, _catalog, _logger, _entry) = service_fixture_with_schema(
+            SettingsSchema::Serialized(nested_schema()),
+            json!({"ordinary":"fixed","nested":{"fixed":"keep","live":8},"count":7}),
+            json!({"ordinary":"fixed","nested":{"fixed":"keep","live":3},"count":2}),
+        );
+        assert_eq!(
+            service
+                .describe(SettingsDescribeOptions::default())
+                .unwrap()[0]
+                .value,
+            json!({"nested":{"live":8},"count":7})
+        );
+        let error = service
+            .update(
+                "first",
+                map_config(json!({"nested":{"fixed":"different"}})),
+                None,
+            )
+            .await
+            .unwrap_err();
+        assert!(error.message().contains("not volatile"));
+        service
+            .update("first", map_config(json!({"nested":{"live":9}})), None)
+            .await
+            .unwrap();
+        assert_eq!(
+            editor.current.lock().unwrap()["first"]["nested"],
+            json!({"fixed":"keep","live":9})
+        );
+        service.replace("first", Map::new(), None).await.unwrap();
+        assert_eq!(
+            Value::Object(editor.current.lock().unwrap()["first"].clone()),
+            json!({"ordinary":"fixed","nested":{"fixed":"keep","live":3},"count":2})
+        );
+    }
+
+    #[tokio::test]
+    async fn unset_restores_inherited_secret_without_disclosing_it() {
+        let (service, editor, _catalog, _logger, _entry) = service_fixture_with_schema(
+            SettingsSchema::Serialized(schema()),
+            json!({"model":"custom","staticField":"keep","apiKey":"private"}),
+            json!({"model":"base","apiKey":"inherited-secret"}),
+        );
+        service
+            .update("first", map_config(json!({"apiKey":"changed"})), None)
+            .await
+            .unwrap();
+        service
+            .mutate(
+                "first",
+                vec![SettingsPathOp::Unset {
+                    path: vec!["apiKey".into()],
+                }],
+                None,
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            editor.current.lock().unwrap()["first"]["apiKey"],
+            json!("inherited-secret")
+        );
+        let redacted = service
+            .describe(SettingsDescribeOptions {
+                redact_secrets: true,
+            })
+            .unwrap();
+        let wire = serde_json::to_string(&redacted).unwrap();
+        assert!(!wire.contains("inherited-secret"));
+    }
+
+    #[tokio::test]
+    async fn native_schema_resolution_supplies_inherited_defaults_on_reset() {
+        let mut dict = BTreeMap::new();
+        dict.insert(
+            "count".into(),
+            Schema::number()
+                .default(SchemaValue::from(2_i64))
+                .volatile(),
+        );
+        let (service, editor, _catalog, _logger, _entry) = service_fixture_with_schema(
+            SettingsSchema::Native(Schema::object(dict)),
+            json!({"count":4}),
+            json!({}),
+        );
+        let first = service
+            .describe(SettingsDescribeOptions::default())
+            .unwrap()
+            .remove(0);
+        assert_eq!(first.base, Some(json!({"count":2})));
+        service.replace("first", Map::new(), None).await.unwrap();
+        // Persistence stores the inherited raw document (empty here); the
+        // running fiber's validated effective value carries the schema default.
+        assert_eq!(
+            Value::Object(editor.current.lock().unwrap()["first"].clone()),
+            json!({})
+        );
+        assert_eq!(
+            service
+                .describe(SettingsDescribeOptions::default())
+                .unwrap()[0]
+                .value,
+            json!({"count":2})
+        );
+    }
+
+    #[tokio::test]
+    async fn volatile_root_allows_ordinary_members_and_reset_restores_inherited_root() {
+        let mut dict = BTreeMap::new();
+        dict.insert("ordinary".into(), SchemaNode::scalar("string"));
+        dict.insert("count".into(), SchemaNode::scalar("number"));
+        let schema = SchemaNode::object(dict).volatile();
+        let (service, editor, _catalog, _logger, _entry) = service_fixture_with_schema(
+            SettingsSchema::Serialized(schema),
+            json!({"ordinary":"custom","count":9}),
+            json!({"ordinary":"fixed","count":2}),
+        );
+        service
+            .update("first", map_config(json!({"ordinary":"changed"})), None)
+            .await
+            .unwrap();
+        assert_eq!(
+            editor.current.lock().unwrap()["first"]["ordinary"],
+            json!("changed")
+        );
+        service.replace("first", Map::new(), None).await.unwrap();
+        assert_eq!(
+            Value::Object(editor.current.lock().unwrap()["first"].clone()),
+            json!({"ordinary":"fixed","count":2})
+        );
+    }
+
+    #[tokio::test]
+    async fn missing_and_ordinary_only_entries_are_rejected() {
+        let (service, _editor, _catalog, _logger, _entry) = service_fixture();
+        assert!(
+            service
+                .update("missing", Map::new(), None)
+                .await
+                .unwrap_err()
+                .message()
+                .contains("No configurable")
+        );
+        let mut dict = BTreeMap::new();
+        dict.insert("ordinary".into(), SchemaNode::scalar("string"));
+        let (ordinary, _editor, _catalog, _logger, _entry) = service_fixture_with_schema(
+            SettingsSchema::Serialized(SchemaNode::object(dict)),
+            json!({"ordinary":"fixed"}),
+            json!({"ordinary":"fixed"}),
+        );
+        assert!(
+            ordinary
+                .update("first", Map::new(), None)
+                .await
+                .unwrap_err()
+                .message()
+                .contains("no volatile fields")
+        );
+        assert!(
+            ordinary
+                .describe(SettingsDescribeOptions::default())
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    struct MemoryEvents {
+        events: StdMutex<Vec<SettingsDocumentUpdated>>,
+    }
+
+    impl SettingsEventSink for MemoryEvents {
+        fn document_updated(&self, event: &SettingsDocumentUpdated) -> Result<(), String> {
+            self.events.lock().unwrap().push(event.clone());
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn document_events_publish_appearance_change_and_single_disappearance() {
+        let (_service, editor, catalog, logger, entry) = service_fixture();
+        let events = Arc::new(MemoryEvents {
+            events: StdMutex::new(Vec::new()),
+        });
+        let service = SettingsForms::new(
+            editor,
+            catalog.clone(),
+            SettingsProfileContext {
+                name: "test".into(),
+                home: PathBuf::from("/unused"),
+            },
+            events.clone(),
+            logger,
+        );
+        service
+            .describe(SettingsDescribeOptions::default())
+            .unwrap();
+        service
+            .describe(SettingsDescribeOptions::default())
+            .unwrap();
+        assert_eq!(
+            events.events.lock().unwrap().as_slice(),
+            &[SettingsDocumentUpdated {
+                ns: "first".into(),
+                revision: 0
+            }]
+        );
+        service
+            .update("first", map_config(json!({"model":"changed"})), None)
+            .await
+            .unwrap();
+        assert_eq!(
+            events.events.lock().unwrap().as_slice(),
+            &[
+                SettingsDocumentUpdated {
+                    ns: "first".into(),
+                    revision: 0
+                },
+                SettingsDocumentUpdated {
+                    ns: "first".into(),
+                    revision: 1
+                }
+            ]
+        );
+        catalog.remove(&entry);
+        service
+            .describe(SettingsDescribeOptions::default())
+            .unwrap();
+        service
+            .describe(SettingsDescribeOptions::default())
+            .unwrap();
+        assert_eq!(
+            events.events.lock().unwrap().as_slice(),
+            &[
+                SettingsDocumentUpdated {
+                    ns: "first".into(),
+                    revision: 0
+                },
+                SettingsDocumentUpdated {
+                    ns: "first".into(),
+                    revision: 1
+                },
+                SettingsDocumentUpdated {
+                    ns: "first".into(),
+                    revision: 2
+                }
+            ]
+        );
+        drop(service);
     }
 
     struct DocumentObserver {
