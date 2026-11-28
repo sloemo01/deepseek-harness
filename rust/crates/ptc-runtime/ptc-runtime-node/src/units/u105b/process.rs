@@ -401,6 +401,65 @@ impl<C: ProcessControlWire + ?Sized> EvaluationIo<C> {
     }
 }
 
+/// Attach the TypeScript runner's evaluation-ended import gating to a
+/// runner-local handler. The state is deliberately a small synchronous lock:
+/// native module hooks cannot await a Tokio mutex while JavaScript resolution
+/// is in progress.
+pub fn import_handler_for_evaluation(
+    state: std::sync::Arc<std::sync::Mutex<ChildSharedState>>,
+    inner: super::types::ProgramImportHandler,
+) -> super::types::ProgramImportHandler {
+    std::sync::Arc::new(move |request| {
+        let inactive_error = |pending: bool| {
+            let current = *state.lock().expect("PTC cancellation state poisoned");
+            let error = if pending {
+                crate::units::u105c::ImportEvaluationEndedError::pending(current.reusable)
+            } else {
+                crate::units::u105c::ImportEvaluationEndedError::new(current.reusable)
+            };
+            error.to_import_failure()
+        };
+        if !state
+            .lock()
+            .expect("PTC cancellation state poisoned")
+            .active
+        {
+            return super::types::ProgramImportDecision::Ready(Err(inactive_error(false)));
+        }
+        match inner(request) {
+            super::types::ProgramImportDecision::Ready(result) => {
+                if !state
+                    .lock()
+                    .expect("PTC cancellation state poisoned")
+                    .active
+                {
+                    super::types::ProgramImportDecision::Ready(Err(inactive_error(true)))
+                } else {
+                    super::types::ProgramImportDecision::Ready(result)
+                }
+            }
+            super::types::ProgramImportDecision::Pending(future) => {
+                let async_state = state.clone();
+                super::types::ProgramImportDecision::Pending(Box::pin(async move {
+                    let result = future.await;
+                    if !async_state
+                        .lock()
+                        .expect("PTC cancellation state poisoned")
+                        .active
+                    {
+                        let current = *async_state.lock().expect("PTC cancellation state poisoned");
+                        return Err(crate::units::u105c::ImportEvaluationEndedError::pending(
+                            current.reusable,
+                        )
+                        .to_import_failure());
+                    }
+                    result
+                }))
+            }
+        }
+    })
+}
+
 /// Complete JavaScript evaluation supplied by the Node-compatible process
 /// backend. It receives explicit host I/O and cancellation state; the control
 /// endpoint remains owned here.
@@ -429,7 +488,7 @@ where
     C: ProcessControlWire + ?Sized + 'static,
     E: NodeProgramExecutor<C> + 'static,
 {
-    if max_message_bytes == 0 {
+    if max_message_bytes == 0 || max_message_bytes > 9_007_199_254_740_991 {
         return Err("invalid control message limit".into());
     }
     control

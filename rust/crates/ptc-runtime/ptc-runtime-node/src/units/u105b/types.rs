@@ -56,14 +56,58 @@ pub enum ProgramImportResult {
     Module { exports: ProgramModuleExports },
 }
 
-pub type ImportFuture =
-    Pin<Box<dyn Future<Output = Result<ProgramImportResult, String>> + Send + 'static>>;
+/// Failure raised by a runner-local import handler. `evaluation_ended` carries
+/// the `retainsState` bit when the failure is the typed evaluation-ended
+/// cancellation rather than an ordinary import failure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProgramImportFailure {
+    pub message: String,
+    pub evaluation_ended: Option<bool>,
+}
+
+impl ProgramImportFailure {
+    pub fn message(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            evaluation_ended: None,
+        }
+    }
+
+    pub fn evaluation_ended(message: impl Into<String>, retains_state: bool) -> Self {
+        Self {
+            message: message.into(),
+            evaluation_ended: Some(retains_state),
+        }
+    }
+}
+
+impl From<String> for ProgramImportFailure {
+    fn from(message: String) -> Self {
+        Self::message(message)
+    }
+}
+
+impl From<&str> for ProgramImportFailure {
+    fn from(message: &str) -> Self {
+        Self::message(message)
+    }
+}
+
+impl From<ProgramImportFailure> for String {
+    fn from(failure: ProgramImportFailure) -> Self {
+        failure.message
+    }
+}
+
+pub type ImportFuture = Pin<
+    Box<dyn Future<Output = Result<ProgramImportResult, ProgramImportFailure>> + Send + 'static>,
+>;
 
 /// Either a synchronous decision or the promise-shaped asynchronous decision
 /// accepted by VM-backed evaluators. This mirrors the TypeScript union without
 /// hiding asynchrony behind a blocking call.
 pub enum ProgramImportDecision {
-    Ready(Result<ProgramImportResult, String>),
+    Ready(Result<ProgramImportResult, ProgramImportFailure>),
     Pending(ImportFuture),
 }
 

@@ -43,6 +43,17 @@ impl fmt::Display for ImportEvaluationEndedError {
 
 impl std::error::Error for ImportEvaluationEndedError {}
 
+impl ImportEvaluationEndedError {
+    /// Convert this typed cancellation into the import-handler failure carrier
+    /// used by the evaluator bridge. `evaluation_ended` stores `retains_state`.
+    pub fn to_import_failure(&self) -> crate::units::u105b::types::ProgramImportFailure {
+        crate::units::u105b::types::ProgramImportFailure::evaluation_ended(
+            self.message(),
+            self.retains_state,
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

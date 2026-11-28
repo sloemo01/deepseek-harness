@@ -24,8 +24,8 @@ pub use evaluators::{
 };
 pub use process::{
     ChildEvaluation, ChildEvaluationGate, ChildSharedState, ControlIncoming, EvaluationIo,
-    InitializationState, LogBuffer, NodeProgramExecutor, ProcessControlWire, prepare_completion,
-    prepare_exception_message, run_node_main,
+    InitializationState, LogBuffer, NodeProgramExecutor, ProcessControlWire,
+    import_handler_for_evaluation, prepare_completion, prepare_exception_message, run_node_main,
 };
 pub use scoped_repl::{
     BINDING_GETTERS, BINDING_VALUES, CarriedBinding, ProgramSyntaxError, RESERVED_PREFIX,
@@ -34,8 +34,8 @@ pub use scoped_repl::{
 };
 pub use types::{
     EVALUATOR_CLOSED_MESSAGE, EvaluationResult, ProgramEvaluator, ProgramEvaluatorOptions,
-    ProgramImportDecision, ProgramImportHandler, ProgramImportRequest, ProgramImportResult,
-    ProgramModuleExports, evaluator_options,
+    ProgramImportDecision, ProgramImportFailure, ProgramImportHandler, ProgramImportRequest,
+    ProgramImportResult, ProgramModuleExports, evaluator_options,
 };
 pub use vm_script_await::process_top_level_await;
 pub use worker::{

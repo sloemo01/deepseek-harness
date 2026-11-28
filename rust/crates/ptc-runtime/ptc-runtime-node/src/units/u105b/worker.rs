@@ -14,7 +14,7 @@ use crate::units::u105a::{
 };
 use dsh_prelude::uuid::Uuid;
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::fmt;
 
 /// Runtime error carrying the public stable code used by the TypeScript service.
@@ -56,8 +56,19 @@ pub struct PtcRunSpec {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PtcBindingNamespace {
     pub global: String,
-    pub functions: BTreeMap<String, String>,
+    /// Function names in host insertion order. Object-key order is part of the
+    /// child boot data even though the function payloads stay host-local.
+    pub functions: Vec<(String, String)>,
     pub error_class: Option<crate::units::u105a::BindingErrorClassDecl>,
+}
+
+impl PtcBindingNamespace {
+    pub fn function(&self, name: &str) -> Option<&str> {
+        self.functions
+            .iter()
+            .find(|(candidate, _)| candidate == name)
+            .map(|(_, function)| function.as_str())
+    }
 }
 
 /// Sandbox facts surfaced beside every completed run.
@@ -167,7 +178,11 @@ pub fn build_program_boot_data(
             .iter()
             .map(|binding| ProgramNamespace {
                 global: binding.global.clone(),
-                names: binding.functions.keys().cloned().collect(),
+                names: binding
+                    .functions
+                    .iter()
+                    .map(|(name, _)| name.clone())
+                    .collect(),
                 error_class: binding.error_class.clone(),
             })
             .collect(),
@@ -266,7 +281,7 @@ pub fn validate_binding_invocation(
         return Err("binding call arrived without an active PTC evaluation".into());
     }
     let function_known = namespace
-        .and_then(|namespace| namespace.functions.get(name))
+        .and_then(|namespace| namespace.function(name))
         .is_some();
     if !retains_state && !function_known {
         return Err("program requested an undeclared binding".into());
@@ -523,7 +538,7 @@ impl ProgramWorker {
             self.pending_initialization.clone(),
             format,
             self.retains_state,
-            spec.discard_completion,
+            Some(spec.discard_completion.unwrap_or(false)),
             max_output_bytes,
             bindings,
         );

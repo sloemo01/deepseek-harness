@@ -156,7 +156,15 @@ impl ModuleHooksImportLoader {
             attributes: attributes.clone(),
         });
         let result = match decision {
-            ProgramImportDecision::Ready(result) => result?,
+            ProgramImportDecision::Ready(result) => match result {
+                Ok(result) => result,
+                Err(failure) => {
+                    if failure.evaluation_ended == Some(false) {
+                        return Ok(ModuleHookResolution::PendingForever);
+                    }
+                    return Err(failure.message);
+                }
+            },
             ProgramImportDecision::Pending(_future) => {
                 // Native hooks cannot await. The JavaScript implementation also
                 // consumes the rejection; the evaluator bridge owns that task.

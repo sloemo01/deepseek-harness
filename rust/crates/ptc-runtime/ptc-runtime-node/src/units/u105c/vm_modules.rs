@@ -259,8 +259,19 @@ impl VmModuleImportLoader {
             attributes: attributes.clone(),
         });
         let result = match decision {
-            ProgramImportDecision::Ready(result) => result?,
-            ProgramImportDecision::Pending(future) => future.await?,
+            ProgramImportDecision::Ready(result) => result,
+            ProgramImportDecision::Pending(future) => future.await,
+        };
+        let result = match result {
+            Ok(result) => result,
+            Err(failure) => {
+                if failure.evaluation_ended == Some(false) {
+                    // A closing temporary process must not resume detached
+                    // program catch handlers; this future intentionally never settles.
+                    std::future::pending::<()>().await;
+                }
+                return Err(failure.message);
+            }
         };
         self.assert_open(true)?;
         let mut effective_specifier = specifier.to_owned();

@@ -8,7 +8,7 @@
 //! bookkeeping. Nested functions and classes are never scanned for `var`.
 
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
 /// Declaration keyword recorded for a top-level binding.
@@ -94,11 +94,36 @@ impl fmt::Display for ProgramSyntaxError {
 
 impl std::error::Error for ProgramSyntaxError {}
 
-fn line_info(code: &str, offset: usize) -> (usize, usize) {
-    let prefix = &code[..offset.min(code.len())];
-    let line = prefix.bytes().filter(|byte| *byte == b'\n').count() + 1;
-    let column = prefix.rsplit('\n').next().unwrap_or(prefix).chars().count();
-    (line, column)
+fn line_info(code: &str, offset: usize) -> (usize, usize, usize) {
+    let offset = offset.min(code.len());
+    let prefix = &code[..offset];
+    let mut line = 1usize;
+    let mut line_start = 0usize;
+    let mut iter = prefix.char_indices().peekable();
+    while let Some((index, character)) = iter.next() {
+        let boundary = match character {
+            '\n' => true,
+            '\r' => {
+                if iter.peek().is_some_and(|(_, next)| *next == '\n') {
+                    iter.next();
+                }
+                true
+            }
+            '\u{2028}' | '\u{2029}' => true,
+            _ => false,
+        };
+        if boundary {
+            line += 1;
+            line_start = index + character.len_utf8();
+            if character == '\r'
+                && line_start < prefix.len()
+                && prefix[line_start..].starts_with('\n')
+            {
+                line_start += 1;
+            }
+        }
+    }
+    (line, prefix[line_start..].chars().count(), line_start)
 }
 
 pub fn program_syntax_error(
@@ -108,8 +133,8 @@ pub fn program_syntax_error(
     message: &str,
 ) -> ProgramSyntaxError {
     let offset = offset.min(code.len());
-    let (line, column) = line_info(code, offset);
-    let rest = &code[offset - column.min(offset)..];
+    let (line, column, line_start) = line_info(code, offset);
+    let rest = &code[line_start..];
     let end = rest
         .find(|character| matches!(character, '\n' | '\r' | '\u{2028}' | '\u{2029}'))
         .unwrap_or(rest.len());
@@ -246,8 +271,7 @@ pub(crate) fn lex(code: &str) -> Result<Vec<Token>, ProgramSyntaxError> {
             continue;
         }
         if code[index..].starts_with("<!--")
-            || (code[index..].starts_with("-->")
-                && tokens.last().is_none_or(|token| token.line_break_before))
+            || (code[index..].starts_with("-->") && (tokens.is_empty() || line_break))
         {
             while index < bytes.len() && !matches!(bytes[index], b'\n' | b'\r') {
                 index += 1;
@@ -260,6 +284,7 @@ pub(crate) fn lex(code: &str) -> Result<Vec<Token>, ProgramSyntaxError> {
             let quote = ch;
             index += 1;
             let mut escaped = false;
+            let mut closed = false;
             while index < bytes.len() {
                 let current = code[index..].chars().next().unwrap();
                 index += current.len_utf8();
@@ -268,6 +293,7 @@ pub(crate) fn lex(code: &str) -> Result<Vec<Token>, ProgramSyntaxError> {
                 } else if current == '\\' {
                     escaped = true;
                 } else if current == quote {
+                    closed = true;
                     break;
                 } else if matches!(current, '\n' | '\r' | '\u{2028}' | '\u{2029}') {
                     return Err(program_syntax_error(
@@ -278,7 +304,7 @@ pub(crate) fn lex(code: &str) -> Result<Vec<Token>, ProgramSyntaxError> {
                     ));
                 }
             }
-            if index > bytes.len() || bytes.get(index.wrapping_sub(1)).is_none() {
+            if !closed {
                 return Err(program_syntax_error(
                     code,
                     "ptc-program.js",
@@ -299,6 +325,7 @@ pub(crate) fn lex(code: &str) -> Result<Vec<Token>, ProgramSyntaxError> {
             index += 1;
             let mut depth = 0usize;
             let mut escaped = false;
+            let mut closed = false;
             while index < bytes.len() {
                 let current = code[index..].chars().next().unwrap();
                 index += current.len_utf8();
@@ -311,6 +338,7 @@ pub(crate) fn lex(code: &str) -> Result<Vec<Token>, ProgramSyntaxError> {
                     continue;
                 }
                 if current == '`' && depth == 0 {
+                    closed = true;
                     break;
                 }
                 if current == '$' && code[index..].starts_with('{') {
@@ -323,6 +351,14 @@ pub(crate) fn lex(code: &str) -> Result<Vec<Token>, ProgramSyntaxError> {
                 } else if current == '}' && depth > 0 {
                     depth -= 1;
                 }
+            }
+            if !closed {
+                return Err(program_syntax_error(
+                    code,
+                    "ptc-program.js",
+                    start,
+                    "Unterminated template",
+                ));
             }
             tokens.push(Token {
                 kind: TokenKind::TemplateLiteral,
@@ -480,7 +516,7 @@ fn skip_expression_until_pattern_boundary(
     index
 }
 
-fn parse_pattern(tokens: &[Token], mut index: usize, names: &mut Vec<String>) -> usize {
+pub(crate) fn parse_pattern(tokens: &[Token], mut index: usize, names: &mut Vec<String>) -> usize {
     if index >= tokens.len() {
         return index;
     }
@@ -621,6 +657,9 @@ pub(crate) fn statement_start(tokens: &[Token], index: usize) -> bool {
         return true;
     }
     let previous = &tokens[index - 1];
+    if tokens[index].is("function") && previous.is("async") {
+        return statement_start(tokens, index - 1);
+    }
     if matches!(previous.text.as_str(), ";" | "{" | "}") {
         return true;
     }
@@ -888,6 +927,176 @@ fn final_expression(tokens: &[Token]) -> Option<ScopedReplFinalExpression> {
     })
 }
 
+fn validate_script_tokens(
+    code: &str,
+    filename: &str,
+    tokens: &[Token],
+) -> Result<(), ProgramSyntaxError> {
+    let mut stack: Vec<&Token> = Vec::new();
+    for (token_index, token) in tokens.iter().enumerate() {
+        match token.text.as_str() {
+            "(" | "[" | "{" => stack.push(token),
+            ")" | "]" | "}" => {
+                let expected = match token.text.as_str() {
+                    ")" => "(",
+                    "]" => "[",
+                    _ => "{",
+                };
+                if stack.pop().is_none_or(|open| !open.is(expected)) {
+                    return Err(program_syntax_error(
+                        code,
+                        filename,
+                        token.start,
+                        "Unexpected token",
+                    ));
+                }
+            }
+            "import"
+                if statement_start(tokens, token_index)
+                    && !tokens
+                        .get(token_index + 1)
+                        .is_some_and(|token| token.is("(")) =>
+            {
+                return Err(program_syntax_error(
+                    code,
+                    filename,
+                    token.start,
+                    "'import' and 'export' may appear only with 'sourceType: module'",
+                ));
+            }
+            "export" if statement_start(tokens, token_index) => {
+                return Err(program_syntax_error(
+                    code,
+                    filename,
+                    token.start,
+                    "'import' and 'export' may appear only with 'sourceType: module'",
+                ));
+            }
+            _ => {}
+        }
+    }
+    if !stack.is_empty() {
+        return Err(program_syntax_error(
+            code,
+            filename,
+            code.len(),
+            "Unexpected end of input",
+        ));
+    }
+
+    for (index, token) in tokens.iter().enumerate() {
+        if token.is("using") && statement_start(tokens, index) {
+            return Err(program_syntax_error(
+                code,
+                filename,
+                token.start,
+                "Using declaration cannot appear in the top level when source type is `script` or in the bare case statement",
+            ));
+        }
+        if token.is("using")
+            && index > 0
+            && tokens[index - 1].is("await")
+            && statement_start(tokens, index - 1)
+        {
+            return Err(program_syntax_error(
+                code,
+                filename,
+                tokens[index - 1].start,
+                "Using declaration cannot appear in the top level when source type is `script` or in the bare case statement",
+            ));
+        }
+        if token.is("new")
+            && tokens.get(index + 1).is_some_and(|token| token.is("."))
+            && tokens
+                .get(index + 2)
+                .is_some_and(|token| token.is("target"))
+        {
+            return Err(program_syntax_error(
+                code,
+                filename,
+                token.start,
+                "'new.target' can only be used in functions and class static block",
+            ));
+        }
+        if token.is("=")
+            && tokens.get(index + 1).is_some_and(|token| token.is(";"))
+            && tokens[..index].iter().rev().take(8).any(|candidate| {
+                candidate.is("let") || candidate.is("const") || candidate.is("var")
+            })
+        {
+            return Err(program_syntax_error(
+                code,
+                filename,
+                tokens[index + 1].start,
+                "Unexpected token",
+            ));
+        }
+    }
+
+    // Acorn performs early lexical redeclaration checks. Cover the externally
+    // visible common cases at statement level; function/var compatibility is
+    // intentionally not rejected here.
+    let mut lexical: HashMap<String, usize> = HashMap::new();
+    let mut curly = 0usize;
+    let mut parens = 0usize;
+    let mut brackets = 0usize;
+    let mut index = 0usize;
+    while index < tokens.len() {
+        let token = &tokens[index];
+        match token.text.as_str() {
+            "let" | "const"
+                if curly == 0 && parens == 0 && brackets == 0 && statement_start(tokens, index) =>
+            {
+                if let Some(name) = tokens.get(index + 1).filter(|token| token.identifier()) {
+                    if let Some(previous) = lexical.get(&name.text) {
+                        let _ = previous;
+                        return Err(program_syntax_error(
+                            code,
+                            filename,
+                            name.start,
+                            &format!("Identifier '{}' has already been declared", name.text),
+                        ));
+                    }
+                    lexical.insert(name.text.clone(), name.start);
+                }
+            }
+            "(" => parens += 1,
+            ")" => parens = parens.saturating_sub(1),
+            "[" => brackets += 1,
+            "]" => brackets = brackets.saturating_sub(1),
+            "{" => curly += 1,
+            "}" => curly = curly.saturating_sub(1),
+            _ => {}
+        }
+        index += 1;
+    }
+    Ok(())
+}
+
+fn has_top_level_return(tokens: &[Token]) -> Option<usize> {
+    let mut index = 0usize;
+    while index < tokens.len() {
+        match tokens[index].text.as_str() {
+            "function" | "class" => {
+                let mut cursor = index + 1;
+                while cursor < tokens.len() && !tokens[cursor].is("{") {
+                    cursor += 1;
+                }
+                index = skip_balanced(tokens, cursor, "{", "}");
+                continue;
+            }
+            "=>" if tokens.get(index + 1).is_some_and(|token| token.is("{")) => {
+                index = skip_balanced(tokens, index + 1, "{", "}");
+                continue;
+            }
+            "return" => return Some(tokens[index].start),
+            _ => {}
+        }
+        index += 1;
+    }
+    None
+}
+
 /// Parse a program and list its top-level bindings, strict directive, and
 /// final expression offsets.
 pub fn scan_program(code: &str, filename: &str) -> Result<ScopedReplScan, ProgramSyntaxError> {
@@ -912,27 +1121,14 @@ pub fn scan_program(code: &str, filename: &str) -> Result<ScopedReplScan, Progra
         error.stack = error.stack.replacen("ptc-program.js", filename, 1);
         error
     })?;
-    if tokens.iter().any(|token| token.is("return")) {
-        // A return inside a function is skipped by scan_tokens, but this cheap
-        // conservative diagnostic matches the most common top-level misuse. The
-        // engine bridge owns the remaining grammar-level validation.
-        let mut function_depth = false;
-        for token in &tokens {
-            if token.is("function") {
-                function_depth = true;
-            }
-            if token.is("return") && !function_depth {
-                return Err(program_syntax_error(
-                    code,
-                    filename,
-                    token.start,
-                    "Illegal return statement",
-                ));
-            }
-            if token.is("}") {
-                function_depth = false;
-            }
-        }
+    validate_script_tokens(code, filename, &tokens)?;
+    if let Some(return_offset) = has_top_level_return(&tokens) {
+        return Err(program_syntax_error(
+            code,
+            filename,
+            return_offset,
+            "Illegal return statement",
+        ));
     }
     Ok(ScopedReplScan {
         declarations: scan_tokens(code, &tokens),
