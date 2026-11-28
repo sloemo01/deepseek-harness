@@ -25,6 +25,12 @@ use crate::units::u120d::events::{
 use crate::units::u120d::{assistant, tool};
 
 const SEQ_SCALE: f64 = 1024.0;
+const MAX_PREPARING_ARGUMENT_BYTES: usize = 256 * 1024;
+const MAX_PREPARING_TOTAL_BYTES: usize = 1024 * 1024;
+const MAX_REQUEST_CONFIGS: usize = 64;
+const MAX_PROVIDER_METADATA: usize = 1024;
+const MAX_DIAGNOSTICS: usize = 64;
+const MAX_MATCHES_PER_CONTEXT: usize = 128;
 
 /// Durable or transient Session event consumed by the browser transcript.
 ///
@@ -403,10 +409,13 @@ impl<State> ExactContext<State> {
 /// [`apply`](Self::apply) for contiguous tail events.
 pub struct BrowserTranscriptAssembler {
     base: ConversationAssembler,
-    events: Vec<BrowserEvent>,
+    request_configs: Vec<(f64, Value)>,
+    provider_metadata: BTreeMap<(u32, u32), ProviderMetadata>,
     assistant_contexts: BTreeMap<String, ExactContext<assistant::AssistantState>>,
     tool_contexts: BTreeMap<String, ExactContext<tool::ToolState>>,
     preparing_args: HashMap<String, String>,
+    preparing_total_bytes: usize,
+    last_event_time: f64,
     revision: u64,
     diagnostics: Vec<String>,
 }
@@ -415,14 +424,26 @@ impl Default for BrowserTranscriptAssembler {
     fn default() -> Self {
         Self {
             base: ConversationAssembler::default(),
-            events: Vec::new(),
+            request_configs: Vec::new(),
+            provider_metadata: BTreeMap::new(),
             assistant_contexts: BTreeMap::new(),
             tool_contexts: BTreeMap::new(),
             preparing_args: HashMap::new(),
+            preparing_total_bytes: 0,
+            last_event_time: 0.0,
             revision: 0,
             diagnostics: Vec::new(),
         }
     }
+}
+
+fn push_context_match(matches: &mut Vec<ConversationMatch>, conversation_match: ConversationMatch) {
+    if matches.len() >= MAX_MATCHES_PER_CONTEXT {
+        // Preserve the start evidence at index zero and the newest tail. Long
+        // streams therefore stay bounded without changing first/last anchors.
+        matches.remove(1);
+    }
+    matches.push(conversation_match);
 }
 
 fn locationless_match(event: ConversationEvent, role: ConversationMatchRole) -> ConversationMatch {
@@ -455,12 +476,63 @@ impl BrowserTranscriptAssembler {
     /// Apply one durable or live event in window order.
     pub fn apply(&mut self, event: BrowserEvent) -> bool {
         let changed = self.base.apply(&event.base_event());
+        self.index_metadata(&event);
         self.fold_preparing_args(&event);
         self.fold_assistant(&event);
         self.fold_tool(&event);
-        self.events.push(event);
+        self.last_event_time = event.time;
         self.revision += 1;
         changed || true
+    }
+
+    fn push_diagnostic(&mut self, message: String) {
+        if self.diagnostics.len() >= MAX_DIAGNOSTICS {
+            self.diagnostics.remove(0);
+        }
+        self.diagnostics.push(message);
+    }
+
+    /// Index only the metadata needed by published rows. Raw envelopes are
+    /// deliberately not retained in a parallel event vector; the exact state
+    /// machines own the fold state, which avoids doubling transcript memory in
+    /// long-running browser Sessions.
+    fn index_metadata(&mut self, event: &BrowserEvent) {
+        if event.kind == "request/header"
+            && let Some(config) = event
+                .data
+                .get("header")
+                .and_then(|header| header.get("config"))
+                .cloned()
+        {
+            self.request_configs.push((event.seq, config));
+            if self.request_configs.len() > MAX_REQUEST_CONFIGS {
+                self.request_configs.remove(0);
+            }
+        }
+        if event.kind == "assistant/message"
+            && let Some(metadata) = event
+                .data
+                .get("message")
+                .and_then(|message| message.get("source"))
+                .and_then(|source| {
+                    Some((
+                        event.data.get("turn").and_then(Value::as_u64)? as u32,
+                        event.data.get("step").and_then(Value::as_u64)? as u32,
+                        ProviderMetadata {
+                            provider: source.get("provider").and_then(Value::as_str)?.to_owned(),
+                            model: source.get("model").and_then(Value::as_str)?.to_owned(),
+                        },
+                    ))
+                })
+        {
+            if self.provider_metadata.len() >= MAX_PROVIDER_METADATA
+                && let Some(first) = self.provider_metadata.keys().next().copied()
+            {
+                self.provider_metadata.remove(&first);
+            }
+            self.provider_metadata
+                .insert((metadata.0, metadata.1), metadata.2);
+        }
     }
 
     fn fold_preparing_args(&mut self, event: &BrowserEvent) {
@@ -507,7 +579,7 @@ impl BrowserTranscriptAssembler {
                 Ok(state) => {
                     context.context.state = Some(state);
                     context.context.start = Some(conversation_match.clone());
-                    context.context.matches.push(conversation_match);
+                    push_context_match(&mut context.context.matches, conversation_match);
                     self.assistant_contexts.insert(id, context);
                 }
                 Err(error) => self.diagnostics.push(error),
@@ -528,12 +600,12 @@ impl BrowserTranscriptAssembler {
             None => match assistant::start(&context.context, &conversation_match) {
                 Ok(state) => state,
                 Err(error) => {
-                    self.diagnostics.push(error);
+                    self.push_diagnostic(error);
                     return;
                 }
             },
         });
-        context.context.matches.push(conversation_match);
+        push_context_match(&mut context.context.matches, conversation_match);
     }
 
     fn fold_tool(&mut self, event: &BrowserEvent) {
@@ -553,7 +625,7 @@ impl BrowserTranscriptAssembler {
                 Ok(state) => {
                     context.context.state = Some(state);
                     context.context.start = Some(conversation_match.clone());
-                    context.context.matches.push(conversation_match);
+                    push_context_match(&mut context.context.matches, conversation_match);
                     self.tool_contexts.insert(id, context);
                 }
                 Err(error) => self.diagnostics.push(error),
@@ -565,36 +637,19 @@ impl BrowserTranscriptAssembler {
         let mut update_context = context.context.clone();
         update_context.state = Some(state);
         context.context.state = Some(tool::update(&update_context, &conversation_match));
-        context.context.matches.push(conversation_match);
+        push_context_match(&mut context.context.matches, conversation_match);
     }
 
     fn latest_request_config(&self, seq: f64) -> Option<Value> {
-        self.events
+        self.request_configs
             .iter()
-            .filter(|event| event.kind == "request/header" && event.seq <= seq)
+            .filter(|(event_seq, _)| *event_seq <= seq)
             .last()
-            .and_then(|event| event.data.get("header"))
-            .and_then(|header| header.get("config"))
-            .cloned()
+            .map(|(_, config)| config.clone())
     }
 
     fn provider_metadata(&self, turn: u32, step: u32) -> Option<ProviderMetadata> {
-        self.events
-            .iter()
-            .filter(|event| event.kind == "assistant/message")
-            .filter(|event| {
-                event.data.get("turn").and_then(Value::as_u64) == Some(turn as u64)
-                    && event.data.get("step").and_then(Value::as_u64) == Some(step as u64)
-            })
-            .last()
-            .and_then(|event| event.data.get("message"))
-            .and_then(|message| message.get("source"))
-            .and_then(|source| {
-                Some(ProviderMetadata {
-                    provider: source.get("provider").and_then(Value::as_str)?.to_owned(),
-                    model: source.get("model").and_then(Value::as_str)?.to_owned(),
-                })
-            })
+        self.provider_metadata.get(&(turn, step)).cloned()
     }
 
     fn exact_assistant_rows(&self) -> Vec<BrowserTranscriptRow> {
@@ -1008,7 +1063,7 @@ impl BrowserTranscriptAssembler {
             rows.push(BrowserTranscriptRow::Assistant(BrowserAssistantRow {
                 key: format!("assistant-streaming:{}:{}", streaming.turn, streaming.step),
                 anchor_seq: f64::INFINITY,
-                time: self.events.last().map_or(0.0, |event| event.time),
+                time: self.last_event_time,
                 turn: streaming.turn as u32,
                 step: streaming.step as u32,
                 status: "running".into(),

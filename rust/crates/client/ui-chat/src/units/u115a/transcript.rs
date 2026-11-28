@@ -5,6 +5,11 @@
 //! assistant prose), retry/max-token notices, and turn errors.
 
 use dsh_client_ui_conversation::units::u117a::assembler::ConversationSnapshot;
+
+use crate::browser::{
+    BrowserAssistantBlock, BrowserSurfaceRow, BrowserToolCall, BrowserTranscriptRow,
+    BrowserTranscriptSnapshot,
+};
 use dsh_client_ui_conversation::units::u117a::records::{
     AssistantBlock, ConversationNode, ToolCallBlock, content_text,
 };
@@ -20,11 +25,13 @@ pub enum Row {
     User {
         seq: u64,
         text: String,
+        attachments: Vec<String>,
     },
     Assistant {
         seq: u64,
         text: String,
         streaming: bool,
+        metadata: Option<String>,
     },
     Reasoning {
         seq: u64,
@@ -35,6 +42,17 @@ pub enum Row {
         title: String,
         running: Option<String>,
         calls: usize,
+    },
+    Tool {
+        seq: u64,
+        call_id: String,
+        name: String,
+        phase: String,
+        depth: usize,
+        args_raw: String,
+        result_text: String,
+        is_error: bool,
+        metadata: Option<String>,
     },
     Notice {
         seq: u64,
@@ -79,6 +97,7 @@ fn push_blocks(rows: &mut Vec<Row>, seq: u64, blocks: &[AssistantBlock], streami
                 seq,
                 text: s.clone(),
                 streaming,
+                metadata: None,
             }),
             _ => {}
         }
@@ -116,6 +135,7 @@ pub fn rows(snapshot: &ConversationSnapshot, lang: &str) -> Vec<Row> {
                     | ConversationNode::Steering { content, .. } => out.push(Row::User {
                         seq,
                         text: content_text(content),
+                        attachments: Vec::new(),
                     }),
                     ConversationNode::TurnMaxTokens { .. } => out.push(Row::Notice {
                         seq,
@@ -141,11 +161,205 @@ pub fn rows(snapshot: &ConversationSnapshot, lang: &str) -> Vec<Row> {
     out
 }
 
+fn browser_seq(seq: f64) -> u64 {
+    (seq.max(0.0) * 1024.0).round() as u64
+}
+
+fn compact_json(value: &serde_json::Value) -> String {
+    serde_json::to_string(value).unwrap_or_else(|_| "{}".into())
+}
+
+fn assistant_metadata(row: &crate::browser::BrowserAssistantRow) -> Option<String> {
+    let mut metadata = serde_json::Map::new();
+    metadata.insert("status".into(), row.status.clone().into());
+    if let Some(usage) = &row.usage {
+        metadata.insert("usage".into(), usage.clone());
+    }
+    if let Some(provider) = &row.provider_metadata {
+        metadata.insert(
+            "provider".into(),
+            serde_json::json!({"provider": provider.provider, "model": provider.model}),
+        );
+    }
+    if let Some(config) = &row.request_config {
+        metadata.insert("requestConfig".into(), config.clone());
+    }
+    if let Some(timing) = &row.timing {
+        metadata.insert(
+            "timing".into(),
+            serde_json::json!({
+                "stepStartTime": timing.step_start_time,
+                "firstTokenTime": timing.first_token_time,
+                "completedTime": timing.completed_time,
+            }),
+        );
+    }
+    if row.interrupted {
+        metadata.insert("interrupted".into(), true.into());
+    }
+    let value = serde_json::Value::Object(metadata);
+    (value != serde_json::json!({"status": row.status})).then(|| compact_json(&value))
+}
+
+fn push_browser_tool(rows: &mut Vec<Row>, call: &BrowserToolCall, depth: usize) {
+    let result_text = call
+        .result_content
+        .iter()
+        .map(|part| {
+            part.get("text")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+                .unwrap_or_else(|| compact_json(part))
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut metadata = serde_json::Map::new();
+    if let Some(seq) = call.result_seq {
+        metadata.insert("resultSeq".into(), seq.into());
+    }
+    if let Some(time) = call.result_time {
+        metadata.insert("resultTime".into(), time.into());
+    }
+    if let Some(error) = &call.error {
+        metadata.insert(
+            "error".into(),
+            serde_json::json!({"name": error.name, "code": error.code, "reason": error.reason}),
+        );
+    }
+    if let Some(meta) = &call.meta {
+        metadata.insert("meta".into(), meta.clone());
+    }
+    let metadata = if metadata.is_empty() {
+        None
+    } else {
+        Some(compact_json(&serde_json::Value::Object(metadata)))
+    };
+    rows.push(Row::Tool {
+        seq: browser_seq(call.result_seq.unwrap_or(call.time)),
+        call_id: call.call_id.clone(),
+        name: call.name.clone(),
+        phase: call.phase.clone(),
+        depth,
+        args_raw: call.args_raw.clone(),
+        result_text,
+        is_error: call.is_error,
+        metadata,
+    });
+    for child in &call.sub_calls {
+        push_browser_tool(rows, child, depth + 1);
+    }
+}
+
+fn surface_display_text(row: &BrowserSurfaceRow) -> String {
+    let content = row
+        .content
+        .iter()
+        .filter_map(|part| part.get("text").and_then(serde_json::Value::as_str))
+        .collect::<Vec<_>>()
+        .join("\n");
+    if !content.is_empty() {
+        content
+    } else if let Some(data) = &row.data {
+        compact_json(data)
+    } else {
+        row.content
+            .iter()
+            .map(compact_json)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// Project the lossless browser transcript into native display rows. Unlike
+/// [`rows`], this path does not collapse tool calls into process summaries and
+/// carries attachment/request/provider/tool metadata through to the renderer.
+pub fn browser_rows(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
+    let mut out = Vec::new();
+    for row in &snapshot.rows {
+        match row {
+            BrowserTranscriptRow::Assistant(row) => {
+                let metadata = assistant_metadata(row);
+                let mut visible_text = false;
+                for block in &row.blocks {
+                    match block {
+                        BrowserAssistantBlock::Text { text } if !text.trim().is_empty() => {
+                            visible_text = true;
+                            out.push(Row::Assistant {
+                                seq: browser_seq(row.anchor_seq),
+                                text: text.clone(),
+                                streaming: row.status == "running",
+                                metadata: metadata.clone(),
+                            });
+                        }
+                        BrowserAssistantBlock::Reasoning { text } if !text.trim().is_empty() => {
+                            out.push(Row::Reasoning {
+                                seq: browser_seq(row.anchor_seq),
+                                text: text.clone(),
+                            });
+                        }
+                        _ => {}
+                    }
+                }
+                if !visible_text && metadata.is_some() {
+                    out.push(Row::Assistant {
+                        seq: browser_seq(row.anchor_seq),
+                        text: String::new(),
+                        streaming: row.status == "running",
+                        metadata,
+                    });
+                }
+            }
+            BrowserTranscriptRow::Tool(row) => push_browser_tool(&mut out, &row.call, 0),
+            BrowserTranscriptRow::Surface(row) => {
+                let seq = browser_seq(row.seq);
+                match row.kind.as_str() {
+                    "user" | "steering" => out.push(Row::User {
+                        seq,
+                        text: surface_display_text(row),
+                        attachments: row
+                            .attachments
+                            .iter()
+                            .map(|attachment| {
+                                let label = attachment
+                                    .name
+                                    .clone()
+                                    .or_else(|| attachment.path.clone())
+                                    .or_else(|| attachment.url.clone())
+                                    .unwrap_or_else(|| attachment.kind.clone());
+                                format!("{} {}", label, compact_json(&attachment.raw))
+                            })
+                            .collect(),
+                    }),
+                    "turn-error" => out.push(Row::Error {
+                        seq,
+                        text: surface_display_text(row),
+                    }),
+                    "turn-max-tokens" => out.push(Row::Notice {
+                        seq,
+                        text: t(lang, "message.maxTokens", &[]),
+                    }),
+                    "model-retry" => out.push(Row::Notice {
+                        seq,
+                        text: t(lang, "message.retry.started", &[]),
+                    }),
+                    _ => out.push(Row::Notice {
+                        seq,
+                        text: surface_display_text(row),
+                    }),
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Render one row with the chat column geometry (16px gaps, 12px bubble padding).
 pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
     let c = cx.theme().palette;
     match row {
-        Row::User { text, .. } => div()
+        Row::User {
+            text, attachments, ..
+        } => div()
             .flex()
             .justify_end()
             .child(
@@ -156,12 +370,27 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
                     .rounded(px(dsh_ui_prelude::metrics::radius::XL))
                     .bg(c.alias_card_fill)
                     .text_color(c.alias_label_primary)
-                    .child(text.clone()),
+                    .child(text.clone())
+                    .children(attachments.iter().map(|attachment| {
+                        div()
+                            .text_size(px(12.))
+                            .text_color(c.alias_label_secondary)
+                            .child(attachment.clone())
+                    })),
             )
             .into_any_element(),
-        Row::Assistant { text, .. } => div()
+        Row::Assistant { text, metadata, .. } => div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
             .text_color(c.alias_label_primary)
             .child(text.clone())
+            .children(metadata.iter().map(|metadata| {
+                div()
+                    .text_size(px(11.))
+                    .text_color(c.alias_label_secondary)
+                    .child(metadata.clone())
+            }))
             .into_any_element(),
         Row::Reasoning { text, .. } => div()
             .text_size(px(13.))
@@ -173,6 +402,37 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
             .text_color(c.alias_label_secondary)
             .child(running.clone().unwrap_or_else(|| title.clone()))
             .into_any_element(),
+        Row::Tool {
+            name,
+            phase,
+            depth,
+            args_raw,
+            result_text,
+            is_error,
+            metadata,
+            ..
+        } => {
+            let mut lines = vec![format!("{} · {}", phase, name)];
+            if !args_raw.is_empty() {
+                lines.push(format!("args: {args_raw}"));
+            }
+            if !result_text.is_empty() {
+                lines.push(result_text.clone());
+            }
+            if let Some(metadata) = metadata {
+                lines.push(metadata.clone());
+            }
+            div()
+                .pl(px((*depth as f32) * 16.))
+                .text_size(px(13.))
+                .text_color(if *is_error {
+                    c.alias_state_warn_primary
+                } else {
+                    c.alias_label_secondary
+                })
+                .child(lines.join("\n"))
+                .into_any_element()
+        }
         Row::Notice { text, .. } => div()
             .text_size(px(13.))
             .text_color(c.alias_label_secondary)

@@ -20,11 +20,11 @@ use dsh_client_central_workflows::{
     register_central_definitions,
 };
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
-use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
-use dsh_client_ui_conversation::units::u117a::assembler::{
-    ConversationAssembler, ConversationSnapshot, Event,
+use dsh_client_ui_chat::browser::{
+    BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
-use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
+use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows, render_row};
+use dsh_client_ui_conversation::units::u117a::records::content_text;
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
     locales::message as open_in_app_message,
@@ -126,7 +126,7 @@ actions!(
 
 #[derive(Default)]
 struct ChatRuntime {
-    assembler: ConversationAssembler,
+    assembler: BrowserTranscriptAssembler,
     entries: Vec<api::SessionEventLikeEntry>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
@@ -135,24 +135,28 @@ struct ChatRuntime {
     revision: u64,
 }
 
-fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
+fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
     match entry {
-        api::SessionEventLikeEntry::Event(event) => Event {
+        api::SessionEventLikeEntry::Event(event) => BrowserEvent {
             kind: event.event_type.clone(),
-            seq: event.seq.max(0) as u64,
-            time: event.time,
+            seq: event.seq.max(0) as f64,
+            time: event.time as f64,
             data: event.data.clone(),
+            surface_op: event.surface_op.clone(),
+            transient: false,
         },
-        api::SessionEventLikeEntry::Transient(event) => Event {
+        api::SessionEventLikeEntry::Transient(event) => BrowserEvent {
             kind: event.event_type.clone(),
-            seq: event.seq.max(0.0) as u64,
-            time: event.time,
+            seq: event.seq.max(0.0),
+            time: event.time as f64,
             data: serde_json::json!({
                 "attemptId": event.data.attempt_id,
                 "turn": event.data.turn,
                 "step": event.data.step,
                 "chunk": event.data.chunk,
             }),
+            surface_op: None,
+            transient: true,
         },
     }
 }
@@ -161,8 +165,8 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
     let event = runtime_event(entry);
     CentralEvent {
         type_name: event.kind,
-        seq: event.seq,
-        time: event.time,
+        seq: event.seq.max(0.0) as u64,
+        time: event.time as i64,
         data: event.data,
         transient: matches!(entry, api::SessionEventLikeEntry::Transient(_)),
         surface_op: match entry {
@@ -177,15 +181,13 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
 }
 
 impl ChatRuntime {
-    fn snapshot(&self) -> ConversationSnapshot {
+    fn snapshot(&self) -> BrowserTranscriptSnapshot {
         self.assembler.snapshot()
     }
 
     fn rebuild(&mut self) {
-        self.assembler = ConversationAssembler::default();
-        for entry in &self.entries {
-            self.assembler.apply(&runtime_event(entry));
-        }
+        self.assembler
+            .replace(self.entries.iter().map(runtime_event));
     }
 
     fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
@@ -288,6 +290,12 @@ fn row_resident_bytes(row: &Row) -> usize {
         Row::Process { title, running, .. } => {
             title.len() + running.as_ref().map_or(0, String::len)
         }
+        Row::Tool {
+            args_raw,
+            result_text,
+            metadata,
+            ..
+        } => args_raw.len() + result_text.len() + metadata.as_ref().map_or(0, String::len),
     };
     std::mem::size_of::<Row>() + text_bytes
 }
@@ -3794,10 +3802,8 @@ impl HarnessShell {
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
         let workflow_nodes = self.central_engine.view_nodes("chat");
-        let blank = snapshot.nodes.is_empty()
-            && snapshot.streaming.is_none()
-            && workflow_nodes.is_empty()
-            && runtime_error.is_none();
+        let blank =
+            snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
         let chat_language = cx
             .try_global::<Catalog>()
             .map_or(Locale::En, |catalog| catalog.locale())
@@ -3809,11 +3815,13 @@ impl HarnessShell {
             leading_chrome_clearance(platform, window.is_fullscreen())
         };
         let title: SharedString = snapshot
-            .nodes
+            .rows
             .iter()
             .find_map(|node| match node {
-                ConversationNode::User { content, .. } => {
-                    Some(SharedString::from(content_text(content)))
+                BrowserTranscriptRow::Surface(row)
+                    if row.kind == "user" || row.kind == "steering" =>
+                {
+                    Some(SharedString::from(content_text(&row.content)))
                 }
                 _ => None,
             })
@@ -3925,7 +3933,7 @@ impl HarnessShell {
             let width = conv::chat_content_width(column);
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in rows(&snapshot, chat_language).into_iter().rev() {
+            for row in browser_rows(&snapshot, chat_language).into_iter().rev() {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes
