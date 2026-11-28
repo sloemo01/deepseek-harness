@@ -68,6 +68,7 @@ pub enum CompositionError {
     MissingRequiredService { module: String, service: String },
     Activation { module: String, message: String },
     DisposedModule(String),
+    BudgetExceeded(&'static str),
 }
 
 impl fmt::Display for CompositionError {
@@ -88,6 +89,12 @@ impl fmt::Display for CompositionError {
             }
             Self::DisposedModule(module) => {
                 write!(f, "browser module '{module}' is disposed")
+            }
+            Self::BudgetExceeded(resource) => {
+                write!(
+                    f,
+                    "browser composition memory budget exceeded for {resource}"
+                )
             }
         }
     }
@@ -170,6 +177,9 @@ impl BrowserSlotRegistry {
         let entries = self.entries.entry(slot.to_owned()).or_default();
         if entries.iter().any(|entry| entry.id == id) {
             return Err(CompositionError::DuplicateEntry(id));
+        }
+        if entries.len() >= 256 {
+            return Err(CompositionError::BudgetExceeded("slot entries"));
         }
         self.sequence += 1;
         entries.push(BrowserSlotEntry {
@@ -341,11 +351,7 @@ impl BrowserActivationReport {
 }
 
 fn entry_noun(count: usize) -> &'static str {
-    if count == 1 {
-        "entry"
-    } else {
-        "entries"
-    }
+    if count == 1 { "entry" } else { "entries" }
 }
 
 /// Activate the static rows in dependency order. A row whose injected services
@@ -647,6 +653,41 @@ impl BrowserModule for SettingsSectionModule {
     }
 }
 
+/// Activate the static settings feature manifest. Native renderers consume
+/// the resulting slot entries rather than hard-coding feature order or module
+/// activation state.
+pub fn activate_static_settings_manifest() -> BrowserActivationReport {
+    let mut rows = vec![BrowserManifestRow {
+        id: SETTINGS_SHELL_MODULE.into(),
+        inject: Vec::new(),
+        immediately: true,
+        required: true,
+        factory: Arc::new(|| Ok(Box::new(SettingsShellModule))),
+    }];
+    for (section, order, panel_slot, required) in browser_settings_manifest_rows() {
+        let module = match section {
+            "account" => ACCOUNT_SETTINGS_MODULE,
+            "general" => GENERAL_SETTINGS_MODULE,
+            "models" => MODELS_SETTINGS_MODULE,
+            "agent-presets" => AGENT_PRESET_MODULE,
+            "plugins" => PLUGIN_SETTINGS_MODULE,
+            _ => continue,
+        };
+        rows.push(BrowserManifestRow {
+            id: module.into(),
+            inject: Vec::new(),
+            immediately: true,
+            required,
+            factory: Arc::new(move || {
+                Ok(Box::new(SettingsSectionModule::new(
+                    module, section, order, panel_slot,
+                )))
+            }),
+        });
+    }
+    activate_browser_modules(&rows)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -742,9 +783,11 @@ mod tests {
         for (_, _, panel, _) in browser_settings_manifest_rows() {
             assert!(registry.declaration(panel).is_some());
         }
-        assert!(registry
-            .declaration(SETTINGS_MODELS_PROVIDER_CARD_SLOT)
-            .is_some());
+        assert!(
+            registry
+                .declaration(SETTINGS_MODELS_PROVIDER_CARD_SLOT)
+                .is_some()
+        );
     }
 
     #[test]

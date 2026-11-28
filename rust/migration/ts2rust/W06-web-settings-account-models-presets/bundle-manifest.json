@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "W06-web-settings-account-models-presets",
+  "file_count": 7,
+  "files": [
+    "packages/api/session-controller/src/index.ts",
+    "packages/api/settings-controller/src/index.ts",
+    "packages/client/modules/src/index.ts",
+    "packages/client/ui-agent-preset/src/index.ts",
+    "packages/client/ui-settings/src/index.ts",
+    "packages/client/web/src/boot-client.ts",
+    "packages/client/web/src/mount.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

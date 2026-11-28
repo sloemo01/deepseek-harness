@@ -36,8 +36,9 @@ pub use composition::{
     SETTINGS_AGENT_PRESETS_PANEL_SLOT, SETTINGS_GENERAL_PANEL_SLOT, SETTINGS_LAUNCHER_SLOT,
     SETTINGS_MODELS_FOOTER_SLOT, SETTINGS_MODELS_PANEL_SLOT, SETTINGS_MODELS_PROVIDER_CARD_SLOT,
     SETTINGS_PLUGINS_PANEL_SLOT, SETTINGS_SECTIONS_SLOT, SETTINGS_SHELL_MODULE,
-    SettingsSectionContribution, SettingsSectionModule, SettingsShellModule, activate_browser_modules,
-    browser_settings_manifest_rows, declare_settings_slots,
+    SettingsSectionContribution, SettingsSectionModule, SettingsShellModule,
+    activate_browser_modules, activate_static_settings_manifest, browser_settings_manifest_rows,
+    declare_settings_slots,
 };
 pub use injections::{
     IndexInjection, IndexInjectionPlacement, IndexInjectionSink, RecordingInjectionSink,

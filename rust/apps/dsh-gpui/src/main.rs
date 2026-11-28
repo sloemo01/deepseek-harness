@@ -46,12 +46,18 @@ use dsh_client_ui_permission_presets::units::u147b::copy as permission_copy;
 use dsh_client_ui_plugin_manager::units::u153b::presentation::translate as plugin_copy;
 use dsh_client_ui_reference::units::u147c::{Kind as ReferenceKind, format_mention, next_mention};
 use dsh_client_ui_schedule::units::u148a::copy::ScheduleCopy;
+use dsh_client_ui_settings_account::units::u152b::{
+    AccountUi, Balance as AccountBalanceUi, Command as AccountCommand,
+    Identity as AccountIdentityUi, Phase as AccountPhaseUi, Profile as AccountProfileUi,
+    Query as AccountQuery, SignOutImpact, Snapshot as AccountSnapshotUi, Wallet as AccountWalletUi,
+};
 use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
 use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
+use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
@@ -87,6 +93,10 @@ use dsh_client_ui_workspace::units::u163a::tree::{SearchResultNode, SessionNode}
 use dsh_client_ui_workspace::units::u163a::{
     WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
 };
+use dsh_client_web::units::u143c::{
+    BrowserActivationReport, SETTINGS_SECTIONS_SLOT, SettingsSectionContribution,
+    activate_static_settings_manifest,
+};
 use dsh_host::supervisor::{BackendController, ProcessBackend};
 use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
@@ -109,7 +119,9 @@ use dsh_ui_prelude::{
 use futures::future::{FutureExt, LocalBoxFuture};
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
-use settings_integrations::{NativeAgentPresetsRemote, NativeSettingsUpdateRemote};
+use settings_integrations::{
+    NativeAgentPresetsRemote, NativeModelsHost, NativeSettingsSchema, NativeSettingsUpdateRemote,
+};
 use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
 use workspace_files::{
     BINARY_PREVIEW_BYTES, FileOperationKind, WorkspaceBackend, WorkspaceScan, available_open_apps,
@@ -368,6 +380,28 @@ impl HostBridge {
     }
 }
 
+async fn host_origin(
+    backend: &Arc<BackendController<ProcessBackend>>,
+) -> Result<String, HostRpcError> {
+    let (_, process_backend) = backend
+        .host()
+        .ok_or_else(|| HostRpcError::transport("desktop backend is not ready"))?;
+    let process = process_backend
+        .process()
+        .ok_or_else(|| HostRpcError::transport("desktop host process is not ready"))?;
+    let mut ready_receiver = process.ready_receiver();
+    let ready = ready_receiver
+        .wait_for(Option::is_some)
+        .await
+        .map_err(|_| HostRpcError::transport("desktop host readiness channel closed"))?
+        .clone()
+        .expect("ready receiver settled")
+        .map_err(|error| HostRpcError::transport(error.to_string()))?;
+    let url = reqwest::Url::parse(&ready.url)
+        .map_err(|error| HostRpcError::transport(format!("invalid Host URL: {error}")))?;
+    Ok(url.origin().ascii_serialization())
+}
+
 async fn host_rpc(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
@@ -378,7 +412,7 @@ async fn host_rpc(
         .map_err(|error| error.message)
 }
 
-async fn host_rpc_typed(
+pub(crate) async fn host_rpc_typed(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Vec<Value>,
@@ -473,6 +507,13 @@ struct HarnessShell {
     settings_loading: bool,
     settings_writable: bool,
     settings_error: Option<String>,
+    models_store: Arc<ModelsSettingsStore>,
+    browser_settings_report: BrowserActivationReport,
+    account_ui: Entity<AccountUi>,
+    account_state: Option<Value>,
+    account_profile: Option<Value>,
+    account_balance: Option<Value>,
+    account_requests: HashMap<&'static str, u64>,
     agent_presets: Option<Value>,
     agent_preset_section_controller: AgentPresetSectionController,
     agent_preset_section: Entity<AgentPresetSectionView>,
@@ -706,6 +747,15 @@ impl HarnessShell {
                 agent_preset_section_controller.store(),
                 cx,
             );
+        let account_ui = cx.new(|_| AccountUi::new(locale, false));
+        let account_events = cx.subscribe(&account_ui, |this, _, command, cx| {
+            this.handle_account_command(command.clone(), cx);
+        });
+        let models_store = ModelsSettingsStore::new(
+            NativeModelsHost::new(host_bridge.clone()),
+            NativeSettingsSchema::new(),
+        );
+        let browser_settings_report = activate_static_settings_manifest();
 
         let (workspace, workspace_error) = match WorkspaceBackend::current() {
             Ok(workspace) => (Some(workspace), None),
@@ -802,6 +852,13 @@ impl HarnessShell {
             settings_loading: false,
             settings_writable: false,
             settings_error: None,
+            models_store,
+            browser_settings_report,
+            account_ui,
+            account_state: None,
+            account_profile: None,
+            account_balance: None,
+            account_requests: HashMap::new(),
             agent_presets: None,
             agent_preset_section_controller,
             agent_preset_section,
@@ -868,6 +925,7 @@ impl HarnessShell {
             runtime_handle,
             _subscriptions: vec![
                 appearance,
+                account_events,
                 composer_events,
                 workspace_events,
                 runtime_subscription,
@@ -880,6 +938,7 @@ impl HarnessShell {
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
+        this.refresh_account_data(cx);
         this.request_settings_describe();
         this
     }
@@ -945,6 +1004,46 @@ impl HarnessShell {
             "settings/openSettingsDocument" => {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
+            }
+            "account/getState"
+            | "account/startSignIn"
+            | "account/cancelSignIn"
+            | "account/signOut" => {
+                let result = event.result;
+                if let Ok(value) = result.clone() {
+                    self.account_state = Some(value);
+                    self.refresh_account_ui(cx);
+                }
+                if event.method != "account/getState" {
+                    self.settle_account_request(event.method, result.map(|_| None), cx);
+                }
+            }
+            "account/getProfile" => {
+                self.account_profile = event.result.ok();
+                self.refresh_account_ui(cx);
+            }
+            "account/getBalance" => {
+                self.account_balance = event.result.ok();
+                self.refresh_account_ui(cx);
+            }
+            "account/hasRunningAccountTasks" => {
+                let running = event
+                    .result
+                    .as_ref()
+                    .ok()
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                self.settle_account_request(
+                    event.method,
+                    event.result.map(|_| {
+                        Some(if running {
+                            SignOutImpact::Running
+                        } else {
+                            SignOutImpact::Idle
+                        })
+                    }),
+                    cx,
+                );
             }
             "agentPresets/list" => {
                 if let Ok(value) = event.result {
@@ -1042,8 +1141,269 @@ impl HarnessShell {
             .spawn_rpc("settings/mutate", args, self.host_events.clone());
     }
 
-    fn request_section_data(&mut self, section: &str) {
+    fn account_client_metadata(&self, cx: &App) -> Value {
+        let locale = cx.global::<Catalog>().locale().code();
+        let offset = chrono::Local::now().offset().local_minus_utc();
+        json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "locale": locale,
+            "timezoneOffsetSeconds": offset,
+        })
+    }
+
+    fn refresh_account_data(&mut self, cx: &App) {
+        self.host_bridge
+            .spawn_rpc("account/getState", Vec::new(), self.host_events.clone());
+        self.host_bridge.spawn_rpc(
+            "account/getProfile",
+            vec![self.account_client_metadata(cx)],
+            self.host_events.clone(),
+        );
+        self.host_bridge.spawn_rpc(
+            "account/getBalance",
+            vec![self.account_client_metadata(cx)],
+            self.host_events.clone(),
+        );
+    }
+
+    fn refresh_account_ui(&mut self, cx: &mut Context<Self>) {
+        let snapshot = Self::account_snapshot(
+            self.account_state.as_ref(),
+            self.account_profile.as_ref(),
+            self.account_balance.as_ref(),
+        );
+        self.account_ui.update(cx, |ui, cx| {
+            ui.set_snapshot(snapshot, cx);
+        });
+    }
+
+    fn account_snapshot(
+        state: Option<&Value>,
+        profile: Option<&Value>,
+        balance: Option<&Value>,
+    ) -> AccountSnapshotUi {
+        let mut snapshot = AccountSnapshotUi::default();
+        let Some(state) = state else {
+            return snapshot;
+        };
+        let links = state.get("links").cloned().unwrap_or_else(|| json!({}));
+        let usage = links
+            .get("usageUrl")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let top_up = links
+            .get("topUpUrl")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let account_url = usage.strip_suffix("/usage").unwrap_or(&usage).to_owned();
+        let signed_in = state.get("status").and_then(Value::as_str) == Some("credential-stored");
+        let attempt = state.get("attempt").and_then(|attempt| {
+            if attempt.is_null() {
+                return None;
+            }
+            let phase = match attempt.get("phase").and_then(Value::as_str)? {
+                "initializing" => AccountPhaseUi::Initializing,
+                "waiting-browser" => AccountPhaseUi::WaitingBrowser,
+                "exchanging" => AccountPhaseUi::Exchanging,
+                "committing" => AccountPhaseUi::Committing,
+                "succeeded" => AccountPhaseUi::Succeeded,
+                "cancelled" => AccountPhaseUi::Cancelled,
+                "expired" => AccountPhaseUi::Expired,
+                _ => AccountPhaseUi::Failed,
+            };
+            Some(dsh_client_ui_settings_account::units::u152b::Attempt {
+                id: SharedString::from(
+                    attempt
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                ),
+                authorize_url: attempt
+                    .get("authorizeUrl")
+                    .and_then(Value::as_str)
+                    .map(|value| SharedString::from(value.to_owned())),
+                phase,
+                no_response: attempt.get("errorCode").and_then(Value::as_str)
+                    == Some("no-response"),
+            })
+        });
+        snapshot.identity = Some(AccountIdentityUi {
+            signed_in,
+            attempt,
+            usage_url: usage.into(),
+            top_up_url: top_up.into(),
+            account_url: account_url.into(),
+        });
+        snapshot.profile = profile.map(|value| {
+            if value.get("status").and_then(Value::as_str) == Some("ready") {
+                let profile = value.get("value").cloned().unwrap_or_else(|| json!({}));
+                AccountQuery::Ready(AccountProfileUi {
+                    name: profile
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .map(|value| SharedString::from(value.to_owned())),
+                    contact: profile
+                        .get("contact")
+                        .and_then(Value::as_str)
+                        .map(|value| SharedString::from(value.to_owned())),
+                })
+            } else {
+                AccountQuery::Failed
+            }
+        });
+        snapshot.balance = balance.map(|value| {
+            if value.get("status").and_then(Value::as_str) == Some("ready") {
+                let wallet = |wallet: &Value| AccountWalletUi {
+                    balance: wallet
+                        .get("balance")
+                        .and_then(Value::as_str)
+                        .unwrap_or("0")
+                        .to_owned(),
+                    cny: wallet.get("currency").and_then(Value::as_str) == Some("CNY"),
+                };
+                AccountQuery::Ready(AccountBalanceUi {
+                    purchased: value
+                        .get("value")
+                        .and_then(Value::as_array)
+                        .map(|rows| rows.iter().map(wallet).collect())
+                        .unwrap_or_default(),
+                    granted: value
+                        .get("bonusWallets")
+                        .and_then(Value::as_array)
+                        .map(|rows| rows.iter().map(wallet).collect())
+                        .unwrap_or_default(),
+                })
+            } else {
+                AccountQuery::Failed
+            }
+        });
+        snapshot
+    }
+
+    fn settle_account_request(
+        &mut self,
+        method: &'static str,
+        result: Result<Option<SignOutImpact>, String>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(request) = self.account_requests.remove(method) else {
+            return;
+        };
+        let result = result.map_err(|_| ());
+        self.account_ui.update(cx, |ui, cx| {
+            ui.settle(request, result, cx);
+        });
+    }
+
+    fn spawn_account_write(&mut self, method: &'static str, request: u64, args: Vec<Value>) {
+        self.account_requests.insert(method, request);
+        self.host_bridge
+            .spawn_rpc(method, args, self.host_events.clone());
+    }
+
+    fn handle_account_command(&mut self, command: AccountCommand, cx: &mut Context<Self>) {
+        match command {
+            AccountCommand::RefreshAccount | AccountCommand::RefreshDetails => {
+                self.refresh_account_data(cx);
+            }
+            AccountCommand::Start { request } => {
+                self.account_requests.insert("account/startSignIn", request);
+                let bridge = self.host_bridge.clone();
+                let events = self.host_events.clone();
+                let client = self.account_client_metadata(cx);
+                self.host_bridge.runtime.spawn(async move {
+                    let result = async {
+                        let backend = bridge
+                            .backend
+                            .clone()
+                            .ok_or_else(|| "desktop backend is unavailable".to_owned())?;
+                        let origin = host_origin(&backend).await.map_err(|error| error.message)?;
+                        let args = vec![client, json!(origin), json!("desktop")];
+                        host_rpc(&backend, "account/startSignIn", args).await
+                    }
+                    .await;
+                    let _ = events.send(HostEvent {
+                        method: "account/startSignIn",
+                        result,
+                    });
+                });
+            }
+            AccountCommand::Cancel { request, attempt } => {
+                self.spawn_account_write(
+                    "account/cancelSignIn",
+                    request,
+                    vec![json!(attempt.as_str())],
+                );
+            }
+            AccountCommand::CheckRunning { request } => {
+                self.spawn_account_write("account/hasRunningAccountTasks", request, Vec::new());
+            }
+            AccountCommand::SignOut { request } => {
+                self.spawn_account_write(
+                    "account/signOut",
+                    request,
+                    vec![self.account_client_metadata(cx)],
+                );
+            }
+            AccountCommand::OpenSettings { account } => {
+                self.settings_state.open();
+                if account {
+                    self.settings_state.select("account".to_owned());
+                    self.refresh_account_data(cx);
+                }
+            }
+            AccountCommand::OpenExternal(url) | AccountCommand::OpenAuthorization { url, .. } => {
+                cx.open_url(&url);
+            }
+            AccountCommand::CopyAuthorization { attempt, url, .. } => {
+                cx.write_to_clipboard(ClipboardItem::new_string(url.to_string()));
+                self.account_ui.update(cx, |ui, cx| {
+                    ui.clipboard_result(&attempt, &url, true, cx);
+                });
+            }
+            AccountCommand::UseApiKey { .. } => {
+                self.settings_state.open();
+                self.settings_state.select("models".to_owned());
+            }
+            AccountCommand::SetLoginVisible(_) => {}
+            AccountCommand::AvatarFailed { .. }
+            | AccountCommand::Contact
+            | AccountCommand::SetModelOnboarding(_)
+            | AccountCommand::CompleteModelOnboarding
+            | AccountCommand::Onboarding(_)
+            | AccountCommand::OnboardingVisible(_)
+            | AccountCommand::OnboardingWindowActive(_)
+            | AccountCommand::OpenPlatform { .. }
+            | AccountCommand::PlatformBounds { .. }
+            | AccountCommand::ClosePlatform { .. }
+            | AccountCommand::HoldQuota
+            | AccountCommand::ReleaseQuota
+            | AccountCommand::DismissQuota
+            | AccountCommand::Track { .. } => {}
+        }
+        cx.notify();
+    }
+
+    fn ensure_models_loaded(&mut self, cx: &mut Context<Self>) {
+        if self.models_store.snapshot().status != ModelsStatus::Idle {
+            return;
+        }
+        let load = self.models_store.load();
+        cx.spawn(async move |this, cx| {
+            load.refresh.await;
+            let _ = load.completion.await;
+            let _ = this.update(cx, |_, cx| cx.notify());
+        })
+        .detach();
+    }
+
+    fn request_section_data(&mut self, section: &str, cx: &mut Context<Self>) {
         match section {
+            "account" => self.refresh_account_data(cx),
+            "models" => self.ensure_models_loaded(cx),
             "agent-presets" if self.agent_presets.is_none() => self.host_bridge.spawn_rpc(
                 "agentPresets/list",
                 Vec::new(),
@@ -1144,11 +1504,11 @@ impl HarnessShell {
                     self.unmount_agent_preset_section(window, cx);
                 }
                 self.settings_state.select(id.clone());
-                self.request_section_data(&id);
+                self.request_section_data(&id, cx);
             }
             G::OpenSection(id) => {
                 self.settings_state.open();
-                self.request_section_data(&id);
+                self.request_section_data(&id, cx);
                 self.settings_state.select(id);
             }
             G::ToggleDeveloperTools(enabled) => {
@@ -3214,33 +3574,33 @@ impl HarnessShell {
         let locale = cx.global::<Catalog>().locale();
         let language = locale.code();
         let models = ModelsCopy::current(cx);
-        vec![
-            SettingsSectionRow {
-                id: "account".into(),
-                order: -10,
-                label: account_copy(locale, "nav").unwrap_or("Account").into(),
-            },
-            SettingsSectionRow {
-                id: "general".into(),
-                order: 0,
-                label: settings_shell::copy(locale, "general.nav").into(),
-            },
-            SettingsSectionRow {
-                id: "models".into(),
-                order: 10,
-                label: models.text("nav"),
-            },
-            SettingsSectionRow {
-                id: "agent-presets".into(),
-                order: 20,
-                label: AgentPresetCopy::new(locale).t("nav").to_string(),
-            },
-            SettingsSectionRow {
-                id: "plugins".into(),
-                order: 30,
-                label: plugin_copy(language, "settingsEntry", &[]),
-            },
-        ]
+        let mut rows = Vec::new();
+        if let Ok(entries) = self
+            .browser_settings_report
+            .registry
+            .entries(SETTINGS_SECTIONS_SLOT)
+        {
+            for entry in entries {
+                let Some(section) = entry.value.downcast_ref::<SettingsSectionContribution>()
+                else {
+                    continue;
+                };
+                let label = match section.id.as_str() {
+                    "account" => account_copy(locale, "nav").unwrap_or("Account").into(),
+                    "general" => settings_shell::copy(locale, "general.nav").into(),
+                    "models" => models.text("nav"),
+                    "agent-presets" => AgentPresetCopy::new(locale).t("nav").to_string().into(),
+                    "plugins" => plugin_copy(language, "settingsEntry", &[]),
+                    _ => continue,
+                };
+                rows.push(SettingsSectionRow {
+                    id: section.id.clone().into(),
+                    order: section.order,
+                    label,
+                });
+            }
+        }
+        rows
     }
 
     fn settings_row(
@@ -3511,6 +3871,206 @@ impl HarnessShell {
         )
     }
 
+    fn bounded_text(text: &str, max: usize) -> String {
+        if text.len() <= max {
+            return text.to_owned();
+        }
+        let mut end = max.min(text.len());
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        format!("{}…", &text[..end])
+    }
+
+    fn json_path<'a>(root: &'a Value, path: &[String]) -> Option<&'a Value> {
+        path.iter().try_fold(root, |node, key| match node {
+            Value::Object(object) => object.get(key),
+            Value::Array(values) => key
+                .parse::<usize>()
+                .ok()
+                .and_then(|index| values.get(index)),
+            _ => None,
+        })
+    }
+
+    /// Models settings projection over the redacted joined Host store. The
+    /// shell caps rows and long wire text: it never retains additional render
+    /// copies proportional to an unbounded provider catalog.
+    fn models_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
+        self.ensure_models_loaded(cx);
+        let p = cx.theme().palette;
+        let copy = ModelsCopy::current(cx);
+        let snapshot = self.models_store.snapshot();
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .w_full()
+            .child(
+                div()
+                    .text_size(px(15.0))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(p.alias_label_primary)
+                    .child(copy.text("title")),
+            )
+            .child(
+                div()
+                    .text_size(px(13.0))
+                    .line_height(px(20.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(copy.text("intro")),
+            );
+        match snapshot.status {
+            ModelsStatus::Idle | ModelsStatus::Loading => {
+                body = body.child(
+                    div()
+                        .text_color(p.alias_label_secondary)
+                        .child(cx.t(ns::COMMON, "loading")),
+                );
+            }
+            ModelsStatus::Error => {
+                body = body.child(
+                    div().text_color(p.alias_state_error_primary).child(
+                        snapshot
+                            .error
+                            .clone()
+                            .unwrap_or_else(|| copy.text("loadFailed").to_string()),
+                    ),
+                );
+            }
+            ModelsStatus::Ready => {}
+        }
+        if let Some(error) = &snapshot.credential_error {
+            body = body.child(
+                div()
+                    .text_size(px(12.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(Self::bounded_text(error, 240)),
+            );
+        }
+        const PROVIDER_BUDGET: usize = 64;
+        const MODEL_BUDGET: usize = 12;
+        let total_providers = snapshot.rows.len();
+        for row in snapshot.rows.iter().take(PROVIDER_BUDGET) {
+            let declaration = &row.entry.declaration;
+            let mut facts = vec![if row.entry.active {
+                "active"
+            } else {
+                "inactive"
+            }];
+            if row.configured {
+                facts.push("configured");
+            }
+            let credential = row.credential.as_ref().or(row.derived_credential.as_ref());
+            if let Some(credential) = credential {
+                facts.push(if credential.configured {
+                    "credential stored"
+                } else {
+                    "credential missing"
+                });
+            }
+            if declaration.provider == "deepseek-account" {
+                facts.push(match row.account_available {
+                    Some(true) => "account catalog available",
+                    Some(false) => "account catalog empty",
+                    None => "account catalog unknown",
+                });
+            }
+            let mut card = div()
+                .flex()
+                .flex_col()
+                .gap(px(5.0))
+                .w_full()
+                .px(px(12.0))
+                .py(px(10.0))
+                .rounded(px(radius::MD))
+                .border(px(0.5))
+                .border_color(p.alias_border_l3)
+                .child(
+                    div()
+                        .text_size(px(14.0))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(p.alias_label_primary)
+                        .child(Self::bounded_text(&declaration.display_name, 96)),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(facts.join(" · ")),
+                );
+            if let Some(credential) = credential
+                && let Some(masked) = &credential.masked
+            {
+                card = card.child(
+                    div()
+                        .text_size(px(11.0))
+                        .text_color(p.alias_label_tertiary)
+                        .child(format!("Credential: {}", Self::bounded_text(masked, 64))),
+                );
+            }
+            if let Some(namespace) = snapshot.namespaces.get(&declaration.settings_ns) {
+                let profile = Self::json_path(&namespace.value, &declaration.settings_path)
+                    .unwrap_or(&namespace.value);
+                if let Some(models) = profile.get("models").and_then(Value::as_array) {
+                    let total = models.len();
+                    for model in models.iter().take(MODEL_BUDGET) {
+                        let id = model.get("id").and_then(Value::as_str).unwrap_or("");
+                        let name = model.get("name").and_then(Value::as_str).unwrap_or(id);
+                        let context = model
+                            .get("contextWindow")
+                            .and_then(Value::as_f64)
+                            .map(|value| format!(" · context {value}"))
+                            .unwrap_or_default();
+                        card = card.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .pl(px(8.0))
+                                .child(
+                                    div()
+                                        .text_size(px(12.0))
+                                        .text_color(p.alias_label_primary)
+                                        .child(Self::bounded_text(name, 96)),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.0))
+                                        .text_color(p.alias_label_tertiary)
+                                        .child(Self::bounded_text(&context, 64)),
+                                ),
+                        );
+                    }
+                    if total > MODEL_BUDGET {
+                        card = card.child(
+                            div()
+                                .text_size(px(11.0))
+                                .text_color(p.alias_label_tertiary)
+                                .child(format!(
+                                    "+{} more models retained only on the Host",
+                                    total - MODEL_BUDGET
+                                )),
+                        );
+                    }
+                }
+            }
+            body = body.child(card);
+        }
+        if total_providers > PROVIDER_BUDGET {
+            body = body.child(
+                div()
+                    .text_size(px(12.0))
+                    .text_color(p.alias_label_tertiary)
+                    .child(format!(
+                        "+{} more providers retained only on the Host",
+                        total_providers - PROVIDER_BUDGET
+                    )),
+            );
+        }
+        body
+    }
+
     fn simple_settings_body(&self, active: &str, cx: &mut Context<Self>) -> Div {
         let locale = cx.global::<Catalog>().locale();
         let p = cx.theme().palette;
@@ -3665,6 +4225,10 @@ impl HarnessShell {
     ) -> gpui::AnyElement {
         match active.unwrap_or("general") {
             "general" => self.general_settings_body(cx).into_any_element(),
+            "models" => self.models_settings_body(cx).into_any_element(),
+            "account" => self
+                .account_ui
+                .update(cx, |ui, cx| ui.render_section(window, cx)),
             "agent-presets" => {
                 let state = Self::agent_preset_view_state(
                     &self.agent_preset_section_controller.store().snapshot(),
