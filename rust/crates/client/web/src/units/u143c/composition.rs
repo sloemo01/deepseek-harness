@@ -517,13 +517,13 @@ pub fn browser_settings_manifest_rows() -> Vec<(&'static str, i32, &'static str,
         ("account", -10, SETTINGS_ACCOUNT_PANEL_SLOT, true),
         ("general", 0, SETTINGS_GENERAL_PANEL_SLOT, true),
         ("models", 10, SETTINGS_MODELS_PANEL_SLOT, true),
+        ("plugins", 15, SETTINGS_PLUGINS_PANEL_SLOT, false),
         (
             "agent-presets",
             20,
             SETTINGS_AGENT_PRESETS_PANEL_SLOT,
             false,
         ),
-        ("plugins", 30, SETTINGS_PLUGINS_PANEL_SLOT, false),
     ]
 }
 
@@ -770,6 +770,22 @@ mod tests {
             .map(|entry| entry.id.as_str())
             .collect();
         assert_eq!(ids, ["first", "later"]);
+    }
+
+    #[test]
+    fn static_settings_manifest_uses_oracle_section_order() {
+        let rows = browser_settings_manifest_rows();
+        let projection: Vec<_> = rows.iter().map(|(id, order, _, _)| (*id, *order)).collect();
+        assert_eq!(
+            projection,
+            [
+                ("account", -10),
+                ("general", 0),
+                ("models", 10),
+                ("plugins", 15),
+                ("agent-presets", 20),
+            ]
+        );
     }
 
     #[test]

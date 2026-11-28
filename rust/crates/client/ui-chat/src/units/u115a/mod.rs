@@ -12,6 +12,7 @@ mod compaction_preview;
 pub mod format;
 pub mod l10n;
 pub mod locale;
+pub mod locale_data;
 pub mod locales;
 pub mod markdown_view;
 pub mod model;

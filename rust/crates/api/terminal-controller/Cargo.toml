@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+
+[dev-dependencies]
+tokio = { workspace = true }

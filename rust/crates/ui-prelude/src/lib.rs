@@ -7,8 +7,9 @@
 //! [`assets`]), localized copy ([`locale`]), focus/scroll helpers
 //! ([`components`]), and platform window behavior ([`window`]).
 
-mod generated {
+pub mod generated {
     pub mod icons;
+    pub mod locales;
     pub mod tokens;
 }
 
