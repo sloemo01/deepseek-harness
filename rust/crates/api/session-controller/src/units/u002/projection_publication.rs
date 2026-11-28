@@ -7,10 +7,8 @@
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Weak};
 
-use dsh_llm_token_meter::usage_projection::token_usage_projection_definition;
 use dsh_prelude::async_trait;
 use dsh_prelude::serde_json::Value;
-use dsh_session_query_session_query::list_metadata_projection::session_list_metadata_projection_definition;
 use dsh_session_session_persistence::SessionPersistenceRuntime;
 use dsh_session_session_projection::integration::SessionProjectionRuntime;
 use dsh_session_session_projection::units::u038a::ProjectionSession;
@@ -34,25 +32,13 @@ use crate::units::u010b::web_controller::{
 };
 
 /// Register the projection folds whose owner implementations are complete in
-/// the shipped Rust data plane. This is the Host composition point required by
-/// the oracle: four lane folds are registered by the integration runtime and
-/// the two owner crates are registered as canonical trait units so their strict
-/// state/view validation reaches checkpoints and wire reads unchanged.
+/// the shipped Rust data plane. The integration runtime is the single
+/// registration owner so consolidated token-meter and session-query folds are
+/// not registered twice through stale adapter paths.
 pub fn register_shipped_projection_units(
     runtime: &SessionProjectionRuntime,
 ) -> Result<Vec<String>, String> {
-    let mut keys = runtime.register_ready_units()?;
-    keys.push(
-        runtime
-            .register_projection(token_usage_projection_definition())?
-            .key,
-    );
-    keys.push(
-        runtime
-            .register_projection(session_list_metadata_projection_definition())?
-            .key,
-    );
-    Ok(keys)
+    runtime.register_ready_units()
 }
 
 /// The installed projection plane: one registry/runtime owner plus its Remote

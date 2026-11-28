@@ -619,6 +619,8 @@ impl LiveSession {
             .read()
             .expect("session lock poisoned")
             .events
+            .read()
+            .expect("session events lock poisoned")
             .iter()
             .skip(offset)
             .take(limit)
