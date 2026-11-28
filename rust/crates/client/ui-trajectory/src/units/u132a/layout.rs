@@ -653,9 +653,13 @@ fn expand_assistant(
         }
         cell.time_seconds = tool_duration;
         cell.started_at = call_abs;
+        // `callById` seeds from the settled results and is then overlaid by
+        // the running calls, so a running record's live subcalls win while a
+        // settled result's own subcalls still surface after it completes.
         let sub_calls = running_by_id
             .get(call_id)
             .map(|call| call.sub_calls.clone())
+            .or_else(|| result.map(|result| result.sub_calls.clone()))
             .unwrap_or_default();
         out.push(LaidCell {
             abs_time: call_abs,

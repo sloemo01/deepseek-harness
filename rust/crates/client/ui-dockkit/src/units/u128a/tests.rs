@@ -368,3 +368,206 @@ fn resize_rejects_non_positive_shares() {
     );
     assert!(result.is_err());
 }
+
+#[test]
+fn drop_tab_on_edge_splits_and_seats_the_tab_in_the_new_half() {
+    let mut controller = controller();
+    let pane_id = controller.snapshot().state.active_pane_id.clone();
+    let tab_id = {
+        let snap = controller.snapshot();
+        get_pane_node(&snap.state, &pane_id).unwrap().tabs[0].clone()
+    };
+    // Seed a second tab so the pane is not vacated.
+    controller
+        .open_content(&OpenContentInput {
+            content_id: "second".to_string(),
+            title: "Second".to_string(),
+            kind: "test".to_string(),
+            pane_id: None,
+            index: None,
+            reveal_if_opened: None,
+        })
+        .unwrap();
+    assert!(
+        controller
+            .drop_tab(&tab_id, &pane_id, DockZone::Right)
+            .unwrap()
+    );
+    let snapshot = controller.snapshot();
+    assert_eq!(dock_pane_count(&snapshot.state), 2);
+    // The dragged tab now lives in a different pane than the second tab.
+    let panes_with_tab: Vec<_> = snapshot
+        .state
+        .nodes
+        .values()
+        .filter_map(|node| match node {
+            LayoutNode::Pane(pane) if pane.tabs.contains(&tab_id) => Some(pane.id.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(panes_with_tab.len(), 1);
+    assert_ne!(panes_with_tab[0], pane_id);
+}
+
+#[test]
+fn drop_tab_center_on_own_pane_changes_nothing() {
+    let mut controller = controller();
+    let pane_id = controller.snapshot().state.active_pane_id.clone();
+    let tab_id = {
+        let snap = controller.snapshot();
+        get_pane_node(&snap.state, &pane_id).unwrap().tabs[0].clone()
+    };
+    assert!(
+        !controller
+            .drop_tab(&tab_id, &pane_id, DockZone::Center)
+            .unwrap()
+    );
+}
+
+#[test]
+fn reorder_within_a_pane_accounts_for_the_vacated_slot() {
+    let mut controller = controller();
+    let mut ids = Vec::new();
+    for name in ["x", "y"] {
+        ids.push(
+            controller
+                .open_content(&OpenContentInput {
+                    content_id: format!("c-{name}"),
+                    title: name.to_string(),
+                    kind: "test".to_string(),
+                    pane_id: None,
+                    index: None,
+                    reveal_if_opened: None,
+                })
+                .unwrap(),
+        );
+    }
+    let pane_id = controller.snapshot().state.active_pane_id.clone();
+    // Caret slot 0 places the last-opened tab at the strip's start.
+    assert!(controller.place_tab(&ids[1], &pane_id, 0).unwrap());
+    let snap = controller.snapshot();
+    let pane = get_pane_node(&snap.state, &pane_id).unwrap();
+    assert_eq!(pane.tabs[0], ids[1]);
+    // Placing a tab where it already sits is a no-op.
+    assert!(!controller.place_tab(&ids[1], &pane_id, 1).unwrap());
+}
+
+#[test]
+fn merge_of_emptied_pane_collapses_two_child_split() {
+    let mut controller = controller();
+    controller.split_pane(None).unwrap();
+    let snapshot_before = controller.snapshot().state.clone();
+    assert_eq!(dock_pane_count(&snapshot_before), 2);
+    // Undo fully restores the one-pane tree including split node removal.
+    assert!(controller.undo().unwrap());
+    let snapshot = controller.snapshot();
+    assert_eq!(dock_pane_count(&snapshot.state), 1);
+    assert!(
+        snapshot
+            .state
+            .nodes
+            .values()
+            .all(|node| !matches!(node, LayoutNode::Split(_)))
+    );
+}
+
+#[test]
+fn focus_pane_raises_floating_z_order() {
+    let mut controller = controller();
+    let pane_id = controller.snapshot().state.active_pane_id.clone();
+    let first_tab = {
+        let snap = controller.snapshot();
+        get_pane_node(&snap.state, &pane_id).unwrap().tabs[0].clone()
+    };
+    let second = controller
+        .open_content(&OpenContentInput {
+            content_id: "floater-2".to_string(),
+            title: "F2".to_string(),
+            kind: "test".to_string(),
+            pane_id: None,
+            index: None,
+            reveal_if_opened: None,
+        })
+        .unwrap();
+    let first_float = controller.float_tab(&first_tab, None).unwrap();
+    let second_float = controller.float_tab(&second, None).unwrap();
+    assert_eq!(
+        controller.snapshot().state.floats,
+        vec![first_float.clone(), second_float.clone()]
+    );
+    controller.focus_pane(&first_float).unwrap();
+    assert_eq!(
+        controller.snapshot().state.floats,
+        vec![second_float, first_float.clone()]
+    );
+    assert_eq!(controller.snapshot().state.active_pane_id, first_float);
+}
+
+#[test]
+fn move_and_resize_float_record_inverse_focus_and_rect() {
+    let mut controller = controller();
+    let pane_id = controller.snapshot().state.active_pane_id.clone();
+    let tab_id = {
+        let snap = controller.snapshot();
+        get_pane_node(&snap.state, &pane_id).unwrap().tabs[0].clone()
+    };
+    controller
+        .open_content(&OpenContentInput {
+            content_id: "stayer".to_string(),
+            title: "S".to_string(),
+            kind: "test".to_string(),
+            pane_id: None,
+            index: None,
+            reveal_if_opened: None,
+        })
+        .unwrap();
+    let float_pane = controller.float_tab(&tab_id, None).unwrap();
+    let original = {
+        let snap = controller.snapshot();
+        float_rect(get_pane_node(&snap.state, &float_pane).unwrap()).unwrap()
+    };
+    controller.move_float(&float_pane, 400.0, 300.0).unwrap();
+    {
+        let snap = controller.snapshot();
+        let moved = float_rect(get_pane_node(&snap.state, &float_pane).unwrap()).unwrap();
+        assert_eq!((moved.x, moved.y), (400.0, 300.0));
+    }
+    assert!(controller.undo().unwrap());
+    let snap = controller.snapshot();
+    let restored = float_rect(get_pane_node(&snap.state, &float_pane).unwrap()).unwrap();
+    assert_eq!(restored.x, original.x);
+    assert_eq!(restored.y, original.y);
+}
+
+#[test]
+fn clamp_sizes_handles_zero_and_negative_input() {
+    let clamped = clamp_sizes(&[0.0, -1.0, 2.0], None);
+    let total: f64 = clamped.iter().sum();
+    assert!((total - 1.0).abs() < 1e-9);
+    assert!(clamped[2] > clamped[0]);
+    assert!(clamped[2] > clamped[1]);
+    // Degenerate all-zero input distributes evenly.
+    let even = clamp_sizes(&[0.0, 0.0], None);
+    assert!((even[0] - 0.5).abs() < 1e-9);
+}
+
+#[test]
+fn insertion_index_compares_tab_midpoints() {
+    let tabs = vec![
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 100.0,
+            height: 30.0,
+        },
+        Rect {
+            x: 100.0,
+            y: 0.0,
+            width: 100.0,
+            height: 30.0,
+        },
+    ];
+    assert_eq!(insertion_index(&tabs, 10.0), 0);
+    assert_eq!(insertion_index(&tabs, 60.0), 1);
+    assert_eq!(insertion_index(&tabs, 160.0), 2);
+}

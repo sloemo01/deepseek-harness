@@ -427,3 +427,290 @@ fn spring_preference_stores_publish_only_on_change() {
     assert_eq!(calls.load(Ordering::SeqCst), 1);
     assert_eq!(store.key(), "dsh.trajectory.duration");
 }
+
+fn text_block(text: &str) -> JsonValue {
+    json!({ "type": "text", "text": text })
+}
+
+#[test]
+fn fold_orphan_tool_results_fold_into_turn_one() {
+    // A tool result whose call no assistant emitted is an orphan: the fold
+    // seats it in turn 0 step 1, then folds turn 0 into turn 1.
+    let orphan = ConversationNode::ToolResult(ToolResultNode {
+        seq: 5,
+        call_id: "orphan-call".to_string(),
+        call: Some(ToolCallRef {
+            name: "bash".to_string(),
+            args_raw: "{}".to_string(),
+        }),
+        content: vec![text_block("done")],
+        call_time: Some(1000.0),
+        time: 1500.0,
+        is_error: false,
+        error: None,
+        sub_calls: Vec::new(),
+    });
+    let input = empty_input(vec![orphan]);
+    let turns = derive_trajectory_layout(&input, &en());
+    assert_eq!(turns.len(), 1);
+    assert_eq!(turns[0].turn, Some(1));
+    let tool = turns[0]
+        .groups
+        .iter()
+        .flat_map(|group| &group.cells)
+        .find(|cell| cell.kind == TrajectoryCellKind::Tool)
+        .expect("orphan tool cell");
+    assert_eq!(tool.call_id.as_deref(), Some("orphan-call"));
+    assert!((tool.time_seconds.unwrap() - 0.5).abs() < 1e-9);
+}
+
+#[test]
+fn fold_compaction_requests_render_error_and_summary_states() {
+    let mut input = empty_input(Vec::new());
+    input.requests.push(RequestView {
+        purpose: RequestPurpose::Compaction,
+        start_seq: 10,
+        started_at: 1000.0,
+        completed_at: Some(2000.0),
+        status: RequestStatus::Complete,
+        error: None,
+        usage: None,
+        turn: None,
+        step: 0,
+        prompt: None,
+        prompt_change: None,
+        summary: Some(vec![text_block("compacted summary")]),
+        raw_output: None,
+    });
+    input.requests.push(RequestView {
+        purpose: RequestPurpose::Compaction,
+        start_seq: 20,
+        started_at: 3000.0,
+        completed_at: Some(4000.0),
+        status: RequestStatus::Error,
+        error: Some(COMPACTION_INTERRUPTED_ERROR.to_string()),
+        usage: None,
+        turn: None,
+        step: 0,
+        prompt: None,
+        prompt_change: None,
+        summary: None,
+        raw_output: None,
+    });
+    let turns = derive_trajectory_layout(&input, &en());
+    assert_eq!(turns.len(), 2);
+    // Standalone compactions have no turn number.
+    assert!(turns.iter().all(|turn| turn.turn.is_none()));
+    let complete = &turns[0].groups[0].cells[0];
+    assert_eq!(complete.kind, TrajectoryCellKind::Compacted);
+    assert_eq!(
+        complete.preview_markdown.as_deref(),
+        Some("compacted summary")
+    );
+    assert_eq!(complete.output_detail.as_deref(), Some("compacted summary"));
+    assert!((complete.time_seconds.unwrap() - 1.0).abs() < 1e-9);
+    let interrupted = &turns[1].groups[0].cells[0];
+    assert!(interrupted.is_error);
+    assert_eq!(
+        interrupted.text,
+        en().t("layout.compactionInterrupted", &[])
+    );
+}
+
+#[test]
+fn fold_system_prompt_entries_sort_before_everything() {
+    let mut input = empty_input(vec![user_node(5, "hi"), assistant_node(1, 1, 6, "hello")]);
+    input.system_prompts.push(SystemPromptNode {
+        seq: 1,
+        time: 100.0,
+        text: "you are a helper".to_string(),
+        update: false,
+    });
+    let turns = derive_trajectory_layout(&input, &en());
+    let first = turns
+        .iter()
+        .flat_map(|turn| &turn.groups)
+        .flat_map(|group| &group.cells)
+        .min_by_key(|cell| cell.index)
+        .expect("a cell");
+    assert_eq!(first.kind, TrajectoryCellKind::System);
+    assert_eq!(
+        first.system_prompt_detail.as_deref(),
+        Some("you are a helper")
+    );
+    assert_eq!(first.text, en().t("layout.initialSystemPrompt", &[]));
+}
+
+#[test]
+fn fold_running_calls_emit_incomplete_tool_cells() {
+    let mut input = empty_input(vec![user_node(1, "go"), assistant_node(1, 1, 2, "working")]);
+    input.running_calls.push(RunningToolCall {
+        call_id: "run-1".to_string(),
+        name: "bash".to_string(),
+        args_raw: "{\"command\":\"sleep\"}".to_string(),
+        time: 2500.0,
+        turn: 1,
+        step: 1,
+        phase: RunningToolCallPhase::Running,
+        sub_calls: Vec::new(),
+    });
+    let turns = derive_trajectory_layout(&input, &en());
+    let tool = turns[0]
+        .groups
+        .iter()
+        .flat_map(|group| &group.cells)
+        .find(|cell| cell.call_id.as_deref() == Some("run-1"))
+        .expect("running tool cell");
+    assert_eq!(tool.kind, TrajectoryCellKind::Tool);
+    assert_eq!(tool.time_seconds, None);
+    assert_eq!(tool.tool_name.as_deref(), Some("bash"));
+    // Preparing calls are invisible.
+    let mut input = empty_input(vec![assistant_node(1, 1, 2, "working")]);
+    input.running_calls.push(RunningToolCall {
+        call_id: "prep-1".to_string(),
+        name: "bash".to_string(),
+        args_raw: String::new(),
+        time: 2500.0,
+        turn: 1,
+        step: 1,
+        phase: RunningToolCallPhase::Preparing,
+        sub_calls: Vec::new(),
+    });
+    let turns = derive_trajectory_layout(&input, &en());
+    assert!(
+        turns
+            .iter()
+            .flat_map(|turn| &turn.groups)
+            .flat_map(|group| &group.cells)
+            .all(|cell| cell.call_id.as_deref() != Some("prep-1"))
+    );
+}
+
+#[test]
+fn fold_subtool_calls_nest_under_the_parent_tool() {
+    let assistant = ConversationNode::Assistant(AssistantMessageNode {
+        seq: 2,
+        time: 3000.0,
+        turn: 1,
+        step: 1,
+        blocks: vec![AssistantBlock::ToolCall {
+            call_id: "parent".to_string(),
+            name: "run_code".to_string(),
+            args_raw: "{}".to_string(),
+        }],
+        usage: None,
+        timing: None,
+        interrupted: false,
+    });
+    let child_result = ToolResultNode {
+        seq: 4,
+        call_id: "child".to_string(),
+        call: Some(ToolCallRef {
+            name: "bash".to_string(),
+            args_raw: "{}".to_string(),
+        }),
+        content: vec![text_block("child output")],
+        call_time: Some(2100.0),
+        time: 2400.0,
+        is_error: false,
+        error: None,
+        sub_calls: Vec::new(),
+    };
+    let result = ConversationNode::ToolResult(ToolResultNode {
+        seq: 3,
+        call_id: "parent".to_string(),
+        call: Some(ToolCallRef {
+            name: "run_code".to_string(),
+            args_raw: "{}".to_string(),
+        }),
+        content: vec![text_block("parent output")],
+        call_time: Some(2000.0),
+        time: 2500.0,
+        is_error: false,
+        error: None,
+        sub_calls: vec![SubCall::Settled(Box::new(child_result))],
+    });
+    let input = empty_input(vec![assistant, result]);
+    let turns = derive_trajectory_layout(&input, &en());
+    let cells: Vec<&TrajectoryCellProps> = turns[0]
+        .groups
+        .iter()
+        .flat_map(|group| &group.cells)
+        .collect();
+    let parent_pos = cells
+        .iter()
+        .position(|cell| cell.call_id.as_deref() == Some("parent"))
+        .expect("parent");
+    let sub_pos = cells
+        .iter()
+        .position(|cell| cell.kind == TrajectoryCellKind::Subtool)
+        .expect("subtool");
+    // The subtool renders immediately after its parent.
+    assert_eq!(sub_pos, parent_pos + 1);
+    let sub = cells[sub_pos];
+    assert_eq!(sub.call_id.as_deref(), Some("child"));
+    assert_eq!(sub.result_preview_markdown.as_deref(), Some("child output"));
+    assert!((sub.time_seconds.unwrap() - 0.3).abs() < 1e-9);
+}
+
+#[test]
+fn fold_group_description_spans_wall_time_and_counts_tools() {
+    let assistant = ConversationNode::Assistant(AssistantMessageNode {
+        seq: 2,
+        time: 5000.0,
+        turn: 1,
+        step: 1,
+        blocks: vec![
+            AssistantBlock::ToolCall {
+                call_id: "c1".to_string(),
+                name: "bash".to_string(),
+                args_raw: "{}".to_string(),
+            },
+            AssistantBlock::ToolCall {
+                call_id: "c2".to_string(),
+                name: "bash".to_string(),
+                args_raw: "{}".to_string(),
+            },
+        ],
+        usage: None,
+        timing: None,
+        interrupted: false,
+    });
+    let input = empty_input(vec![assistant]);
+    let turns = derive_trajectory_layout(&input, &en());
+    let step_group = turns[0]
+        .groups
+        .iter()
+        .find(|group| group.title.contains("1"))
+        .expect("step group");
+    let description = step_group.description.as_deref().unwrap_or_default();
+    assert!(description.contains("bash×2"), "got {description:?}");
+}
+
+#[test]
+fn fold_assistant_only_activity_summarizes_tool_only_messages() {
+    let assistant = ConversationNode::Assistant(AssistantMessageNode {
+        seq: 2,
+        time: 2000.0,
+        turn: 1,
+        step: 1,
+        blocks: vec![AssistantBlock::ToolCall {
+            call_id: "c1".to_string(),
+            name: "bash".to_string(),
+            args_raw: "{}".to_string(),
+        }],
+        usage: None,
+        timing: None,
+        interrupted: false,
+    });
+    let input = empty_input(vec![assistant]);
+    let turns = derive_trajectory_layout(&input, &en());
+    let message = turns[0]
+        .groups
+        .iter()
+        .flat_map(|group| &group.cells)
+        .find(|cell| cell.kind == TrajectoryCellKind::Message)
+        .expect("message");
+    assert_eq!(message.text, en().t("layout.toolCallOnly", &[]));
+    assert_eq!(message.record_id.as_deref(), Some("assistant\u{0}1\u{0}1"));
+}
