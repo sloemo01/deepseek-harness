@@ -214,7 +214,7 @@ pub trait AgentHostFacade: Send + Sync {
     fn current_default_model(&self) -> ModelSelection;
     /// Blankness predicate: no open turn and no completed turn.
     fn is_blank(&self, agent: &Arc<dyn AgentFacade>) -> bool;
-    async fn canonical_path(&self, path: &str) -> String;
+    async fn canonical_path(&self, path: &str) -> Result<String, String>;
 }
 
 /// Placement and Agent preset for one Session created for a new conversation.
@@ -511,6 +511,7 @@ impl ApiSessionAgentController {
             if !self
                 .names_directory(live.header().cwd.as_deref(), &request.cwd)
                 .await
+                .map_err(ActivationFailure::Internal)?
             {
                 return Err(ActivationFailure::CwdConflict(ApiSessionCwdConflict {
                     session_id: live.id(),
@@ -551,6 +552,7 @@ impl ApiSessionAgentController {
         if !self
             .names_directory(observation.header.cwd.as_deref(), &request.cwd)
             .await
+            .map_err(ActivationFailure::Internal)?
         {
             return Err(ActivationFailure::CwdConflict(ApiSessionCwdConflict {
                 session_id: session_id.to_owned(),
@@ -699,7 +701,11 @@ impl ApiSessionAgentController {
                     "failed to ensure project directory \"{cwd}\": {error}"
                 ))
             })?;
-        let canonical = self.host.canonical_path(cwd).await;
+        let canonical = self
+            .host
+            .canonical_path(cwd)
+            .await
+            .map_err(AgentServiceFailure::Internal)?;
         self.host
             .create_agent(AgentCompositionRequest {
                 session_id,
@@ -714,14 +720,18 @@ impl ApiSessionAgentController {
             .await
     }
 
-    async fn names_directory(&self, recorded: Option<&str>, requested: &str) -> bool {
+    async fn names_directory(
+        &self,
+        recorded: Option<&str>,
+        requested: &str,
+    ) -> Result<bool, String> {
         if recorded == Some(requested) {
-            return true;
+            return Ok(true);
         }
         let Some(recorded) = recorded else {
-            return false;
+            return Ok(false);
         };
-        recorded == self.host.canonical_path(requested).await
+        Ok(recorded == self.host.canonical_path(requested).await?)
     }
 
     async fn claim_lock(&self, session_id: &str) -> Arc<Mutex<()>> {
