@@ -119,93 +119,168 @@ enum StreamTerminal {
     Closed,
 }
 
-struct RemoteStream {
+struct StreamHandlers {
+    item: Rc<dyn Fn(Value)>,
+    terminal: Rc<dyn Fn(StreamTerminal)>,
+}
+
+/// One canonical `/api/remote.mux` carrier. Workspace and session follows are
+/// logical streams multiplexed on this socket; reconnecting replaces the whole
+/// carrier and then re-opens their baselines rather than replaying items.
+struct RemoteMux {
     socket: WebSocket,
-    stream_id: String,
+    handlers: Rc<RefCell<HashMap<String, StreamHandlers>>>,
+    pending: Rc<RefCell<Vec<String>>>,
     _open: Closure<dyn FnMut()>,
     _message: Closure<dyn FnMut(MessageEvent)>,
     _close: Closure<dyn FnMut(CloseEvent)>,
     _error: Closure<dyn FnMut(ErrorEvent)>,
 }
 
-impl Drop for RemoteStream {
-    fn drop(&mut self) {
-        if self.socket.ready_state() <= WebSocket::OPEN {
-            let cancel = json!({"type":"cancel","streamId":self.stream_id}).to_string();
+impl RemoteMux {
+    fn connect() -> Result<Rc<Self>, String> {
+        let socket = WebSocket::new(&websocket_url()?).map_err(|error| {
+            error
+                .as_string()
+                .unwrap_or_else(|| "unable to open Remote mux".into())
+        })?;
+        let handlers = Rc::new(RefCell::new(HashMap::<String, StreamHandlers>::new()));
+        let pending = Rc::new(RefCell::new(Vec::<String>::new()));
+        let terminal_notified = Rc::new(Cell::new(false));
+
+        let open_socket = socket.clone();
+        let open_pending = pending.clone();
+        let open = Closure::wrap(Box::new(move || {
+            for frame in open_pending.borrow_mut().drain(..) {
+                let _ = open_socket.send_with_str(&frame);
+            }
+        }) as Box<dyn FnMut()>);
+        socket.set_onopen(Some(open.as_ref().unchecked_ref()));
+
+        let message_handlers = handlers.clone();
+        let message = Closure::wrap(Box::new(move |event: MessageEvent| {
+            let Some(text) = event.data().as_string() else {
+                return;
+            };
+            let Ok(frame) = serde_json::from_str::<Value>(&text) else {
+                return;
+            };
+            let Some(stream_id) = frame.get("streamId").and_then(Value::as_str) else {
+                return;
+            };
+            let handler = message_handlers
+                .borrow()
+                .get(stream_id)
+                .map(|handler| (handler.item.clone(), handler.terminal.clone()));
+            let Some((on_item, on_terminal)) = handler else {
+                return;
+            };
+            match frame.get("type").and_then(Value::as_str) {
+                Some("item") => on_item(frame.get("value").cloned().unwrap_or(Value::Null)),
+                Some("end") => {
+                    message_handlers.borrow_mut().remove(stream_id);
+                    on_terminal(StreamTerminal::End);
+                }
+                Some("error") => {
+                    message_handlers.borrow_mut().remove(stream_id);
+                    on_terminal(StreamTerminal::Error);
+                }
+                _ => {}
+            }
+        }) as Box<dyn FnMut(MessageEvent)>);
+        socket.set_onmessage(Some(message.as_ref().unchecked_ref()));
+
+        let close_handlers = handlers.clone();
+        let close_notified = terminal_notified.clone();
+        let close = Closure::wrap(Box::new(move |_: CloseEvent| {
+            if close_notified.replace(true) {
+                return;
+            }
+            let handlers = close_handlers
+                .borrow_mut()
+                .drain()
+                .map(|(_, handler)| handler.terminal)
+                .collect::<Vec<_>>();
+            for terminal in handlers {
+                terminal(StreamTerminal::Closed);
+            }
+        }) as Box<dyn FnMut(CloseEvent)>);
+        socket.set_onclose(Some(close.as_ref().unchecked_ref()));
+
+        let error_handlers = handlers.clone();
+        let error_notified = terminal_notified.clone();
+        let error = Closure::wrap(Box::new(move |_: ErrorEvent| {
+            if error_notified.replace(true) {
+                return;
+            }
+            let handlers = error_handlers
+                .borrow_mut()
+                .drain()
+                .map(|(_, handler)| handler.terminal)
+                .collect::<Vec<_>>();
+            for terminal in handlers {
+                terminal(StreamTerminal::Error);
+            }
+        }) as Box<dyn FnMut(ErrorEvent)>);
+        socket.set_onerror(Some(error.as_ref().unchecked_ref()));
+
+        Ok(Rc::new(Self {
+            socket,
+            handlers,
+            pending,
+            _open: open,
+            _message: message,
+            _close: close,
+            _error: error,
+        }))
+    }
+
+    fn open_stream(
+        self: &Rc<Self>,
+        endpoint: &str,
+        args: Value,
+        on_item: Rc<dyn Fn(Value)>,
+        on_terminal: Rc<dyn Fn(StreamTerminal)>,
+    ) -> String {
+        let stream_id = mint_id("stream");
+        self.handlers.borrow_mut().insert(
+            stream_id.clone(),
+            StreamHandlers {
+                item: on_item,
+                terminal: on_terminal,
+            },
+        );
+        let frame = json!({
+            "type":"open",
+            "streamId":stream_id,
+            "endpoint":endpoint,
+            "payload":{"args":args},
+        })
+        .to_string();
+        if self.socket.ready_state() == WebSocket::OPEN {
+            let _ = self.socket.send_with_str(&frame);
+        } else {
+            self.pending.borrow_mut().push(frame);
+        }
+        stream_id
+    }
+
+    fn close_stream(&self, stream_id: &str) {
+        if self.handlers.borrow_mut().remove(stream_id).is_some()
+            && self.socket.ready_state() == WebSocket::OPEN
+        {
+            let cancel = json!({"type":"cancel","streamId":stream_id}).to_string();
             let _ = self.socket.send_with_str(&cancel);
-            let _ = self.socket.close();
         }
     }
 }
 
-fn open_remote_stream(
-    endpoint: &str,
-    args: Value,
-    on_item: Rc<dyn Fn(Value)>,
-    on_terminal: Rc<dyn Fn(StreamTerminal)>,
-) -> Result<RemoteStream, String> {
-    let socket = WebSocket::new(&websocket_url()?).map_err(|error| {
-        error
-            .as_string()
-            .unwrap_or_else(|| "unable to open Remote mux".into())
-    })?;
-    let stream_id = mint_id("stream");
-    let open_frame = json!({
-        "type":"open",
-        "streamId":stream_id,
-        "endpoint":endpoint,
-        "payload":{"args":args},
-    })
-    .to_string();
-
-    let open_socket = socket.clone();
-    let open_frame_for_open = open_frame.clone();
-    let open = Closure::wrap(Box::new(move || {
-        let _ = open_socket.send_with_str(&open_frame_for_open);
-    }) as Box<dyn FnMut()>);
-    socket.set_onopen(Some(open.as_ref().unchecked_ref()));
-
-    let message_terminal = on_terminal.clone();
-    let message_stream_id = stream_id.clone();
-    let message = Closure::wrap(Box::new(move |event: MessageEvent| {
-        let Some(text) = event.data().as_string() else {
-            return;
-        };
-        let Ok(frame) = serde_json::from_str::<Value>(&text) else {
-            return;
-        };
-        if frame.get("streamId").and_then(Value::as_str) != Some(message_stream_id.as_str()) {
-            return;
+impl Drop for RemoteMux {
+    fn drop(&mut self) {
+        if self.socket.ready_state() <= WebSocket::OPEN {
+            let _ = self.socket.close();
         }
-        match frame.get("type").and_then(Value::as_str) {
-            Some("item") => on_item(frame.get("value").cloned().unwrap_or(Value::Null)),
-            Some("end") => message_terminal(StreamTerminal::End),
-            Some("error") => message_terminal(StreamTerminal::Error),
-            _ => {}
-        }
-    }) as Box<dyn FnMut(MessageEvent)>);
-    socket.set_onmessage(Some(message.as_ref().unchecked_ref()));
-
-    let close_terminal = on_terminal.clone();
-    let close = Closure::wrap(Box::new(move |_: CloseEvent| {
-        close_terminal(StreamTerminal::Closed);
-    }) as Box<dyn FnMut(CloseEvent)>);
-    socket.set_onclose(Some(close.as_ref().unchecked_ref()));
-
-    let error_terminal = on_terminal;
-    let error = Closure::wrap(Box::new(move |_: ErrorEvent| {
-        error_terminal(StreamTerminal::Error);
-    }) as Box<dyn FnMut(ErrorEvent)>);
-    socket.set_onerror(Some(error.as_ref().unchecked_ref()));
-
-    Ok(RemoteStream {
-        socket,
-        stream_id,
-        _open: open,
-        _message: message,
-        _close: close,
-        _error: error,
-    })
+    }
 }
 
 #[derive(Clone)]
@@ -225,8 +300,9 @@ struct AppStore {
     submit_machine: RwSignal<SubmitMachine>,
     workspace_projection: Rc<RefCell<WorkspaceProjection>>,
     transcript_projection: Rc<RefCell<TranscriptProjection>>,
-    workspace_stream: Rc<RefCell<Option<RemoteStream>>>,
-    session_stream: Rc<RefCell<Option<RemoteStream>>>,
+    mux: Rc<RefCell<Option<Rc<RemoteMux>>>>,
+    workspace_stream_id: Rc<RefCell<Option<String>>>,
+    session_stream_id: Rc<RefCell<Option<String>>>,
     workspace_generation: Rc<Cell<u64>>,
     session_generation: Rc<Cell<u64>>,
     reconnect_nonce: RwSignal<u64>,
@@ -251,8 +327,9 @@ impl AppStore {
             submit_machine: RwSignal::new(SubmitMachine::default()),
             workspace_projection: Rc::new(RefCell::new(WorkspaceProjection::default())),
             transcript_projection: Rc::new(RefCell::new(TranscriptProjection::default())),
-            workspace_stream: Rc::new(RefCell::new(None)),
-            session_stream: Rc::new(RefCell::new(None)),
+            mux: Rc::new(RefCell::new(None)),
+            workspace_stream_id: Rc::new(RefCell::new(None)),
+            session_stream_id: Rc::new(RefCell::new(None)),
             workspace_generation: Rc::new(Cell::new(0)),
             session_generation: Rc::new(Cell::new(0)),
             reconnect_nonce: RwSignal::new(0),
@@ -299,7 +376,18 @@ fn connect_workspace_stream(store: AppStore) {
         .workspace_generation
         .set(store.workspace_generation.get() + 1);
     let generation = store.workspace_generation.get();
-    let _ = store.workspace_stream.replace(None);
+    let mux = match RemoteMux::connect() {
+        Ok(mux) => mux,
+        Err(error) => {
+            store.status.set("Reconnecting".into());
+            store.set_error(error);
+            store.reconnect_nonce.update(|nonce| *nonce += 1);
+            return;
+        }
+    };
+    store.mux.replace(Some(mux.clone()));
+    store.workspace_stream_id.replace(None);
+    store.session_stream_id.replace(None);
     let item_store = store.clone();
     let terminal_store = store.clone();
     let on_item =
@@ -319,15 +407,10 @@ fn connect_workspace_stream(store: AppStore) {
             terminal_store.reconnect_nonce.update(|nonce| *nonce += 1);
         }
     });
-    match open_remote_stream("workspace/follow", json!({}), on_item, on_terminal) {
-        Ok(stream) => {
-            store.workspace_stream.replace(Some(stream));
-        }
-        Err(error) => {
-            store.status.set("Reconnecting".into());
-            store.set_error(error);
-            store.reconnect_nonce.update(|nonce| *nonce += 1);
-        }
+    let stream_id = mux.open_stream("workspace/follow", json!({}), on_item, on_terminal);
+    store.workspace_stream_id.replace(Some(stream_id));
+    if let Some(session_id) = store.selected_session.get_untracked() {
+        connect_session_stream(store, session_id);
     }
 }
 
@@ -336,7 +419,11 @@ fn connect_session_stream(store: AppStore, session_id: String) {
         .session_generation
         .set(store.session_generation.get() + 1);
     let generation = store.session_generation.get();
-    let _ = store.session_stream.replace(None);
+    if let Some(mux) = store.mux.borrow().as_ref().cloned()
+        && let Some(old_id) = store.session_stream_id.replace(None)
+    {
+        mux.close_stream(&old_id);
+    }
     store.transcript_projection.borrow_mut().rows.clear();
     store.rows.set(Vec::new());
     let args = json!({
@@ -386,16 +473,23 @@ fn connect_session_stream(store: AppStore, session_id: String) {
         terminal_store.status.set("Reconnecting".into());
         terminal_store.reconnect_nonce.update(|nonce| *nonce += 1);
     });
-    match open_remote_stream("session/follow", args, on_item, on_terminal) {
-        Ok(stream) => {
-            store.session_stream.replace(Some(stream));
-        }
-        Err(error) => {
-            store.status.set("Reconnecting".into());
-            store.set_error(error);
-            store.reconnect_nonce.update(|nonce| *nonce += 1);
-        }
-    }
+    let mux = match store.mux.borrow().as_ref().cloned() {
+        Some(mux) => mux,
+        None => match RemoteMux::connect() {
+            Ok(mux) => {
+                store.mux.replace(Some(mux.clone()));
+                mux
+            }
+            Err(error) => {
+                store.status.set("Reconnecting".into());
+                store.set_error(error);
+                store.reconnect_nonce.update(|nonce| *nonce += 1);
+                return;
+            }
+        },
+    };
+    let stream_id = mux.open_stream("session/follow", args, on_item, on_terminal);
+    store.session_stream_id.replace(Some(stream_id));
 }
 
 async fn refresh_sessions(store: AppStore) {
@@ -755,14 +849,14 @@ pub fn BrowserApp() -> impl IntoView {
         if reconnect_store.reconnect_nonce.get() == 0 {
             return;
         }
+        let workspace_generation = reconnect_store.workspace_generation.get();
         let store = reconnect_store.clone();
         leptos::task::spawn_local(async move {
             TimeoutFuture::new(RECONNECT_DELAY_MS).await;
-            if store.status.get_untracked() == "Reconnecting" {
-                connect_workspace_stream(store.clone());
-                if let Some(session_id) = store.selected_session.get_untracked() {
-                    connect_session_stream(store, session_id);
-                }
+            if store.status.get_untracked() == "Reconnecting"
+                && store.workspace_generation.get() == workspace_generation
+            {
+                connect_workspace_stream(store);
             }
         });
     });
