@@ -447,6 +447,19 @@ async fn timed_execute_rejects_invalid_timeout_argument() {
 }
 
 #[test]
+fn facade_error_messages_match_core_tool_contract() {
+    let args_error = super::facade::ToolArgsError(vec!["first".into(), "second".into()]);
+    assert_eq!(args_error.to_string(), "invalid arguments: first; second");
+
+    let context_error =
+        super::facade::ToolContextUnavailableError("timed questions require a live agent".into());
+    assert_eq!(
+        context_error.to_string(),
+        "timed questions require a live agent"
+    );
+}
+
+#[test]
 fn render_serializes_compact_json() {
     let value = json!({ "answers": [] });
     let blocks = super::facade::render_json(&json!({}), &value);
