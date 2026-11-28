@@ -1,3 +1,4 @@
-//! Migration unit `u117a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Native port of the package client half; see README.md.
+
+pub mod l10n;
+pub mod locales;
