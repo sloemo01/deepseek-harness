@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-046-ui-directory-picker-browse-u145b",
+  "file_count": 6,
+  "files": [
+    "packages/client/ui-directory-picker-browse/src/client/DirectoryBrowser.tsx",
+    "packages/client/ui-directory-picker-browse/src/client/flow.ts",
+    "packages/client/ui-directory-picker-browse/src/client/index.ts",
+    "packages/client/ui-directory-picker-browse/src/css-modules.d.ts",
+    "packages/client/ui-directory-picker-browse/src/index.ts",
+    "packages/client/ui-directory-picker-browse/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

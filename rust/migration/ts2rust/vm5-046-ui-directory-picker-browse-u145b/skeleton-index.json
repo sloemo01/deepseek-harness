@@ -1,0 +1,57 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/client/DirectoryBrowser.tsx",
+      "lines": 1053,
+      "bytes": 51936
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/client/flow.ts",
+      "lines": 44,
+      "bytes": 1986
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/client/index.ts",
+      "lines": 190,
+      "bytes": 8961
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/index.ts",
+      "lines": 11,
+      "bytes": 483
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "DirectoryBrowserProps",
+    "ScannedDirectory",
+    "BrowseFlowInjected"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "failureText",
+    "displayCrumbs",
+    "separatorOf",
+    "levelDirectory",
+    "draftDirectory",
+    "readDraft",
+    "visibleEntries",
+    "LevelColumn",
+    "DirectoryBrowser",
+    "BrowseDirectoryFlow",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 2
+}
