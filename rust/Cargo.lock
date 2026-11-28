@@ -3359,6 +3359,7 @@ dependencies = [
 name = "dsh-experimental-client-ui-stats"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "gpui",
  "indexmap",

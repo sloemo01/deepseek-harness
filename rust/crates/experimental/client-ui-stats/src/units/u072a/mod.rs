@@ -4,6 +4,7 @@
 pub mod aggregate;
 pub mod compaction;
 pub mod contract;
+pub mod controller;
 pub mod definition;
 pub mod event;
 pub mod fold;
@@ -24,6 +25,7 @@ pub use compaction::{
     compaction_event_id, compaction_metrics, fold_compaction, new_compaction_state,
 };
 pub use contract::*;
+pub use controller::ControllerStatsSession;
 pub use definition::{
     END_KIND, EVENT_KIND, PROMPT_KIND, STAT_DEFINITIONS, STEP_KIND, StatsDefinitionRegistry,
     TARGET, register_stats_definitions,
