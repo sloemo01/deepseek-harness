@@ -1,3 +1,3 @@
-//! Migration unit `u109a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+mod framing;
+
+pub use framing::{FrameDecoder, FrameError, encode_message};
