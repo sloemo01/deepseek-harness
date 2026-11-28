@@ -122,6 +122,23 @@ pub trait WorkspaceFollowSink {
     fn replace_pinned(&self, pinned_session_ids: Vec<SessionId>);
 }
 
+type WorkspaceListener = Arc<dyn Fn() + Send + Sync>;
+
+/// Owned workspace invalidation subscription. Dropping it unregisters the
+/// listener, so shell/controller generations cannot accumulate callbacks.
+pub struct WorkspaceSubscription {
+    listeners: Arc<Mutex<Vec<WorkspaceListener>>>,
+    listener: WorkspaceListener,
+}
+
+impl Drop for WorkspaceSubscription {
+    fn drop(&mut self) {
+        if let Ok(mut listeners) = self.listeners.lock() {
+            listeners.retain(|candidate| !Arc::ptr_eq(candidate, &self.listener));
+        }
+    }
+}
+
 /// Owns the Client Workspace projection, mutation echoes, and stream/unary race resolution.
 ///
 /// Notifications are synchronous at the commit point in Rust. The oracle's
@@ -130,7 +147,7 @@ pub trait WorkspaceFollowSink {
 pub struct ClientWorkspaceModel {
     remote: Arc<dyn WorkspaceRemote>,
     mutable: Mutex<MutableModel>,
-    listeners: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
+    listeners: Arc<Mutex<Vec<WorkspaceListener>>>,
 }
 
 impl ClientWorkspaceModel {
@@ -138,7 +155,7 @@ impl ClientWorkspaceModel {
         Self {
             remote,
             mutable: Mutex::new(MutableModel::default()),
-            listeners: Mutex::new(Vec::new()),
+            listeners: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
@@ -173,6 +190,19 @@ impl ClientWorkspaceModel {
             state: state.state,
             phase: state.phase,
             error: state.error.clone(),
+        }
+    }
+
+    /// Subscribe to Workspace state invalidation for the lifetime of the
+    /// returned owned guard.
+    pub fn subscribe_owned(&self, listener: WorkspaceListener) -> WorkspaceSubscription {
+        self.listeners
+            .lock()
+            .expect("workspace listeners poisoned")
+            .push(listener.clone());
+        WorkspaceSubscription {
+            listeners: self.listeners.clone(),
+            listener,
         }
     }
 
@@ -739,5 +769,23 @@ mod tests {
                 .iter()
                 .any(|id| id == &format!("workspace-{}", REMOVED_WORKSPACE_TOMBSTONE_CAP + 7))
         );
+    }
+
+    #[test]
+    fn owned_subscription_unregisters_on_drop() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let model = ClientWorkspaceModel::new(Arc::new(NoopRemote));
+        let calls = Arc::new(AtomicUsize::new(0));
+        let listener_calls = calls.clone();
+        {
+            let _subscription = model.subscribe_owned(Arc::new(move || {
+                listener_calls.fetch_add(1, Ordering::SeqCst);
+            }));
+            model.notify();
+            assert_eq!(calls.load(Ordering::SeqCst), 1);
+        }
+        model.notify();
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
     }
 }

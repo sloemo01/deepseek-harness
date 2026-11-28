@@ -179,6 +179,7 @@ struct ChatRuntime {
     sessions: Option<std::sync::Arc<ClientSessions>>,
     workspaces: Option<Arc<ClientWorkspaceModel>>,
     workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
+    workspace_subscription: Option<workspace_api::WorkspaceSubscription>,
     active_session_id: Option<api::SessionId>,
     reference: Option<SessionReference>,
     terminals: Option<Arc<ClientTerminals>>,
@@ -6318,12 +6319,9 @@ fn main() {
                                         let workspace_remote = remote::NativeWorkspaceRemote::new(client.clone());
                                         let workspaces = Arc::new(workspace_api::ClientWorkspaceModel::new(Arc::new(workspace_remote)));
                                         let workspace_notify = workspace_changed_tx.clone();
-                                        // The subscription lasts as long as the runtime-owned model; the
-                                        // returned disposer is intentionally forgotten because the native
-                                        // shell never replaces this controller generation.
-                                        std::mem::forget(workspaces.subscribe(Arc::new(move || {
+                                        let workspace_subscription = workspaces.subscribe_owned(Arc::new(move || {
                                             let _ = workspace_notify.send(());
-                                        })));
+                                        }));
                                         let follow = remote::NativeWorkspaceFollowControl::start(client.clone(), workspaces.clone());
                                         let terminal_remote = Arc::new(remote::NativeTerminalRemote::new(client.clone()));
                                         let terminal_storage = terminal::FileKeyValueStorage::new(
@@ -6356,7 +6354,7 @@ fn main() {
                                                 agent_preset: None,
                                             }).await.map_err(|e| e.to_string())?
                                         };
-                                        Ok::<_, String>((sessions, workspaces, follow, id, terminals))
+                                        Ok::<_, String>((sessions, workspaces, follow, workspace_subscription, id, terminals))
                                     }.await;
                                     let _ = tx.send(result);
                                 });
@@ -6370,10 +6368,11 @@ fn main() {
                         created = created_rx.recv() => {
                             let Some(result) = created else { break };
                             match result {
-                                Ok((sessions, workspaces, follow, id, terminals)) => {
+                                Ok((sessions, workspaces, follow, workspace_subscription, id, terminals)) => {
                                     let _ = runtime.update(cx, |runtime, cx| {
                                         runtime.workspaces = Some(workspaces);
                                         runtime.workspace_follow = Some(follow);
+                                        runtime.workspace_subscription = Some(workspace_subscription);
                                         cx.notify();
                                     });
                                     let _ = cx.update(|cx| {
