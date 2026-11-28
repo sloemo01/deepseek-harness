@@ -3279,9 +3279,13 @@ dependencies = [
 name = "dsh-experimental-claude-code-mods"
 version = "0.0.0"
 dependencies = [
+ "dsh-llm-llm",
  "dsh-prelude",
+ "indexmap",
+ "regex",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
