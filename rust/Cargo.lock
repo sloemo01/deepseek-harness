@@ -4315,7 +4315,16 @@ dependencies = [
 name = "dsh-telemetry-otel"
 version = "0.0.0"
 dependencies = [
+ "bytes",
  "dsh-prelude",
+ "flate2",
+ "rand 0.9.5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tracing",
 ]
 
 [[package]]
