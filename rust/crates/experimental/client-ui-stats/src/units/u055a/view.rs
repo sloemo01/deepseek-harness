@@ -1867,6 +1867,20 @@ impl Render for StatsRowsView {
                     .flex()
                     .items_center()
                     .justify_center()
+                    .id("stats-lightbox")
+                    .focusable()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|view, _event, _window, cx| {
+                            view.apply_action(&UiAction::CloseLightbox, cx);
+                        }),
+                    )
+                    .on_key_down(cx.listener(|view, event: &KeyDownEvent, _window, cx| {
+                        if event.keystroke.key == "escape" {
+                            cx.stop_propagation();
+                            view.apply_action(&UiAction::CloseLightbox, cx);
+                        }
+                    }))
                     .bg(dsh_ui_prelude::gpui::Rgba {
                         r: 0.0,
                         g: 0.0,
