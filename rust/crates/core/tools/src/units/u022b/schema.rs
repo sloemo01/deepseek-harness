@@ -4,6 +4,8 @@
 //! The compiler preserves the oracle's author-only vocabulary and projects to
 //! the raw JSON Schema subset implemented by the adjacent core-tools unit.
 
+use std::fmt;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use dsh_prelude::serde_json::{Map, Value, json};
@@ -25,7 +27,7 @@ fn author_error(message: String) -> JsonSchemaError {
 
 fn assert_author_keys(
     source: &Map<String, Value>,
-    path: &str,
+    path: &dyn fmt::Display,
     allowed: &[&str],
 ) -> Result<(), JsonSchemaError> {
     for key in source.keys() {
@@ -46,72 +48,335 @@ fn copy_annotations(source: &Map<String, Value>, target: &mut Map<String, Value>
     }
 }
 
-fn compile_value_schema_inner(
-    input: &Value,
-    path: &str,
-    allow_required: bool,
+struct CompiledPropertyMap {
+    properties: Value,
+    required: Option<Vec<String>>,
+}
+
+enum CompileOutput {
+    Value(Value),
+    Properties(CompiledPropertyMap),
+}
+
+#[derive(Clone)]
+struct CompilePath {
+    node: Rc<CompilePathNode>,
+}
+
+struct CompilePathNode {
+    parent: Option<Rc<CompilePathNode>>,
+    segment: String,
+}
+
+impl CompilePath {
+    fn root(path: &str) -> Self {
+        Self {
+            node: Rc::new(CompilePathNode {
+                parent: None,
+                segment: path.to_owned(),
+            }),
+        }
+    }
+
+    fn child(&self, segment: String) -> Self {
+        Self {
+            node: Rc::new(CompilePathNode {
+                parent: Some(self.node.clone()),
+                segment,
+            }),
+        }
+    }
+}
+
+impl fmt::Display for CompilePath {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut segments = Vec::new();
+        let mut current = Some(&self.node);
+        while let Some(node) = current {
+            segments.push(node.segment.as_str());
+            current = node.parent.as_ref();
+        }
+        for segment in segments.iter().rev() {
+            f.write_str(segment)?;
+        }
+        Ok(())
+    }
+}
+
+struct PropertyMapState<'a> {
+    entries: Vec<(&'a String, &'a Value)>,
+    path: CompilePath,
+    index: usize,
+    required: Vec<String>,
+    properties: Map<String, Value>,
+}
+
+enum CompileTask<'a> {
+    Value {
+        input: &'a Value,
+        path: CompilePath,
+        allow_required: bool,
+    },
+    PropertyMap {
+        input: &'a Value,
+        path: CompilePath,
+    },
+    PropertyMapStep(PropertyMapState<'a>),
+    ResumePropertyMap {
+        state: PropertyMapState<'a>,
+        key: String,
+    },
+    AssembleOneOf {
+        source: &'a Map<String, Value>,
+        branch_count: usize,
+    },
+    AssembleObject {
+        source: &'a Map<String, Value>,
+        additional: bool,
+        has_properties: bool,
+    },
+    AssembleArray {
+        source: &'a Map<String, Value>,
+        has_items: bool,
+    },
+}
+
+fn pop_value_output(outputs: &mut Vec<CompileOutput>) -> Value {
+    match outputs.pop().expect("compiled value output missing") {
+        CompileOutput::Value(value) => value,
+        CompileOutput::Properties(_) => panic!("compiled property map used as a value schema"),
+    }
+}
+
+fn pop_properties_output(outputs: &mut Vec<CompileOutput>) -> CompiledPropertyMap {
+    match outputs.pop().expect("compiled properties output missing") {
+        CompileOutput::Properties(properties) => properties,
+        CompileOutput::Value(_) => panic!("compiled value used as a property map"),
+    }
+}
+
+fn compile_leaf_schema(
+    source: &Map<String, Value>,
+    path: &CompilePath,
+    kind: &str,
 ) -> Result<Value, JsonSchemaError> {
-    let Some(source) = input.as_object() else {
-        return Err(author_error(format!(
-            "{path} must be a value schema object"
-        )));
-    };
-    let mut allowed: Vec<&str> = ANNOTATION_KEYS.to_vec();
-    if allow_required {
-        allowed.push("required");
-    }
-
     let mut node = Map::new();
-    if source.contains_key("oneOf") {
-        allowed.extend(["oneOf", "type"]);
-        assert_author_keys(source, path, &allowed)?;
-        if source.contains_key("type") {
+    node.insert("type".into(), json!(kind));
+    copy_annotations(source, &mut node);
+    if let Some(entries) = source.get("enum") {
+        if !entries.is_array() {
             return Err(author_error(format!(
-                "{path} cannot declare both type and oneOf"
+                "{path}.enum must be a non-empty array of scalar values"
             )));
         }
-        let Some(branches) = source.get("oneOf").and_then(Value::as_array) else {
-            return Err(author_error(format!(
-                "{path}.oneOf must be an array of at least two value schemas"
-            )));
-        };
-        if branches.len() < 2 {
-            return Err(author_error(format!(
-                "{path}.oneOf must be an array of at least two value schemas"
-            )));
-        }
-        copy_annotations(source, &mut node);
-        let mut compiled = vec![Value::Null; branches.len()];
-        for (index, branch) in branches.iter().enumerate() {
-            compiled[index] =
-                compile_value_schema_inner(branch, &format!("{path}.oneOf[{index}]"), false)?;
-        }
-        node.insert("oneOf".into(), Value::Array(compiled));
-        return Ok(Value::Object(node));
+        node.insert("enum".into(), entries.clone());
     }
+    if let Some(constant) = source.get("const") {
+        node.insert("const".into(), constant.clone());
+    }
+    Ok(Value::Object(node))
+}
 
-    let input_type = source.get("type").and_then(Value::as_str);
-    match input_type {
-        Some("json") => {
-            allowed.push("type");
-            assert_author_keys(source, path, &allowed)?;
-            copy_annotations(source, &mut node);
-        }
-        Some("object") => {
-            allowed.extend(["type", "properties", "additionalProperties"]);
-            assert_author_keys(source, path, &allowed)?;
-            let Some(additional) = source.get("additionalProperties").and_then(Value::as_bool)
-            else {
+fn process_compile_task<'a>(
+    task: CompileTask<'a>,
+    tasks: &mut Vec<CompileTask<'a>>,
+    outputs: &mut Vec<CompileOutput>,
+) -> Result<(), JsonSchemaError> {
+    match task {
+        CompileTask::Value {
+            input,
+            path,
+            allow_required,
+        } => {
+            let Some(source) = input.as_object() else {
                 return Err(author_error(format!(
-                    "{path}.additionalProperties must be explicitly true or false"
+                    "{path} must be a value schema object"
                 )));
             };
+            let mut allowed: Vec<&str> = ANNOTATION_KEYS.to_vec();
+            if allow_required {
+                allowed.push("required");
+            }
+
+            if source.contains_key("oneOf") {
+                allowed.extend(["oneOf", "type"]);
+                assert_author_keys(source, &path, &allowed)?;
+                if source.contains_key("type") {
+                    return Err(author_error(format!(
+                        "{path} cannot declare both type and oneOf"
+                    )));
+                }
+                let Some(branches) = source.get("oneOf").and_then(Value::as_array) else {
+                    return Err(author_error(format!(
+                        "{path}.oneOf must be an array of at least two value schemas"
+                    )));
+                };
+                if branches.len() < 2 {
+                    return Err(author_error(format!(
+                        "{path}.oneOf must be an array of at least two value schemas"
+                    )));
+                }
+                tasks.push(CompileTask::AssembleOneOf {
+                    source,
+                    branch_count: branches.len(),
+                });
+                for (index, branch) in branches.iter().enumerate().rev() {
+                    tasks.push(CompileTask::Value {
+                        input: branch,
+                        path: path.child(format!(".oneOf[{index}]")),
+                        allow_required: false,
+                    });
+                }
+                return Ok(());
+            }
+
+            match source.get("type").and_then(Value::as_str) {
+                Some("json") => {
+                    allowed.push("type");
+                    assert_author_keys(source, &path, &allowed)?;
+                    let mut node = Map::new();
+                    copy_annotations(source, &mut node);
+                    outputs.push(CompileOutput::Value(Value::Object(node)));
+                }
+                Some("object") => {
+                    allowed.extend(["type", "properties", "additionalProperties"]);
+                    assert_author_keys(source, &path, &allowed)?;
+                    let Some(additional) =
+                        source.get("additionalProperties").and_then(Value::as_bool)
+                    else {
+                        return Err(author_error(format!(
+                            "{path}.additionalProperties must be explicitly true or false"
+                        )));
+                    };
+                    let properties = source.get("properties");
+                    tasks.push(CompileTask::AssembleObject {
+                        source,
+                        additional,
+                        has_properties: properties.is_some(),
+                    });
+                    if let Some(properties) = properties {
+                        tasks.push(CompileTask::PropertyMap {
+                            input: properties,
+                            path: path.child(".properties".into()),
+                        });
+                    }
+                }
+                Some("array") => {
+                    allowed.extend(["type", "items"]);
+                    assert_author_keys(source, &path, &allowed)?;
+                    let items = source.get("items");
+                    tasks.push(CompileTask::AssembleArray {
+                        source,
+                        has_items: items.is_some(),
+                    });
+                    if let Some(items) = items {
+                        tasks.push(CompileTask::Value {
+                            input: items,
+                            path: path.child(".items".into()),
+                            allow_required: false,
+                        });
+                    }
+                }
+                Some(kind @ ("string" | "number" | "integer" | "boolean" | "null")) => {
+                    allowed.extend(["type", "enum", "const"]);
+                    assert_author_keys(source, &path, &allowed)?;
+                    outputs.push(CompileOutput::Value(compile_leaf_schema(
+                        source, &path, kind,
+                    )?));
+                }
+                _ => {
+                    return Err(author_error(format!(
+                        "{path}.type must be string/number/integer/boolean/null/array/object/json, or use oneOf"
+                    )));
+                }
+            }
+        }
+        CompileTask::PropertyMap { input, path } => {
+            let Some(source) = input.as_object() else {
+                return Err(author_error(format!(
+                    "{path} must be an object of value schemas"
+                )));
+            };
+            tasks.push(CompileTask::PropertyMapStep(PropertyMapState {
+                entries: source.iter().collect(),
+                path,
+                index: 0,
+                required: Vec::new(),
+                properties: Map::new(),
+            }));
+        }
+        CompileTask::PropertyMapStep(mut state) => {
+            if state.index == state.entries.len() {
+                outputs.push(CompileOutput::Properties(CompiledPropertyMap {
+                    properties: Value::Object(state.properties),
+                    required: (!state.required.is_empty()).then_some(state.required),
+                }));
+                return Ok(());
+            }
+            let (key, property) = state.entries[state.index];
+            let property_path = state.path.child(format!(".{key}"));
+            let Some(property_object) = property.as_object() else {
+                let partial = std::mem::take(&mut state.properties);
+                super::super::u022a::json_schema::drop_json_value_iteratively(Value::Object(
+                    partial,
+                ));
+                return Err(author_error(format!(
+                    "{property_path} must be a value schema object"
+                )));
+            };
+            if property_object.contains_key("required") {
+                if property_object.get("required") != Some(&Value::Bool(true)) {
+                    let partial = std::mem::take(&mut state.properties);
+                    super::super::u022a::json_schema::drop_json_value_iteratively(Value::Object(
+                        partial,
+                    ));
+                    return Err(author_error(format!(
+                        "{property_path}.required must be true when present"
+                    )));
+                }
+                state.required.push(key.clone());
+            }
+            state.index += 1;
+            tasks.push(CompileTask::ResumePropertyMap {
+                state,
+                key: key.clone(),
+            });
+            tasks.push(CompileTask::Value {
+                input: property,
+                path: property_path,
+                allow_required: true,
+            });
+        }
+        CompileTask::ResumePropertyMap { mut state, key } => {
+            let compiled = pop_value_output(outputs);
+            state.properties.insert(key, compiled);
+            tasks.push(CompileTask::PropertyMapStep(state));
+        }
+        CompileTask::AssembleOneOf {
+            source,
+            branch_count,
+        } => {
+            let mut branches = Vec::with_capacity(branch_count);
+            for _ in 0..branch_count {
+                branches.push(pop_value_output(outputs));
+            }
+            branches.reverse();
+            let mut node = Map::new();
+            copy_annotations(source, &mut node);
+            node.insert("oneOf".into(), Value::Array(branches));
+            outputs.push(CompileOutput::Value(Value::Object(node)));
+        }
+        CompileTask::AssembleObject {
+            source,
+            additional,
+            has_properties,
+        } => {
+            let compiled = has_properties.then(|| pop_properties_output(outputs));
+            let mut node = Map::new();
             node.insert("type".into(), json!("object"));
             copy_annotations(source, &mut node);
             node.insert("additionalProperties".into(), json!(additional));
-            if let Some(properties) = source.get("properties") {
-                let compiled =
-                    compile_property_map_inner(properties, &format!("{path}.properties"))?;
+            if let Some(compiled) = compiled {
                 node.insert("properties".into(), compiled.properties);
                 if let Some(required) = compiled.required {
                     node.insert(
@@ -120,135 +385,95 @@ fn compile_value_schema_inner(
                     );
                 }
             }
+            outputs.push(CompileOutput::Value(Value::Object(node)));
         }
-        Some("array") => {
-            allowed.extend(["type", "items"]);
-            assert_author_keys(source, path, &allowed)?;
+        CompileTask::AssembleArray { source, has_items } => {
+            let items = has_items.then(|| pop_value_output(outputs));
+            let mut node = Map::new();
             node.insert("type".into(), json!("array"));
             copy_annotations(source, &mut node);
-            if let Some(items) = source.get("items") {
-                node.insert(
-                    "items".into(),
-                    compile_value_schema_inner(items, &format!("{path}.items"), false)?,
-                );
+            if let Some(items) = items {
+                node.insert("items".into(), items);
             }
-        }
-        Some(kind @ ("string" | "number" | "integer" | "boolean" | "null")) => {
-            allowed.extend(["type", "enum", "const"]);
-            assert_author_keys(source, path, &allowed)?;
-            node.insert("type".into(), json!(kind));
-            copy_annotations(source, &mut node);
-            if let Some(entries) = source.get("enum") {
-                if !entries.is_array() {
-                    return Err(author_error(format!(
-                        "{path}.enum must be a non-empty array of scalar values"
-                    )));
-                }
-                node.insert("enum".into(), entries.clone());
-            }
-            if let Some(constant) = source.get("const") {
-                node.insert("const".into(), constant.clone());
-            }
-        }
-        _ => {
-            return Err(author_error(format!(
-                "{path}.type must be string/number/integer/boolean/null/array/object/json, or use oneOf"
-            )));
+            outputs.push(CompileOutput::Value(Value::Object(node)));
         }
     }
-    Ok(Value::Object(node))
+    Ok(())
 }
 
-struct CompiledPropertyMap {
-    properties: Value,
-    required: Option<Vec<String>>,
+fn drop_compile_output(output: CompileOutput) {
+    match output {
+        CompileOutput::Value(value) => {
+            super::super::u022a::json_schema::drop_json_value_iteratively(value);
+        }
+        CompileOutput::Properties(properties) => {
+            super::super::u022a::json_schema::drop_json_value_iteratively(properties.properties);
+        }
+    }
+}
+
+fn drop_compile_task(task: CompileTask<'_>) {
+    match task {
+        CompileTask::PropertyMapStep(state) | CompileTask::ResumePropertyMap { state, .. } => {
+            super::super::u022a::json_schema::drop_json_value_iteratively(Value::Object(
+                state.properties,
+            ));
+        }
+        _ => {}
+    }
+}
+
+fn run_compile_tasks(initial: CompileTask<'_>) -> Result<CompileOutput, JsonSchemaError> {
+    let mut tasks = vec![initial];
+    let mut outputs = Vec::new();
+    while let Some(task) = tasks.pop() {
+        if let Err(error) = process_compile_task(task, &mut tasks, &mut outputs) {
+            for output in outputs {
+                drop_compile_output(output);
+            }
+            for task in tasks {
+                drop_compile_task(task);
+            }
+            return Err(error);
+        }
+    }
+    debug_assert_eq!(outputs.len(), 1);
+    Ok(outputs.pop().expect("compile output missing"))
+}
+
+fn compile_value_schema_inner(
+    input: &Value,
+    path: &str,
+    allow_required: bool,
+) -> Result<Value, JsonSchemaError> {
+    match run_compile_tasks(CompileTask::Value {
+        input,
+        path: CompilePath::root(path),
+        allow_required,
+    })? {
+        CompileOutput::Value(value) => Ok(value),
+        CompileOutput::Properties(_) => unreachable!("value compilation cannot produce properties"),
+    }
 }
 
 fn compile_property_map_inner(
     input: &Value,
     path: &str,
 ) -> Result<CompiledPropertyMap, JsonSchemaError> {
-    let Some(source) = input.as_object() else {
-        return Err(author_error(format!(
-            "{path} must be an object of value schemas"
-        )));
-    };
-    let mut properties = Map::new();
-    let mut required = Vec::new();
-    for (key, property) in source {
-        let Some(property_object) = property.as_object() else {
-            return Err(author_error(format!(
-                "{path}.{key} must be a value schema object"
-            )));
-        };
-        if property_object.contains_key("required") {
-            if property_object.get("required") != Some(&Value::Bool(true)) {
-                return Err(author_error(format!(
-                    "{path}.{key}.required must be true when present"
-                )));
-            }
-            required.push(key.clone());
-        }
-        properties.insert(
-            key.clone(),
-            compile_value_schema_inner(property, &format!("{path}.{key}"), true)?,
-        );
+    match run_compile_tasks(CompileTask::PropertyMap {
+        input,
+        path: CompilePath::root(path),
+    })? {
+        CompileOutput::Properties(properties) => Ok(properties),
+        CompileOutput::Value(_) => unreachable!("property compilation cannot produce a value"),
     }
-    Ok(CompiledPropertyMap {
-        properties: Value::Object(properties),
-        required: (!required.is_empty()).then_some(required),
-    })
-}
-
-fn max_json_depth(value: &Value) -> usize {
-    let mut deepest = 1;
-    let mut stack = vec![(value, 1usize)];
-    while let Some((current, depth)) = stack.pop() {
-        deepest = deepest.max(depth);
-        match current {
-            Value::Array(entries) => {
-                stack.extend(entries.iter().map(|entry| (entry, depth + 1)));
-            }
-            Value::Object(entries) => {
-                stack.extend(entries.values().map(|entry| (entry, depth + 1)));
-            }
-            _ => {}
-        }
-    }
-    deepest
-}
-
-/// The oracle explicitly compiles 5,000-deep schemas without using the small
-/// JavaScript call stack. Rust test threads also have small stacks, so deep
-/// compilation runs the same recursive emitter on a bounded large-stack scoped
-/// thread; shallow schemas stay on the caller thread.
-fn with_schema_compile_stack<T, F>(depth: usize, operation: F) -> Result<T, JsonSchemaError>
-where
-    T: Send,
-    F: FnOnce() -> Result<T, JsonSchemaError> + Send,
-{
-    if depth <= 512 {
-        return operation();
-    }
-    std::thread::scope(|scope| {
-        let handle = std::thread::Builder::new()
-            .name("dsh-tools-schema-compiler".into())
-            .stack_size(64 * 1024 * 1024)
-            .spawn_scoped(scope, operation)
-            .expect("schema compiler thread must spawn");
-        handle
-            .join()
-            .expect("schema compiler thread must not panic")
-    })
 }
 
 /// Compile one author-facing value schema to the enforced raw JSON Schema subset.
 pub fn value_schema_spec_to_json_schema(spec: &Value) -> Result<Value, JsonSchemaError> {
-    with_schema_compile_stack(max_json_depth(spec), || {
-        let schema = compile_value_schema_inner(spec, "schema", false)?;
-        assert_supported_json_schema(&schema)?;
-        Ok(schema)
-    })
+    let schema = compile_value_schema_inner(spec, "schema", false)?;
+    assert_supported_json_schema(&schema)?;
+    Ok(schema)
 }
 
 fn parameter_schema_spec_to_json_schema_impl(spec: &Value) -> Result<Value, JsonSchemaError> {
@@ -269,17 +494,13 @@ fn parameter_schema_spec_to_json_schema_impl(spec: &Value) -> Result<Value, Json
 
 /// Compile the implicit open parameter object into raw JSON Schema.
 pub fn parameter_schema_spec_to_json_schema(spec: &Value) -> Result<Value, JsonSchemaError> {
-    with_schema_compile_stack(max_json_depth(spec), || {
-        parameter_schema_spec_to_json_schema_impl(spec)
-    })
+    parameter_schema_spec_to_json_schema_impl(spec)
 }
 
 /// Validate model-generated arguments against an implicit parameter schema.
 pub fn validate_args(spec: &Value, args: &Value) -> Result<Vec<String>, JsonSchemaError> {
-    with_schema_compile_stack(max_json_depth(spec).max(max_json_depth(args)), || {
-        let schema = parameter_schema_spec_to_json_schema_impl(spec)?;
-        Ok(validate_json_schema_value(&schema, args, ""))
-    })
+    let schema = parameter_schema_spec_to_json_schema_impl(spec)?;
+    Ok(validate_json_schema_value(&schema, args, ""))
 }
 
 /// Options for [`define_tool`]. Rust closures are explicit `Arc` values because
@@ -492,7 +713,13 @@ mod tests {
         let depth = 5_000;
         let mut spec = json!({ "type": "string" });
         for _ in 0..depth {
-            spec = json!({ "oneOf": [spec, { "type": "null" }] });
+            let inner = std::mem::replace(&mut spec, Value::Null);
+            let mut node = Map::new();
+            node.insert(
+                "oneOf".into(),
+                Value::Array(vec![inner, json!({ "type": "null" })]),
+            );
+            spec = Value::Object(node);
         }
 
         let compiled = value_schema_spec_to_json_schema(&spec).unwrap();
@@ -504,5 +731,7 @@ mod tests {
         }
         assert_eq!(layers, depth);
         assert_eq!(cursor, &json!({ "type": "string" }));
+        super::super::super::u022a::json_schema::drop_json_value_iteratively(compiled);
+        super::super::super::u022a::json_schema::drop_json_value_iteratively(spec);
     }
 }

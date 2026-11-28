@@ -12,9 +12,10 @@ use serde_json::Value;
 
 use dsh_llm_llm::units::u085a::{
     ContentBlock, GenerateOptions, LlmAdapter, LlmError, LlmModelInfo, LlmProviderInfo,
-    LlmReasoningEffortInfo, LlmResolvedModelInfo, ModelModality, ResolvedRetryPolicy, StreamChunk,
-    ToolSchema,
+    LlmReasoningEffortInfo, LlmResolvedModelInfo, ModelModality, StreamChunk, ToolSchema,
 };
+
+use crate::units::u084b::config::ResolvedRetryPolicy;
 
 use super::catalog::{conversation_updates, supported_thinking_levels};
 use super::model::PiAiModel;
@@ -105,6 +106,22 @@ pub struct ResolvedPiAiProviderProfile {
     pub headers: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retry_policy: Option<ResolvedRetryPolicy>,
+    /// Route image budgets the oracle profile carries beside its stream knobs;
+    /// `imageRequestTarget` and image conversion read them per request.
+    #[serde(default)]
+    pub max_request_image_bytes: u64,
+    #[serde(default)]
+    pub max_request_images: u64,
+    #[serde(default)]
+    pub image_offload_count_quantum: u64,
+    #[serde(default)]
+    pub request_image_budget_count: u64,
+    #[serde(default)]
+    pub request_image_pixel_budget: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_image_max_dimension: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_image_bytes: Option<u64>,
 }
 
 /// Copy profile stream knobs into pi-ai's common option vocabulary.
@@ -316,16 +333,41 @@ where
 }
 
 /// Runtime implementation owned by the pi-ai provider/model units. The adapter
-/// freezes routing/auth/header choices before delegating provider I/O here.
+/// freezes routing/auth/header choices and converts Harness history into the
+/// pi-ai context before delegating provider I/O here, exactly as the oracle's
+/// `Models.streamSimple(model, context, options)` boundary.
 #[async_trait]
 pub trait PiAiRuntime: Send + Sync {
     async fn stream_simple(
         &self,
         model: PiAiModel,
-        options: GenerateOptions,
+        context: crate::units::u084c::prefix_binding::PrefixBoundContext,
         stream_options: PiAiStreamOptions,
     ) -> Result<BoxStream<'static, StreamChunk>, LlmError>;
 }
+
+/// One assistant history message degrading to provider-neutral conversion
+/// because its stored replay state is unusable by this build.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplayDegradeDetail {
+    pub provider: String,
+    pub model: String,
+    pub reason: String,
+}
+
+/// One request that sent replayed assistant messages without their signed
+/// Anthropic thinking because the request prefix changed or was never recorded.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ThinkingOmittedDetail {
+    pub provider: String,
+    pub model: String,
+    pub count: usize,
+}
+
+pub type ResolveAttachmentsFn =
+    dyn Fn() -> Option<Arc<dyn crate::units::u084b::context::PiAttachmentStore>> + Send + Sync;
+pub type ReplayDegradeFn = dyn Fn(ReplayDegradeDetail) + Send + Sync;
+pub type ThinkingOmittedFn = dyn Fn(ThinkingOmittedDetail) + Send + Sync;
 
 pub type ProfilesSnapshot = Arc<IndexMap<String, ResolvedPiAiProviderProfile>>;
 pub type ProfilesFn = dyn Fn() -> ProfilesSnapshot + Send + Sync;
@@ -351,6 +393,14 @@ pub struct PiAiAdapterOptions {
     pub runtime: Arc<dyn PiAiRuntime>,
     /// Synchronously prepare request headers before SDK dispatch; attribution is enforced afterward.
     pub prepare_headers: Option<Box<PrepareHeadersFn>>,
+    /// Resolve the optional durable attachment service at request time.
+    pub resolve_attachments: Option<Box<ResolveAttachmentsFn>>,
+    /// Bridge one attachment reference into the current model-tool execution world.
+    pub resolve_image_access: Option<crate::units::u084b::context::ImageAccessResolver>,
+    /// Observe replay degradation of one assistant history message.
+    pub on_replay_degrade: Option<Box<ReplayDegradeFn>>,
+    /// Observe omitted stale signed thinking for one request.
+    pub on_thinking_omitted: Option<Box<ThinkingOmittedFn>>,
 }
 
 struct PiAiSnapshot {
@@ -371,7 +421,7 @@ impl PiAiAdapter {
         }
     }
 
-    fn current(&self) -> ProfilesSnapshot {
+    pub(crate) fn current(&self) -> ProfilesSnapshot {
         let profiles = (self.config.profiles)();
         let mut snapshot = self.snapshot.lock().expect("pi-ai snapshot poisoned");
         if snapshot
@@ -384,6 +434,12 @@ impl PiAiAdapter {
             profiles: profiles.clone(),
         });
         profiles
+    }
+
+    /// The frozen snapshot this operation captures, in the oracle's
+    /// capture-before-first-await sense.
+    pub fn capture(&self) -> ProfilesSnapshot {
+        self.current()
     }
 
     pub fn profile_of<'a>(
@@ -600,9 +656,103 @@ impl LlmAdapter for PiAiAdapter {
                 }
             }),
         )?);
+        let provider = request.provider.clone();
+        let model_id = request.model.clone();
+        let contains_image = request
+            .messages
+            .iter()
+            .any(|message| message.content().iter().any(ContentBlock::is_image));
+        let attachments = if contains_image {
+            let resolved = self
+                .config
+                .resolve_attachments
+                .as_deref()
+                .and_then(|resolve| resolve());
+            if resolved.is_none() {
+                return Err(LlmError::new(
+                    "pi-ai image input requires the durable attachment service",
+                    "UNSUPPORTED_CONTENT",
+                ));
+            }
+            resolved
+        } else {
+            None
+        };
+        let (system_prompt_update, _) = conversation_updates(&model);
+        let supports_mid_convo = system_prompt_update == Some("in-history");
+        let on_degrade = |reason: &str| {
+            if let Some(hook) = self.config.on_replay_degrade.as_deref() {
+                hook(ReplayDegradeDetail {
+                    provider: provider.clone(),
+                    model: model_id.clone(),
+                    reason: reason.to_owned(),
+                });
+            }
+        };
+        let mut prefix_digests = crate::units::u084c::prefix_binding::PrefixDigests::default();
+        let converted = match attachments {
+            None => crate::units::u084b::context::to_pi_context(
+                &request,
+                supports_mid_convo,
+                on_degrade,
+                Some(&mut prefix_digests),
+            )?,
+            Some(attachments) => {
+                let input_limits = model.extra.get("inputLimits");
+                let policy = crate::units::u084b::image_policy::resolve_image_request_budget_parts(
+                    input_limits,
+                    profile.max_request_image_bytes,
+                    profile.request_image_budget_count,
+                    profile.max_image_bytes,
+                    profile.request_image_max_dimension,
+                    profile.request_image_pixel_budget,
+                )?;
+                crate::units::u084b::context::to_pi_context_with_images(
+                    &request,
+                    crate::units::u084b::context::PiImageRequestContext {
+                        attachments,
+                        resolve_image_access: self
+                            .config
+                            .resolve_image_access
+                            .clone()
+                            .unwrap_or_else(|| Arc::new(|_| None)),
+                        max_request_image_bytes: Some(profile.max_request_image_bytes),
+                        max_request_images: Some(profile.max_request_images),
+                        image_offload_count_quantum: Some(profile.image_offload_count_quantum),
+                        request_image_policy: Some(policy),
+                    },
+                    supports_mid_convo,
+                    on_degrade,
+                    Some(&mut prefix_digests),
+                )
+                .await?
+            }
+        };
+        let manual_thinking = model.reasoning
+            && reasoning.as_deref().is_some_and(|level| level != "off")
+            && model
+                .compat()
+                .and_then(|compat| compat.get("forceAdaptiveThinking"))
+                .and_then(Value::as_bool)
+                != Some(true);
+        let bound = crate::units::u084c::prefix_binding::bind_thinking_to_prefix(
+            &converted,
+            &model.api,
+            &prefix_digests,
+            manual_thinking,
+            |count| {
+                if let Some(hook) = self.config.on_thinking_omitted.as_deref() {
+                    hook(ThinkingOmittedDetail {
+                        provider: request.provider.clone(),
+                        model: request.model.clone(),
+                        count,
+                    });
+                }
+            },
+        );
         self.config
             .runtime
-            .stream_simple(model, request, stream_options)
+            .stream_simple(model, bound, stream_options)
             .await
     }
 }
@@ -641,6 +791,154 @@ mod tests {
                 .failure
                 .message
                 .contains("does not support reasoning effort")
+        );
+    }
+
+    struct CaptureRuntime {
+        seen: std::sync::Mutex<Vec<(String, usize)>>,
+    }
+
+    #[async_trait]
+    impl PiAiRuntime for CaptureRuntime {
+        async fn stream_simple(
+            &self,
+            model: PiAiModel,
+            context: crate::units::u084c::prefix_binding::PrefixBoundContext,
+            _stream_options: PiAiStreamOptions,
+        ) -> Result<BoxStream<'static, StreamChunk>, LlmError> {
+            self.seen
+                .lock()
+                .expect("capture poisoned")
+                .push((model.id.clone(), context.context.messages.len()));
+            Ok(Box::pin(futures::stream::iter(vec![StreamChunk::Finish {
+                reason: dsh_llm_llm::units::u085a::FinishReason::Stop,
+                replay_state: None,
+            }])))
+        }
+    }
+
+    fn test_adapter(runtime: Arc<CaptureRuntime>) -> PiAiAdapter {
+        let mut profiles = IndexMap::new();
+        let mut profile = ResolvedPiAiProviderProfile {
+            provider: "p".into(),
+            display_name: "P".into(),
+            models: vec![model(false)],
+            configured_max_tokens: IndexMap::new(),
+            model_errors: IndexMap::new(),
+            catalog_error: None,
+            has_pi_provider: true,
+            reasoning: None,
+            thinking_budgets: None,
+            cache_retention: None,
+            transport: None,
+            timeout_ms: None,
+            websocket_connect_timeout_ms: None,
+            stream_idle_timeout_ms: 1000.0,
+            headers: BTreeMap::new(),
+            retry_policy: None,
+            max_request_image_bytes: 400,
+            max_request_images: 10,
+            image_offload_count_quantum: 1,
+            request_image_budget_count: 10,
+            request_image_pixel_budget: 1000,
+            request_image_max_dimension: None,
+            max_image_bytes: None,
+        };
+        profile.models[0].input = vec![ModelModality::Text, ModelModality::Image];
+        profiles.insert("p".into(), profile);
+        let profiles = Arc::new(profiles);
+        PiAiAdapter::new(PiAiAdapterOptions {
+            configurable_providers: Vec::new(),
+            profiles: Box::new(move || profiles.clone()),
+            resolve_api_key: Box::new(|_provider, _profile| {
+                Box::pin(async move { Ok(Some("key".into())) })
+            }),
+            runtime,
+            prepare_headers: None,
+            resolve_attachments: None,
+            resolve_image_access: None,
+            on_replay_degrade: None,
+            on_thinking_omitted: None,
+        })
+    }
+
+    fn text_options() -> GenerateOptions {
+        GenerateOptions {
+            provider: "p".into(),
+            model: "m".into(),
+            reasoning_effort: None,
+            messages: vec![dsh_llm_llm::units::u085a::RequestMessage::UserInput(
+                dsh_llm_llm::units::u085a::RequestUserInput {
+                    role: "user".into(),
+                    content: vec![ContentBlock::Text {
+                        text: "hello".into(),
+                    }],
+                },
+            )],
+            system: None,
+            tools: None,
+            tool_history: None,
+            temperature: None,
+            max_tokens: None,
+            stop: None,
+            signal: None,
+            session_id: None,
+            purpose: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn stream_converts_history_before_delegating() {
+        let runtime = Arc::new(CaptureRuntime {
+            seen: std::sync::Mutex::new(Vec::new()),
+        });
+        let adapter = test_adapter(runtime.clone());
+        let stream = <PiAiAdapter as LlmAdapter>::stream(&adapter, text_options())
+            .await
+            .unwrap();
+        drop(stream);
+        let seen = runtime.seen.lock().expect("capture poisoned");
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].0, "m");
+        assert_eq!(seen[0].1, 1);
+    }
+
+    #[tokio::test]
+    async fn image_input_without_attachment_service_is_exact_error() {
+        use dsh_llm_llm::units::u085a::{ImageAttachmentRef, ImageMediaType};
+        let runtime = Arc::new(CaptureRuntime {
+            seen: std::sync::Mutex::new(Vec::new()),
+        });
+        let adapter = test_adapter(runtime);
+        let mut options = text_options();
+        let image = ImageAttachmentRef {
+            attachment_id: dsh_llm_llm::units::u085a::AttachmentId::new("a1").expect("valid id"),
+            media_type: ImageMediaType::Png,
+            bytes: 10,
+            width: 10,
+            height: 10,
+            name: None,
+            original_dimensions: None,
+        };
+        options.messages = vec![dsh_llm_llm::units::u085a::RequestMessage::UserInput(
+            dsh_llm_llm::units::u085a::RequestUserInput {
+                role: "user".into(),
+                content: vec![ContentBlock::Image {
+                    attachment: image,
+                    offloaded: None,
+                }],
+            },
+        )];
+        let error = match <PiAiAdapter as LlmAdapter>::stream(&adapter, options).await {
+            Ok(_) => panic!("image input without the attachment service must fail"),
+            Err(error) => error,
+        };
+        assert_eq!(error.failure.code, "UNSUPPORTED_CONTENT");
+        assert!(
+            error
+                .failure
+                .message
+                .contains("requires the durable attachment service")
         );
     }
 

@@ -322,20 +322,13 @@ impl ToolRegistry {
     /// execution source. Policy listeners and guards are intentionally owned
     /// by the returned pipeline value.
     pub fn execution_pipeline(&self) -> ToolExecutionPipeline {
-        let pipeline = ToolExecutionPipeline::with_source(
+        let mut pipeline = ToolExecutionPipeline::with_source(
             ResolvedToolSet::empty(),
             Arc::new(RegistryExecutionSource {
                 state: self.state.clone(),
             }),
         );
-        for observer in self
-            .result_observers
-            .lock()
-            .expect("tool registry observers poisoned")
-            .iter()
-        {
-            pipeline.add_result_observer(observer.clone());
-        }
+        pipeline.use_result_observers(self.result_observers.clone());
         pipeline
     }
 

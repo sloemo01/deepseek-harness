@@ -7,5 +7,11 @@ publish = false
 
 [dependencies]
 dsh-cordis = { path = "../../cordis" }
+dsh-api-gateway = { path = "../../api/gateway" }
 dsh-prelude = { path = "../../prelude" }
+dsh-session-session-projection = { path = "../../session/session-projection" }
+dsh-settings-settings = { path = "../../settings/settings" }
 serde = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

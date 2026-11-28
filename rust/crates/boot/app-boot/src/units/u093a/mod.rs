@@ -10,6 +10,8 @@
 pub mod compatibility;
 mod composition;
 mod environment;
+mod factories;
+pub mod inventory;
 mod persistence;
 mod presets;
 #[path = "boot.rs"]
@@ -17,11 +19,20 @@ pub mod startup;
 
 pub use composition::{
     BundleAdmission, ComposeProfile, Composition, PATCH_FILENAME, Platform, ProfileLayer,
-    SkippedBundle, compose_profile, init_profile, profile_directory, resolve_home, template,
+    SkippedBundle, compose_profile, embedded_bundle_patches, init_profile, profile_directory,
+    resolve_home, template,
 };
 pub use environment::{EnvironmentLayer, LaunchEnvironment, environment};
+pub use factories::{NativeAgentLoopService, register_core_factories};
+pub use inventory::{
+    BootDiffResolution, BootDiffRow, CompositionInventoryRow, CompositionResolution,
+    EXPLICIT_LEGACY_ADMISSIONS, LegacyAdmission, boot_diff, inventory_composition,
+    legacy_admission,
+};
 pub use persistence::register_persistence_backends;
-pub use presets::{register_preset_declarations, register_presets};
+pub use presets::{
+    LoaderPresetMounter, prepare_preset_entries, register_preset_declarations, register_presets,
+};
 
 pub mod env;
 pub mod patch;
@@ -63,7 +74,7 @@ pub use startup::{
 };
 
 pub use dsh_vendor_loader::units::u101b::{
-    Booted, LegacyModule, LegacyResolver, NativeFactory, Registry, StartupError,
+    ActivationKind, Booted, LegacyModule, LegacyResolver, NativeFactory, Registry, StartupError,
 };
 
 use dsh_cordis::{
@@ -72,6 +83,17 @@ use dsh_cordis::{
 };
 use dsh_prelude::{anyhow::Result, serde_json::json};
 use std::{path::Path, sync::Arc};
+
+/// Register every factory shipped by the composition root. Registrations are
+/// defaults so an embedding launcher can install a narrower test double first.
+pub fn register_builtin_factories(registry: &mut Registry) {
+    register_preset_declarations(registry);
+    register_persistence_backends(registry);
+    register_core_factories(registry);
+    dsh_bundle_acp_app::units::u103a::register_acp_startup(registry);
+    dsh_bundle_sdk_app::units::u100b::register_sdk_app_startup(registry);
+    dsh_bundle_web_app::units::u099c::register_web_startup(registry);
+}
 
 /// Mount the composed profile using the product's native factory registry.
 pub async fn boot(
@@ -107,10 +129,6 @@ pub async fn boot_with(
     required: &[String],
     providers: &[&dyn Plugin],
 ) -> Result<Booted> {
-    let mut registry = registry.clone();
-    register_preset_declarations(&mut registry);
-    register_persistence_backends(&mut registry);
-    dsh_bundle_web_app::units::u099c::register_web_startup(&mut registry);
     let scope = EvalScope {
         env: environment.values(),
         cwd: Some(cwd.to_owned()),
@@ -124,6 +142,20 @@ pub async fn boot_with(
             "dir": profile.directory,
         }),
     );
+    let mut preset_registry = registry.clone();
+    register_preset_declarations(&mut preset_registry);
+    let preset_mounter = Arc::new(LoaderPresetMounter::new(
+        preset_registry,
+        bridge.clone(),
+        scope.clone(),
+    ));
+    let mut registry = registry.clone();
+    register_presets(&mut registry, preset_mounter)?;
+    register_persistence_backends(&mut registry);
+    register_core_factories(&mut registry);
+    dsh_bundle_acp_app::units::u103a::register_acp_startup(&mut registry);
+    dsh_bundle_sdk_app::units::u100b::register_sdk_app_startup(&mut registry);
+    dsh_bundle_web_app::units::u099c::register_web_startup(&mut registry);
     let event_plane = EventPlaneProvider::new(Arc::new(EventPlane::new()));
     let mut activation_providers: Vec<&dyn Plugin> = Vec::with_capacity(providers.len() + 1);
     activation_providers.push(&event_plane);

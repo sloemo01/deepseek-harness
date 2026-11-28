@@ -1,6 +1,7 @@
 mod config;
 #[cfg(unix)]
 mod desktop;
+mod desktop_remote;
 mod runtime_boot;
 
 use crate::runtime_boot::{
@@ -110,6 +111,7 @@ async fn serve_web(
     for warning in &runtime.warnings {
         tracing::warn!("{warning}");
     }
+    runtime.log_composition_diff();
     let mut exit_events = runtime.exit_events();
     if let Some(code) = *exit_events.borrow() {
         runtime.shutdown().await;

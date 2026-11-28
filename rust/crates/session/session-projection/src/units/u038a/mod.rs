@@ -618,6 +618,25 @@ impl ProjectionRegistry {
         keys
     }
 
+    /// Whether any live or released unit still retains a cell for this
+    /// session. This read does not catch up or create state, making it the
+    /// memory-safe disposal probe used by integration tests.
+    pub fn has_session(&self, session_key: &str) -> bool {
+        let registrations = self
+            .lock()
+            .registrations
+            .values()
+            .cloned()
+            .collect::<Vec<_>>();
+        registrations.iter().any(|registration| {
+            registration
+                .lock()
+                .expect("projection registration lock poisoned")
+                .cells
+                .contains_key(session_key)
+        })
+    }
+
     /// State-level checkpoint of every persisted unit for one session. Every
     /// `val` is a deep clone (plain JSON by the unit contract, so the clone is
     /// total and detached by construction). A released unit contributes the
@@ -1363,12 +1382,24 @@ impl SessionProjectionRegistry {
                 definition.state_version
             )
         })?;
+        self.register_projection(Arc::new(ClosureProjection {
+            definition,
+            version,
+        }))
+    }
+
+    /// Register one canonical trait unit, preserving its state and wire
+    /// validation predicates. Host composition uses this path for projection
+    /// owners that implement `SessionProjection` directly; closure adapters
+    /// remain only for lane folds that predate the trait owner seam.
+    pub fn register_projection(
+        &self,
+        definition: Arc<dyn SessionProjection>,
+    ) -> Result<ProjectionRegistration, String> {
+        let key = definition.id().to_owned();
         let handle = self
             .inner
-            .register(Arc::new(ClosureProjection {
-                definition,
-                version,
-            }))
+            .register(definition)
             .map_err(|error| error.to_string())?;
         self.handles
             .lock()
@@ -1412,18 +1443,37 @@ impl SessionProjectionRegistry {
         });
     }
 
-    /// Subscribe to event-level change notifications.
+    /// Subscribe to event-level change notifications. The returned token is
+    /// the exact unsubscription identity used by `remove_on_event_change`.
     pub fn on_event_change(
         &self,
         listener: Box<dyn Fn(u64, &[(String, Value)], i64) + Send + Sync>,
-    ) {
+    ) -> usize {
         self.inner
             .on_event_changed(move |session_key, changes, seq| {
                 let token = session_key
                     .parse::<u64>()
                     .expect("compatibility projection sessions use integer tokens");
                 listener(token, changes, seq as i64);
-            });
+            })
+    }
+
+    /// Remove one event-level change subscription.
+    pub fn remove_on_event_change(&self, token: usize) {
+        self.inner.remove_on_event_changed(token);
+    }
+
+    /// Drop every unit cell belonging to one compatibility session. Hosts call
+    /// this when the live Session is detached so per-session projection memory
+    /// remains bounded by live sessions rather than process lifetime.
+    pub fn drop_session(&self, session: &dyn ProjectionSession) {
+        self.inner.drop_session(&session.token().to_string());
+    }
+
+    /// Whether any unit still retains per-session state. Unlike `checkpoint`
+    /// and `snapshot`, this probe never creates or catches up a cell.
+    pub fn has_session(&self, session: &dyn ProjectionSession) -> bool {
+        self.inner.has_session(&session.token().to_string())
     }
 
     /// One consistent read cut over the registered client-visible units.
@@ -1464,6 +1514,54 @@ impl SessionProjectionRegistry {
         self.inner
             .checkpoint(&Self::view(session))
             .expect("closure projection states are total")
+    }
+
+    /// The durable tail floor required to restore one checkpoint losslessly.
+    pub fn restore_floor(&self, checkpoint: &ProjectionCheckpoint) -> Option<SessionLogOffset> {
+        self.inner.restore_floor(checkpoint)
+    }
+
+    /// Serve validated wire views directly from one persisted checkpoint.
+    pub fn view_checkpoint(
+        &self,
+        checkpoint: &ProjectionCheckpoint,
+        keys: Option<&HashSet<String>>,
+    ) -> Result<BTreeMap<String, Value>, String> {
+        let keys = keys.map(|keys| keys.iter().cloned().collect::<BTreeSet<_>>());
+        self.inner
+            .view_checkpoint(checkpoint, keys.as_ref())
+            .map_err(|error| error.to_string())
+    }
+
+    /// Cold-fold a stored log suffix from one checkpoint without installing
+    /// the result in a live session, returning the exact snapshot and the
+    /// refreshed checkpoint rows.
+    pub fn restore(
+        &self,
+        checkpoint: &ProjectionCheckpoint,
+        events: &[ProjectionEvent],
+        base_seq: SessionLogOffset,
+        header: &Value,
+        inherited_event_count: SessionLogOffset,
+    ) -> Result<(ProjectionSnapshot, ProjectionCheckpoint), String> {
+        self.inner
+            .restore(checkpoint, events, base_seq, header, inherited_event_count)
+            .map_err(|error| error.to_string())
+    }
+
+    /// Restore an exact cut and install it on one prepared live session so
+    /// subsequent event drive continues from the checkpoint watermark exactly
+    /// once.
+    pub fn hydrate(
+        &self,
+        session: &dyn ProjectionSession,
+        checkpoint: &ProjectionCheckpoint,
+        events: &[ProjectionEvent],
+        base_seq: SessionLogOffset,
+    ) -> Result<ProjectionSnapshot, String> {
+        self.inner
+            .hydrate(&Self::view(session), checkpoint, events, base_seq)
+            .map_err(|error| error.to_string())
     }
 
     /// Keys a session summary carries.

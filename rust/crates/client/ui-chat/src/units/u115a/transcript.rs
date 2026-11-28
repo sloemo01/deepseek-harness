@@ -122,6 +122,27 @@ impl Row {
     }
 }
 
+/// Turn-tail facts are derived in durable Session sequence coordinates, while
+/// browser rows scale integer seqs to preserve fractional live positions.
+/// Scale only the row ordering key; `data.seq` remains the exact fork boundary
+/// sent back to the Session service.
+pub fn scale_turn_tail_rows_for_browser(rows: Vec<Row>) -> Vec<Row> {
+    rows.into_iter()
+        .map(|row| match row {
+            Row::TurnTail {
+                seq,
+                data,
+                has_later_chat_node,
+            } => Row::TurnTail {
+                seq: seq.saturating_mul(crate::browser::SEQ_SCALE as u64),
+                data,
+                has_later_chat_node,
+            },
+            row => row,
+        })
+        .collect()
+}
+
 /// Merge completed-turn footer rows into transcript rows in durable order. At
 /// an equal `turn/end` seq the footer follows the final content row, matching
 /// the finalized-followup ordering of the oracle conversation-node pipeline.
@@ -490,19 +511,47 @@ fn browser_rows_uncapped(
     out
 }
 
-fn clip_budget(text: &mut String, max_bytes: usize) {
-    if text.len() <= max_bytes {
-        return;
-    }
-    let mut end = max_bytes.saturating_sub(1);
+fn truncate_within_budget(text: &mut String, max_bytes: usize) {
+    let mut end = max_bytes.min(text.len());
     while !text.is_char_boundary(end) {
         end -= 1;
     }
     text.truncate(end);
+}
+
+fn clip_budget(text: &mut String, max_bytes: usize) {
+    if text.len() <= max_bytes {
+        return;
+    }
+    const ELLIPSIS_BYTES: usize = 3;
+    if max_bytes <= ELLIPSIS_BYTES {
+        truncate_within_budget(text, max_bytes);
+        return;
+    }
+    truncate_within_budget(text, max_bytes - ELLIPSIS_BYTES);
     text.push('…');
 }
 
-fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
+fn clip_turn_tail_blocks(blocks: &mut Vec<ChatAssistantBlock>, max_bytes: usize) {
+    let mut remaining = max_bytes;
+    let mut kept = Vec::new();
+    for block in std::mem::take(blocks) {
+        let ChatAssistantBlock::Text { mut text } = block else {
+            continue;
+        };
+        clip_budget(&mut text, remaining);
+        remaining = remaining.saturating_sub(text.len());
+        if !text.is_empty() {
+            kept.push(ChatAssistantBlock::Text { text });
+        }
+    }
+    *blocks = kept;
+}
+
+/// Apply the display payload budget to one row. Turn-tail footers keep only
+/// the text blocks their copy action consumes; durable non-text content stays
+/// in the Session event window rather than being duplicated into the footer.
+pub fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
     let field_budget = (max_item_bytes / 8).max(256);
     match row {
         Row::User {
@@ -535,7 +584,18 @@ fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
             clip_budget(text, field_budget);
         }
         Row::TurnProcess { label, .. } => clip_budget(label, field_budget),
-        Row::Process { .. } | Row::TurnTail { .. } | Row::RunningStatus { .. } => {}
+        Row::TurnTail { data, .. } => {
+            let data = data.as_mut();
+            if let Some(closing) = data.closing.as_mut() {
+                closing.usage = None;
+                clip_turn_tail_blocks(&mut closing.blocks, field_budget);
+                if let Some(final_node) = closing.final_node.as_mut() {
+                    final_node.usage = None;
+                    final_node.blocks.clear();
+                }
+            }
+        }
+        Row::Process { .. } | Row::RunningStatus { .. } => {}
     }
 }
 
@@ -961,6 +1021,79 @@ mod tests {
             data,
             surface_op: None,
         }
+    }
+
+    fn tail_row(seq: u64, turn: u32) -> Row {
+        Row::TurnTail {
+            seq,
+            data: Box::new(TurnTailChatData {
+                turn,
+                seq,
+                time: seq,
+                closing: None,
+                branch_unavailable: false,
+                token_usage: None,
+            }),
+            has_later_chat_node: false,
+        }
+    }
+
+    #[test]
+    fn browser_scaling_changes_only_the_ordering_key() {
+        let scaled = scale_turn_tail_rows_for_browser(vec![tail_row(7, 1)]);
+        let Row::TurnTail { seq, data, .. } = &scaled[0] else {
+            panic!("expected turn tail");
+        };
+        assert_eq!(*seq, 7 * 1024);
+        assert_eq!(data.seq, 7);
+    }
+
+    #[test]
+    fn turn_tail_budget_bounds_copy_text_and_drops_duplicate_usage() {
+        use crate::units::u115a::model::AssistantStatus;
+
+        let long = "x".repeat(4096);
+        let mut row = tail_row(9, 1);
+        let Row::TurnTail { data, .. } = &mut row else {
+            panic!("expected turn tail");
+        };
+        data.closing = Some(AssistantChatData {
+            status: AssistantStatus::Settled,
+            turn: 1,
+            step: 1,
+            blocks: vec![
+                ChatAssistantBlock::Reasoning { text: long.clone() },
+                ChatAssistantBlock::Text { text: long.clone() },
+            ],
+            time: 1,
+            usage: Some(json!({"large": long.clone()})),
+            final_node: Some(AssistantMessageNode {
+                seq: 8,
+                message_id: Some("m".into()),
+                time: 1,
+                turn: 1,
+                step: 1,
+                blocks: vec![ChatAssistantBlock::Text { text: long }],
+                usage: Some(json!({"large": "usage"})),
+                provider_metadata: None,
+                request_config: None,
+                timing: None,
+                interrupted: false,
+            }),
+        });
+        enforce_row_budget(&mut row, 1024);
+        let Row::TurnTail { data, .. } = &row else {
+            panic!("expected turn tail");
+        };
+        let closing = data.closing.as_ref().expect("closing");
+        assert!(closing.usage.is_none());
+        assert_eq!(closing.blocks.len(), 1);
+        let ChatAssistantBlock::Text { text } = &closing.blocks[0] else {
+            panic!("expected only copy text");
+        };
+        assert!(text.len() <= 256);
+        let final_node = closing.final_node.as_ref().expect("final node");
+        assert!(final_node.usage.is_none());
     }
 
     #[test]

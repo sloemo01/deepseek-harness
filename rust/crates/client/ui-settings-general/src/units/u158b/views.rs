@@ -11,7 +11,7 @@ use crate::units::u158a::types::{
     DesktopChannelError, DesktopUpdateChannel, DesktopUpdateFailureKind, DesktopUpdatePhase,
     DesktopUpdatePresentation, DesktopUpdateView,
 };
-use crate::units::u158a::{Dispatch, Gesture, copy};
+use crate::units::u158a::{Dispatch, Gesture, copy, copy_with};
 
 fn number_text(value: f64) -> String {
     if value.fract() == 0.0 {
@@ -69,8 +69,9 @@ pub fn update_copy(state: &DesktopUpdatePresentation, locale: Locale) -> (String
         DesktopUpdatePhase::Idle => String::new(),
         DesktopUpdatePhase::Checking => copy(locale, "desktop.update.checking").to_owned(),
         DesktopUpdatePhase::Available => copy(locale, "desktop.update.available").to_owned(),
-        DesktopUpdatePhase::Downloading => interpolate(
-            copy(locale, "desktop.update.progress"),
+        DesktopUpdatePhase::Downloading => copy_with(
+            locale,
+            "desktop.update.progress",
             &[("percent", number_text(state.percent.unwrap_or(0.0)))],
         ),
         DesktopUpdatePhase::Verifying => copy(locale, "desktop.update.verifying").to_owned(),
@@ -99,8 +100,9 @@ pub fn update_copy(state: &DesktopUpdatePresentation, locale: Locale) -> (String
     if state.phase == DesktopUpdatePhase::Downloading && state.version.is_some() {
         return (
             label,
-            interpolate(
-                copy(locale, "desktop.update.downloadDetail"),
+            copy_with(
+                locale,
+                "desktop.update.downloadDetail",
                 &[
                     ("percent", number_text(state.percent.unwrap_or(0.0))),
                     ("version", state.version.clone().unwrap_or_default()),
@@ -111,8 +113,9 @@ pub fn update_copy(state: &DesktopUpdatePresentation, locale: Locale) -> (String
     let Some(version) = &state.version else {
         return (label.clone(), label);
     };
-    let detail = interpolate(
-        copy(locale, "desktop.update.versionDetail"),
+    let detail = copy_with(
+        locale,
+        "desktop.update.versionDetail",
         &[("label", label.clone()), ("version", version.clone())],
     );
     (label, detail)
@@ -479,8 +482,9 @@ pub fn render_current_version_row(version: &str, locale: Locale, cx: &App) -> Di
         .text_size(px(14.0))
         .line_height(px(22.0))
         .text_color(p.alias_label_primary)
-        .child(interpolate(
-            copy(locale, "general.currentVersion"),
+        .child(copy_with(
+            locale,
+            "general.currentVersion",
             &[("version", version.to_owned())],
         ))
 }
@@ -496,9 +500,10 @@ pub fn render_host_release_prompt(
     let p = theme.palette;
     let unknown = copy(locale, "hostRelease.unknown");
     let (service_from, service_to) =
-        transition_text(change.previous.as_ref(), change.host.as_ref(), unknown);
-    let (page_from, page_to) = transition_text(change.page.as_ref(), change.host.as_ref(), unknown);
-    let transition = |label: &'static str, from: String, to: String, done: bool| {
+        transition_text(change.previous.as_ref(), change.host.as_ref(), &unknown);
+    let (page_from, page_to) =
+        transition_text(change.page.as_ref(), change.host.as_ref(), &unknown);
+    let transition = |label: String, from: String, to: String, done: bool| {
         div()
             .flex()
             .items_center()

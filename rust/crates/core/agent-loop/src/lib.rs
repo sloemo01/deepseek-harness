@@ -10,3 +10,4 @@ mod lifecycle;
 pub use contracts::*;
 pub use dsh_core_agent::{CancelCause, Cancellation};
 pub use lifecycle::AgentLoop;
+pub use units::u029a::AssistantStreamRecord;

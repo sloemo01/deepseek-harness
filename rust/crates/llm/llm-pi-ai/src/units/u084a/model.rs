@@ -127,6 +127,14 @@ pub struct PiAiCatalogProvider {
     pub base_url: Option<String>,
     #[serde(default, rename = "hasOAuth")]
     pub has_oauth: bool,
+    /// Display name of the provider's api-key auth method, when it offers one.
+    /// Extracted mechanically with the rest of the snapshot; `openai-codex` is
+    /// the one installed provider offering none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key_name: Option<String>,
+    /// Display name of the provider's OAuth method when `hasOAuth` is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oauth_name: Option<String>,
     #[serde(default)]
     pub all_model_count: usize,
     #[serde(default)]
@@ -177,6 +185,16 @@ pub fn catalog_provider(provider: &str) -> Option<&'static PiAiCatalogProvider> 
 /// Every served catalog provider id in catalog order.
 pub fn catalog_provider_ids() -> Vec<String> {
     catalog_providers()
+        .iter()
+        .map(|provider| provider.id.clone())
+        .collect()
+}
+
+/// Every embedded catalog provider id in catalog order, including providers
+/// this adapter does not serve. Generated metadata covers all of them, so the
+/// drift check reads this unfiltered list.
+pub fn embedded_catalog_provider_ids() -> Vec<String> {
+    embedded_catalog()
         .iter()
         .map(|provider| provider.id.clone())
         .collect()

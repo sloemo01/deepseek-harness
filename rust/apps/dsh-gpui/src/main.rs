@@ -39,32 +39,36 @@ use dsh_client_ui_agent_preset::units::u154a::{
 use dsh_client_ui_agent_preset::units::u154b::remote::AgentPresetsRemote as _;
 use dsh_client_ui_agent_preset::units::u154b::{
     AgentPresetSectionController, ConfigFormStatus, PresetFormSnapshot,
-    SnapshotStore as AgentPresetSnapshotStore,
+    SnapshotStore as AgentPresetSnapshotStore, section_store::BlankSessionSync,
 };
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
-use dsh_client_ui_chat::units::u115a::settings::{CHAT_SETTINGS_NAMESPACE, ChatSettings};
+use dsh_client_ui_chat::units::u115a::settings::{
+    CHAT_SETTINGS_NAMESPACE, ChatSettings, PerformanceUsageMode,
+};
 use dsh_client_ui_chat::units::u115a::stats_pills::{
     ComposerStatsOpen, StatsPillDispatch, WindowStats, activity_pill_model,
-    apply_stats_pill_gesture, render_stats_pills, select_session_stats, select_token_usage,
-    usage_pill_model,
+    apply_stats_pill_gesture, derive_stats_from_browser_rows, render_stats_pills,
+    select_session_stats, select_token_usage, usage_pill_model,
 };
 use dsh_client_ui_chat::units::u115a::transcript::{
-    Row, TurnTailInteraction, browser_rows_tail_within_at, merge_turn_tail_rows, render_row,
-    retain_rows_tail_within,
+    Row, TurnTailInteraction, browser_rows_tail_within_at, enforce_row_budget,
+    merge_turn_tail_rows, render_row, retain_rows_tail_within, scale_turn_tail_rows_for_browser,
 };
 use dsh_client_ui_chat::units::u116b::turn_tail::{TurnTailViewModel, assistant_text};
 use dsh_client_ui_chat::units::u116c::framework::{SessionEventLike, SurfaceOp};
 use dsh_client_ui_chat::units::u116c::turn_tail::transcript_tail_rows;
+use dsh_client_ui_chat::units::u120a::fork_at_plan;
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
 use dsh_client_ui_conversation::units::u117c::context_meter::{
-    ContextBreakdown, ContextMeterDispatch, ContextMeterGesture, ContextMeterState,
-    ContextPressureProjection, render_context_meter,
+    ContextMeterDispatch, ContextMeterGesture,
 };
+use dsh_client_ui_conversation::units::u117c::{ContextMeterState, render_context_meter};
+use dsh_client_ui_conversation::units::u121c::{select_context_breakdown, select_context_pressure};
 use dsh_client_ui_directory_picker_native::units::u134c::LocalDirectoryPicker;
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
@@ -214,22 +218,31 @@ actions!(
     ]
 );
 
+const MAX_RESIDENT_TURN_TAILS: usize = 256;
+
 #[derive(Default)]
 struct ChatRuntime {
     assembler: BrowserTranscriptAssembler,
     entries: Vec<api::SessionEventLikeEntry>,
-    projection_values: api::SessionProjectionValues,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
     workspaces: Option<Arc<ClientWorkspaceModel>>,
     workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
     session_control: Option<remote::NativeSessionControl>,
     active_session_id: Option<api::SessionId>,
-    session_install_generation: u64,
     reference: Option<SessionReference>,
     terminals: Option<Arc<ClientTerminals>>,
+    session_runtime_generation: u64,
+    session_install_task: Option<gpui::Task<()>>,
+    session_poll_task: Option<gpui::Task<()>>,
     error: Option<String>,
     revision: u64,
+    /// Host-pushed projection frames (`sessionStats`, `tokenUsage`,
+    /// `contextPressure`, `contextBreakdown`); values are small wire JSON.
+    projection_values: BTreeMap<String, Value>,
+    /// Window-scoped statistics fallback recomputed with the assembler; the
+    /// whole-log `sessionStats` projection supersedes it when served.
+    fallback_stats: WindowStats,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
@@ -278,16 +291,6 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
 }
 
 impl ChatRuntime {
-    fn begin_session_install(&mut self, session_id: api::SessionId) -> u64 {
-        self.session_install_generation = self.session_install_generation.wrapping_add(1);
-        self.active_session_id = Some(session_id);
-        self.session_install_generation
-    }
-
-    fn is_current_session_install(&self, generation: u64) -> bool {
-        self.session_install_generation == generation
-    }
-
     fn snapshot(&self) -> BrowserTranscriptSnapshot {
         let running = self
             .session
@@ -300,20 +303,14 @@ impl ChatRuntime {
     fn rebuild(&mut self) {
         self.assembler
             .replace(self.entries.iter().map(runtime_event));
+        let snapshot = self.snapshot();
+        self.fallback_stats = derive_stats_from_browser_rows(&snapshot.rows);
     }
 
     fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
         self.entries = entries;
         self.rebuild();
         self.revision = self.revision.saturating_add(1);
-    }
-
-    fn replace_projection_values(&mut self, values: api::SessionProjectionValues) -> bool {
-        if self.projection_values == values {
-            return false;
-        }
-        self.projection_values = values;
-        true
     }
 
     fn central_events(&self) -> Vec<CentralEvent> {
@@ -357,11 +354,28 @@ impl ChatRuntime {
     }
 }
 
+/// Projection keys the composer dock and context meter consume. The frame
+/// only ever holds these few small wire values, so polling stays bounded.
+const COMPOSER_PROJECTION_KEYS: [&str; 4] = [
+    "sessionStats",
+    "tokenUsage",
+    "contextPressure",
+    "contextBreakdown",
+];
+
+fn composer_projection_frame(
+    store: &dsh_api_session_controller::units::u003::ProjectionValueStore,
+) -> BTreeMap<String, Value> {
+    COMPOSER_PROJECTION_KEYS
+        .iter()
+        .filter_map(|key| store.get(key).map(|value| ((*key).to_owned(), value)))
+        .collect()
+}
+
 fn install_session_runtime(
     runtime_entity: Entity<ChatRuntime>,
     sessions: std::sync::Arc<ClientSessions>,
     terminals: Arc<ClientTerminals>,
-    session_control: Option<remote::NativeSessionControl>,
     session_id: api::SessionId,
     cx: &mut App,
 ) {
@@ -379,91 +393,99 @@ fn install_session_runtime(
         return;
     };
     let entity = runtime_entity.clone();
-    let install_generation = entity.update(cx, |runtime, cx| {
-        let generation = runtime.begin_session_install(session_id.clone());
+    let generation = entity.update(cx, |runtime, cx| {
+        runtime.session_runtime_generation = runtime.session_runtime_generation.saturating_add(1);
+        let generation = runtime.session_runtime_generation;
+        runtime.session_install_task = None;
+        runtime.session_poll_task = None;
+        runtime.active_session_id = Some(session_id.clone());
         cx.notify();
         generation
     });
-    cx.spawn(async move |cx| match reference.ready().await {
+    let weak = runtime_entity.downgrade();
+    let install_task = cx.spawn(async move |cx| match reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
-            let initial = source.snapshot().entries.clone();
-            let projection_source = binding.session.projections.clone();
-            let initial_projections = projection_source.values();
-            let installed = entity
+            let initial = source.snapshot();
+            let initial_revision = initial.revision;
+            let initial_entries = initial.entries;
+            let projections = binding.session.projections.clone();
+            let initial_projections = composer_projection_frame(&projections);
+            let committed = weak
                 .update(cx, |runtime, cx| {
-                    if !runtime.is_current_session_install(install_generation) {
+                    if runtime.session_runtime_generation != generation {
                         return false;
                     }
                     runtime.reference = Some(reference);
                     runtime.session = Some(binding.session.clone());
                     runtime.sessions = Some(sessions.clone());
                     runtime.terminals = Some(terminals.clone());
-                    if let Some(control) = session_control {
-                        runtime.session_control = Some(control);
-                    }
-                    runtime.replace_entries(initial);
-                    runtime.replace_projection_values(initial_projections);
+                    runtime.projection_values = initial_projections;
+                    runtime.replace_entries(initial_entries);
                     cx.notify();
                     true
                 })
                 .unwrap_or(false);
-            if !installed {
+            if !committed {
                 return;
             }
             let source = binding.event_source.clone();
-            cx.spawn(async move |cx| {
-                let mut revision = 0;
+            let weak_poll = weak.clone();
+            let poll_task = cx.spawn(async move |cx| {
+                let mut revision = initial_revision;
                 loop {
-                    gpui::Timer::after(std::time::Duration::from_millis(100)).await;
-                    let active = entity
-                        .update(cx, |runtime, _| {
-                            runtime.is_current_session_install(install_generation)
-                        })
-                        .unwrap_or(false);
-                    if !active {
-                        break;
-                    }
+                    cx.background_executor()
+                        .timer(std::time::Duration::from_millis(100))
+                        .await;
                     let window = source.snapshot();
                     let entries_changed = window.revision != revision;
-                    if entries_changed {
-                        revision = window.revision;
-                    }
-                    let entries = window.entries.clone();
-                    let projections = projection_source.values();
-                    let applied = entity
+                    let frame = composer_projection_frame(&projections);
+                    let current = weak_poll
                         .update(cx, |runtime, cx| {
-                            if !runtime.is_current_session_install(install_generation) {
+                            if runtime.session_runtime_generation != generation {
                                 return false;
                             }
-                            let mut changed = runtime.replace_projection_values(projections);
+                            let mut dirty = false;
                             if entries_changed {
-                                runtime.replace_entries(entries);
-                                changed = true;
+                                revision = window.revision;
+                                runtime.replace_entries(window.entries.clone());
+                                dirty = true;
                             }
-                            if changed {
+                            if frame != runtime.projection_values {
+                                runtime.projection_values = frame;
+                                dirty = true;
+                            }
+                            if dirty {
                                 cx.notify();
                             }
                             true
                         })
                         .unwrap_or(false);
-                    if !applied {
+                    if !current {
                         break;
                     }
                 }
-            })
-            .detach();
+            });
+            let _ = weak.update(cx, |runtime, _| {
+                if runtime.session_runtime_generation == generation {
+                    runtime.session_poll_task = Some(poll_task);
+                }
+            });
         }
         Err(error) => {
-            let _ = entity.update(cx, |runtime, cx| {
-                if runtime.is_current_session_install(install_generation) {
+            let _ = weak.update(cx, |runtime, cx| {
+                if runtime.session_runtime_generation == generation {
                     runtime.error = Some(error);
                     cx.notify();
                 }
             });
         }
-    })
-    .detach();
+    });
+    entity.update(cx, |runtime, _| {
+        if runtime.session_runtime_generation == generation {
+            runtime.session_install_task = Some(install_task);
+        }
+    });
 }
 
 fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionListState {
@@ -1076,10 +1098,6 @@ struct HarnessShell {
     sidebar_width: f32,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
-    composer_stats_open: ComposerStatsOpen,
-    composer_stats_dispatch: StatsPillDispatch,
-    context_meter: ContextMeterState,
-    context_meter_dispatch: ContextMeterDispatch,
     workspace_browser: Entity<WorkspaceBrowser>,
     session_rename: SessionRenameEntity,
     archive_confirm: SessionArchiveConfirmEntity,
@@ -1116,6 +1134,8 @@ struct HarnessShell {
     clock_now_ms: i64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
+    stats_open: ComposerStatsOpen,
+    context_meter_open: bool,
     sidebar_scroll: ScrollHandle,
     _central_effects: CentralWorkflowEffects,
     central_engine: CentralConversationEngine,
@@ -1329,23 +1349,6 @@ impl HarnessShell {
                 this.handle_settings_gesture(gesture, window, cx)
             });
         });
-        let stats_entity = entity.clone();
-        let composer_stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
-            let _ = stats_entity.update(cx, |this, cx| {
-                apply_stats_pill_gesture(&mut this.composer_stats_open, gesture);
-                cx.notify();
-            });
-        });
-        let meter_entity = entity.clone();
-        let context_meter_dispatch: ContextMeterDispatch = Rc::new(move |gesture, _window, cx| {
-            let _ = meter_entity.update(cx, |this, cx| {
-                match gesture {
-                    ContextMeterGesture::Toggle => this.context_meter.toggle(),
-                    ContextMeterGesture::Close => this.context_meter.close(),
-                }
-                cx.notify();
-            });
-        });
         let locale = cx.global::<Catalog>().locale();
 
         let agent_preset_remote = NativeAgentPresetsRemote::new(host_bridge.clone());
@@ -1428,8 +1431,7 @@ impl HarnessShell {
                                             .map(|error| error.message)
                                     }
                                     .boxed_local()
-                                })
-                                    as dsh_client_ui_agent_preset::units::u154b::section_store::BlankSessionSync
+                                }) as BlankSessionSync
                             })
                         })
                     };
@@ -1617,10 +1619,6 @@ impl HarnessShell {
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
-            composer_stats_open: ComposerStatsOpen::default(),
-            composer_stats_dispatch,
-            context_meter: ContextMeterState::default(),
-            context_meter_dispatch,
             workspace_browser,
             session_rename,
             archive_confirm,
@@ -1657,6 +1655,8 @@ impl HarnessShell {
             clock_now_ms: chrono::Utc::now().timestamp_millis(),
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
+            stats_open: ComposerStatsOpen::default(),
+            context_meter_open: false,
             sidebar_scroll: ScrollHandle::new(),
             _central_effects: central_effects,
             central_engine,
@@ -1854,6 +1854,11 @@ impl HarnessShell {
                         self.connection_indicator = None;
                         if Self::wire_json_allowed(&value) {
                             self.apply_settings_describe(&value, cx);
+                            let load = self.agent_preset_section_controller.load();
+                            cx.spawn(async move |_, _| {
+                                load.await;
+                            })
+                            .detach();
                         } else {
                             self.settings_error =
                                 Some("settings/describe exceeded the shell memory budget".into());
@@ -3282,14 +3287,7 @@ impl HarnessShell {
             match result {
                 Ok(session_id) => {
                     let _ = cx.update(|cx| {
-                        install_session_runtime(
-                            runtime_entity,
-                            sessions,
-                            terminals,
-                            None,
-                            session_id,
-                            cx,
-                        )
+                        install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
                     });
                 }
                 Err(error) => {
@@ -3304,6 +3302,10 @@ impl HarnessShell {
     }
 
     fn reset_session(&mut self, cx: &mut Context<Self>) {
+        self.stats_open = ComposerStatsOpen::default();
+        self.context_meter_open = false;
+        self.usage_open_turns.clear();
+        self.copied_turn = None;
         self.composer.update(cx, |input, cx| {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
@@ -3357,14 +3359,7 @@ impl HarnessShell {
             match result {
                 Ok(session_id) => {
                     let _ = cx.update(|cx| {
-                        install_session_runtime(
-                            runtime_entity,
-                            sessions,
-                            terminals,
-                            None,
-                            session_id,
-                            cx,
-                        )
+                        install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
                     });
                 }
                 Err(error) => {
@@ -3809,6 +3804,11 @@ impl HarnessShell {
     }
 
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
+        self.stats_open = ComposerStatsOpen::default();
+        self.context_meter_open = false;
+        self.usage_open_turns.clear();
+        self.copied_turn = None;
+        self.publish_workspace_snapshot(cx);
         let runtime_state = self.runtime.read(cx);
         let Some((sessions, terminals)) = runtime_state
             .sessions
@@ -3821,47 +3821,68 @@ impl HarnessShell {
         let session_id = api::SessionId::new(session);
         cx.spawn(async move |_, cx| {
             let _ = cx.update(|cx| {
-                install_session_runtime(runtime_entity, sessions, terminals, None, session_id, cx)
+                install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
             });
         })
         .detach();
     }
 
-    /// Fork the active Session at a completed-turn boundary and switch to the
-    /// child. The shell installs the child runtime exactly like an explicit
-    /// session switch; the render pass then re-syncs the workspace selection
-    /// from the runtime reference.
-    fn fork_active_session_at(&mut self, at_seq: u64, cx: &mut Context<Self>) {
-        let (sessions, source_session_id, terminals) = {
+    fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
+        self.reset_session(cx);
+        let focus = self.composer.read(cx).focus_handle(cx);
+        window.focus(&focus);
+        cx.notify();
+    }
+
+    fn branch_turn_at(
+        &mut self,
+        at_seq: u64,
+        parent_message_id: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let (sessions, terminals, source_session_id) = {
             let runtime = self.runtime.read(cx);
             (
                 runtime.sessions.clone(),
-                runtime.active_session_id.clone(),
                 runtime.terminals.clone(),
+                runtime.active_session_id.clone(),
             )
         };
-        let (Some(sessions), Some(source_session_id), Some(terminals)) =
-            (sessions, source_session_id, terminals)
+        let (Some(sessions), Some(terminals), Some(source_session_id)) =
+            (sessions, terminals, source_session_id)
         else {
             self.runtime.update(cx, |runtime, cx| {
-                runtime.error = Some("Host session is not connected".into());
+                runtime.error = Some("Session fork is unavailable until the host connects".into());
                 cx.notify();
             });
             return;
         };
+        let plan = fork_at_plan(
+            source_session_id.as_str(),
+            at_seq,
+            parent_message_id.as_deref(),
+        );
+        let at_seq = i64::try_from(plan.at_seq).unwrap_or(i64::MAX);
+        let shell_entity = cx.entity();
         let runtime_entity = self.runtime.clone();
         cx.spawn(async move |_, cx| {
             let result = sessions
-                .fork(source_session_id, Some(at_seq as i64), true, None, None)
+                .fork(
+                    source_session_id,
+                    Some(at_seq),
+                    plan.increase_title,
+                    None,
+                    None,
+                )
                 .await;
             match result {
                 Ok(child_id) => {
-                    let _ = cx.update(|cx| {
+                    let _ = shell_entity.update(cx, |this, cx| {
+                        this.publish_workspace_snapshot(cx);
                         install_session_runtime(
-                            runtime_entity,
-                            sessions,
-                            terminals,
-                            None,
+                            runtime_entity.clone(),
+                            sessions.clone(),
+                            terminals.clone(),
                             child_id,
                             cx,
                         );
@@ -3876,13 +3897,6 @@ impl HarnessShell {
             }
         })
         .detach();
-    }
-
-    fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
-        self.reset_session(cx);
-        let focus = self.composer.read(cx).focus_handle(cx);
-        window.focus(&focus);
-        cx.notify();
     }
 
     fn submit_composer(&mut self, cx: &mut Context<Self>) {
@@ -6129,43 +6143,6 @@ impl HarnessShell {
                 }),
             )
             .child(input)
-            .child({
-                let projection_values = self.runtime.read(cx).projection_values.clone();
-                let locale = cx.global::<Catalog>().locale();
-                let chat_settings = self
-                    .settings_values
-                    .get(CHAT_SETTINGS_NAMESPACE)
-                    .and_then(|namespace| namespace.get("value"))
-                    .map(ChatSettings::from_value)
-                    .unwrap_or_default();
-                let mode = chat_settings.performance_usage;
-                let activity = select_session_stats(&projection_values)
-                    .map(WindowStats::from)
-                    .and_then(|stats| activity_pill_model(stats, mode, locale));
-                let usage_projection = select_token_usage(&projection_values);
-                let usage = usage_pill_model(usage_projection.as_ref(), mode, locale);
-                let pills = render_stats_pills(
-                    activity.as_ref(),
-                    usage.as_ref(),
-                    self.composer_stats_open,
-                    &self.composer_stats_dispatch,
-                    cx,
-                );
-                let meter = render_context_meter(
-                    &self.context_meter,
-                    locale.code(),
-                    &self.context_meter_dispatch,
-                    cx,
-                );
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_end()
-                    .gap(px(cm::ROW_GAP))
-                    .px(px(cm::ROW_PADDING.1))
-                    .children(pills)
-                    .children(meter)
-            })
             .child(
                 div()
                     .flex()
@@ -6183,7 +6160,100 @@ impl HarnessShell {
                     ))
                     .child(send),
             );
-        div().flex().justify_center().w_full().child(card)
+        let dock = self.composer_dock(hero, column, cx);
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .w_full()
+            .child(div().flex().justify_center().w_full().child(card))
+            .children(dock)
+    }
+
+    /// The chat `performanceUsage` display preference: compact keeps only
+    /// speed/cache-hit readings and hides per-turn accounting; detailed adds
+    /// counts, totals, and dialogs.
+    fn performance_usage_mode(&self) -> PerformanceUsageMode {
+        self.settings_values
+            .get(CHAT_SETTINGS_NAMESPACE)
+            .and_then(|namespace| namespace.get("value"))
+            .map(ChatSettings::from_value)
+            .unwrap_or_default()
+            .performance_usage
+    }
+
+    /// The `conversation.composer.dock` row: whole-log statistics pills in dock
+    /// order followed by the context occupancy meter. The docked composer
+    /// reserves the row height so arriving projections never shift the layout;
+    /// the hero hides an empty dock entirely.
+    fn composer_dock(
+        &self,
+        hero: bool,
+        column: f32,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui::AnyElement> {
+        let locale = cx.global::<Catalog>().locale();
+        let runtime = self.runtime.read(cx);
+        let values = &runtime.projection_values;
+        let stats = select_session_stats(values)
+            .map(WindowStats::from)
+            .unwrap_or(runtime.fallback_stats);
+        let token_usage = select_token_usage(values);
+        let pressure = select_context_pressure(values);
+        let breakdown = select_context_breakdown(values);
+        let mode = self.performance_usage_mode();
+        let activity = activity_pill_model(stats, mode, locale);
+        let usage = usage_pill_model(token_usage.as_ref(), mode, locale);
+        let entity = cx.entity();
+        let stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = entity.update(cx, |this, cx| {
+                apply_stats_pill_gesture(&mut this.stats_open, gesture);
+                cx.notify();
+            });
+        });
+        let pills = render_stats_pills(
+            activity.as_ref(),
+            usage.as_ref(),
+            self.stats_open,
+            &stats_dispatch,
+            cx,
+        );
+        let meter_state = ContextMeterState {
+            pressure,
+            breakdown,
+            open: self.context_meter_open
+                && dsh_client_ui_conversation::units::u117c::context_occupancy(pressure).is_some(),
+        };
+        let meter_entity = cx.entity();
+        let meter_dispatch: ContextMeterDispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = meter_entity.update(cx, |this, cx| {
+                match gesture {
+                    ContextMeterGesture::Toggle => {
+                        this.context_meter_open = !this.context_meter_open;
+                    }
+                    ContextMeterGesture::Close => this.context_meter_open = false,
+                }
+                cx.notify();
+            });
+        });
+        let meter = render_context_meter(&meter_state, locale.code(), &meter_dispatch, cx);
+        if hero && pills.is_empty() && meter.is_none() {
+            return None;
+        }
+        Some(
+            div()
+                .flex()
+                .items_center()
+                .justify_center()
+                .gap(px(12.0))
+                .pt(px(4.0))
+                .min_h(px(22.0))
+                .w_full()
+                .max_w(px(cm::card_max_width(column)))
+                .children(pills)
+                .children(meter)
+                .into_any_element(),
+        )
     }
 
     fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -6231,7 +6301,7 @@ impl HarnessShell {
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
         let turn_tail_events = runtime_state.turn_tail_events();
-        let fork_service_available = runtime_state.sessions.is_some();
+        let fork_allowed = runtime_state.session.is_some() && runtime_state.sessions.is_some();
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank =
             snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
@@ -6370,24 +6440,15 @@ impl HarnessShell {
                 self.transcript_limits.max_bytes,
                 self.clock_now_ms,
             );
-            let tail_rows = transcript_tail_rows(&turn_tail_events)
-                .into_iter()
-                .map(|row| match row {
-                    // Browser surface rows use the transcript assembler's scaled
-                    // fractional coordinate system (`seq * 1024`). Durable tail
-                    // anchors must enter the same coordinate system before merging.
-                    Row::TurnTail {
-                        seq,
-                        data,
-                        has_later_chat_node,
-                    } => Row::TurnTail {
-                        seq: seq.saturating_mul(1024),
-                        data,
-                        has_later_chat_node,
-                    },
-                    other => other,
-                })
-                .collect();
+            let mut tail_rows =
+                scale_turn_tail_rows_for_browser(transcript_tail_rows(&turn_tail_events));
+            for row in &mut tail_rows {
+                enforce_row_budget(row, self.transcript_limits.max_item_bytes);
+            }
+            if tail_rows.len() > MAX_RESIDENT_TURN_TAILS {
+                let excess = tail_rows.len() - MAX_RESIDENT_TURN_TAILS;
+                tail_rows.drain(..excess);
+            }
             let mut transcript_rows = merge_turn_tail_rows(browser_rows, tail_rows);
             retain_rows_tail_within(
                 &mut transcript_rows,
@@ -6409,90 +6470,117 @@ impl HarnessShell {
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
-            let detailed_usage = self
-                .setting("ui-chat", "performanceUsage")
-                .and_then(Value::as_str)
-                .unwrap_or("detailed")
-                != "compact";
+            let detailed_usage = self.performance_usage_mode() == PerformanceUsageMode::Detailed;
             let usage_open_turns = self.usage_open_turns.clone();
-            let copied_turn = self.copied_turn;
+            let copied_turn = self.copied_turn.map(|(turn, _)| turn);
             let shell_entity = cx.entity();
+            let now_ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|elapsed| elapsed.as_millis() as i64)
+                .unwrap_or(0);
+            let latest_tail_turn = transcript_rows
+                .iter()
+                .filter_map(|row| match row {
+                    Row::TurnTail { data, .. } => Some(data.turn),
+                    _ => None,
+                })
+                .max();
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    let source_row = &transcript_rows[index];
-                    let interaction = if let Row::TurnTail {
-                        data,
-                        has_later_chat_node,
-                        ..
-                    } = source_row
-                    {
-                        let copy_text = data
-                            .closing
-                            .as_ref()
-                            .map(|closing| assistant_text(&closing.blocks))
-                            .unwrap_or_default();
-                        let copy_turn = data.turn;
-                        let shell_for_copy = shell_entity.clone();
-                        let copy_action = Rc::new(move |_: &mut Window, cx: &mut App| {
-                            cx.write_to_clipboard(ClipboardItem::new_string(copy_text.clone()));
-                            let _ = shell_for_copy.update(cx, |shell, cx| {
-                                let generation =
-                                    chrono::Local::now().timestamp_millis().max(0) as u64;
-                                shell.copied_turn = Some((copy_turn, generation));
-                                cx.notify();
-                                let shell_for_timer = shell_for_copy.clone();
-                                cx.spawn(async move |_, cx| {
-                                    Timer::after(Duration::from_secs(2)).await;
-                                    let _ = shell_for_timer.update(cx, |shell, cx| {
-                                        if shell.copied_turn == Some((copy_turn, generation)) {
-                                            shell.copied_turn = None;
+                    match &transcript_rows[index] {
+                        Row::TurnTail {
+                            data,
+                            has_later_chat_node,
+                            ..
+                        } => {
+                            let turn = data.turn;
+                            let at_seq = data.seq;
+                            let parent_message_id = data
+                                .closing
+                                .as_ref()
+                                .and_then(|closing| closing.final_node.as_ref())
+                                .and_then(|final_node| final_node.message_id.clone());
+                            let copy_text = data
+                                .closing
+                                .as_ref()
+                                .map(|closing| assistant_text(&closing.blocks))
+                                .unwrap_or_default();
+                            let copy_action = {
+                                let entity = shell_entity.clone();
+                                Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                    cx.write_to_clipboard(ClipboardItem::new_string(
+                                        copy_text.clone(),
+                                    ));
+                                    let mut epoch = 0_u64;
+                                    let _ = entity.update(cx, |this, cx| {
+                                        epoch = this
+                                            .copied_turn
+                                            .map(|(_, epoch)| epoch.wrapping_add(1))
+                                            .unwrap_or(0);
+                                        this.copied_turn = Some((turn, epoch));
+                                        cx.notify();
+                                    });
+                                    let entity = entity.clone();
+                                    cx.spawn(async move |cx| {
+                                        Timer::after(Duration::from_secs(1)).await;
+                                        let _ = entity.update(cx, |this, cx| {
+                                            if this.copied_turn == Some((turn, epoch)) {
+                                                this.copied_turn = None;
+                                                cx.notify();
+                                            }
+                                        });
+                                    })
+                                    .detach();
+                                })
+                                    as Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let usage_toggle = {
+                                let entity = shell_entity.clone();
+                                Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                    let _ = entity.update(cx, |this, cx| {
+                                        if !this.usage_open_turns.insert(turn) {
+                                            this.usage_open_turns.remove(&turn);
+                                        }
+                                        if this.usage_open_turns.len() > MAX_RESIDENT_TURN_TAILS
+                                            && let Some(oldest) =
+                                                this.usage_open_turns.iter().next().copied()
+                                        {
+                                            this.usage_open_turns.remove(&oldest);
                                         }
                                         cx.notify();
                                     });
                                 })
-                                .detach();
-                            });
-                        })
-                            as Rc<dyn Fn(&mut Window, &mut App)>;
-                        let usage_turn = data.turn;
-                        let shell_for_usage = shell_entity.clone();
-                        let usage_toggle = Rc::new(move |_: &mut Window, cx: &mut App| {
-                            let _ = shell_for_usage.update(cx, |shell, cx| {
-                                if shell.usage_open_turns.contains(&usage_turn) {
-                                    shell.usage_open_turns.remove(&usage_turn);
-                                } else {
-                                    shell.usage_open_turns.insert(usage_turn);
-                                }
-                                cx.notify();
-                            });
-                        })
-                            as Rc<dyn Fn(&mut Window, &mut App)>;
-                        let branch_entity = shell_entity.clone();
-                        let at_seq = data.seq;
-                        let branch_action = Rc::new(move |_: &mut Window, cx: &mut App| {
-                            let _ = branch_entity
-                                .update(cx, |this, cx| this.fork_active_session_at(at_seq, cx));
-                        })
-                            as Rc<dyn Fn(&mut Window, &mut App)>;
-                        Some(TurnTailInteraction {
-                            view: TurnTailViewModel {
-                                detailed_usage,
-                                fork_allowed: fork_service_available,
-                                has_later_chat_node: *has_later_chat_node,
-                                ends_with_response: true,
-                                usage_open: detailed_usage && usage_open_turns.contains(&data.turn),
-                                copied: copied_turn.is_some_and(|(turn, _)| turn == data.turn),
-                                now_ms: chrono::Local::now().timestamp_millis(),
-                            },
-                            copy_action,
-                            branch_action,
-                            usage_toggle,
-                            locale: chat_locale,
-                        })
-                    } else {
-                        None
-                    };
-                    render_row(source_row, interaction.as_ref(), cx)
+                                    as Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let branch_action = {
+                                let entity = shell_entity.clone();
+                                Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                    let _ = entity.update(cx, |this, cx| {
+                                        this.branch_turn_at(at_seq, parent_message_id.clone(), cx);
+                                    });
+                                })
+                                    as Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let interaction = TurnTailInteraction {
+                                view: TurnTailViewModel {
+                                    detailed_usage,
+                                    fork_allowed,
+                                    has_later_chat_node: *has_later_chat_node,
+                                    ends_with_response: latest_tail_turn == Some(turn)
+                                        && data.closing.is_some(),
+                                    usage_open: usage_open_turns.contains(&turn),
+                                    copied: copied_turn == Some(turn),
+                                    now_ms,
+                                },
+                                copy_action,
+                                branch_action,
+                                usage_toggle,
+                                locale: chat_locale,
+                            };
+                            render_row(&transcript_rows[index], Some(&interaction), cx)
+                        }
+                        _ => render_row(&transcript_rows[index], None, cx),
+                    }
                 } else {
                     div()
                         .flex()
@@ -6560,7 +6648,7 @@ impl Render for HarnessShell {
                 browser.replace_snapshot(snapshot, cx);
             });
         }
-        let (runtime_revision, central_events, remote_session_id, projection_values) = {
+        let (runtime_revision, central_events, remote_session_id) = {
             let runtime = self.runtime.read(cx);
             (
                 runtime.revision,
@@ -6569,25 +6657,16 @@ impl Render for HarnessShell {
                     .reference
                     .as_ref()
                     .map(|reference| reference.session_id().clone()),
-                runtime.projection_values.clone(),
             )
         };
-        let context_pressure = projection_values
-            .get("contextPressure")
-            .cloned()
-            .and_then(|value| serde_json::from_value::<ContextPressureProjection>(value).ok());
-        let context_breakdown = projection_values
-            .get("contextBreakdown")
-            .cloned()
-            .and_then(|value| serde_json::from_value::<ContextBreakdown>(value).ok());
-        self.context_meter
-            .update(context_pressure, context_breakdown);
         if let Some(session_id) = remote_session_id {
             if self.session_id.0 != session_id.as_str() {
                 self.session_id = SessionId(session_id.as_str().to_owned());
                 self.workflow_panels.clear();
-                self.composer_stats_open = ComposerStatsOpen::default();
-                self.context_meter.close();
+                self.stats_open = ComposerStatsOpen::default();
+                self.context_meter_open = false;
+                self.usage_open_turns.clear();
+                self.copied_turn = None;
             }
             if self.right_sidebar.read(cx).controller.session_id != session_id.as_str() {
                 self.right_sidebar.update(cx, |view, cx| {
@@ -7033,10 +7112,11 @@ fn main() {
                                     let _ = runtime.update(cx, |runtime, cx| {
                                         runtime.workspaces = Some(workspaces);
                                         runtime.workspace_follow = Some(follow);
+                                        runtime.session_control = Some(session_control);
                                         cx.notify();
                                     });
                                     let _ = cx.update(|cx| {
-                                        install_session_runtime(runtime.clone(), sessions, terminals, Some(session_control), id, cx)
+                                        install_session_runtime(runtime.clone(), sessions, terminals, id, cx)
                                     });
                                 }
                                 Err(error) => {
@@ -7061,21 +7141,405 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_api_terminal_controller::units::u004b::types::{
+        TerminalCreateRequest, TerminalEnvironment, TerminalFrame, TerminalInput,
+        TerminalRetentionFrame,
+    };
+    use dsh_api_terminal_controller::units::u004c::{
+        MemoryKeyValueStorage, TerminalAttachmentStream, TerminalRemote,
+    };
 
-    #[test]
-    fn newer_session_install_supersedes_prior_generation_even_for_same_session() {
-        let mut runtime = ChatRuntime::default();
-        let first = runtime.begin_session_install(api::SessionId::new("session-a"));
-        assert!(runtime.is_current_session_install(first));
-        let second = runtime.begin_session_install(api::SessionId::new("session-b"));
-        assert!(!runtime.is_current_session_install(first));
-        assert!(runtime.is_current_session_install(second));
-        let reselected = runtime.begin_session_install(api::SessionId::new("session-b"));
-        assert!(!runtime.is_current_session_install(second));
-        assert!(runtime.is_current_session_install(reselected));
-        assert_eq!(
-            runtime.active_session_id,
-            Some(api::SessionId::new("session-b"))
+    struct FakeSessionNamespace;
+
+    fn unavailable<T>() -> api::RemoteResult<T> {
+        Err(api::RemoteFailure::internal(
+            "test remote operation unavailable",
+        ))
+    }
+
+    #[async_trait::async_trait]
+    impl api::SessionNamespace for FakeSessionNamespace {
+        async fn prompt(
+            &self,
+            _request: api::SessionPromptRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<api::SessionPromptValue> {
+            unavailable()
+        }
+
+        async fn attachment(
+            &self,
+            _request: api::SessionAttachmentRequest,
+        ) -> api::RemoteResult<api::SessionAttachmentValue> {
+            unavailable()
+        }
+
+        async fn update_queue(
+            &self,
+            _request: api::SessionUpdateQueueRequest,
+        ) -> api::RemoteResult<api::SessionUpdateQueueValue> {
+            unavailable()
+        }
+
+        async fn cancel(
+            &self,
+            _request: api::SessionCancelRequest,
+        ) -> api::RemoteResult<api::SessionCancelValue> {
+            unavailable()
+        }
+
+        async fn rename(
+            &self,
+            _request: api::SessionRenameRequest,
+        ) -> api::RemoteResult<api::SessionRenameValue> {
+            unavailable()
+        }
+
+        async fn list(
+            &self,
+            _request: api::SessionListRequest,
+        ) -> api::RemoteResult<api::SessionListValue> {
+            unavailable()
+        }
+
+        async fn search(
+            &self,
+            _request: api::SessionSearchRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<api::SessionSearchValue> {
+            unavailable()
+        }
+
+        async fn create(
+            &self,
+            _request: api::SessionCreateRequest,
+        ) -> api::RemoteResult<api::SessionCreateValue> {
+            unavailable()
+        }
+
+        async fn fork(
+            &self,
+            _request: api::SessionForkRequest,
+        ) -> api::RemoteResult<api::SessionForkValue> {
+            unavailable()
+        }
+
+        async fn projections(
+            &self,
+            _request: api::SessionProjectionsRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<Option<api::SessionProjectionsValue>> {
+            unavailable()
+        }
+    }
+
+    struct FakeSubagentsNamespace;
+
+    #[async_trait::async_trait]
+    impl api::SubagentsNamespace for FakeSubagentsNamespace {
+        async fn prompt(
+            &self,
+            _request: api::remote::SubagentPromptRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<()> {
+            unavailable()
+        }
+
+        async fn interrupt_by_user(
+            &self,
+            _child_session_id: api::SessionId,
+        ) -> api::RemoteResult<()> {
+            unavailable()
+        }
+    }
+
+    struct FakeCommandsNamespace;
+
+    #[async_trait::async_trait]
+    impl api::CommandsNamespace for FakeCommandsNamespace {
+        async fn execute(
+            &self,
+            _session_id: api::SessionId,
+            _line: String,
+            _args: Vec<Value>,
+        ) -> api::RemoteResult<Option<Value>> {
+            Ok(None)
+        }
+    }
+
+    struct FakeEventStream;
+
+    #[async_trait::async_trait]
+    impl api::SessionEventStream for FakeEventStream {
+        async fn open(&self, _options: api::remote::SessionPageOptions) -> api::RemoteResult<()> {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            Ok(())
+        }
+
+        async fn prepend(
+            &self,
+            _options: api::remote::SessionPrependOptions,
+        ) -> api::RemoteResult<()> {
+            Ok(())
+        }
+
+        fn buffer_older(
+            &self,
+            _entries: Vec<api::SessionEventLikeEntry>,
+            _first_seq: i64,
+            _has_more: bool,
+        ) {
+        }
+
+        fn restart(&self) {}
+
+        async fn dispose(&self) {}
+    }
+
+    struct FakeEventStreamFactory;
+
+    impl api::SessionEventStreamFactory for FakeEventStreamFactory {
+        fn create(
+            &self,
+            _address: api::SessionAddress,
+            _publish: api::remote::JournalListener,
+            _failed: api::remote::StreamFailureListener,
+        ) -> Arc<dyn api::SessionEventStream> {
+            Arc::new(FakeEventStream)
+        }
+    }
+
+    struct FakeTerminalRemote;
+
+    #[async_trait::async_trait]
+    impl TerminalRemote for FakeTerminalRemote {
+        async fn environment(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _cancellation: &TerminalCancelToken,
+        ) -> Result<TerminalEnvironment, String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+
+        async fn shells(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _cancellation: &TerminalCancelToken,
+        ) -> Result<Vec<HostTerminalShell>, String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+
+        async fn list(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        ) -> Result<Vec<WebTerminalInfo>, String> {
+            Ok(Vec::new())
+        }
+
+        async fn create(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _request: TerminalCreateRequest,
+            _cancellation: &TerminalCancelToken,
+        ) -> Result<WebTerminalInfo, String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+
+        fn attach(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _id: &dsh_api_terminal_controller::units::u004b::types::WebTerminalId,
+            _cancellation: TerminalCancelToken,
+        ) -> TerminalAttachmentStream {
+            let (_frames, receiver) =
+                tokio::sync::mpsc::unbounded_channel::<Result<TerminalFrame, String>>();
+            let (sender, _inputs) = tokio::sync::mpsc::unbounded_channel::<TerminalInput>();
+            TerminalAttachmentStream::new(receiver, sender)
+        }
+
+        fn retain(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _id: &dsh_api_terminal_controller::units::u004b::types::WebTerminalId,
+            _cancellation: TerminalCancelToken,
+        ) -> dsh_api_terminal_controller::units::u004c::remote::RemoteOutput<TerminalRetentionFrame>
+        {
+            let (_sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+            receiver
+        }
+
+        fn watch(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _cancellation: TerminalCancelToken,
+        ) -> dsh_api_terminal_controller::units::u004c::remote::RemoteOutput<Vec<WebTerminalInfo>>
+        {
+            let (_sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+            receiver
+        }
+
+        async fn rename(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _id: &dsh_api_terminal_controller::units::u004b::types::WebTerminalId,
+            _title: &str,
+        ) -> Result<(), String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+
+        async fn close(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _id: &dsh_api_terminal_controller::units::u004b::types::WebTerminalId,
+        ) -> Result<(), String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+    }
+
+    fn session_summary(id: &str) -> api::SessionSummary {
+        api::SessionSummary {
+            agent_available: true,
+            format_status: None,
+            session_id: api::SessionId::new(id),
+            updated_at: 0,
+            running: false,
+            blank: false,
+            parent_session_id: None,
+            origin: None,
+            cwd: None,
+            projections: None,
+        }
+    }
+
+    fn test_sessions() -> Arc<ClientSessions> {
+        let sessions = ClientSessions::new(api::SessionRemotes {
+            session: Arc::new(FakeSessionNamespace),
+            subagents: Arc::new(FakeSubagentsNamespace),
+            commands: Arc::new(FakeCommandsNamespace),
+            event_streams: Arc::new(FakeEventStreamFactory),
+        });
+        sessions.handle_session_added(session_summary("session-a"));
+        sessions.handle_session_added(session_summary("session-b"));
+        sessions
+    }
+
+    fn append_marker(source: &api::MutableSessionEventSource, marker: &str, seq: i64) {
+        source.append(api::SessionEventLikeEntry::Event(api::SessionWireEvent {
+            event_type: "test/marker".into(),
+            seq,
+            time: seq,
+            data: json!({ "marker": marker }),
+            ignorable: None,
+            source_event_seqs: None,
+            surface_op: None,
+        }));
+    }
+
+    fn markers(runtime: &Entity<ChatRuntime>, cx: &mut gpui::TestAppContext) -> Vec<String> {
+        runtime.update(cx, |runtime, _| {
+            runtime
+                .entries
+                .iter()
+                .filter_map(|entry| {
+                    entry
+                        .as_event()
+                        .and_then(|event| event.data.get("marker"))
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                })
+                .collect()
+        })
+    }
+
+    fn advance_poll(cx: &mut gpui::TestAppContext) {
+        cx.executor().advance_clock(Duration::from_millis(150));
+        cx.run_until_parked();
+    }
+
+    fn wait_for_reference(
+        cx: &mut gpui::TestAppContext,
+        runtime: &Entity<ChatRuntime>,
+        id: api::SessionId,
+    ) {
+        for _ in 0..100 {
+            cx.run_until_parked();
+            if runtime.update(cx, |runtime, _| {
+                runtime
+                    .reference
+                    .as_ref()
+                    .is_some_and(|reference| reference.session_id() == &id)
+            }) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let state = runtime.update(cx, |runtime, _| {
+            (
+                runtime.active_session_id.as_ref().map(ToString::to_string),
+                runtime.error.clone(),
+                runtime.entries.len(),
+            )
+        });
+        panic!("timed out waiting for session reference {id}: {state:?}");
+    }
+
+    #[gpui::test]
+    async fn session_switch_cancels_stale_transcript_poller(cx: &mut gpui::TestAppContext) {
+        let tokio_runtime = tokio::runtime::Runtime::new().expect("tokio runtime");
+        let _tokio_guard = tokio_runtime.enter();
+        let sessions = test_sessions();
+        let terminals = ClientTerminals::start(
+            Arc::new(FakeTerminalRemote),
+            Arc::new(MemoryKeyValueStorage::new()),
         );
+        let runtime = cx.update(|cx| cx.new(|_| ChatRuntime::default()));
+        let session_a = api::SessionId::new("session-a");
+        let session_b = api::SessionId::new("session-b");
+
+        cx.update(|cx| {
+            install_session_runtime(
+                runtime.clone(),
+                sessions.clone(),
+                terminals.clone(),
+                session_a.clone(),
+                cx,
+            )
+        });
+        wait_for_reference(cx, &runtime, session_a.clone());
+        let events_a = sessions
+            .binding(&session_a)
+            .expect("session-a binding")
+            .event_source;
+        append_marker(&events_a, "a1", 1);
+        advance_poll(cx);
+        assert_eq!(markers(&runtime, cx), vec!["a1"]);
+
+        cx.update(|cx| {
+            install_session_runtime(
+                runtime.clone(),
+                sessions.clone(),
+                terminals.clone(),
+                session_b.clone(),
+                cx,
+            )
+        });
+        wait_for_reference(cx, &runtime, session_b.clone());
+        let events_b = sessions
+            .binding(&session_b)
+            .expect("session-b binding")
+            .event_source;
+        append_marker(&events_b, "b1", 1);
+        advance_poll(cx);
+        assert_eq!(markers(&runtime, cx), vec!["b1"]);
+
+        append_marker(&events_a, "stale-a", 2);
+        advance_poll(cx);
+        assert_eq!(markers(&runtime, cx), vec!["b1"]);
+        runtime.update(cx, |runtime, _| {
+            runtime.reference = None;
+            runtime.session = None;
+            runtime.session_install_task = None;
+            runtime.session_poll_task = None;
+        });
     }
 }

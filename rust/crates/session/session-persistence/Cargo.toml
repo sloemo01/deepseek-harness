@@ -12,6 +12,7 @@ dsh-cordis = { path = "../../cordis" }
 dsh-core-agent = { path = "../../core/agent" }
 dsh-core-session = { path = "../../core/session" }
 dsh-prelude = { path = "../../prelude" }
+dsh-session-session-projection = { path = "../session-projection" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

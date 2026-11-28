@@ -9,8 +9,8 @@
 
 use dsh_boot_app_boot::units::u093a::{
     self as app_boot, Booted, ComposeProfile, Composition, LaunchEnvironment, LegacyModule,
-    LegacyResolver, Platform, Registry, boot_with, compose_profile, environment,
-    load_overlay_patches, report_skipped_bundles, required_startup_entry_ids,
+    LegacyResolver, Platform, Registry, boot_with, compose_profile, embedded_bundle_patches,
+    environment, load_overlay_patches, required_startup_entry_ids,
 };
 use dsh_boot_cmdline::units::u100a::{AppExit, AppReady, Launcher};
 use dsh_boot_plugin_manager::units::u094b::manager::{
@@ -53,6 +53,8 @@ pub struct RuntimeBootOptions {
 pub struct RuntimeBoot {
     pub booted: Booted,
     pub warnings: Vec<String>,
+    pub inventory: Vec<app_boot::CompositionInventoryRow>,
+    pub boot_diff: Vec<app_boot::BootDiffRow>,
     ready: Arc<AppReady>,
     exit_requests: watch::Receiver<Option<u8>>,
 }
@@ -70,6 +72,33 @@ impl RuntimeBoot {
     /// Exit requested by a mounted application plugin, if any.
     pub fn exit_events(&self) -> watch::Receiver<Option<u8>> {
         self.exit_requests.clone()
+    }
+
+    /// Emit the activation diff summary used to audit native composition coverage.
+    pub fn log_composition_diff(&self) {
+        let mut native = 0usize;
+        let mut groups = 0usize;
+        let mut intentional_legacy = 0usize;
+        let mut unexpected_legacy = 0usize;
+        let mut inactive = 0usize;
+        for row in &self.boot_diff {
+            match row.actual {
+                app_boot::BootDiffResolution::NativeFactory => native += 1,
+                app_boot::BootDiffResolution::DeclarativeGroup => groups += 1,
+                app_boot::BootDiffResolution::IntentionalLegacy => intentional_legacy += 1,
+                app_boot::BootDiffResolution::UnexpectedLegacy => unexpected_legacy += 1,
+                app_boot::BootDiffResolution::Inactive => inactive += 1,
+            }
+        }
+        tracing::info!(
+            composed_rows = self.inventory.len(),
+            native,
+            groups,
+            intentional_legacy,
+            unexpected_legacy,
+            inactive,
+            "profile composition activation diff"
+        );
     }
 
     pub async fn shutdown(self) {
@@ -243,6 +272,11 @@ impl LegacyResolver for RuntimeLegacyResolver {
                 base_url: None,
             }));
         }
+        if name.starts_with("@deepseek-ai/") && app_boot::legacy_admission(name).is_none() {
+            return Err(anyhow!(
+                "first-party plugin {name:?} has no native factory and no explicit compatibility admission"
+            ));
+        }
         let Some(package_root) = valid_package_root(name) else {
             return Ok(None);
         };
@@ -291,7 +325,8 @@ fn compose_directory_profile(
 ) -> Result<Composition> {
     let profile = app_boot::profile::load_profile_directory("dsh", dir, install_anchor, true)
         .map_err(|message| anyhow!(message))?;
-    report_skipped_bundles("dsh", &profile);
+    let manifest =
+        app_boot::read_profile_manifest("dsh", dir).map_err(|message| anyhow!(message))?;
     std::fs::write(profile.dir.join("cordis.yml"), PROFILE_ROOT_CONFIG)
         .with_context(|| format!("write {}", profile.dir.join("cordis.yml").display()))?;
 
@@ -301,8 +336,26 @@ fn compose_directory_profile(
         labels.extend(std::iter::repeat_n(label, values.len()));
         patches.extend(values);
     };
-    for layer in &profile.layers {
-        push(layer.package_name.clone(), layer.patches.clone());
+    let mut layers = profile
+        .layers
+        .iter()
+        .map(|layer| (layer.package_name.clone(), layer.patches.clone()))
+        .collect::<HashMap<_, _>>();
+    for bundle in manifest.bundles() {
+        if let Some(data) = embedded_bundle_patches(&bundle) {
+            layers.remove(&bundle);
+            for (file, content) in data {
+                let path = install_anchor.join(&bundle).join(file);
+                push(bundle.clone(), include::parse_patch(content, &path)?);
+            }
+        } else if let Some(values) = layers.remove(&bundle) {
+            push(bundle, values);
+        } else {
+            eprintln!(
+                "dsh: skipping profile bundle {}: package is not installed and no native embedded bundle exists",
+                dsh_prelude::serde_json::to_string(&bundle).unwrap_or_default()
+            );
+        }
     }
     push(
         profile.patch_path.display().to_string(),
@@ -339,6 +392,7 @@ fn compose_directory_profile(
         skipped_bundles: profile
             .skipped_bundles
             .into_iter()
+            .filter(|skipped| embedded_bundle_patches(&skipped.package_name).is_none())
             .map(|skipped| app_boot::SkippedBundle {
                 package_name: skipped.package_name,
                 reason: skipped.reason,
@@ -428,6 +482,11 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         &options.home,
     )
     .map_err(|message| anyhow!(message))?;
+    let plugin_packages = dsh_boot_app_boot::units::u093d::PluginPackagesPlugin::new(
+        dsh_boot_app_boot::units::u093d::PluginPackagesConfig {
+            resolution: Some(resolution.clone()),
+        },
+    );
     let packages = resolution
         .entries
         .iter()
@@ -435,6 +494,7 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         .collect();
 
     let mut registry = Registry::default();
+    app_boot::register_builtin_factories(&mut registry);
     registry.register_default(
         "@deepseek-ai/dsh-plugin-manager",
         Arc::new(PluginManagerNativeFactory::default()),
@@ -443,6 +503,7 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         "@deepseek-ai/dsh-plugin-manager/tools",
         Arc::new(PluginManagerToolNativeFactory::default()),
     );
+    let inventory = app_boot::inventory_composition(&composition, &registry);
     let profile_directory = composition.directory.clone();
     registry.set_legacy_resolver(Arc::new(RuntimeLegacyResolver {
         install_directory: options.install_directory.clone(),
@@ -486,7 +547,7 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         &options.cwd,
         &options.home,
         &required,
-        &[&launcher, &profile_context_provider],
+        &[&plugin_packages, &launcher, &profile_context_provider],
     )
     .await;
     let booted = match booted {
@@ -496,15 +557,33 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
             return Err(error);
         }
     };
+    let unadmitted_legacy = booted
+        .activations
+        .iter()
+        .filter(|activation| {
+            matches!(activation.kind, app_boot::ActivationKind::Legacy { .. })
+                && activation.name.starts_with("@deepseek-ai/")
+                && app_boot::legacy_admission(&activation.name).is_none()
+        })
+        .map(|activation| format!("{} ({})", activation.id, activation.name))
+        .collect::<Vec<_>>();
+    ensure!(
+        unadmitted_legacy.is_empty(),
+        "first-party production rows resolved through Node without an explicit compatibility admission: {}",
+        unadmitted_legacy.join(", ")
+    );
     warnings.extend(
         booted
             .warnings
             .iter()
             .map(|warning| format!("{}: {}", warning.id, warning.message)),
     );
+    let boot_diff = app_boot::boot_diff(&inventory, &booted.activations);
     Ok(RuntimeBoot {
         booted,
         warnings,
+        inventory,
+        boot_diff,
         ready,
         exit_requests,
     })
@@ -568,5 +647,46 @@ mod tests {
             Some("plain".to_owned())
         );
         assert!(valid_package_root("../escape").is_none());
+    }
+
+    #[test]
+    fn explicit_profile_composition_uses_embedded_bundles() {
+        let root =
+            std::env::temp_dir().join(format!("dsh-runtime-compose-test-{}", uuid::Uuid::new_v4()));
+        let install = root.join("install");
+        let home = root.join("home");
+        let project = root.join("project");
+        dsh_host::desktop_runtime::ensure_project_profile(&project).unwrap();
+        let composition = compose_directory_profile(&project, &install, &home, &[], &project)
+            .expect("embedded desktop profile composes");
+        for id in [
+            "webserver",
+            "web-runtime",
+            "modules",
+            "connection",
+            "agent-loop",
+        ] {
+            assert!(
+                composition
+                    .tree
+                    .entries
+                    .iter()
+                    .any(|entry| entry["id"] == id),
+                "embedded composition is missing {id}"
+            );
+        }
+        assert!(
+            composition.skipped_bundles.iter().all(|skipped| !matches!(
+                skipped.package_name.as_str(),
+                "@deepseek-ai/dsh-base" | "@deepseek-ai/dsh-web-app"
+            )),
+            "embedded bundles must not be reported as skipped: {:?}",
+            composition
+                .skipped_bundles
+                .iter()
+                .map(|skipped| skipped.package_name.as_str())
+                .collect::<Vec<_>>()
+        );
+        let _ = std::fs::remove_dir_all(root);
     }
 }

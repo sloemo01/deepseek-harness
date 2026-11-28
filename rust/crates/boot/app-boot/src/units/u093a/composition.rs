@@ -36,7 +36,8 @@ pub fn template(name: &str) -> Option<&'static [&'static str]> {
     }
 }
 
-fn embedded(name: &str) -> Option<&'static [(&'static str, &'static str)]> {
+/// Patch files compiled into the native executable for one first-party bundle.
+pub fn embedded_bundle_patches(name: &str) -> Option<&'static [(&'static str, &'static str)]> {
     match name {
         acp::NAME => Some(acp::PATCHES),
         base::NAME => Some(base::PATCHES),
@@ -325,7 +326,7 @@ fn bundle_layer(
         paths: Vec::new(),
         patches: Vec::new(),
     };
-    if let Some(data) = embedded(name) {
+    if let Some(data) = embedded_bundle_patches(name) {
         for (file, content) in data {
             let path = options.install_directory.join(name).join(file);
             layer.patches.extend(include::parse_patch(content, &path)?);

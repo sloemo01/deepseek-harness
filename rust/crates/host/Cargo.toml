@@ -16,7 +16,7 @@ dsh-prelude = { path = "../prelude" }
 dsh-util-byte-queue = { path = "../util/byte-queue" }
 dsh-core = { path = "../core", optional = true }
 dsh-api-gateway = { path = "../api/gateway", optional = true }
-axum = { workspace = true, optional = true }
+axum = { workspace = true, optional = true, features = ["ws"] }
 tokio = { workspace = true }
 tower = { workspace = true, optional = true }
 tower-http = { workspace = true, optional = true }
@@ -25,6 +25,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
+futures = { workspace = true }
 base64 = "0.22"
 getrandom = "0.4"
 url = "2.5"

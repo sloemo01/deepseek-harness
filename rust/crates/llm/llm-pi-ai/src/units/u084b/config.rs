@@ -4,9 +4,11 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use crate::units::u084a::model::{catalog_models, catalog_provider};
 use crate::units::u084c::pi::{PiModel, PiProvider, THINKING_LEVELS};
 use crate::units::u084c::provider::{
-    PiAiCatalogError, build_provider_with_catalog, supported_protocols,
+    PiAiCatalogError, build_provider_with_catalog, pi_model_from_catalog, pi_provider_from_catalog,
+    supported_protocols,
 };
 
 pub const DEFAULT_STREAM_IDLE_TIMEOUT_MS: f64 = 300_000.0;
@@ -853,6 +855,28 @@ impl PiAiCatalogSource for NoInstalledCatalog {
     }
 }
 
+/// The installed pi-ai catalog, served from the embedded snapshot.
+///
+/// Conversion happens per route on demand rather than up front: the snapshot
+/// holds every cataloged model of every provider, and materializing all of
+/// them into the runtime vocabulary would double the snapshot's footprint for
+/// the one or two routes a profile typically names. The parsed snapshot itself
+/// is shared with the adapter unit through its own `OnceLock`.
+pub struct InstalledCatalog;
+
+impl PiAiCatalogSource for InstalledCatalog {
+    fn provider(&self, route: &str) -> Option<PiProvider> {
+        catalog_provider(route).map(pi_provider_from_catalog)
+    }
+
+    fn models(&self, route: &str) -> IndexMap<String, PiModel> {
+        catalog_models(route)
+            .iter()
+            .map(|(id, model)| (id.clone(), pi_model_from_catalog(model)))
+            .collect()
+    }
+}
+
 /// Simple integration/testing catalog backed by provider values.
 pub struct StaticCatalog {
     pub providers: IndexMap<String, PiProvider>,
@@ -1337,7 +1361,9 @@ pub fn resolve_profiles_with_catalog(
             .display_name
             .clone()
             .unwrap_or_else(|| provider.clone());
-        let mut catalog_error = None;
+        // Both match arms assign before any read: the Ok arm takes the first
+        // retained model diagnostic, the Err arm the resolution failure itself.
+        let mut catalog_error: Option<String>;
         let mut pi_provider = None;
         let mut model_errors = IndexMap::new();
         let mut configured_max_tokens = IndexMap::new();
@@ -1431,15 +1457,14 @@ pub fn resolve_profiles_with_catalog(
     Ok(resolved)
 }
 
-/// Resolve profiles using the catalog seam currently available inside this
-/// crate boundary. Until the installed-catalog unit exposes its registry this
-/// treats every route as hand-declared; use [`resolve_profiles_with_catalog`]
-/// in integrated operation.
+/// Resolve profiles against the installed pi-ai catalog, exactly as the
+/// oracle's `resolveProfiles` does: a route naming a catalog provider serves
+/// its installed models unchanged unless the profile overrides them.
 pub fn resolve_profiles(
     providers: &IndexMap<String, PiAiProviderProfile>,
     validation: &str,
 ) -> Result<IndexMap<String, ResolvedPiAiProviderProfile>, String> {
-    resolve_profiles_with_catalog(Some(providers), validation, &NoInstalledCatalog)
+    resolve_profiles_with_catalog(Some(providers), validation, &InstalledCatalog)
 }
 
 #[cfg(test)]
@@ -1539,5 +1564,280 @@ mod tests {
         providers.insert("acme".to_owned(), profile);
         let error = resolve_profiles(&providers, "strict").unwrap_err();
         assert!(error.contains("no wire protocol declares"));
+    }
+
+    #[test]
+    fn catalog_route_serves_installed_models_without_configuration() {
+        let mut providers = IndexMap::new();
+        providers.insert("deepseek".to_owned(), PiAiProviderProfile::default());
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let profile = resolved.get("deepseek").unwrap();
+        let provider = profile.pi_provider.as_ref().unwrap();
+        assert!(
+            provider.models.len() > 1,
+            "the installed deepseek catalog ships more than one chat model"
+        );
+        assert!(
+            provider
+                .models
+                .iter()
+                .any(|model| model.id == "deepseek-flash")
+        );
+        assert_eq!(provider.implementation.as_deref(), Some("deepseek"));
+        assert!(provider.auth.get("apiKey").is_some());
+    }
+
+    #[test]
+    fn opencode_models_keep_their_own_endpoints_without_provider_base_url() {
+        let mut providers = IndexMap::new();
+        providers.insert("opencode".to_owned(), PiAiProviderProfile::default());
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let provider = resolved["opencode"].pi_provider.as_ref().unwrap();
+        assert!(provider.base_url.is_none());
+        assert!(!provider.models.is_empty());
+        assert!(
+            provider
+                .models
+                .iter()
+                .all(|model| !model.base_url.is_empty())
+        );
+    }
+
+    #[test]
+    fn repointed_catalog_route_moves_protocol_and_keeps_endpoints_and_auth() {
+        let mut profile = PiAiProviderProfile::default();
+        profile.api = Some("openai-completions".into());
+        let mut providers = IndexMap::new();
+        providers.insert("openai".to_owned(), profile);
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let provider = resolved["openai"].pi_provider.as_ref().unwrap();
+        assert!(
+            provider
+                .models
+                .iter()
+                .all(|model| model.api == "openai-completions")
+        );
+        assert!(
+            provider
+                .models
+                .iter()
+                .all(|model| model.base_url == "https://api.openai.com/v1")
+        );
+        assert_eq!(
+            provider
+                .auth
+                .get("apiKey")
+                .and_then(|api_key| api_key.get("name"))
+                .and_then(Value::as_str),
+            Some("OpenAI API key")
+        );
+    }
+
+    #[test]
+    fn nvidia_override_preserves_catalog_only_model_headers() {
+        let source = crate::units::u084a::model::catalog_models("nvidia");
+        let (headered_id, headered) = source
+            .iter()
+            .find(|(_, model)| model.extra.contains_key("headers"))
+            .expect("the installed catalog ships nvidia models with headers");
+        let expected_headers = headered.extra.get("headers").cloned().unwrap();
+        let override_value = PiAiModelOverride {
+            context_window: Some(4096),
+            ..PiAiModelOverride::default()
+        };
+        let mut profile = PiAiProviderProfile::default();
+        profile.model_overrides = Some(IndexMap::from([(headered_id.clone(), override_value)]));
+        let mut providers = IndexMap::new();
+        providers.insert("nvidia".to_owned(), profile);
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let provider = resolved["nvidia"].pi_provider.as_ref().unwrap();
+        let model = provider
+            .models
+            .iter()
+            .find(|model| model.id == *headered_id)
+            .unwrap();
+        assert_eq!(model.context_window, 4096);
+        assert_eq!(
+            serde_json::to_value(model.headers.as_ref().unwrap()).unwrap(),
+            expected_headers
+        );
+    }
+
+    #[test]
+    fn oauth_only_catalog_route_gains_harness_api_key_only_when_credentialed() {
+        let mut credentialed = PiAiProviderProfile::default();
+        credentialed.api_key_env = Some("CODEX_KEY".into());
+        let mut providers = IndexMap::new();
+        providers.insert("openai-codex".to_owned(), credentialed);
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let auth = &resolved["openai-codex"].pi_provider.as_ref().unwrap().auth;
+        assert!(auth.get("oauth").is_some());
+        assert!(auth.get("apiKey").is_some());
+
+        let mut providers = IndexMap::new();
+        providers.insert("openai-codex".to_owned(), PiAiProviderProfile::default());
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let auth = &resolved["openai-codex"].pi_provider.as_ref().unwrap().auth;
+        assert!(auth.get("oauth").is_some());
+        assert!(auth.get("apiKey").is_none());
+    }
+
+    #[test]
+    fn model_overrides_customize_one_catalog_model_and_keep_the_rest() {
+        let catalog_size = crate::units::u084a::model::catalog_models("deepseek").len();
+        let mut profile = PiAiProviderProfile::default();
+        profile.model_overrides = Some(IndexMap::from([(
+            "deepseek-flash".to_owned(),
+            PiAiModelOverride {
+                max_tokens: Some(4096),
+                ..PiAiModelOverride::default()
+            },
+        )]));
+        let mut providers = IndexMap::new();
+        providers.insert("deepseek".to_owned(), profile);
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let provider = resolved["deepseek"].pi_provider.as_ref().unwrap();
+        assert_eq!(provider.models.len(), catalog_size);
+        let flash = provider
+            .models
+            .iter()
+            .find(|model| model.id == "deepseek-flash")
+            .unwrap();
+        assert_eq!(flash.max_tokens, 4096);
+        assert_eq!(
+            resolved["deepseek"].configured_max_tokens["deepseek-flash"],
+            4096
+        );
+    }
+
+    #[test]
+    fn deferred_resolution_retains_catalog_drift_diagnostics() {
+        let mut profile = PiAiProviderProfile::default();
+        profile.model_overrides = Some(IndexMap::from([(
+            "removed-model".to_owned(),
+            PiAiModelOverride::default(),
+        )]));
+        let mut providers = IndexMap::new();
+        providers.insert("deepseek".to_owned(), profile);
+        let resolved = resolve_profiles(&providers, "deferred").unwrap();
+        let profile = resolved.get("deepseek").unwrap();
+        assert!(profile.model_errors.contains_key("removed-model"));
+        assert!(profile.catalog_error.is_some());
+        assert!(profile.pi_provider.is_some());
+        let error = resolve_profiles(&providers, "strict").unwrap_err();
+        assert!(error.contains("removed-model"));
+    }
+
+    #[test]
+    fn catalog_route_shares_its_protocol_with_added_models() {
+        // deepseek's shipped models agree on one wire protocol, so a model the
+        // installed catalog has not caught up with resolves it without the
+        // route restating anything.
+        let mut profile = PiAiProviderProfile::default();
+        profile.models = Some(vec![PiAiModelProfile {
+            id: "deepseek-preview".into(),
+            context_window: Some(200_000),
+            max_tokens: Some(8192),
+            ..PiAiModelProfile::default()
+        }]);
+        let mut providers = IndexMap::new();
+        providers.insert("deepseek".to_owned(), profile);
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let provider = resolved["deepseek"].pi_provider.as_ref().unwrap();
+        assert_eq!(provider.models.len(), 1);
+        assert_eq!(provider.models[0].api, "openai-completions");
+        assert_eq!(provider.models[0].base_url, "https://api.deepseek.com");
+        assert_eq!(provider.implementation.as_deref(), Some("deepseek"));
+    }
+
+    #[test]
+    fn generated_provider_data_covers_the_embedded_catalog_in_order() {
+        // The generated table covers every installed provider, including the
+        // ones the adapter does not serve (a classifier-only catalog ships no
+        // chat model, which is exactly pi-ai's own `builtinProviders` order).
+        let embedded: Vec<String> = crate::units::u084a::model::embedded_catalog_provider_ids();
+        let generated: Vec<String> = crate::units::u084a::model::provider_data()
+            .iter()
+            .map(|entry| entry.id.clone())
+            .collect();
+        assert_eq!(embedded, generated);
+        let served = crate::units::u084a::model::catalog_provider_ids();
+        let generated_served: Vec<&String> =
+            generated.iter().filter(|id| served.contains(id)).collect();
+        assert_eq!(
+            served.iter().collect::<Vec<_>>(),
+            generated_served,
+            "served catalog order drifted from generated order"
+        );
+        for id in &embedded {
+            assert!(
+                crate::units::u084c::provider_data::provider_data(id).is_some(),
+                "provider-data.generated rows drifted from the embedded catalog at {id}"
+            );
+        }
+    }
+
+    #[test]
+    fn duplicated_generated_tables_do_not_drift() {
+        for entry in crate::units::u084a::model::provider_data() {
+            let row = crate::units::u084c::provider_data::provider_data(&entry.id)
+                .expect("catalog provider missing from generated table");
+            assert_eq!(
+                entry.env,
+                row.env
+                    .iter()
+                    .map(|value| (*value).to_owned())
+                    .collect::<Vec<_>>(),
+                "env drift at {}",
+                entry.id
+            );
+            assert_eq!(
+                entry.default_base_url.as_deref(),
+                row.default_base_url,
+                "defaultBaseURL drift at {}",
+                entry.id
+            );
+            assert_eq!(
+                entry.base_url_env.unwrap_or_default(),
+                row.base_url_env
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|value| (*value).to_owned())
+                    .collect::<Vec<_>>(),
+                "baseURLEnv drift at {}",
+                entry.id
+            );
+        }
+    }
+
+    #[test]
+    fn served_postures_drop_classifier_only_and_keep_uncataloged_providers() {
+        use crate::units::u084a::model::PiAiCatalogProvider;
+        let posture = |chat: usize, all: usize| PiAiCatalogProvider {
+            id: "posture".into(),
+            name: "posture".into(),
+            base_url: None,
+            has_oauth: false,
+            api_key_name: None,
+            oauth_name: None,
+            all_model_count: all,
+            chat_models: (0..chat)
+                .map(|index| crate::units::u084a::model::PiAiModel {
+                    id: format!("chat-{index}"),
+                    name: "chat".into(),
+                    api: "openai-completions".into(),
+                    base_url: None,
+                    provider: "posture".into(),
+                    reasoning: false,
+                    input: Vec::new(),
+                    context_window: None,
+                    max_tokens: None,
+                    extra: Map::new(),
+                })
+                .collect(),
+        };
+        assert!(posture(1, 1).serves_chat());
+        assert!(!posture(0, 1).serves_chat());
+        assert!(posture(0, 0).serves_chat());
     }
 }

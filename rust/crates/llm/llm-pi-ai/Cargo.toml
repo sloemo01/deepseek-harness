@@ -9,6 +9,7 @@ publish = false
 dsh-prelude = { path = "../../prelude" }
 dsh-cordis = { path = "../../cordis" }
 dsh-credentials-credentials = { path = "../../credentials/credentials" }
+dsh-credentials-authorization = { path = "../../credentials/authorization" }
 dsh-util-launch-environment = { path = "../../util/launch-environment" }
 dsh-llm-llm = { path = "../llm" }
 serde.workspace = true

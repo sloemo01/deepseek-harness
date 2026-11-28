@@ -310,11 +310,22 @@ mod fixture_tool_turn {
             }
             tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
-        let kinds = agent
-            .events()
-            .into_iter()
-            .map(|event| event.kind)
+        let events = agent.events();
+        let turn_start = events.iter().position(|event| event.kind == "turn/start");
+        let first_claim = events.iter().position(|event| {
+            event.kind == "agent/inbox/spliced"
+                && event.data["inserted"]
+                    .as_array()
+                    .is_some_and(|inserted| inserted.is_empty())
+        });
+        let kinds = events
+            .iter()
+            .map(|event| event.kind.clone())
             .collect::<Vec<_>>();
+        assert!(
+            matches!((turn_start, first_claim), (Some(turn), Some(claim)) if turn < claim),
+            "turn/start must precede first-step inbox claims, events: {kinds:?}"
+        );
         assert!(
             kinds.iter().any(|kind| kind == "tool/call"),
             "events: {kinds:?}"
@@ -328,5 +339,63 @@ mod fixture_tool_turn {
             "events: {kinds:?}"
         );
         assert_eq!(composer.last_error(), None);
+    }
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn empty_wake_still_commits_the_turn_boundary_without_a_model_call() {
+        let header = SessionHeader {
+            version: SESSION_FORMAT_VERSION,
+            id: SessionId::from("composer-fixture-empty-wake"),
+            created_at: 1,
+            is_seeded: false,
+            cwd: Some("/tmp".into()),
+            parent_session: None,
+            origin: None,
+            delegation_depth: None,
+            agent_preset: None,
+        };
+        let session = LiveSession::new(header, Vec::new()).unwrap();
+        let registry = LiveAgentRegistry::new();
+        let agent = registry
+            .activate(
+                session,
+                AgentOptions {
+                    provider: Some("fixture".into()),
+                    model: Some("fixture-model".into()),
+                    reasoning_effort: None,
+                    max_tokens: None,
+                },
+            )
+            .unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let services = TurnCompositionServices::new(
+            Arc::new(FixtureModel {
+                calls: calls.clone(),
+            }),
+            Arc::new(ToolRegistry::new()),
+        );
+        let composer = AgentTurnComposer::install(agent.clone(), services);
+        composer.wake();
+        for _ in 0..100 {
+            if agent.events().iter().any(|event| event.kind == "turn/end") {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let kinds = agent
+            .events()
+            .into_iter()
+            .map(|event| event.kind)
+            .collect::<Vec<_>>();
+        assert!(
+            kinds.iter().any(|kind| kind == "turn/start"),
+            "events: {kinds:?}"
+        );
+        let end = agent
+            .events()
+            .into_iter()
+            .find(|event| event.kind == "turn/end")
+            .unwrap_or_else(|| panic!("events: {kinds:?}"));
+        assert_eq!(end.data["reason"]["kind"], Value::from("completed"));
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
     }
 }

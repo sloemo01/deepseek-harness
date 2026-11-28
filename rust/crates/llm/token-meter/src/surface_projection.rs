@@ -12,14 +12,15 @@
 //! Rust port notes (evidence-backed deviations):
 //! - The TypeScript fold throws when a replacement arrives with an armed
 //!   claim for a different range. This port returns `Err` carrying the
-//!   oracle's message verbatim; the projection units panic with it, since the
-//!   pure `SessionProjection::apply` trait is infallible and the oracle's
-//!   contract is fail-loud producer violation, never silent drift.
+//!   oracle's message verbatim; infallible registry adapters panic with it
+//!   because the contract is a fail-loud producer violation, never silent
+//!   drift.
 
-use dsh_session_session_projection::units::u038a::ProjectionEvent;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::estimate::estimate_message;
+use crate::units::u090b::event::TokenMeterEvent;
 
 /// Event types that can join the model-visible surface (`SURFACE_EVENT_TYPES`).
 pub const SURFACE_EVENT_TYPES: [&str; 5] = [
@@ -31,7 +32,7 @@ pub const SURFACE_EVENT_TYPES: [&str; 5] = [
 ];
 
 /// Whether an event both has a surface-eligible type and carries the marker.
-pub fn is_surface_event(event: &ProjectionEvent) -> bool {
+pub fn is_surface_event(event: &TokenMeterEvent) -> bool {
     SURFACE_EVENT_TYPES.contains(&event.kind.as_str()) && event.surface_op.is_some()
 }
 
@@ -39,7 +40,7 @@ pub fn is_surface_event(event: &ProjectionEvent) -> bool {
 /// produces none — a non-surface event or an empty-content system, developer,
 /// or assistant message. Port of the no-`projectedMessages` arm of the
 /// oracle's `deriveEventMessage`.
-pub fn derive_event_message(event: &ProjectionEvent) -> Option<Value> {
+pub fn derive_event_message(event: &TokenMeterEvent) -> Option<Value> {
     match event.kind.as_str() {
         // Ordinary prompts and injected context retain producer-owned framing.
         "user/message" => {
@@ -79,7 +80,7 @@ pub fn derive_event_message(event: &ProjectionEvent) -> Option<Value> {
 /// One armed shadow price: the heuristic tokens of the surface range the
 /// IMMEDIATELY following event replaces. Plain JSON — it is part of the
 /// persisted unit state while armed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ShadowPriceClaim {
     /// Declared inclusive first surface-node seq of the priced range.
     pub start: u64,
@@ -118,7 +119,7 @@ pub struct SurfaceTokensFold {
 
 /// The inclusive `(startSeq, endSeq)` of one replace marker, if this event's
 /// surface op is a replacement.
-fn replace_range(event: &ProjectionEvent) -> Option<(u64, u64)> {
+fn replace_range(event: &TokenMeterEvent) -> Option<(u64, u64)> {
     let op = event.surface_op.as_ref()?;
     if op.as_str() == Some("append") {
         return None;
@@ -132,7 +133,7 @@ fn replace_range(event: &ProjectionEvent) -> Option<(u64, u64)> {
 }
 
 /// Whether the surface op is the append marker.
-fn is_append_op(event: &ProjectionEvent) -> bool {
+fn is_append_op(event: &TokenMeterEvent) -> bool {
     event.surface_op.as_ref().and_then(Value::as_str) == Some("append")
 }
 
@@ -152,7 +153,7 @@ fn is_append_op(event: &ProjectionEvent) -> bool {
 /// data, and must fail loud rather than let the total drift.
 pub fn fold_surface_projection(
     claim: Option<&ShadowPriceClaim>,
-    event: &ProjectionEvent,
+    event: &TokenMeterEvent,
 ) -> Result<SurfaceTokensFold, String> {
     if event.kind == "compaction/summary" || event.kind == "compaction/prune" {
         let range = event.data.get("shadowedRange");
@@ -225,17 +226,13 @@ mod tests {
 
     use super::*;
 
-    fn event(seq: u64, kind: &str, data: Value, surface_op: Option<Value>) -> ProjectionEvent {
-        ProjectionEvent {
-            kind: kind.to_owned(),
-            seq,
-            time: seq as i64,
-            data,
-            surface_op,
-        }
+    fn event(seq: u64, kind: &str, data: Value, surface_op: Option<Value>) -> TokenMeterEvent {
+        let mut event = TokenMeterEvent::new(kind, seq, data);
+        event.surface_op = surface_op;
+        event
     }
 
-    fn user_message(seq: u64, text: &str) -> ProjectionEvent {
+    fn user_message(seq: u64, text: &str) -> TokenMeterEvent {
         event(
             seq,
             "user/message",
@@ -248,7 +245,7 @@ mod tests {
         )
     }
 
-    fn summary_meter(seq: u64, start: u64, end: u64, tokens: u64) -> ProjectionEvent {
+    fn summary_meter(seq: u64, start: u64, end: u64, tokens: u64) -> TokenMeterEvent {
         event(
             seq,
             "compaction/summary",
@@ -261,7 +258,7 @@ mod tests {
         )
     }
 
-    fn replacement(seq: u64, start: u64, end: u64, text: &str) -> ProjectionEvent {
+    fn replacement(seq: u64, start: u64, end: u64, text: &str) -> TokenMeterEvent {
         event(
             seq,
             "user/message",

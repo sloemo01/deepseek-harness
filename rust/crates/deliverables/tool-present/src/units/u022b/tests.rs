@@ -572,14 +572,17 @@ async fn canonical_registry_composes_real_agent_delivery_and_result_observer() {
         result.value.as_ref().unwrap()["files"][0]["path"],
         json!("/workspace/report.pdf")
     );
-    let events = agent.session().events();
-    assert!(
-        events
-            .iter()
-            .any(|event| event.kind == "deliverables/presented"
-                && event.data["callId"] == json!("call-present")),
-        "events: {events:?}"
-    );
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_millis(500);
+    loop {
+        let events = agent.session().events();
+        if events.iter().any(|event| {
+            event.kind == "deliverables/presented" && event.data["callId"] == json!("call-present")
+        }) {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "events: {events:?}");
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
     drop(registration);
     assert!(registry.get("present", None).is_none());
 }

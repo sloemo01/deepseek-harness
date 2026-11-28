@@ -539,137 +539,6 @@ impl Drop for NativeWorkspaceFollowControl {
     }
 }
 
-/// Owns the reconnecting Session control stream. Dropping it abandons the
-/// projection-value generation it feeds into the client object layer.
-pub struct NativeSessionControl {
-    stop: watch::Sender<bool>,
-    task: tokio::task::JoinHandle<()>,
-}
-
-impl NativeSessionControl {
-    pub fn start(client: HostUnaryClient, sessions: Arc<ClientSessions>) -> Self {
-        let (stop, stop_rx) = watch::channel(false);
-        let task = tokio::spawn(async move {
-            loop {
-                if *stop_rx.borrow() {
-                    break;
-                }
-                if let Err(error) =
-                    session_control_generation(client.clone(), sessions.clone()).await
-                {
-                    eprintln!(
-                        "dsh-gpui: session/control carrier restarted: {}",
-                        error.message
-                    );
-                    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-                }
-            }
-        });
-        Self { stop, task }
-    }
-}
-
-impl Drop for NativeSessionControl {
-    fn drop(&mut self) {
-        self.stop.send_replace(true);
-        self.task.abort();
-    }
-}
-
-async fn session_control_generation(
-    client: HostUnaryClient,
-    sessions: Arc<ClientSessions>,
-) -> Result<(), RemoteFailure> {
-    sessions.handle_connected();
-    let mut url = format!("{}/api/remote.mux", client.base_url().trim_end_matches('/'));
-    if let Some(rest) = url.strip_prefix("https://") {
-        url = format!("wss://{rest}");
-    } else if let Some(rest) = url.strip_prefix("http://") {
-        url = format!("ws://{rest}");
-    }
-    let request = tokio_tungstenite::tungstenite::http::Request::builder()
-        .uri(url)
-        .header("cookie", client.cookie())
-        .header("origin", client.base_url())
-        .body(())
-        .map_err(transport_error)?;
-    let (socket, _) = tokio_tungstenite::connect_async(request)
-        .await
-        .map_err(transport_error)?;
-    let (mut writer, mut reader) = socket.split();
-    let stream_id = uuid::Uuid::new_v4().to_string();
-    let open = json!({
-        "type": "open",
-        "streamId": stream_id,
-        "endpoint": "session/control",
-        "payload": { "args": {} },
-    });
-    writer
-        .send(Message::Text(open.to_string().into()))
-        .await
-        .map_err(transport_error)?;
-    let mut baseline = false;
-    while let Some(message) = reader.next().await {
-        let message = message.map_err(transport_error)?;
-        let Message::Text(text) = message else {
-            if matches!(message, Message::Close(_)) {
-                break;
-            }
-            continue;
-        };
-        let frame: Value = serde_json::from_str(&text).map_err(transport_error)?;
-        match frame.get("type").and_then(Value::as_str) {
-            Some("item") => {
-                let control: SessionControlFrame =
-                    serde_json::from_value(frame.get("value").cloned().unwrap_or(Value::Null))
-                        .map_err(|error| {
-                            failure(
-                                "gateway/result-invalid",
-                                format!("session/control frame is invalid: {error}"),
-                            )
-                        })?;
-                match (&control, baseline) {
-                    (SessionControlFrame::Baseline { .. }, true) => {
-                        return Err(failure(
-                            "gateway/result-invalid",
-                            "session/control emitted more than one baseline",
-                        ));
-                    }
-                    (SessionControlFrame::Baseline { .. }, false) => baseline = true,
-                    (SessionControlFrame::Projection { .. }, false) => {
-                        return Err(failure(
-                            "gateway/result-invalid",
-                            "session/control emitted a projection before its baseline",
-                        ));
-                    }
-                    _ => {}
-                }
-                sessions.handle_control_frame(control);
-            }
-            Some("error") => {
-                let error = frame.get("error").cloned().unwrap_or(Value::Null);
-                return Err(serde_json::from_value::<RemoteFailure>(error)
-                    .unwrap_or_else(|_| failure("gateway/internal", "session/control failed")));
-            }
-            Some("end") => {
-                return Err(failure(
-                    "gateway/internal",
-                    "session/control ended without a terminal result",
-                ));
-            }
-            _ => {}
-        }
-    }
-    Err(failure(
-        "gateway/internal",
-        if baseline {
-            "session/control carrier disconnected"
-        } else {
-            "session/control disconnected before its baseline"
-        },
-    ))
-}
-
 enum WorkspaceFollowOutcome {
     Retry(workspace_api::RemoteFailure),
     Terminal(workspace_api::RemoteFailure),
@@ -1421,6 +1290,141 @@ impl TerminalRemote for NativeTerminalRemote {
             .unary_args("terminal/close", json!({ "agentId": session, "id": id }))
             .await
             .map_err(remote_failure_text)
+    }
+}
+
+/// Owns the reconnecting `session/control` stream generation chain feeding
+/// Host projection frames into the Client Session state. Each carrier
+/// generation reinstalls the client state exactly as the oracle's connection
+/// generation does: `handle_connected` realigns sequence spaces before the
+/// opening baseline arrives, then frames apply in order. Dropping the control
+/// aborts the carrier.
+pub struct NativeSessionControl {
+    stop: watch::Sender<bool>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl NativeSessionControl {
+    pub fn start(client: HostUnaryClient, sessions: Arc<ClientSessions>) -> Self {
+        let (stop, stop_rx) = watch::channel(false);
+        let task = tokio::spawn(async move {
+            loop {
+                if *stop_rx.borrow() {
+                    break;
+                }
+                session_control_generation(client.clone(), sessions.clone()).await;
+                if *stop_rx.borrow() {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            }
+        });
+        Self { stop, task }
+    }
+}
+
+impl Drop for NativeSessionControl {
+    fn drop(&mut self) {
+        self.stop.send_replace(true);
+        self.task.abort();
+    }
+}
+
+async fn session_control_generation(client: HostUnaryClient, sessions: Arc<ClientSessions>) {
+    let result: RemoteResult<()> = async {
+        let mut url = format!("{}/api/remote.mux", client.base_url().trim_end_matches('/'));
+        if let Some(rest) = url.strip_prefix("https://") {
+            url = format!("wss://{rest}");
+        } else if let Some(rest) = url.strip_prefix("http://") {
+            url = format!("ws://{rest}");
+        }
+        let request = tokio_tungstenite::tungstenite::http::Request::builder()
+            .uri(url)
+            .header("cookie", client.cookie())
+            .header("origin", client.base_url())
+            .body(())
+            .map_err(transport_error)?;
+        let (socket, _) = tokio_tungstenite::connect_async(request)
+            .await
+            .map_err(transport_error)?;
+        let (mut writer, mut reader) = socket.split();
+        let stream_id = uuid::Uuid::new_v4().to_string();
+        let open = json!({
+            "type": "open",
+            "streamId": stream_id,
+            "endpoint": "session/control",
+            "payload": { "args": {} },
+        });
+        writer
+            .send(Message::Text(open.to_string().into()))
+            .await
+            .map_err(transport_error)?;
+        // The carrier is open: realign every projection sequence space before
+        // the generation's opening baseline, mirroring the oracle's
+        // connection-generation `handleConnected` ordering.
+        sessions.handle_connected();
+        let mut baseline = false;
+        while let Some(message) = reader.next().await {
+            let message = message.map_err(transport_error)?;
+            let Message::Text(text) = message else {
+                if matches!(message, Message::Close(_)) {
+                    break;
+                }
+                continue;
+            };
+            let frame: Value = serde_json::from_str(&text).map_err(transport_error)?;
+            match frame.get("type").and_then(Value::as_str) {
+                Some("item") => {
+                    let value = frame.get("value").cloned().unwrap_or(Value::Null);
+                    let control_frame: SessionControlFrame = serde_json::from_value(value)
+                        .map_err(|error| failure("gateway/result-invalid", error.to_string()))?;
+                    match (&control_frame, baseline) {
+                        (SessionControlFrame::Baseline { .. }, true) => {
+                            return Err(failure(
+                                "gateway/result-invalid",
+                                "session/control emitted more than one baseline",
+                            ));
+                        }
+                        (SessionControlFrame::Baseline { .. }, false) => baseline = true,
+                        (SessionControlFrame::Projection { .. }, false) => {
+                            return Err(failure(
+                                "gateway/result-invalid",
+                                "session/control emitted a projection before its baseline",
+                            ));
+                        }
+                        _ => {}
+                    }
+                    sessions.handle_control_frame(control_frame);
+                }
+                Some("error") => {
+                    let error = frame.get("error").cloned().unwrap_or(Value::Null);
+                    let remote: RemoteFailure =
+                        serde_json::from_value(error).unwrap_or_else(|_| {
+                            failure("gateway/internal", "Remote control stream failed")
+                        });
+                    return Err(remote);
+                }
+                Some("end") => {
+                    return Err(failure(
+                        "gateway/internal",
+                        "session/control stream ended without a terminal result",
+                    ));
+                }
+                _ => {}
+            }
+        }
+        if baseline {
+            Ok(())
+        } else {
+            Err(failure(
+                "gateway/internal",
+                "session/control disconnected before its baseline",
+            ))
+        }
+    }
+    .await;
+    if let Err(error) = result {
+        eprintln!("dsh-gpui: session control stream generation failed: {error}");
     }
 }
 

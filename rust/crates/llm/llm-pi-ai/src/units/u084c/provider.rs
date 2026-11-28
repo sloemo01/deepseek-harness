@@ -1,10 +1,13 @@
 //! Construction of the pi-ai provider one configured route registers.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::models::{api_key_auth_descriptor, create_provider};
-use super::pi::{PiModel, PiProvider};
+use super::pi::{PiCost, PiModel, PiProvider};
+use crate::units::u084a::model::{PiAiCatalogProvider, PiAiModel};
 
 /// Wire protocols a configured route may name, most-reached first. These are
 /// exactly the protocols whose complete configuration is an endpoint, key, and
@@ -135,6 +138,102 @@ impl PiAiCatalogError {
             "llm-pi-ai: provider \"{provider}\" {}",
             detail.as_ref()
         ))
+    }
+}
+
+/// Convert one embedded catalog model into the runtime model vocabulary.
+///
+/// Field-for-field over the snapshot: typed runtime fields are lifted out of
+/// the model's retained upstream members, and everything the runtime does not
+/// type stays in `extra`, mirroring the oracle's spread-not-enumerate rule.
+/// Catalog metadata the configuration surface cannot restate — per-model
+/// request headers are the live example — survives materialization only
+/// because this conversion is total.
+pub fn pi_model_from_catalog(model: &PiAiModel) -> PiModel {
+    let mut extra = model.extra.clone();
+    let cost = extra
+        .remove("cost")
+        .and_then(|value| serde_json::from_value::<PiCost>(value).ok())
+        .unwrap_or_else(PiModel::zero_cost);
+    let headers = extra
+        .remove("headers")
+        .and_then(|value| serde_json::from_value::<BTreeMap<String, String>>(value).ok());
+    let thinking_level_map = extra
+        .remove("thinkingLevelMap")
+        .and_then(|value| serde_json::from_value::<BTreeMap<String, Option<String>>>(value).ok());
+    let input_limits = extra.remove("inputLimits");
+    let model_type = extra
+        .remove("type")
+        .and_then(|value| value.as_str().map(str::to_owned));
+    let prompt_cache = extra.remove("promptCache");
+    let sampling_params = extra.remove("samplingParams");
+    let sampling_params_by_thinking_level = extra.remove("samplingParamsByThinkingLevel");
+    let compat = extra
+        .remove("compat")
+        .and_then(|value| serde_json::from_value::<Map<String, Value>>(value).ok());
+    PiModel {
+        id: model.id.clone(),
+        name: model.name.clone(),
+        api: model.api.clone(),
+        provider: model.provider.clone(),
+        base_url: model.base_url.clone().unwrap_or_default(),
+        input: model
+            .input
+            .iter()
+            .map(|modality| modality.as_str().into())
+            .collect(),
+        input_limits,
+        cost,
+        headers,
+        model_type,
+        reasoning: model.reasoning,
+        thinking_level_map,
+        prompt_cache,
+        context_window: model.context_window.unwrap_or_default() as u64,
+        max_tokens: model.max_tokens.unwrap_or_default() as u64,
+        sampling_params,
+        sampling_params_by_thinking_level,
+        compat,
+        extra,
+    }
+}
+
+/// Convert one embedded catalog provider into the runtime provider vocabulary.
+///
+/// The auth descriptor is structural only: pi-ai's resolution behavior stays
+/// upstream, while presence and display names — the facts `routeAuth` and the
+/// configurable-provider directory read — are reproduced exactly.
+pub fn pi_provider_from_catalog(provider: &PiAiCatalogProvider) -> PiProvider {
+    let mut converted = pi_provider_descriptor_from_catalog(provider);
+    converted.models = provider
+        .chat_models
+        .iter()
+        .map(pi_model_from_catalog)
+        .collect();
+    converted
+}
+
+/// The catalog provider descriptor without its models, for surfaces that read
+/// only endpoint and auth facts. Keeping the models out is what lets those
+/// surfaces stay cheap over a thousand-model snapshot.
+pub fn pi_provider_descriptor_from_catalog(provider: &PiAiCatalogProvider) -> PiProvider {
+    let mut auth = Map::new();
+    if let Some(name) = &provider.api_key_name {
+        auth.insert("apiKey".into(), json!({ "name": name }));
+    }
+    if provider.has_oauth {
+        auth.insert(
+            "oauth".into(),
+            json!({ "name": provider.oauth_name.clone().unwrap_or_default() }),
+        );
+    }
+    PiProvider {
+        id: provider.id.clone(),
+        name: provider.name.clone(),
+        base_url: provider.base_url.clone(),
+        auth: Value::Object(auth),
+        models: Vec::new(),
+        implementation: Some(provider.id.clone()),
     }
 }
 
