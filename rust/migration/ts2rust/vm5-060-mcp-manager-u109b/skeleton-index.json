@@ -1,0 +1,31 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/mcp/mcp-manager/src/index.ts",
+      "lines": 701,
+      "bytes": 31807
+    },
+    {
+      "path": "packages/mcp/mcp-manager/src/types.ts",
+      "lines": 52,
+      "bytes": 2291
+    }
+  ],
+  "interfaces": [
+    "McpManagedServerEntry",
+    "Config",
+    "ConfigInput",
+    "ManagedRecord",
+    "McpManagedServerView"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "EntryInput",
+    "McpServerRegistration",
+    "ResolvedEntry",
+    "McpManagedServerStatus"
+  ],
+  "functions": [],
+  "jsxRoots": 0
+}

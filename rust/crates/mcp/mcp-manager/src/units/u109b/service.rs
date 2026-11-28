@@ -1,0 +1,1080 @@
+use super::client::CancellationToken;
+use super::types::{
+    MAX_TIMER_DELAY_MS, McpCloseResult, McpConnectionFailureReason, McpConnectionStatus,
+    McpManagedServerEntry, McpManagedServerStatus, McpManagedServerView, McpProbeResult,
+    McpServerRegistration, McpTransport,
+};
+use async_trait::async_trait;
+use dsh_prelude::serde::de::{MapAccess, Visitor};
+use dsh_prelude::serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex};
+use tokio::sync::{Mutex as AsyncMutex, watch};
+
+/// Insertion-ordered string-keyed map. JSON object order is externally visible
+/// in `list()`, so the migration cannot use a sorted or hash-backed map here.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OrderedMap<V> {
+    entries: Vec<(String, V)>,
+}
+
+impl<V> Default for OrderedMap<V> {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+        }
+    }
+}
+
+impl<V> OrderedMap<V> {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&String, &V)> {
+        self.entries.iter().map(|(key, value)| (key, value))
+    }
+
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&String, &mut V)> {
+        self.entries.iter_mut().map(|(key, value)| (&*key, value))
+    }
+
+    pub fn keys(&self) -> impl Iterator<Item = &String> {
+        self.entries.iter().map(|(key, _)| key)
+    }
+
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut V> {
+        self.entries.iter_mut().map(|(_, value)| value)
+    }
+
+    pub fn contains_key(&self, key: &str) -> bool {
+        self.entries.iter().any(|(candidate, _)| candidate == key)
+    }
+
+    pub fn get(&self, key: &str) -> Option<&V> {
+        self.entries
+            .iter()
+            .find(|(candidate, _)| candidate == key)
+            .map(|(_, value)| value)
+    }
+
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut V> {
+        self.entries
+            .iter_mut()
+            .find(|(candidate, _)| candidate == key)
+            .map(|(_, value)| value)
+    }
+
+    pub fn insert(&mut self, key: String, value: V) -> Option<V> {
+        if let Some((_, existing)) = self
+            .entries
+            .iter_mut()
+            .find(|(candidate, _)| candidate == &key)
+        {
+            return Some(std::mem::replace(existing, value));
+        }
+        self.entries.push((key, value));
+        None
+    }
+
+    pub fn shift_remove(&mut self, key: &str) -> Option<V> {
+        let index = self
+            .entries
+            .iter()
+            .position(|(candidate, _)| candidate == key)?;
+        Some(self.entries.remove(index).1)
+    }
+
+    pub fn extend(&mut self, values: impl IntoIterator<Item = (String, V)>) {
+        for (key, value) in values {
+            self.insert(key, value);
+        }
+    }
+}
+
+impl<V> From<Vec<(String, V)>> for OrderedMap<V> {
+    fn from(entries: Vec<(String, V)>) -> Self {
+        let mut map = Self::new();
+        map.extend(entries);
+        map
+    }
+}
+
+impl<V> FromIterator<(String, V)> for OrderedMap<V> {
+    fn from_iter<T: IntoIterator<Item = (String, V)>>(iter: T) -> Self {
+        Self::from(iter.into_iter().collect::<Vec<_>>())
+    }
+}
+
+impl<V> IntoIterator for OrderedMap<V> {
+    type Item = (String, V);
+    type IntoIter = std::vec::IntoIter<(String, V)>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.entries.into_iter()
+    }
+}
+
+impl<'a, V> IntoIterator for &'a OrderedMap<V> {
+    type Item = (&'a String, &'a V);
+    type IntoIter = std::iter::Map<
+        std::slice::Iter<'a, (String, V)>,
+        fn(&'a (String, V)) -> (&'a String, &'a V),
+    >;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.entries.iter().map(|(key, value)| (key, value))
+    }
+}
+
+impl<V: Serialize> Serialize for OrderedMap<V> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_map(self.entries.iter().map(|(key, value)| (key, value)))
+    }
+}
+
+impl<'de, V: Deserialize<'de>> Deserialize<'de> for OrderedMap<V> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct OrderedVisitor<V>(std::marker::PhantomData<V>);
+        impl<'de, V: Deserialize<'de>> Visitor<'de> for OrderedVisitor<V> {
+            type Value = OrderedMap<V>;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a string-keyed object")
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, mut access: A) -> Result<Self::Value, A::Error> {
+                let mut map = OrderedMap::new();
+                while let Some((key, value)) = access.next_entry::<String, V>()? {
+                    map.insert(key, value);
+                }
+                Ok(map)
+            }
+        }
+        deserializer.deserialize_map(OrderedVisitor(std::marker::PhantomData))
+    }
+}
+
+/// Server entries keyed by server name, preserving settings document order.
+pub type ManagedServerEntries = OrderedMap<McpManagedServerEntry>;
+
+/// Host-owned MCP client behavior used by the manager. Validation includes
+/// client-owned server-name, template, OAuth, reconnect, and transport rules;
+/// the manager owns cross-transport entry shape and lifecycle reconciliation.
+#[async_trait]
+pub trait McpClientHost: Send + Sync {
+    fn validate(&self, name: &str, entry: &McpManagedServerEntry) -> Result<(), String>;
+    async fn mount(
+        &self,
+        name: &str,
+        entry: &McpManagedServerEntry,
+    ) -> Result<Arc<dyn McpServerInstance>, String>;
+    async fn probe(
+        &self,
+        name: &str,
+        entry: &McpManagedServerEntry,
+        cancellation: CancellationToken,
+    ) -> Result<McpProbeResult, String>;
+}
+
+/// One mounted supervised MCP server generation.
+#[async_trait]
+pub trait McpServerInstance: Send + Sync {
+    fn subscribe(&self) -> watch::Receiver<McpConnectionStatus>;
+    /// The closure diagnostic associated with an `unclosed-generation` status.
+    fn closure(&self) -> Option<McpCloseResult>;
+    async fn close(&self) -> McpCloseResult;
+}
+
+#[derive(Clone)]
+struct ManagedRecord {
+    entry_snapshot: McpManagedServerEntry,
+    instance: Option<Arc<dyn McpServerInstance>>,
+    probes: ProbeSet,
+    failure: Option<McpCloseResult>,
+    retired: bool,
+    generation: Arc<()>,
+}
+
+impl ManagedRecord {
+    fn new(entry: &McpManagedServerEntry) -> Self {
+        Self {
+            entry_snapshot: entry.clone(),
+            instance: None,
+            probes: ProbeSet::default(),
+            failure: None,
+            retired: false,
+            generation: Arc::new(()),
+        }
+    }
+}
+
+#[derive(Clone, Default)]
+struct ProbeSet {
+    state: Arc<ProbeState>,
+}
+
+struct ProbeState {
+    active: watch::Sender<usize>,
+    tokens: Mutex<Vec<CancellationToken>>,
+}
+
+impl Default for ProbeState {
+    fn default() -> Self {
+        Self {
+            active: watch::channel(0).0,
+            tokens: Mutex::new(Vec::new()),
+        }
+    }
+}
+
+impl ProbeSet {
+    fn begin(&self, token: CancellationToken) {
+        self.state.active.send_modify(|active| *active += 1);
+        self.state
+            .tokens
+            .lock()
+            .expect("MCP probe cancellation")
+            .push(token);
+    }
+
+    fn finish(&self, token: &CancellationToken) {
+        let mut tokens = self.state.tokens.lock().expect("MCP probe cancellation");
+        if let Some(index) = tokens.iter().position(|candidate| candidate == token) {
+            tokens.remove(index);
+        }
+        drop(tokens);
+        self.state.active.send_modify(|active| {
+            *active = active.saturating_sub(1);
+        });
+    }
+
+    fn retire(&self) {
+        for token in self
+            .state
+            .tokens
+            .lock()
+            .expect("MCP probe cancellation")
+            .iter()
+        {
+            token.cancel();
+        }
+    }
+
+    async fn wait_empty(&self) {
+        let mut receiver = self.state.active.subscribe();
+        while *receiver.borrow() != 0 {
+            if receiver.changed().await.is_err() {
+                return;
+            }
+        }
+    }
+}
+
+struct State {
+    configured: ManagedServerEntries,
+    registrations: ManagedServerEntries,
+    records: OrderedMap<ManagedRecord>,
+    statuses: OrderedMap<McpManagedServerStatus>,
+    stopped: bool,
+}
+
+/// Native managed-server lifecycle service. Lifecycle operations serialize on
+/// one async tail; probes run independently and are cancelled when their entry
+/// is retired. The host trait is the boundary at which the MCP client owns
+/// transport construction, authorization, templates, and connection supervision.
+#[derive(Clone)]
+pub struct McpServerManager {
+    host: Arc<dyn McpClientHost>,
+    state: Arc<Mutex<State>>,
+    lifecycle: Arc<AsyncMutex<()>>,
+    views: watch::Sender<Vec<McpManagedServerView>>,
+}
+
+impl McpServerManager {
+    /// Create a manager after validating the complete configured entry set.
+    pub fn new(
+        host: Arc<dyn McpClientHost>,
+        configured: ManagedServerEntries,
+    ) -> Result<Self, String> {
+        validate_entries(host.as_ref(), &configured)?;
+        let state = State {
+            configured,
+            registrations: OrderedMap::new(),
+            records: OrderedMap::new(),
+            statuses: OrderedMap::new(),
+            stopped: false,
+        };
+        let manager = Self {
+            host,
+            state: Arc::new(Mutex::new(state)),
+            lifecycle: Arc::new(AsyncMutex::new(())),
+            views: watch::channel(Vec::new()).0,
+        };
+        manager.publish();
+        Ok(manager)
+    }
+
+    /// Reconcile the initial configured server set. Construction does not
+    /// mount eagerly so embedders can match the source service's activation
+    /// point; this method is that explicit activation hook in native Rust.
+    pub async fn start(&self) -> Result<(), String> {
+        self.reconcile().await
+    }
+
+    /// Read configured and registered servers plus retained runtime records.
+    pub fn list(&self) -> Vec<McpManagedServerView> {
+        list_from(&self.state.lock().expect("MCP manager state"))
+    }
+
+    /// Subscribe to the complete list. The receiver initially contains the
+    /// current list and receives one coalesced replacement after each change.
+    pub fn watch(&self) -> watch::Receiver<Vec<McpManagedServerView>> {
+        self.views.subscribe()
+    }
+
+    /// Replace the volatile configured server map and reconcile its effects.
+    pub async fn set_configured(&self, configured: ManagedServerEntries) -> Result<(), String> {
+        validate_entries(self.host.as_ref(), &configured)?;
+        {
+            let mut state = self.state.lock().expect("MCP manager state");
+            if state.stopped {
+                return Err("mcp-manager: the manager is disposed".into());
+            }
+            if let Some(taken) = configured
+                .keys()
+                .find(|name| state.registrations.contains_key(*name))
+            {
+                return Err(format!(
+                    "servers.{taken}: a plugin already registers this server name — rename the entry key"
+                ));
+            }
+            state.configured = configured;
+        }
+        self.entries_changed().await
+    }
+
+    /// Contribute one enabled server until `unregister` is called.
+    pub async fn register(
+        &self,
+        name: impl Into<String>,
+        registration: McpServerRegistration,
+    ) -> Result<(), String> {
+        let name = name.into();
+        let entry = registration.resolve()?;
+        {
+            let mut state = self.state.lock().expect("MCP manager state");
+            if state.stopped {
+                return Err("mcp-manager: the manager is disposed".into());
+            }
+            if state.configured.contains_key(&name) || state.registrations.contains_key(&name) {
+                return Err(format!(
+                    "mcp-manager: server \"{name}\" is already configured or registered"
+                ));
+            }
+            let mut entries = entries_from(&state);
+            entries.insert(name.clone(), entry.clone());
+            validate_entries(self.host.as_ref(), &entries)?;
+            state.registrations.insert(name, entry);
+        }
+        self.entries_changed().await
+    }
+
+    /// Remove a plugin-contributed server and await its unmount.
+    pub async fn unregister(&self, name: &str) -> Result<(), String> {
+        {
+            let mut state = self.state.lock().expect("MCP manager state");
+            state.registrations.shift_remove(name);
+        }
+        self.entries_changed().await
+    }
+
+    /// Rebuild one server from its current entry and fresh reconnect budget.
+    pub async fn restart(&self, name: &str) -> Result<(), String> {
+        let _guard = self.lifecycle.lock().await;
+        self.ensure_live()?;
+        if !self.entries().contains_key(name) {
+            return Err(format!(
+                "mcp-manager: unknown server \"{name}\" — it is neither configured nor registered"
+            ));
+        }
+        self.remount_locked(name).await
+    }
+
+    /// Probe one entry without touching its live instance. A disabled entry is
+    /// probeable; entry retirement cancels the probe through its token.
+    pub async fn probe(
+        &self,
+        name: &str,
+        caller: Option<CancellationToken>,
+    ) -> Result<McpProbeResult, String> {
+        let (entry, probes) = self.record_for(name)?;
+        let cancellation = CancellationToken::new();
+        probes.begin(cancellation.clone());
+        let bridge = caller.map(|caller| {
+            let cancellation = cancellation.clone();
+            tokio::spawn(async move {
+                caller.cancelled().await;
+                cancellation.cancel();
+            })
+        });
+        let result = self.host.probe(name, &entry, cancellation.clone()).await;
+        if let Some(bridge) = bridge {
+            bridge.abort();
+        }
+        probes.finish(&cancellation);
+        if let Ok(result) = &result
+            && (!result.close_confirmed || result.cleanup_error.is_some())
+        {
+            let failure = self.retain_cleanup_failure(name, result.close_result());
+            self.set_status(name, McpManagedServerStatus::cleanup(failure));
+        }
+        result
+    }
+
+    /// Stop admitting operations, cancel probes, and close every retained
+    /// instance in lifecycle order. Cleanup failures remain in the final list.
+    pub async fn dispose(&self) {
+        {
+            let mut state = self.state.lock().expect("MCP manager state");
+            state.stopped = true;
+            for record in state.records.values_mut() {
+                retire(record);
+            }
+        }
+        let _guard = self.lifecycle.lock().await;
+        let records = {
+            let state = self.state.lock().expect("MCP manager state");
+            state
+                .records
+                .iter()
+                .map(|(name, record)| (name.clone(), record.clone()))
+                .collect::<Vec<_>>()
+        };
+        for (name, record) in records {
+            let _ = self.close_record(&name, &record).await;
+        }
+        self.publish();
+    }
+
+    async fn entries_changed(&self) -> Result<(), String> {
+        let entries = self.entries();
+        {
+            let mut state = self.state.lock().expect("MCP manager state");
+            let snapshots = state
+                .records
+                .iter()
+                .map(|(name, record)| (name.clone(), record.entry_snapshot.clone()))
+                .collect::<Vec<_>>();
+            for (name, snapshot) in snapshots {
+                if entries.get(&name) != Some(&snapshot)
+                    && let Some(record) = state.records.get_mut(&name)
+                {
+                    retire(record);
+                }
+            }
+        }
+        self.publish();
+        self.reconcile().await
+    }
+
+    async fn reconcile(&self) -> Result<(), String> {
+        let _guard = self.lifecycle.lock().await;
+        self.ensure_live()?;
+        self.reconcile_locked().await
+    }
+
+    async fn reconcile_locked(&self) -> Result<(), String> {
+        loop {
+            let action = {
+                let state = self.state.lock().expect("MCP manager state");
+                let entries = entries_from(&state);
+                state.records.iter().find_map(|(name, record)| {
+                    let current = entries.get(name);
+                    let unchanged = current == Some(&record.entry_snapshot);
+                    if unchanged && !record.retired {
+                        None
+                    } else {
+                        Some((name.clone(), record.clone()))
+                    }
+                })
+            };
+            let Some((name, record)) = action else {
+                break;
+            };
+            self.unmount(&name, &record).await;
+        }
+
+        let entries = self.entries();
+        {
+            let mut state = self.state.lock().expect("MCP manager state");
+            let absent = state
+                .statuses
+                .keys()
+                .filter(|name| !entries.contains_key(*name) && !state.records.contains_key(*name))
+                .cloned()
+                .collect::<Vec<_>>();
+            for name in absent {
+                state.statuses.shift_remove(&name);
+            }
+        }
+        self.publish();
+
+        for (name, entry) in entries {
+            let action = {
+                let state = self.state.lock().expect("MCP manager state");
+                let record = state.records.get(&name);
+                if record.is_some_and(|record| record.retired || record.failure.is_some()) {
+                    None
+                } else if !entry.enabled {
+                    Some(false)
+                } else if record.and_then(|record| record.instance.as_ref()).is_none() {
+                    Some(true)
+                } else {
+                    None
+                }
+            };
+            match action {
+                Some(false) => self.set_status(&name, McpManagedServerStatus::disabled()),
+                Some(true) => self.mount(&name, &entry).await,
+                None => {}
+            }
+        }
+        Ok(())
+    }
+
+    async fn remount_locked(&self, name: &str) -> Result<(), String> {
+        let record = self
+            .state
+            .lock()
+            .expect("MCP manager state")
+            .records
+            .get(name)
+            .cloned();
+        if let Some(record) = record
+            && !self.unmount(name, &record).await
+        {
+            return Err(format!(
+                "mcp-manager: cleanup for \"{name}\" is incomplete; restart the Host"
+            ));
+        }
+        let entries = self.entries();
+        let Some(entry) = entries.get(name).cloned() else {
+            return Ok(());
+        };
+        if self.is_stopped() {
+            return Ok(());
+        }
+        if !entry.enabled {
+            self.set_status(name, McpManagedServerStatus::disabled());
+            return Ok(());
+        }
+        self.mount(name, &entry).await;
+        Ok(())
+    }
+
+    async fn mount(&self, name: &str, entry: &McpManagedServerEntry) {
+        if self.is_stopped() || self.entries().get(name) != Some(entry) {
+            return;
+        }
+        let generation = {
+            let mut state = self.state.lock().expect("MCP manager state");
+            if !state.records.contains_key(name) {
+                state.records.insert(name.into(), ManagedRecord::new(entry));
+            }
+            let record = state.records.get_mut(name).expect("inserted MCP record");
+            record.entry_snapshot = entry.clone();
+            record.generation.clone()
+        };
+        self.set_status(name, McpManagedServerStatus::connecting());
+        match self.host.mount(name, entry).await {
+            Ok(instance) => {
+                let (retired, generation) = {
+                    let mut state = self.state.lock().expect("MCP manager state");
+                    if let Some(record) = state.records.get_mut(name)
+                        && Arc::ptr_eq(&record.generation, &generation)
+                    {
+                        record.instance = Some(instance.clone());
+                        (record.retired, record.generation.clone())
+                    } else {
+                        (true, generation)
+                    }
+                };
+                if retired {
+                    let _ = instance.close().await;
+                    return;
+                }
+                self.watch_instance(name.to_owned(), generation, instance);
+            }
+            Err(error) => {
+                if self
+                    .state
+                    .lock()
+                    .expect("MCP manager state")
+                    .records
+                    .get(name)
+                    .is_some_and(|record| record.retired)
+                {
+                    return;
+                }
+                if self.unmount_generation(name, &generation).await {
+                    self.set_status(name, McpManagedServerStatus::load(error));
+                }
+            }
+        }
+    }
+
+    fn watch_instance(
+        &self,
+        name: String,
+        generation: Arc<()>,
+        instance: Arc<dyn McpServerInstance>,
+    ) {
+        let mut receiver = instance.subscribe();
+        let state_weak = Arc::downgrade(&self.state);
+        let views = self.views.clone();
+        tokio::spawn(async move {
+            while receiver.changed().await.is_ok() {
+                let status = receiver.borrow().clone();
+                let Some(shared) = state_weak.upgrade() else {
+                    return;
+                };
+                let mut publish = None;
+                {
+                    let mut state = shared.lock().expect("MCP manager state");
+                    let Some(record) = state.records.get_mut(&name) else {
+                        return;
+                    };
+                    if record.retired || !Arc::ptr_eq(&record.generation, &generation) {
+                        return;
+                    }
+                    let managed = if is_unclosed_generation(&status) {
+                        if let Some(result) = instance.closure() {
+                            let retained = retain_failure(&mut record.failure, result);
+                            McpManagedServerStatus::cleanup(retained)
+                        } else {
+                            McpManagedServerStatus::Connection(status)
+                        }
+                    } else if record.failure.is_none() {
+                        McpManagedServerStatus::Connection(status)
+                    } else {
+                        continue;
+                    };
+                    if state.statuses.get(&name) != Some(&managed) {
+                        state.statuses.insert(name.clone(), managed);
+                        publish = Some(list_from(&state));
+                    }
+                }
+                if let Some(list) = publish {
+                    let _ = views.send(list);
+                }
+            }
+        });
+    }
+
+    async fn unmount(&self, name: &str, record: &ManagedRecord) -> bool {
+        if !self.close_record(name, record).await {
+            return false;
+        }
+        self.state
+            .lock()
+            .expect("MCP manager state")
+            .records
+            .shift_remove(name);
+        true
+    }
+
+    async fn unmount_generation(&self, name: &str, generation: &Arc<()>) -> bool {
+        let record = self
+            .state
+            .lock()
+            .expect("MCP manager state")
+            .records
+            .get(name)
+            .cloned();
+        let Some(record) = record else {
+            return true;
+        };
+        if !Arc::ptr_eq(&record.generation, generation) {
+            return false;
+        }
+        self.unmount(name, &record).await
+    }
+
+    async fn close_record(&self, name: &str, record: &ManagedRecord) -> bool {
+        {
+            let mut state = self.state.lock().expect("MCP manager state");
+            if let Some(current) = state.records.get_mut(name)
+                && Arc::ptr_eq(&current.generation, &record.generation)
+            {
+                retire(current);
+            }
+        }
+        record.probes.wait_empty().await;
+        let instance = self
+            .state
+            .lock()
+            .expect("MCP manager state")
+            .records
+            .get(name)
+            .and_then(|current| current.instance.clone())
+            .or_else(|| record.instance.clone());
+        let closure = match instance {
+            Some(instance) => Some(instance.close().await),
+            None => None,
+        };
+        if let Some(closure) = closure
+            && (!closure.close_confirmed || closure.cleanup_error.is_some())
+        {
+            self.retain_cleanup_failure(name, closure);
+        }
+        let failure = self
+            .state
+            .lock()
+            .expect("MCP manager state")
+            .records
+            .get(name)
+            .and_then(|record| record.failure.clone());
+        if let Some(failure) = failure {
+            self.set_status(name, McpManagedServerStatus::cleanup(failure));
+            return false;
+        }
+        true
+    }
+
+    fn record_for(&self, name: &str) -> Result<(McpManagedServerEntry, ProbeSet), String> {
+        let mut state = self.state.lock().expect("MCP manager state");
+        if state.stopped {
+            return Err("mcp-manager: the manager is disposed".into());
+        }
+        let entries = entries_from(&state);
+        let Some(entry) = entries.get(name).cloned() else {
+            return Err(format!("mcp-manager: unknown server \"{name}\""));
+        };
+        if !state.records.contains_key(name) {
+            state
+                .records
+                .insert(name.into(), ManagedRecord::new(&entry));
+        }
+        let record = state
+            .records
+            .get(name)
+            .expect("inserted MCP record")
+            .clone();
+        if record.retired || record.entry_snapshot != entry {
+            return Err(format!(
+                "mcp-manager: configuration for \"{name}\" is changing"
+            ));
+        }
+        if record.failure.is_some() {
+            return Err(format!(
+                "mcp-manager: cleanup for \"{name}\" is incomplete; restart the Host"
+            ));
+        }
+        Ok((record.entry_snapshot.clone(), record.probes))
+    }
+
+    fn retain_cleanup_failure(&self, name: &str, result: McpCloseResult) -> McpCloseResult {
+        let mut state = self.state.lock().expect("MCP manager state");
+        if let Some(record) = state.records.get_mut(name) {
+            retain_failure(&mut record.failure, result)
+        } else {
+            result
+        }
+    }
+
+    fn set_status(&self, name: &str, status: McpManagedServerStatus) {
+        let publish = {
+            let mut state = self.state.lock().expect("MCP manager state");
+            let entries = entries_from(&state);
+            if !entries.contains_key(name) && !state.records.contains_key(name) {
+                return;
+            }
+            if state.statuses.get(name) == Some(&status) {
+                return;
+            }
+            state.statuses.insert(name.into(), status);
+            list_from(&state)
+        };
+        let _ = self.views.send(publish);
+    }
+
+    fn publish(&self) {
+        let list = list_from(&self.state.lock().expect("MCP manager state"));
+        let _ = self.views.send(list);
+    }
+
+    fn entries(&self) -> ManagedServerEntries {
+        entries_from(&self.state.lock().expect("MCP manager state"))
+    }
+
+    fn ensure_live(&self) -> Result<(), String> {
+        if self.is_stopped() {
+            Err("mcp-manager: the manager is disposed".into())
+        } else {
+            Ok(())
+        }
+    }
+
+    fn is_stopped(&self) -> bool {
+        self.state.lock().expect("MCP manager state").stopped
+    }
+}
+
+fn entries_from(state: &State) -> ManagedServerEntries {
+    let mut entries = state.configured.clone();
+    entries.extend(state.registrations.clone());
+    entries
+}
+
+fn list_from(state: &State) -> Vec<McpManagedServerView> {
+    let entries = entries_from(state);
+    let mut names = entries.keys().cloned().collect::<Vec<_>>();
+    for name in state.records.keys() {
+        if !names.contains(name) {
+            names.push(name.clone());
+        }
+    }
+    names
+        .into_iter()
+        .map(|name| {
+            let status = state.statuses.get(&name).cloned().unwrap_or_else(|| {
+                match entries.get(&name).is_some_and(|entry| entry.enabled) {
+                    true => McpManagedServerStatus::connecting(),
+                    false => McpManagedServerStatus::disabled(),
+                }
+            });
+            McpManagedServerView {
+                authorization: None,
+                configured: entries.contains_key(&name),
+                name,
+                status,
+            }
+        })
+        .collect()
+}
+
+fn retire(record: &mut ManagedRecord) {
+    record.retired = true;
+    record.probes.retire();
+}
+
+fn retain_failure(existing: &mut Option<McpCloseResult>, result: McpCloseResult) -> McpCloseResult {
+    let retained = McpCloseResult {
+        close_confirmed: result.close_confirmed
+            && existing
+                .as_ref()
+                .is_none_or(|failure| failure.close_confirmed),
+        cleanup_error: existing
+            .as_ref()
+            .and_then(|failure| failure.cleanup_error.clone())
+            .or(result.cleanup_error),
+    };
+    *existing = Some(retained.clone());
+    retained
+}
+
+fn is_unclosed_generation(status: &McpConnectionStatus) -> bool {
+    matches!(
+        status,
+        McpConnectionStatus::Failed {
+            reason: McpConnectionFailureReason::UnclosedGeneration,
+            ..
+        }
+    )
+}
+
+fn validate_entries(
+    host: &dyn McpClientHost,
+    entries: &ManagedServerEntries,
+) -> Result<(), String> {
+    let mut oauth_keys = BTreeSet::new();
+    for (name, entry) in entries {
+        let path = format!("servers.{name}");
+        host.validate(name, entry)?;
+        validate_timeout(
+            entry.startup_timeout_ms,
+            &format!("{path}.startupTimeoutMs"),
+        )?;
+        if let Some(timeout) = entry.close_timeout_ms {
+            validate_timeout(timeout, &format!("{path}.closeTimeoutMs"))?;
+        }
+        if let Some(oauth) = &entry.oauth {
+            if entry.transport != McpTransport::StreamableHttp {
+                return Err(format!("{path}: OAuth requires streamable-http"));
+            }
+            validate_credential_key(&oauth.credential_key)
+                .map_err(|error| format!("{path}.oauth.credentialKey: {error}"))?;
+            if !oauth_keys.insert(oauth.credential_key.clone()) {
+                return Err(format!(
+                    "{path}: OAuth credentialKey is already assigned to another server"
+                ));
+            }
+        }
+        if entry.transport == McpTransport::Stdio {
+            if entry.command.is_empty() {
+                return Err(format!("{path}: a stdio server requires \"command\""));
+            }
+            if !entry.url.is_empty() {
+                return Err(format!(
+                    "{path}: \"url\" is not a stdio field — remove it or set transport: streamable-http"
+                ));
+            }
+            if !entry.headers.is_empty() {
+                return Err(format!(
+                    "{path}: \"headers\" is not a stdio field — remove it or set transport: streamable-http"
+                ));
+            }
+        } else {
+            if entry.url.is_empty() {
+                return Err(format!("{path}: a streamable-http server requires \"url\""));
+            }
+            if !entry.command.is_empty() {
+                return Err(format!(
+                    "{path}: \"command\" is not a streamable-http field — remove it or set transport: stdio"
+                ));
+            }
+            if !entry.args.is_empty() {
+                return Err(format!(
+                    "{path}: \"args\" is not a streamable-http field — remove it or set transport: stdio"
+                ));
+            }
+            if !entry.env.is_empty() {
+                return Err(format!(
+                    "{path}: \"env\" is not a streamable-http field — remove it or set transport: stdio"
+                ));
+            }
+            if !entry.cwd.is_empty() {
+                return Err(format!(
+                    "{path}: \"cwd\" is not a streamable-http field — remove it or set transport: stdio"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_timeout(value: f64, path: &str) -> Result<(), String> {
+    if !value.is_finite() || value < 1.0 || value > MAX_TIMER_DELAY_MS {
+        return Err(format!(
+            "{path} must be a positive finite number no greater than {}",
+            MAX_TIMER_DELAY_MS as u64
+        ));
+    }
+    Ok(())
+}
+
+fn validate_credential_key(value: &str) -> Result<(), String> {
+    let segments = value.split('/').collect::<Vec<_>>();
+    if segments.len() != 2 {
+        return Err(format!(
+            "credential key \"{value}\" must be \"<scope>/<id>\""
+        ));
+    }
+    for segment in segments {
+        let valid = segment
+            .chars()
+            .next()
+            .is_some_and(|first| first.is_ascii_lowercase())
+            && segment
+                .chars()
+                .all(|char| char.is_ascii_lowercase() || char.is_ascii_digit() || char == '-');
+        if !valid {
+            return Err(format!(
+                "credential key segment \"{segment}\" must match /^[a-z][a-z0-9-]*$/"
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u109b::EntryToolLoading;
+
+    struct Host;
+
+    #[async_trait]
+    impl McpClientHost for Host {
+        fn validate(&self, _name: &str, _entry: &McpManagedServerEntry) -> Result<(), String> {
+            Ok(())
+        }
+        async fn mount(
+            &self,
+            _name: &str,
+            _entry: &McpManagedServerEntry,
+        ) -> Result<Arc<dyn McpServerInstance>, String> {
+            Err("not connected".into())
+        }
+        async fn probe(
+            &self,
+            _name: &str,
+            _entry: &McpManagedServerEntry,
+            _cancellation: CancellationToken,
+        ) -> Result<McpProbeResult, String> {
+            Err("not connected".into())
+        }
+    }
+
+    fn stdio() -> McpManagedServerEntry {
+        McpManagedServerEntry {
+            oauth: None,
+            transport: McpTransport::Stdio,
+            command: "server".into(),
+            args: Vec::new(),
+            env: Default::default(),
+            cwd: String::new(),
+            url: String::new(),
+            headers: Default::default(),
+            enabled: true,
+            tool_call_timeout_ms: None,
+            startup_timeout_ms: 30_000.0,
+            close_timeout_ms: None,
+            reconnect: None,
+            tool_loading: EntryToolLoading::Eager,
+        }
+    }
+
+    #[tokio::test]
+    async fn rejects_cross_transport_fields_with_manager_paths() {
+        let mut entry = stdio();
+        entry.url = "https://example.invalid".into();
+        let error = match McpServerManager::new(
+            Arc::new(Host),
+            ManagedServerEntries::from(vec![("bad".to_string(), entry)]),
+        ) {
+            Ok(_) => panic!("invalid entry mounted"),
+            Err(error) => error,
+        };
+        assert_eq!(
+            error,
+            "servers.bad: \"url\" is not a stdio field — remove it or set transport: streamable-http"
+        );
+    }
+
+    #[tokio::test]
+    async fn exposes_disabled_views_in_configured_order() {
+        let mut first = stdio();
+        first.enabled = false;
+        let mut second = stdio();
+        second.enabled = false;
+        let manager = McpServerManager::new(
+            Arc::new(Host),
+            ManagedServerEntries::from(vec![("z".to_string(), first), ("a".to_string(), second)]),
+        )
+        .unwrap();
+        manager.start().await.unwrap();
+        assert_eq!(
+            manager
+                .list()
+                .iter()
+                .map(|view| (view.name.as_str(), view.status.clone()))
+                .collect::<Vec<_>>(),
+            vec![
+                ("z", McpManagedServerStatus::disabled()),
+                ("a", McpManagedServerStatus::disabled())
+            ]
+        );
+    }
+}
