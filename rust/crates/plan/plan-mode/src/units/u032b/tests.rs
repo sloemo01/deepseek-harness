@@ -627,3 +627,116 @@ fn projection_unavailable_is_typed_until_activation() {
         "plan mode is not ready; await plugin activation before running an agent"
     );
 }
+
+#[test]
+fn prompt_sections_register_through_real_loader_composition() {
+    use std::sync::{Arc, Mutex};
+
+    use dsh_cordis::{Context, Plugin, Runtime};
+    use dsh_core_system_prompt::units::u042a::{SystemPrompt, render_prompt};
+    use dsh_prelude::async_trait;
+    use dsh_prelude::futures::executor::block_on;
+
+    struct Provider(SystemPrompt);
+
+    #[async_trait]
+    impl Plugin for Provider {
+        fn name(&self) -> &'static str {
+            "system-prompt"
+        }
+
+        async fn apply(&self, ctx: &Context) -> dsh_prelude::anyhow::Result<()> {
+            ctx.provide("systemPrompt", Arc::new(self.0.clone()))?;
+            Ok(())
+        }
+    }
+
+    struct PlanSections {
+        controller: Arc<Mutex<PlanModeController>>,
+        session_active: bool,
+    }
+
+    #[async_trait]
+    impl Plugin for PlanSections {
+        fn name(&self) -> &'static str {
+            "plan-mode"
+        }
+
+        async fn apply(&self, ctx: &Context) -> dsh_prelude::anyhow::Result<()> {
+            let service = ctx.get::<SystemPrompt>("systemPrompt").unwrap();
+            let active = self.session_active;
+            let policy_controller = self.controller.clone();
+            let status_controller = self.controller.clone();
+            crate::units::u032b::register_prompt_sections(
+                ctx,
+                &service,
+                None,
+                Arc::new(move |_assembly| {
+                    let controller = policy_controller.lock().unwrap();
+                    if active {
+                        Ok(format!(
+                            "The following instructions apply only while plan mode is active.\n\n{}",
+                            controller.section()
+                        ))
+                    } else {
+                        Ok(String::new())
+                    }
+                }),
+                Arc::new(move |_assembly| {
+                    drop(status_controller.lock().unwrap());
+                    Ok(if active {
+                        "Plan mode is active. Follow the plan-mode instructions.".to_owned()
+                    } else {
+                        String::new()
+                    })
+                }),
+            )
+        }
+    }
+
+    block_on(async {
+        let service = SystemPrompt::new();
+        let mut runtime = Runtime::new();
+        runtime
+            .mount(&Provider(service.clone()))
+            .await
+            .unwrap();
+        let mut controller = PlanModeController::new(PlanModeConfig {
+            section: "plan policy".to_owned(),
+        })
+        .unwrap();
+        controller.mark_projection_ready();
+        runtime
+            .mount(&PlanSections {
+                controller: Arc::new(Mutex::new(controller)),
+                session_active: true,
+            })
+            .await
+            .unwrap();
+
+        let assembly = service.assemble(None).unwrap();
+        assert_eq!(assembly.sections.len(), 2);
+        assert_eq!(assembly.sections[0].name, "plan:policy");
+        assert_eq!(assembly.sections[0].order, 500);
+        assert_eq!(assembly.sections[1].name, "plan:status");
+        assert_eq!(assembly.sections[1].order, 501);
+        assert_eq!(
+            render_prompt(&assembly).unwrap(),
+            "The following instructions apply only while plan mode is active.\n\nplan policy\n\nPlan mode is active. Follow the plan-mode instructions."
+        );
+
+        // Unloading retires the controller's sections through ordinary disposal.
+        runtime.shutdown().await;
+        assert!(service.assemble(None).unwrap().sections.is_empty());
+    });
+}
+
+#[test]
+fn prompt_section_specs_use_owner_table_placement() {
+    let [policy, status] = crate::units::u032b::prompt_section_specs();
+    assert_eq!(policy.order, 500);
+    assert_eq!(status.order, 501);
+    assert_eq!(policy.name, "plan:policy");
+    assert_eq!(status.name, "plan:status");
+    assert_eq!(status.replacement, Some(""));
+}

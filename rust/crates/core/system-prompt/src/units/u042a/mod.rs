@@ -41,6 +41,7 @@ pub enum SystemPromptError {
         scoped: bool,
     },
     EffectRegistration(String),
+    ProviderFailed(String),
 }
 
 impl std::fmt::Display for SystemPromptError {
@@ -92,6 +93,7 @@ impl std::fmt::Display for SystemPromptError {
                 }
             }
             Self::EffectRegistration(message) => write!(f, "{message}"),
+            Self::ProviderFailed(message) => write!(f, "{message}"),
         }
     }
 }

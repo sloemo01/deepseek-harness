@@ -46,13 +46,17 @@ pub enum ContributionText {
     /// Fixed text copied into the registration.
     Static(String),
     /// Evaluated with each assembly's context only while effective.
-    Dynamic(Arc<dyn Fn(&AssembleContext) -> String + Send + Sync>),
+    ///
+    /// Providers are fallible exactly as in the oracle: a throwing provider
+    /// fails the assembly (`Agent prompt assembly fails while the projection
+    /// reader is not ready` is one oracle consumer of this behavior).
+    Dynamic(Arc<dyn Fn(&AssembleContext) -> Result<String, String> + Send + Sync>),
 }
 
 impl ContributionText {
-    pub fn resolve(&self, context: &AssembleContext) -> String {
+    pub fn resolve(&self, context: &AssembleContext) -> Result<String, String> {
         match self {
-            Self::Static(text) => text.clone(),
+            Self::Static(text) => Ok(text.clone()),
             Self::Dynamic(provider) => provider(context),
         }
     }
@@ -532,16 +536,19 @@ impl SystemPrompt {
 
         let mut sections: Vec<AssembledSection> = section_definitions
             .iter()
-            .map(|section| AssembledSection {
-                name: section.name.clone(),
-                order: section.order,
-                text: section.text.resolve(&context),
-                interpolate: section.interpolate,
-                complete: section.complete,
-                replacement: section.replacement.clone(),
-                retire: None,
+            .map(|section| {
+                Ok(AssembledSection {
+                    name: section.name.clone(),
+                    order: section.order,
+                    text: section.text.resolve(&context)?,
+                    interpolate: section.interpolate,
+                    complete: section.complete,
+                    replacement: section.replacement.clone(),
+                    retire: None,
+                })
             })
-            .collect();
+            .collect::<Result<Vec<AssembledSection>, String>>()
+            .map_err(SystemPromptError::ProviderFailed)?;
         sort_sections_keyed(&mut sections);
 
         if let Some(complete) = sections
@@ -556,17 +563,18 @@ impl SystemPrompt {
         let mut contexts: Vec<(i64, AssembledContext, bool)> = context_entries
             .iter()
             .map(|ContextProvider::Entry(entry)| {
-                (
+                Ok((
                     entry.order,
                     AssembledContext {
                         name: entry.name.clone(),
-                        text: entry.text.resolve(&context),
+                        text: entry.text.resolve(&context)?,
                         interpolate: entry.interpolate,
                     },
                     entry.required == Some(true),
-                )
+                ))
             })
-            .collect();
+            .collect::<Result<Vec<(i64, AssembledContext, bool)>, String>>()
+            .map_err(SystemPromptError::ProviderFailed)?;
         contexts.sort_by_key(|(order, _, _)| *order);
         let contexts: Vec<AssembledContext> = contexts
             .into_iter()
@@ -824,7 +832,7 @@ mod tests {
             order: 1,
             text: ContributionText::Dynamic(Arc::new(move |_| {
                 let next = counting.fetch_add(1, AtomicOrdering::SeqCst);
-                format!("render {next}")
+                Ok(format!("render {next}"))
             })),
             interpolate: None,
             complete: None,
