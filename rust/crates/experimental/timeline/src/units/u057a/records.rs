@@ -8,13 +8,34 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::error::{TimelineResult, require_id, require_text};
+use super::error::{TimelineResult, require_id, require_text, utf16_len};
 
 pub type TaskId = String;
 pub type TreeId = String;
 pub type ReportId = String;
 pub type AnnotationId = String;
 pub type TimeRange = (f64, f64);
+
+fn required_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<T>::deserialize(deserializer)
+}
+
+/// Serde's plain `Option<Option<T>>` collapses absent and explicit null. Zod's
+/// `.optional()` nullable fields keep those states distinct, so present values are wrapped
+/// one level further while `default` supplies the absent state.
+pub(crate) fn deserialize_optional_nullable<'de, D, T>(
+    deserializer: D,
+) -> Result<Option<Option<T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Ok(Some(Option::<T>::deserialize(deserializer)?))
+}
 
 pub const STATUSES: [&str; 6] = ["pending", "active", "paused", "blocked", "done", "retired"];
 pub const PRIORITIES: [&str; 4] = ["P0", "P1", "P2", "P3"];
@@ -81,6 +102,7 @@ pub enum TaskMode {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind")]
+#[serde(deny_unknown_fields)]
 pub enum ControlTarget {
     #[serde(rename = "tree")]
     Tree { tree: TreeId },
@@ -90,6 +112,7 @@ pub enum ControlTarget {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind")]
+#[serde(deny_unknown_fields)]
 pub enum AnnotationTarget {
     #[serde(rename = "tree")]
     Tree { tree: TreeId },
@@ -165,6 +188,7 @@ pub struct ControlOutcome {
 pub struct ControlState {
     pub action: ControlAction,
     pub delivery: ControlDelivery,
+    #[serde(deserialize_with = "required_option")]
     pub outcome: Option<ControlOutcome>,
 }
 
@@ -184,6 +208,7 @@ pub struct Annotation {
     pub text: String,
     #[serde(rename = "createdAt")]
     pub created_at: f64,
+    #[serde(deserialize_with = "required_option")]
     pub reply: Option<AnnotationReply>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub control: Option<ControlState>,
@@ -228,6 +253,14 @@ impl Annotation {
 
 impl Annotation {
     pub fn normalize(&mut self) {
+        match &mut self.target {
+            AnnotationTarget::Tree { tree } => *tree = tree.trim().to_owned(),
+            AnnotationTarget::Task { tree, task } => {
+                *tree = tree.trim().to_owned();
+                *task = task.trim().to_owned();
+            }
+            AnnotationTarget::Report { report } => *report = report.trim().to_owned(),
+        }
         self.text = self.text.trim().to_owned();
         if let Some(reply) = &mut self.reply {
             reply.text = reply.text.trim().to_owned();
@@ -238,18 +271,20 @@ impl Annotation {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TaskRevision {
+    #[serde(deserialize_with = "required_option")]
     pub parent: Option<TaskId>,
     pub title: String,
     pub description: String,
     pub status: TaskStatus,
     #[serde(rename = "progress")]
     pub progress: f64,
-    #[serde(rename = "previousProgress")]
+    #[serde(rename = "previousProgress", deserialize_with = "required_option")]
     pub previous_progress: Option<f64>,
     pub done: [f64; 2],
     pub weight: f64,
     pub note: String,
     pub details: String,
+    #[serde(default)]
     pub priority: Option<Priority>,
     pub at: f64,
 }
@@ -258,19 +293,18 @@ pub struct TaskRevision {
 #[serde(deny_unknown_fields)]
 pub struct Task {
     pub id: TaskId,
+    #[serde(deserialize_with = "required_option")]
     pub parent: Option<TaskId>,
     pub title: String,
-    #[serde(default)]
     pub description: String,
     pub status: TaskStatus,
     pub done: [f64; 2],
     #[serde(rename = "timeShare")]
     pub time_share: f64,
+    #[serde(deserialize_with = "required_option")]
     pub remaining: Option<f64>,
     pub mode: TaskMode,
-    #[serde(default)]
     pub note: String,
-    #[serde(default)]
     pub details: String,
     #[serde(default)]
     pub priority: Option<Priority>,
@@ -289,7 +323,10 @@ impl Task {
             require_id(parent, "parent task id")?;
         }
         require_text(&self.title, "task title", 120, 1)?;
-        if self.description.len() > 320 || self.note.len() > 400 || self.details.len() > 4000 {
+        if utf16_len(&self.description) > 320
+            || utf16_len(&self.note) > 400
+            || utf16_len(&self.details) > 4000
+        {
             return Err(super::error::invalid(
                 "task",
                 "description, note, or details exceeds its bound",
@@ -299,7 +336,6 @@ impl Task {
             || !self.done[1].is_finite()
             || self.done[1] <= 0.0
             || self.done[0] < 0.0
-            || self.done[0] > self.done[1]
         {
             return Err(super::error::invalid(
                 "done",
@@ -321,12 +357,21 @@ impl Task {
                 "expected a nonnegative finite number or null",
             ));
         }
+        if !self.created_at.is_finite() || !self.updated_at.is_finite() {
+            return Err(super::error::invalid(
+                "task timestamps",
+                "expected finite times",
+            ));
+        }
         Ok(())
     }
 }
 
 impl TaskRevision {
     pub fn normalize(&mut self) {
+        if let Some(parent) = &mut self.parent {
+            *parent = parent.trim().to_owned();
+        }
         self.title = self.title.trim().to_owned();
     }
 
@@ -335,7 +380,10 @@ impl TaskRevision {
             require_id(parent, "parent task id")?;
         }
         require_text(&self.title, "task title", 120, 1)?;
-        if self.description.len() > 320 || self.note.len() > 400 || self.details.len() > 4000 {
+        if utf16_len(&self.description) > 320
+            || utf16_len(&self.note) > 400
+            || utf16_len(&self.details) > 4000
+        {
             return Err(super::error::invalid(
                 "task revision",
                 "description, note, or details exceeds its bound",
@@ -355,7 +403,6 @@ impl TaskRevision {
             || !self.done[1].is_finite()
             || self.done[0] < 0.0
             || self.done[1] <= 0.0
-            || self.done[0] > self.done[1]
         {
             return Err(super::error::invalid(
                 "done",
@@ -376,6 +423,10 @@ impl TaskRevision {
 impl Task {
     /// Apply zod's trim pipeline recursively before validation or folding.
     pub fn normalize(&mut self) {
+        self.id = self.id.trim().to_owned();
+        if let Some(parent) = &mut self.parent {
+            *parent = parent.trim().to_owned();
+        }
         self.title = self.title.trim().to_owned();
         for revision in &mut self.history {
             revision.normalize();
@@ -389,7 +440,11 @@ impl Task {
 #[serde(deny_unknown_fields)]
 pub struct TaskPatch {
     pub id: TaskId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_optional_nullable",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub parent: Option<Option<TaskId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -401,7 +456,11 @@ pub struct TaskPatch {
     pub done: Option<[f64; 2]>,
     #[serde(rename = "timeShare", default, skip_serializing_if = "Option::is_none")]
     pub time_share: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_optional_nullable",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub remaining: Option<Option<f64>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<TaskMode>,
@@ -418,9 +477,7 @@ pub struct TaskPatch {
 pub struct Tree {
     pub id: TreeId,
     pub title: String,
-    #[serde(default)]
     pub description: String,
-    #[serde(default)]
     pub tasks: Vec<Task>,
     #[serde(rename = "createdAt")]
     pub created_at: f64,
@@ -436,11 +493,17 @@ impl Tree {
     pub fn validate(&self) -> TimelineResult<()> {
         require_id(&self.id, "tree id")?;
         require_text(&self.title, "tree title", 120, 1)?;
-        if self.description.len() > 320 {
+        if utf16_len(&self.description) > 320 {
             return Err(super::error::invalid(
                 "description",
                 "at most 320 characters",
             ));
+        }
+        if !self.created_at.is_finite() {
+            return Err(super::error::invalid("createdAt", "expected a finite time"));
+        }
+        if let Some(last) = self.last_task_update {
+            validate_timestamp(last, "lastTaskUpdate")?;
         }
         for task in &self.tasks {
             task.validate()?;
@@ -452,6 +515,7 @@ impl Tree {
     }
 
     pub fn normalize(&mut self) {
+        self.id = self.id.trim().to_owned();
         self.title = self.title.trim().to_owned();
         for task in &mut self.tasks {
             task.normalize();
@@ -476,14 +540,24 @@ pub struct TaskReceipt {
     pub version: u8,
     pub tree: TreeId,
     pub title: String,
+    #[serde(deserialize_with = "required_option")]
     pub branch: Option<String>,
     pub at: f64,
-    #[serde(rename = "previousAt")]
+    #[serde(rename = "previousAt", deserialize_with = "required_option")]
     pub previous_at: Option<f64>,
     pub before: f64,
     pub after: f64,
     pub total: u32,
     pub tasks: Vec<TaskReceiptItem>,
+}
+
+impl TaskReceipt {
+    pub fn normalize(&mut self) {
+        self.tree = self.tree.trim().to_owned();
+        for task in &mut self.tasks {
+            task.id = task.id.trim().to_owned();
+        }
+    }
 }
 
 /// Exact optional-nullable receipt field used by tree records and projection calls.
@@ -501,6 +575,13 @@ impl NullableTaskReceipt {
         matches!(self, Self::Undefined)
     }
     pub fn as_value(&self) -> Option<&TaskReceipt> {
+        match self {
+            Self::Value(value) => Some(value),
+            Self::Null | Self::Undefined => None,
+        }
+    }
+
+    pub fn as_value_mut(&mut self) -> Option<&mut TaskReceipt> {
         match self {
             Self::Value(value) => Some(value),
             Self::Null | Self::Undefined => None,
@@ -548,9 +629,8 @@ impl From<Option<TaskReceipt>> for NullableTaskReceipt {
 #[serde(deny_unknown_fields)]
 pub struct Summary {
     pub progress: Vec<String>,
-    #[serde(default)]
     pub uncertainties: Vec<String>,
-    #[serde(rename = "userActions", default)]
+    #[serde(rename = "userActions")]
     pub user_actions: Vec<String>,
 }
 
@@ -568,13 +648,39 @@ impl Summary {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Activity {
     pub start: f64,
     #[serde(rename = "olderWorkMs")]
     pub older_work_ms: f64,
     pub ranges: Vec<TimeRange>,
+    #[serde(deserialize_with = "required_option")]
     pub open: Option<f64>,
+}
+
+impl Activity {
+    pub fn validate(&self) -> TimelineResult<()> {
+        if !self.start.is_finite() || !self.older_work_ms.is_finite() || self.older_work_ms < 0.0 {
+            return Err(super::error::invalid(
+                "activity",
+                "expected finite timing and nonnegative older work",
+            ));
+        }
+        for &(start, end) in &self.ranges {
+            if !start.is_finite() || !end.is_finite() || end <= start {
+                return Err(super::error::invalid(
+                    "activity ranges",
+                    "expected ranges with end greater than start",
+                ));
+            }
+        }
+        if self.open.is_some_and(|open| !open.is_finite()) {
+            return Err(super::error::invalid(
+                "activity open",
+                "expected a finite time",
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -674,20 +780,42 @@ impl IntervalReport {
 
 impl IntervalReport {
     pub fn normalize(&mut self) {
+        self.id = self.id.trim().to_owned();
+        for child in &mut self.children {
+            *child = child.trim().to_owned();
+        }
         self.summary.normalize();
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct TimelineView {
     pub trees: Vec<Tree>,
     #[serde(default)]
     pub annotations: Vec<Annotation>,
-    #[serde(rename = "activeTreeId")]
+    #[serde(rename = "activeTreeId", deserialize_with = "required_option")]
     pub active_tree_id: Option<TreeId>,
     pub reports: Vec<IntervalReport>,
+    #[serde(deserialize_with = "required_option")]
     pub error: Option<String>,
+}
+
+impl TimelineView {
+    pub fn validate(&self) -> TimelineResult<()> {
+        for tree in &self.trees {
+            tree.validate()?;
+        }
+        for annotation in &self.annotations {
+            annotation.validate()?;
+        }
+        if let Some(tree) = &self.active_tree_id {
+            require_id(tree, "tree id")?;
+        }
+        for report in &self.reports {
+            report.validate()?;
+        }
+        Ok(())
+    }
 }
 
 impl Default for TimelineView {
@@ -703,7 +831,6 @@ impl Default for TimelineView {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct TreeRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -716,14 +843,18 @@ pub struct TreeRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ImportContinuation {
     pub id: String,
     pub text: String,
 }
 
+impl ImportContinuation {
+    pub fn validate(&self) -> TimelineResult<()> {
+        validate_continuation(self)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ImportRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -740,8 +871,13 @@ pub struct ImportRecord {
     pub continuation: Option<ImportContinuation>,
 }
 
+impl ImportRecord {
+    pub fn validate(&self) -> TimelineResult<()> {
+        validate_record(&TimelineRecord::Import(self.clone()))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ImportReadyRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -751,7 +887,6 @@ pub struct ImportReadyRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RemovalRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -761,7 +896,6 @@ pub struct RemovalRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct SelectionRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -773,7 +907,6 @@ pub struct SelectionRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct AnnotationRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -782,7 +915,6 @@ pub struct AnnotationRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ReplyRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -794,7 +926,6 @@ pub struct ReplyRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct DeliveryRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -804,7 +935,6 @@ pub struct DeliveryRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct PriorityRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -813,13 +943,13 @@ pub struct PriorityRecord {
     pub tree_id: TreeId,
     #[serde(rename = "taskId")]
     pub task_id: TaskId,
+    #[serde(deserialize_with = "required_option")]
     pub priority: Option<Priority>,
     #[serde(rename = "createdAt")]
     pub created_at: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ReportRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -828,7 +958,6 @@ pub struct ReportRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct FailureRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -838,7 +967,6 @@ pub struct FailureRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RequestRecord {
     pub version: u8,
     #[serde(rename = "sessionId")]
@@ -969,9 +1097,13 @@ pub fn validate_annotation_id(value: &str) -> TimelineResult<()> {
 
 /** Match Harness Job-style IDs; a supplied digest keeps new-tree retries repeatable. */
 pub fn new_id(kind: &str, hex: &str) -> String {
-    let normalized: String = hex.chars().filter(|ch| *ch != '-').collect();
-    let suffix: String = normalized.chars().take(16).collect();
+    let suffix: String = hex.chars().take(16).collect();
     format!("{kind}-{suffix}")
+}
+
+/// TypeScript's default argument is `randomUUID().replaceAll('-', '')`.
+pub fn new_random_id(kind: &str) -> String {
+    new_id(kind, &uuid::Uuid::new_v4().simple().to_string())
 }
 
 /// Parse and validate a typed record envelope. This is the Rust counterpart of the
@@ -1005,18 +1137,36 @@ pub fn parse_record(type_name: &str, data: Value) -> Result<TimelineRecord, serd
     Ok(record)
 }
 
+fn normalize_receipt(receipt: &mut NullableTaskReceipt) {
+    if let Some(value) = receipt.as_value_mut() {
+        value.normalize();
+    }
+}
+
 fn normalize_record(record: &mut TimelineRecord) {
     match record {
         TimelineRecord::Import(row) => {
             row.tree.normalize();
+            normalize_receipt(&mut row.receipt);
             for annotation in &mut row.annotations {
                 annotation.normalize();
             }
         }
-        TimelineRecord::Tree(row) => row.tree.normalize(),
+        TimelineRecord::Tree(row) => {
+            row.tree.normalize();
+            normalize_receipt(&mut row.receipt);
+        }
         TimelineRecord::Report(row) => row.report.normalize(),
         TimelineRecord::Annotation(row) => row.annotation.normalize(),
         TimelineRecord::Reply(row) => row.text = row.text.trim().to_owned(),
+        TimelineRecord::Remove(row) => row.tree_id = row.tree_id.trim().to_owned(),
+        TimelineRecord::Select(row) => row.tree_id = row.tree_id.trim().to_owned(),
+        TimelineRecord::Priority(row) => {
+            row.tree_id = row.tree_id.trim().to_owned();
+            row.task_id = row.task_id.trim().to_owned();
+        }
+        TimelineRecord::Failure(row) => row.id = row.id.trim().to_owned(),
+        TimelineRecord::Request(row) => row.id = row.id.trim().to_owned(),
         _ => {}
     }
 }
@@ -1045,7 +1195,12 @@ fn validate_uuid(value: &str) -> TimelineResult<()> {
 fn validate_receipt(receipt: &TaskReceipt) -> TimelineResult<()> {
     validate_version(receipt.version)?;
     require_id(&receipt.tree, "tree id")?;
-    require_text(&receipt.title, "receipt title", 120, 1)?;
+    if receipt.title.is_empty() || utf16_len(&receipt.title) > 120 {
+        return Err(super::error::invalid(
+            "receipt title",
+            "expected 1–120 characters",
+        ));
+    }
     if receipt
         .branch
         .as_ref()
@@ -1081,7 +1236,12 @@ fn validate_receipt(receipt: &TaskReceipt) -> TimelineResult<()> {
     }
     for task in &receipt.tasks {
         require_id(&task.id, "task id")?;
-        require_text(&task.title, "task title", 120, 1)?;
+        if task.title.is_empty() || utf16_len(&task.title) > 120 {
+            return Err(super::error::invalid(
+                "task title",
+                "expected 1–120 characters",
+            ));
+        }
         if task.note.encode_utf16().count() > 400 {
             return Err(super::error::invalid("note", "at most 400 characters"));
         }
@@ -1095,9 +1255,20 @@ fn validate_receipt(receipt: &TaskReceipt) -> TimelineResult<()> {
     Ok(())
 }
 
+pub(crate) fn validate_receipt_for_state(receipt: &TaskReceipt) -> TimelineResult<()> {
+    validate_receipt(receipt)
+}
+
 fn validate_continuation(continuation: &ImportContinuation) -> TimelineResult<()> {
     validate_uuid(&continuation.id)?;
-    require_text(&continuation.text, "continuation text", usize::MAX, 1)
+    if continuation.text.is_empty() {
+        Err(super::error::invalid(
+            "continuation text",
+            "expected at least 1 character",
+        ))
+    } else {
+        Ok(())
+    }
 }
 
 fn validate_record(record: &TimelineRecord) -> TimelineResult<()> {

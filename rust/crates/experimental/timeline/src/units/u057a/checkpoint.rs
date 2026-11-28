@@ -18,9 +18,9 @@ pub const CHECKPOINT_BYTES: usize = 2 * 1024 * 1024;
 #[serde(deny_unknown_fields)]
 pub struct CheckpointTask {
     pub id: String,
+    pub title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
-    pub title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -86,6 +86,10 @@ fn valid_optional_timestamp(value: Option<f64>, field: &str) -> TimelineResult<(
 }
 
 fn validate_file_task(task: &mut CheckpointTask) -> TimelineResult<()> {
+    task.id = task.id.trim().to_owned();
+    if let Some(parent) = &mut task.parent {
+        *parent = parent.trim().to_owned();
+    }
     require_id(&task.id, "task id")?;
     if let Some(parent) = &task.parent {
         require_id(parent, "parent task id")?;
@@ -134,6 +138,9 @@ fn validate_file_task(task: &mut CheckpointTask) -> TimelineResult<()> {
 }
 
 fn validate_discussion(note: &mut CheckpointDiscussion) -> TimelineResult<()> {
+    if let Some(task) = &mut note.task {
+        *task = task.trim().to_owned();
+    }
     if let Some(task) = &note.task {
         require_id(task, "task id")?;
     }
@@ -146,6 +153,38 @@ fn validate_discussion(note: &mut CheckpointDiscussion) -> TimelineResult<()> {
         valid_optional_timestamp(reply.created_at, "reply createdAt")?;
     }
     Ok(())
+}
+
+fn canonical_json_numbers(value: Value) -> Value {
+    match value {
+        Value::Array(rows) => Value::Array(rows.into_iter().map(canonical_json_numbers).collect()),
+        Value::Object(object) => Value::Object(
+            object
+                .into_iter()
+                .map(|(key, value)| (key, canonical_json_numbers(value)))
+                .collect(),
+        ),
+        Value::Number(number) => match number.as_f64() {
+            Some(value)
+                if value.is_finite()
+                    && value.fract() == 0.0
+                    && value >= 0.0
+                    && value <= u64::MAX as f64 =>
+            {
+                Value::Number(serde_json::Number::from(value as u64))
+            }
+            Some(value)
+                if value.is_finite()
+                    && value.fract() == 0.0
+                    && value < 0.0
+                    && value >= i64::MIN as f64 =>
+            {
+                Value::Number(serde_json::Number::from(value as i64))
+            }
+            _ => Value::Number(number),
+        },
+        other => other,
+    }
 }
 
 /// Portable version-one plan data, independent of Session storage and plugin versions.
@@ -392,6 +431,7 @@ impl Checkpoint {
         if let (Some(metadata), Some(object)) = (&self.data.metadata, value.as_object_mut()) {
             object.insert("metadata".into(), Value::Object(metadata.clone()));
         }
+        let value = canonical_json_numbers(value);
         let text = format!(
             "{}\n",
             serde_json::to_string_pretty(&value)
@@ -409,6 +449,8 @@ impl Checkpoint {
         id: &str,
         now: f64,
     ) -> TimelineResult<(Tree, Vec<Annotation>, Vec<String>)> {
+        let id = id.trim();
+        require_id(id, "tree id")?;
         let saved = self.tasks.clone();
         let parents: std::collections::HashSet<&str> = self
             .tasks
@@ -437,7 +479,7 @@ impl Checkpoint {
                     ..Default::default()
                 })
                 .collect();
-            patch_tasks(&saved, &patches, now, 1000, "checkpoint")?
+            patch_tasks(&saved, &patches, now, 1000, "edit")?
         };
         let tasks = record_task_history(&saved, &paused, now)
             .into_iter()

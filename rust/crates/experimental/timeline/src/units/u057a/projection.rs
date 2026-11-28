@@ -4,6 +4,10 @@
 //! is folded through these same functions, so live views, cold replay, import retry, and
 //! validation cannot diverge.
 
+use std::sync::Arc;
+
+use super::error::{TimelineResult, invalid};
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -13,8 +17,15 @@ use super::policy::{HISTORY_MS, MAX_ANNOTATIONS, MINUTE_MS};
 use super::records::*;
 use super::tasks::record_task_history;
 
+fn required_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<T>::deserialize(deserializer)
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct TimelineCall {
     pub id: String,
     pub tree: TreeId,
@@ -27,21 +38,19 @@ pub struct TimelineCall {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct TimelineState {
     #[serde(rename = "sessionId")]
     pub session_id: String,
     pub inherited: u64,
     #[serde(rename = "hasTurn", default)]
     pub has_turn: bool,
-    #[serde(rename = "toolCount", default)]
+    #[serde(rename = "toolCount")]
     pub tool_count: u64,
-    #[serde(default)]
     pub covered: u64,
     #[serde(rename = "lastReportEnd")]
     pub last_report_end: f64,
     pub activity: Activity,
-    #[serde(rename = "preparedImport")]
+    #[serde(rename = "preparedImport", deserialize_with = "required_option")]
     pub prepared_import: Option<ImportRecord>,
     #[serde(default)]
     pub calls: Vec<TimelineCall>,
@@ -73,6 +82,165 @@ impl TimelineState {
             view: TimelineView::default(),
         }
     }
+}
+
+/// Exact projection identity declared by the TypeScript oracle.
+pub const TIMELINE_PROJECTION_KEY: &str = "timeline";
+pub const TIMELINE_STATE_VERSION: u32 = 9;
+
+/// Session header facts consumed by the projection initializer. The owning Session lane
+/// supplies this narrow facade rather than Timeline depending on that lane's concrete type.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimelineSessionHeader {
+    pub id: String,
+    pub created_at: f64,
+    pub is_seeded: bool,
+}
+
+/// Session-projection definition facade mirroring `ProjectionDefinition<'timeline', TimelineState>`.
+/// It is deliberately value-like and platform-neutral: a cross-lane registry adapter owns
+/// persistence checkpoints, replay scheduling, service registration, and disposal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TimelineProjection;
+
+impl TimelineProjection {
+    pub fn key(self) -> &'static str {
+        TIMELINE_PROJECTION_KEY
+    }
+
+    pub fn state_version(self) -> u32 {
+        TIMELINE_STATE_VERSION
+    }
+
+    /// Timeline's client projection is excluded from Session summaries (`summary: false`)
+    /// and its whole value is exactly the current `TimelineView`.
+    pub fn wire_summary(self) -> bool {
+        false
+    }
+
+    pub fn wire_view<'a>(self, state: &'a TimelineState) -> &'a TimelineView {
+        &state.view
+    }
+
+    pub fn init(self, header: &TimelineSessionHeader, inherited: u64) -> TimelineState {
+        TimelineState::new(
+            header.id.clone(),
+            header.created_at,
+            inherited,
+            header.is_seeded,
+        )
+    }
+
+    pub fn apply(self, state: &TimelineState, event: &TimelineSessionEvent) -> TimelineState {
+        apply_session_event(state, event)
+    }
+
+    /// Deserialize, normalize, and validate recovery state exactly as `stateSchema.parse`.
+    /// Unknown top-level object members are stripped by serde just as zod's non-strict object
+    /// strips them; strict nested schemas still reject their own unknown members.
+    pub fn parse_state(self, value: Value) -> Result<TimelineState, serde_json::Error> {
+        let mut state: TimelineState = serde_json::from_value(value)?;
+        if let Some(prepared) = &mut state.prepared_import {
+            prepared.tree.normalize();
+            if let Some(receipt) = prepared.receipt.as_value_mut() {
+                receipt.normalize();
+            }
+            for annotation in &mut prepared.annotations {
+                annotation.normalize();
+            }
+        }
+        for call in &mut state.calls {
+            call.tree = call.tree.trim().to_owned();
+            if let Some(receipt) = call.receipt.as_value_mut() {
+                receipt.normalize();
+            }
+        }
+        for tree in &mut state.view.trees {
+            tree.normalize();
+        }
+        if let Some(active) = &mut state.view.active_tree_id {
+            *active = active.trim().to_owned();
+        }
+        for annotation in &mut state.view.annotations {
+            annotation.normalize();
+        }
+        for report in &mut state.view.reports {
+            report.normalize();
+        }
+        self.validate_state(&state)
+            .map_err(|error| <serde_json::Error as serde::de::Error>::custom(error.to_string()))?;
+        Ok(state)
+    }
+
+    /// Validate private recovery state at a durable/wire boundary. Serde already validates
+    /// shape; this adds the numeric and collection invariants zod declares in `stateSchema`.
+    pub fn validate_state(self, state: &TimelineState) -> TimelineResult<()> {
+        if state.calls.len() > 64 {
+            return Err(invalid(
+                "timeline state",
+                "calls must contain at most 64 entries",
+            ));
+        }
+        if !state.last_report_end.is_finite() {
+            return Err(invalid("timeline state", "lastReportEnd must be finite"));
+        }
+        if let Err(error) = state.activity.validate() {
+            return Err(invalid("timeline state", error.to_string()));
+        }
+        if let Err(error) = state.view.validate() {
+            return Err(invalid("timeline state", error.to_string()));
+        }
+        if let Some(prepared) = &state.prepared_import {
+            if let Err(error) = prepared.validate() {
+                return Err(invalid("timeline state", error.to_string()));
+            }
+        }
+        for call in &state.calls {
+            super::error::require_id(&call.tree, "tree id")?;
+            if let Some(receipt) = call.receipt.as_value() {
+                super::records::validate_receipt_for_state(receipt)?;
+            }
+            if let Some(continuation) = &call.continuation {
+                if let Err(error) = continuation.validate() {
+                    return Err(invalid("timeline state", error.to_string()));
+                }
+            }
+            if call.notified.is_some_and(|notified| !notified) {
+                return Err(invalid(
+                    "timeline state",
+                    "notified must be true when present",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Create the replay definition with key `timeline` and state version 9.
+pub fn create_projection() -> TimelineProjection {
+    TimelineProjection
+}
+
+/// Internal synchronous reader shared by Timeline tools and the scheduler.
+pub trait TimelineReader: Send + Sync {
+    fn state_of(&self, session_id: &str) -> TimelineState;
+}
+
+/// Cross-lane registration facade. The Session projection lane implements this trait by
+/// registering the definition, replaying durable events/checkpoints, and returning its reader.
+pub trait SessionProjectionRegistry {
+    fn register_timeline_projection(
+        &self,
+        projection: TimelineProjection,
+    ) -> Arc<dyn TimelineReader>;
+}
+
+/// Register the projection and expose the synchronous reader. Async shape mirrors the
+/// TypeScript API even though the narrow Rust facade itself performs no I/O.
+pub async fn register_projection<R: SessionProjectionRegistry + ?Sized>(
+    registry: &R,
+) -> Arc<dyn TimelineReader> {
+    registry.register_timeline_projection(create_projection())
 }
 
 fn retain_activity(

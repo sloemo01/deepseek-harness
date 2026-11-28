@@ -78,7 +78,14 @@ fn array(values: Vec<String>) -> String {
 }
 
 fn number(value: f64) -> String {
-    serde_json::to_string(&value).expect("finite task numbers serialize")
+    // JSON.stringify emits integral finite doubles without a decimal suffix.
+    if value == 0.0 {
+        "0".to_owned()
+    } else if value.is_finite() && value.fract() == 0.0 && value.abs() <= 9_007_199_254_740_991.0 {
+        format!("{value:.0}")
+    } else {
+        serde_json::to_string(&value).expect("finite task numbers serialize")
+    }
 }
 
 /// JavaScript `String.prototype.slice` counts UTF-16 code units. Timeline notes are
@@ -530,5 +537,160 @@ mod tests {
             .reason
             .starts_with("The delegating agent")
         );
+    }
+}
+
+use std::sync::Arc;
+
+use super::config::LiveConfig;
+
+/// Host-normalized agent facts needed for Todo mask reconciliation. IDs are opaque;
+/// ownership is still evaluated through the `OwnsAgent` closure supplied at install time.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuidanceAgentInfo {
+    pub id: String,
+    pub session_id: String,
+    pub has_todo_write: bool,
+    pub inherited_parent_has_todo_write: bool,
+}
+
+/// Mask mutations the host adapter must apply through `tools.restrict` disposers.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TodoMaskReconciliation {
+    pub mask: Vec<String>,
+    pub unmask: Vec<String>,
+}
+
+/// Runtime state and exact business rules behind `installGuidance`.
+///
+/// Cross-lane facade contract: the host adapter owns Cordis effect registration, keeps
+/// disposers for IDs in `mask`, releases disposers for IDs in `unmask`, forwards
+/// `agent/created`, `tools/change`, `loader/volatile-update`, and `agent/disposed` to
+/// `refresh_masks`/`agent_disposed`, and passes a stable turn/signal key to
+/// `context_for_turn`. This type owns snapshot memoization, mask eligibility,
+/// reentrancy, disposal, prompt selection, and guard policy so the adapter stays thin.
+pub struct GuidanceController {
+    config: LiveConfig,
+    storage: Arc<dyn GuidanceStorage>,
+    owns_agent: Arc<dyn Fn(&str) -> bool + Send + Sync>,
+    masked: HashSet<String>,
+    snapshots: HashMap<u64, String>,
+    refreshing: bool,
+    disposed: bool,
+}
+
+impl GuidanceController {
+    pub fn planning_text(&self, is_worker: bool) -> String {
+        planning_section_text(self.config.language(), self.config.ui_language(), is_worker)
+    }
+
+    /// Resolve and memoize one turn-start context. A repeated turn key returns the same
+    /// snapshot, matching `WeakMap<AbortSignal,string>` behavior in the oracle.
+    pub fn context_for_turn(
+        &mut self,
+        turn_key: u64,
+        session_id: &str,
+        is_worker: bool,
+        delegation_context: impl FnOnce() -> String,
+    ) -> String {
+        if let Some(saved) = self.snapshots.get(&turn_key) {
+            return saved.clone();
+        }
+        let text = timeline_agent_context(
+            self.storage.as_ref(),
+            session_id,
+            is_worker,
+            delegation_context,
+        );
+        self.snapshots.insert(turn_key, text.clone());
+        text
+    }
+
+    /// Reconcile current masks after agent, tools, volatile-config, or storage changes.
+    /// Reentrant refreshes are dropped exactly as in the TypeScript closure.
+    pub fn refresh_masks(&mut self, agents: &[GuidanceAgentInfo]) -> TodoMaskReconciliation {
+        if self.refreshing || self.disposed {
+            return TodoMaskReconciliation::default();
+        }
+        self.refreshing = true;
+        let mut result = TodoMaskReconciliation::default();
+        if self.config.allow_todo() {
+            result.unmask = self.masked.iter().cloned().collect();
+            self.masked.clear();
+            self.refreshing = false;
+            return result;
+        }
+        let known: HashSet<&str> = agents.iter().map(|agent| agent.id.as_str()).collect();
+        let currently_masked: Vec<String> = self.masked.iter().cloned().collect();
+        for id in currently_masked {
+            let still = agents
+                .iter()
+                .find(|agent| agent.id == id)
+                .is_some_and(|agent| {
+                    (self.owns_agent)(&agent.id) && self.storage.available(&agent.session_id)
+                });
+            if !still || !known.contains(id.as_str()) {
+                self.masked.remove(&id);
+                result.unmask.push(id);
+            }
+        }
+        for agent in agents {
+            let eligible = should_mask_todo(
+                self.config.allow_todo(),
+                (self.owns_agent)(&agent.id),
+                self.storage.available(&agent.session_id),
+                agent.has_todo_write,
+                agent.inherited_parent_has_todo_write,
+            );
+            if eligible && self.masked.insert(agent.id.clone()) {
+                result.mask.push(agent.id.clone());
+            }
+        }
+        self.refreshing = false;
+        result
+    }
+
+    /// Release the disposed agent's mask without scanning or refreshing other agents.
+    pub fn agent_disposed(&mut self, agent_id: &str) -> TodoMaskReconciliation {
+        if self.masked.remove(agent_id) {
+            TodoMaskReconciliation {
+                mask: vec![],
+                unmask: vec![agent_id.to_owned()],
+            }
+        } else {
+            TodoMaskReconciliation::default()
+        }
+    }
+
+    /// Dispose installation state. The host adapter releases all returned masks and
+    /// unregisters its prompt/context/guard callbacks through its own effect disposer.
+    pub fn dispose(&mut self) -> TodoMaskReconciliation {
+        self.disposed = true;
+        let unmask = self.masked.iter().cloned().collect();
+        self.masked.clear();
+        self.snapshots.clear();
+        TodoMaskReconciliation {
+            mask: vec![],
+            unmask,
+        }
+    }
+}
+
+/// Construct the guidance controller after Timeline's session storage and planning-tool
+/// ownership predicate are available. See `GuidanceController` for the host facade's
+/// registration obligations; keeping them explicit prevents reimplementing Cordis here.
+pub fn install_guidance(
+    config: LiveConfig,
+    storage: Arc<dyn GuidanceStorage>,
+    owns_agent: impl Fn(&str) -> bool + Send + Sync + 'static,
+) -> GuidanceController {
+    GuidanceController {
+        config,
+        storage,
+        owns_agent: Arc::new(owns_agent),
+        masked: HashSet::new(),
+        snapshots: HashMap::new(),
+        refreshing: false,
+        disposed: false,
     }
 }

@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::error::{TimelineResult, invalid};
+use super::error::{TimelineError, TimelineResult, invalid};
 use super::records::{Priority, Task, TaskMode, TaskPatch, TaskRevision, TaskStatus};
 
 pub const PROGRESS_STATES: [&str; 4] = ["done", "active", "pending", "blocked"];
@@ -87,6 +87,24 @@ pub fn patch_tasks(
     limit: usize,
     source: &str,
 ) -> TimelineResult<Vec<Task>> {
+    // `patchSchema` trims identifiers and titles before `patchTasks` sees the batch.
+    let normalized_patches: Vec<TaskPatch> = patches
+        .iter()
+        .map(|patch| {
+            let mut patch = patch.clone();
+            patch.id = patch.id.trim().to_owned();
+            if let Some(parent) = &mut patch.parent {
+                if let Some(value) = parent {
+                    *value = value.trim().to_owned();
+                }
+            }
+            if let Some(title) = &mut patch.title {
+                *title = title.trim().to_owned();
+            }
+            patch
+        })
+        .collect();
+    let patches = normalized_patches.as_slice();
     if patches.is_empty() {
         return Err(invalid("tasks", "expected a nonempty batch"));
     }
@@ -107,13 +125,12 @@ pub fn patch_tasks(
 
     for patch in patches {
         if patch.subtree == Some(true) && patch.status != Some(TaskStatus::Retired) {
-            return Err(invalid(
-                "tasks",
+            return Err(TimelineError::new(
                 "subtree:true requires status:\"retired\" and a note to retire the branch",
             ));
         }
         if !seen.insert(patch.id.clone()) {
-            return Err(invalid("tasks", format!("Duplicate task {}", patch.id)));
+            return Err(TimelineError::new(format!("Duplicate task {}", patch.id)));
         }
         let before = index_of.get(&patch.id).map(|&i| tasks[i].clone());
         let done = patch
@@ -121,8 +138,7 @@ pub fn patch_tasks(
             .or_else(|| before.as_ref().map(|task| task.done))
             .unwrap_or([0.0, 1.0]);
         if done[0] > done[1] {
-            return Err(invalid(
-                "tasks",
+            return Err(TimelineError::new(
                 "Completed units cannot exceed total units",
             ));
         }
@@ -151,10 +167,10 @@ pub fn patch_tasks(
                 .as_deref()
                 .is_none_or(|note| note.trim().is_empty())
         {
-            return Err(invalid(
-                "tasks",
-                format!("Task {} needs a note explaining its change", patch.id),
-            ));
+            return Err(TimelineError::new(format!(
+                "Task {} needs a note explaining its change",
+                patch.id
+            )));
         }
         if source == "edit"
             && matches!(
@@ -167,18 +183,17 @@ pub fn patch_tasks(
                 .is_none_or(|note| note.trim().is_empty())
             && before.as_ref().is_none_or(|task| task.status != status)
         {
-            return Err(invalid(
-                "tasks",
-                format!("Task {} needs a reason", patch.id),
-            ));
+            return Err(TimelineError::new(format!(
+                "Task {} needs a reason",
+                patch.id
+            )));
         }
         if before
             .as_ref()
             .is_some_and(|task| task.status == TaskStatus::Retired)
             && patch.status.is_none()
         {
-            return Err(invalid(
-                "tasks",
+            return Err(TimelineError::new(
                 "Restoring a task needs an explicit status",
             ));
         }
@@ -244,8 +259,7 @@ pub fn patch_tasks(
         };
         task.validate()?;
         if status == TaskStatus::Pending && task.done[0] != 0.0 {
-            return Err(invalid(
-                "tasks",
+            return Err(TimelineError::new(
                 "Pending tasks cannot have completed units",
             ));
         }
@@ -253,13 +267,15 @@ pub fn patch_tasks(
             && patch.remaining.is_some()
             && patch.remaining != Some(Some(0.0))
         {
-            return Err(invalid("tasks", "Done tasks have no remaining work"));
+            return Err(TimelineError::new("Done tasks have no remaining work"));
         }
         ordered_insert(&mut tasks, &mut index_of, task);
     }
 
     if tasks.len() > limit {
-        return Err(invalid("tasks", format!("At most {limit} tasks per tree")));
+        return Err(TimelineError::new(format!(
+            "At most {limit} tasks per tree"
+        )));
     }
 
     let lookup: HashMap<String, Task> = tasks
@@ -270,14 +286,14 @@ pub fn patch_tasks(
         lookup
             .get(id)
             .map(|task| task.parent.clone())
-            .ok_or_else(|| invalid("tasks", format!("Unknown parent {id}")))
+            .ok_or_else(|| TimelineError::new(format!("Unknown parent {id}")))
     };
     for task in &tasks {
         let mut ancestors = HashSet::from([task.id.clone()]);
         let mut parent = task.parent.clone();
         while let Some(id) = parent {
             if !ancestors.insert(id.clone()) {
-                return Err(invalid("tasks", "Task tree contains a cycle"));
+                return Err(TimelineError::new("Task tree contains a cycle"));
             }
             parent = parent_of(&id)?;
         }
@@ -334,7 +350,9 @@ pub fn patch_tasks(
                 .get(parent)
                 .is_some_and(|parent| parent.status == TaskStatus::Retired)
         }) {
-            return Err(invalid("tasks", "Retire the subtree or move its children"));
+            return Err(TimelineError::new(
+                "Retire the subtree or move its children",
+            ));
         }
         let has_live_children = tasks.iter().any(|child| {
             child.parent.as_deref() == Some(task.id.as_str()) && child.status != TaskStatus::Retired
@@ -348,13 +366,10 @@ pub fn patch_tasks(
                 .find(|patch| patch.id == task.id)
                 .expect("patch id membership");
             if patch.done.is_some() || patch.remaining.is_some() || patch.status.is_some() {
-                return Err(invalid(
-                    "tasks",
-                    format!(
-                        "Group {} derives progress and status from children. Keep the group; retry with state changes only on its leaves.",
-                        task.id,
-                    ),
-                ));
+                return Err(TimelineError::new(format!(
+                    "Group {} derives progress and status from children. Keep the group; retry with state changes only on its leaves.",
+                    task.id,
+                )));
             }
         }
         tasks[index].done = [0.0, 1.0];
@@ -373,6 +388,24 @@ pub fn patch_tasks(
             task
         })
         .collect())
+}
+
+fn utf16_prefix(value: &str, limit: usize) -> String {
+    let mut units = 0usize;
+    let mut end = value.len();
+    for (index, character) in value.char_indices() {
+        let width = character.len_utf16();
+        if units + width > limit {
+            end = index;
+            break;
+        }
+        units += width;
+        if units == limit {
+            end = index + character.len_utf8();
+            break;
+        }
+    }
+    value[..end].to_owned()
 }
 
 fn revision_snapshot(task: &Task, measure: Option<&Measure>) -> (TaskStatus, f64, TaskRevision) {
@@ -433,7 +466,7 @@ pub fn record_task_history(previous: &[Task], tasks: &[Task], at: f64) -> Vec<Ta
             if details_changed || semantic_changed {
                 history.push(TaskRevision {
                     details: if details_changed {
-                        task.details.chars().take(400).collect()
+                        utf16_prefix(&task.details, 400)
                     } else {
                         String::new()
                     },

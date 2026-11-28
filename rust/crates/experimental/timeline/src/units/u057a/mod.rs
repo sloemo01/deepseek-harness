@@ -18,16 +18,18 @@ pub mod tasks;
 pub mod time;
 
 pub use checkpoint::{CHECKPOINT_BYTES, Checkpoint, CheckpointData};
-pub use config::{Config, LiveConfig, PluginConfig, Volatile, live_config, volatile};
+pub use config::{Config, ConfigInput, LiveConfig, PluginConfig, Volatile, live_config, volatile};
 pub use error::{TimelineError, TimelineResult};
 pub use guidance::{
-    CONTEXT_ITEM_LIMIT, CONTEXT_NOTE_LIMIT, GuidanceStorage, INSTRUCTIONS, TodoGuardInput,
-    TodoGuardOutcome, WORKER_INSTRUCTIONS, planning_section_text, timeline_turn_context,
-    todo_guard_decision,
+    CONTEXT_ITEM_LIMIT, CONTEXT_NOTE_LIMIT, GuidanceAgentInfo, GuidanceController, GuidanceStorage,
+    INSTRUCTIONS, TodoGuardInput, TodoGuardOutcome, TodoMaskReconciliation, WORKER_INSTRUCTIONS,
+    install_guidance, planning_section_text, timeline_turn_context, todo_guard_decision,
 };
 pub use projection::{
-    TimelineCall, TimelineSessionEvent, TimelineState, apply_session_event, fold_record,
-    fold_record_data, fold_record_value,
+    SessionProjectionRegistry, TIMELINE_PROJECTION_KEY, TIMELINE_STATE_VERSION, TimelineCall,
+    TimelineProjection, TimelineReader, TimelineSessionEvent, TimelineSessionHeader, TimelineState,
+    apply_session_event, create_projection, fold_record, fold_record_data, fold_record_value,
+    register_projection,
 };
 pub use records::*;
 pub use tasks::{

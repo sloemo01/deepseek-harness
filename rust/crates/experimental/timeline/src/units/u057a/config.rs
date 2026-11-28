@@ -96,7 +96,7 @@ impl Config {
             || self
                 .rollup_factors
                 .iter()
-                .any(|factor| *factor <= 1.0 || *factor > 10080.0)
+                .any(|factor| !factor.is_finite() || *factor <= 1.0 || *factor > 10080.0)
         {
             return Err(invalid(
                 "rollupFactors",
@@ -118,6 +118,12 @@ impl Config {
         }
         if self.progress_decimals > 3 {
             return Err(invalid("progressDecimals", "must be 0–3"));
+        }
+        if self.reminder_iterations == 0 || self.reminder_iterations > 9_007_199_254_740_991 {
+            return Err(invalid(
+                "reminderIterations",
+                "must be a positive safe integer",
+            ));
         }
         if self.max_tasks == 0 || self.max_tasks > 1000 {
             return Err(invalid("maxTasks", "must be 1–1000"));

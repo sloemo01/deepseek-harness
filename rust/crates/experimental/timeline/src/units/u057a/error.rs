@@ -45,7 +45,7 @@ pub fn invalid(field: &str, detail: impl fmt::Display) -> TimelineError {
     TimelineError::invalid_argument(format!("Invalid {field}: {detail}"))
 }
 
-fn utf16_len(value: &str) -> usize {
+pub fn utf16_len(value: &str) -> usize {
     value.encode_utf16().count()
 }
 
@@ -61,8 +61,10 @@ pub fn require_id(value: &str, field: &str) -> TimelineResult<()> {
 }
 
 pub fn require_text(value: &str, field: &str, max: usize, min: usize) -> TimelineResult<()> {
+    // Zod's `.trim()` pipe transforms before both minimum and maximum validation.
     let trimmed = value.trim();
-    if utf16_len(trimmed) < min || utf16_len(value) > max {
+    let length = utf16_len(trimmed);
+    if length < min || length > max {
         return Err(invalid(field, format!("expected {min}–{max} characters")));
     }
     Ok(())
