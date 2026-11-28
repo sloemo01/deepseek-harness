@@ -356,7 +356,9 @@ fn structural_helpers_match_only_the_exact_positive_reservation() {
     assert!(is_goal_round_source(&MessageSource::Goal(source.clone())));
     let content = vec![ContentBlock::Text { text: "x".into() }];
     let attempt = RoundAttempt {
-        identity,
+        goal_id: identity.goal_id.clone(),
+        revision: identity.revision,
+        round: identity.round,
         message_id: "m".into(),
         content: content.clone(),
         phase: RoundPhase::Queued,

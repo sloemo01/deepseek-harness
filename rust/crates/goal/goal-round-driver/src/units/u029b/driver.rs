@@ -2,9 +2,8 @@
 //!
 //! The TypeScript implementation is a Cordis function plugin. The Rust tree's
 //! shared Cordis event surface is still being integrated, so this unit exposes
-//! the exact listener operations as methods on [`GoalRoundDriver`] and wraps
-//! the driver in a small plugin owner. Integration binds one Cordis event or
-//! inbox hook to each method without translating semantics.
+//! the exact listener operations as methods on [`GoalRoundDriver`]. Integration
+//! binds one Cordis event or inbox hook to each method without translating semantics.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -176,7 +175,9 @@ pub enum RoundPhase {
 /// One queued, claimed, or admitted goal message retained until whole-agent quiescence.
 #[derive(Debug, Clone)]
 pub struct RoundAttempt {
-    pub identity: RoundIdentity,
+    pub goal_id: super::model::GoalId,
+    pub revision: u64,
+    pub round: u64,
     pub message_id: MessageId,
     pub content: Vec<ContentBlock>,
     pub phase: RoundPhase,
@@ -185,12 +186,23 @@ pub struct RoundAttempt {
 }
 
 /// Serialized process-local scheduling state for one exact Agent lifecycle.
+impl RoundAttempt {
+    pub fn identity(&self) -> RoundIdentity {
+        RoundIdentity {
+            goal_id: self.goal_id.clone(),
+            revision: self.revision,
+            round: self.round,
+        }
+    }
+}
+
 pub struct DriverState {
     pub agent: Arc<dyn AgentHandle>,
     pub attempt: Option<RoundAttempt>,
     pub competing_queued: bool,
     pub needs_checkpoint: bool,
     pub requested: bool,
+    scheduling: bool,
     pub run: Option<JoinHandle<()>>,
     pub stopping: bool,
 }
@@ -203,6 +215,7 @@ impl DriverState {
             competing_queued: false,
             needs_checkpoint: false,
             requested: false,
+            scheduling: false,
             run: None,
             stopping: false,
         }
@@ -230,7 +243,7 @@ pub fn same_queued(
 ) -> bool {
     source
         .as_goal()
-        .is_some_and(|goal| goal.round > 0 && same_round(goal, &attempt.identity))
+        .is_some_and(|goal| goal.round > 0 && same_round(goal, &attempt.identity()))
         && content == attempt.content
 }
 
@@ -509,11 +522,9 @@ impl GoalRoundDriver {
         };
         let message = create_user_message(content.clone(), MessageSource::Goal(source.clone()));
         let reservation = RoundAttempt {
-            identity: RoundIdentity {
-                goal_id: source.goal_id,
-                revision: source.revision,
-                round,
-            },
+            goal_id: source.goal_id,
+            revision: source.revision,
+            round,
             message_id: message.id.clone(),
             content,
             phase: RoundPhase::Queued,
@@ -558,9 +569,10 @@ impl GoalRoundDriver {
                 return;
             }
             locked.requested = true;
-            if locked.run.is_some() {
+            if locked.run.is_some() || locked.scheduling {
                 return;
             }
+            locked.scheduling = true;
         }
 
         let driver = self.clone();
@@ -609,11 +621,12 @@ impl GoalRoundDriver {
 
         match self.inner.services.isolator.spawn_without_initiator(task) {
             Ok(handle) => {
-                // A race can only mean a prior run finished and stored no handle;
-                // in that case this task is the current serialized run.
-                lock_state(state).run = Some(handle);
+                let mut locked = lock_state(state);
+                locked.run = Some(handle);
+                locked.scheduling = false;
             }
             Err(error) => {
+                lock_state(state).scheduling = false;
                 let agent_id = lock_state(state).agent.id();
                 self.warn(format!(
                     "goal-round-driver: could not start driver for agent \"{agent_id}\": {}",
@@ -663,8 +676,7 @@ impl GoalRoundDriver {
             goal.phase == GoalPhase::Active
                 && goal.activation == GoalActivation::Armed
                 && attempt.as_ref().is_some_and(|attempt| {
-                    attempt.identity.goal_id == goal.id
-                        && attempt.identity.revision == goal.revision
+                    attempt.goal_id == goal.id && attempt.revision == goal.revision
                 })
         });
         if pause || matches!(attempt.as_ref().map(|a| a.phase), Some(RoundPhase::Queued)) {
@@ -868,7 +880,7 @@ impl GoalRoundDriver {
         if !valid {
             let mut locked = lock_state(&state);
             if let Some(attempt) = locked.attempt.as_mut()
-                && same_round(&source, &attempt.identity)
+                && same_round(&source, &attempt.identity())
             {
                 attempt.stale = true;
                 locked.attempt = None;
