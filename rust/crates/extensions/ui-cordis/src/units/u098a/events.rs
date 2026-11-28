@@ -271,15 +271,20 @@ pub struct DynamicCordisLivePackage {
 #[serde(tag = "phase", rename_all = "kebab-case")]
 pub enum CordisRunActivity {
     AwaitingApproval {
+        #[serde(rename = "requestId")]
         request_id: ApprovalRequestId,
+        #[serde(rename = "agentId")]
         agent_id: SessionId,
+        #[serde(rename = "packageId")]
         package_id: CordisDynamicPackageId,
         mode: CordisDynamicRunMode,
         name: String,
         purpose: String,
     },
     Orchestrating {
+        #[serde(rename = "agentId")]
         agent_id: SessionId,
+        #[serde(rename = "packageId")]
         package_id: CordisDynamicPackageId,
         mode: CordisDynamicRunMode,
     },
@@ -362,8 +367,7 @@ pub enum DynamicCordisStopReason {
 }
 
 /// Result of stopping a Plugin without deleting its Packages.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DynamicCordisStopResponse {
     Ok {
         ok: bool,
@@ -389,6 +393,63 @@ impl DynamicCordisStopResponse {
     }
 }
 
+impl Serialize for DynamicCordisStopResponse {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeMap;
+        match self {
+            Self::Ok { .. } => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("ok", &true)?;
+                map.end()
+            }
+            Self::Err {
+                reason, message, ..
+            } => {
+                let mut map = serializer.serialize_map(Some(3))?;
+                map.serialize_entry("ok", &false)?;
+                map.serialize_entry("reason", reason)?;
+                map.serialize_entry("message", message)?;
+                map.end()
+            }
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for DynamicCordisStopResponse {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let ok = value
+            .get("ok")
+            .and_then(serde_json::Value::as_bool)
+            .ok_or_else(|| serde::de::Error::custom("missing boolean ok"))?;
+        if ok {
+            return Ok(Self::Ok { ok: true });
+        }
+        let reason = value
+            .get("reason")
+            .cloned()
+            .map(DynamicCordisStopReason::deserialize)
+            .transpose()
+            .map_err(serde::de::Error::custom)?
+            .ok_or_else(|| serde::de::Error::custom("missing stop failure reason"))?;
+        let message = value
+            .get("message")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| serde::de::Error::custom("missing stop failure message"))?;
+        Ok(Self::Err {
+            ok: false,
+            reason,
+            message: message.to_owned(),
+        })
+    }
+}
+
 /// Reason removing a Plugin failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -397,8 +458,7 @@ pub enum DynamicCordisUndefineReason {
 }
 
 /// Answer to removing a plugin and all of its package versions.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged, rename_all = "camelCase")]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DynamicCordisUndefineReceipt {
     Ok {
         ok: bool,
@@ -425,5 +485,69 @@ impl DynamicCordisUndefineReceipt {
             reason,
             message: message.into(),
         }
+    }
+}
+
+impl Serialize for DynamicCordisUndefineReceipt {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeMap;
+        match self {
+            Self::Ok { was_running, .. } => {
+                let mut map = serializer.serialize_map(Some(2))?;
+                map.serialize_entry("ok", &true)?;
+                map.serialize_entry("wasRunning", was_running)?;
+                map.end()
+            }
+            Self::Err {
+                reason, message, ..
+            } => {
+                let mut map = serializer.serialize_map(Some(3))?;
+                map.serialize_entry("ok", &false)?;
+                map.serialize_entry("reason", reason)?;
+                map.serialize_entry("message", message)?;
+                map.end()
+            }
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for DynamicCordisUndefineReceipt {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let ok = value
+            .get("ok")
+            .and_then(serde_json::Value::as_bool)
+            .ok_or_else(|| serde::de::Error::custom("missing boolean ok"))?;
+        if ok {
+            return Ok(Self::Ok {
+                ok: true,
+                was_running: value
+                    .get("wasRunning")
+                    .and_then(serde_json::Value::as_bool)
+                    .ok_or_else(|| serde::de::Error::custom("missing wasRunning"))?,
+            });
+        }
+        let reason = value
+            .get("reason")
+            .cloned()
+            .map(DynamicCordisUndefineReason::deserialize)
+            .transpose()
+            .map_err(serde::de::Error::custom)?
+            .ok_or_else(|| serde::de::Error::custom("missing undefine failure reason"))?;
+        let message = value
+            .get("message")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| serde::de::Error::custom("missing undefine failure message"))?;
+        Ok(Self::Err {
+            ok: false,
+            reason,
+            message: message.to_owned(),
+        })
     }
 }

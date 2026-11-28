@@ -116,6 +116,26 @@ mod tests {
     }
 
     #[test]
+    fn wire_failure_unions_do_not_collapse_into_success_variants() {
+        let stop: DynamicCordisStopResponse = serde_json::from_str(
+            r#"{"ok":false,"reason":"not-running","message":"already stopped"}"#,
+        )
+        .expect("stop wire shape");
+        assert!(fold_stop_response(stop).is_ok());
+        let receipt: DynamicCordisUndefineReceipt =
+            serde_json::from_str(r#"{"ok":false,"reason":"plugin-missing","message":"missing"}"#)
+                .expect("undefine wire shape");
+        assert_eq!(
+            fold_remove_response(receipt),
+            CordisActionResult::error("missing")
+        );
+        assert_eq!(
+            serde_json::to_string(&DynamicCordisUndefineReceipt::ok(true)).expect("serialize"),
+            r#"{"ok":true,"wasRunning":true}"#
+        );
+    }
+
+    #[test]
     fn remote_failure_uses_code_and_message() {
         let answer =
             CordisRemoteAnswer::<DynamicCordisUndefineReceipt>::error("boom", "socket closed");
