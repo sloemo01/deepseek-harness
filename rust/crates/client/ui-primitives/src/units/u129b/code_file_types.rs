@@ -1,6 +1,6 @@
 //! Code and configuration file-type classification for detailed file glyphs.
 
-use serde::{Deserialize, Serialize};
+use dsh_prelude::serde::{Deserialize, Serialize};
 
 /// A code or configuration file category with its own full-color square glyph.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

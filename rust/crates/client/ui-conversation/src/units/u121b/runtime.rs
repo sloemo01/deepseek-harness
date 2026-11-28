@@ -318,9 +318,9 @@ impl DraftEditorRuntime {
 
     /// Document-end caret used when no live selection exists.
     pub fn caret_span(&self) -> EditSelection {
-        self.projection.selection.unwrap_or(EditSelection {
-            start: utf16_len(&self.projection.detect_text),
-            end: utf16_len(&self.projection.detect_text),
+        self.projected.selection.unwrap_or(EditSelection {
+            start: utf16_len(&self.projected.detect_text),
+            end: utf16_len(&self.projected.detect_text),
         })
     }
 
@@ -512,9 +512,9 @@ impl DraftEditorRuntime {
     /// into history unless `undoable` creates its own step.
     pub fn set_draft(&mut self, text: &str, undoable: bool) {
         let clean = sanitize_external_text(text);
-        if clean == self.projection.clipboard_text
-            && self.projection.occurrences.is_empty()
-            && self.projection.quotes.is_empty()
+        if clean == self.projected.clipboard_text
+            && self.projected.occurrences.is_empty()
+            && self.projected.quotes.is_empty()
         {
             return;
         }
@@ -547,7 +547,7 @@ impl DraftEditorRuntime {
         if clean.is_empty() {
             return;
         }
-        if self.projection.clipboard_text.is_empty() && self.projection.occurrences.is_empty() {
+        if self.projected.clipboard_text.is_empty() && self.projected.occurrences.is_empty() {
             self.set_draft(&clean, false);
             return;
         }
@@ -613,11 +613,11 @@ impl DraftEditorRuntime {
             return true;
         }
         let at = self
-            .projection
+            .projection()
             .selection
             .map(|s| s.end)
-            .unwrap_or_else(|| utf16_len(&self.projection.detect_text));
-        let before = utf16_slice(&self.projection.detect_text, 0, at).unwrap_or_default();
+            .unwrap_or_else(|| utf16_len(&self.projected.detect_text));
+        let before = utf16_slice(&self.projected.detect_text, 0, at).unwrap_or_default();
         let mut nodes = Vec::new();
         if !before.is_empty() && !before.chars().next_back().is_some_and(char::is_whitespace) {
             nodes.push(ComposerNode::Text(" ".into()));
@@ -635,10 +635,10 @@ impl DraftEditorRuntime {
             return false;
         }
         let at = self
-            .projection
+            .projection()
             .selection
             .map(|s| s.end)
-            .unwrap_or_else(|| utf16_len(&self.projection.detect_text));
+            .unwrap_or_else(|| utf16_len(&self.projected.detect_text));
         let nodes = vec![
             self.quote_node(text.to_string(), summary),
             ComposerNode::Text(" ".into()),
@@ -691,7 +691,7 @@ impl DraftEditorRuntime {
 
     /// Delete the quote immediately beside one collapsed caret.
     pub fn delete_adjacent_quote(&mut self, backward: bool) -> bool {
-        let Some(caret) = self.projection.caret else {
+        let Some(caret) = self.projected.caret else {
             return false;
         };
         let segments = self.segments();
@@ -731,7 +731,7 @@ impl DraftEditorRuntime {
 
     /// Clear committed content using the shell's suffix decision inside one commit.
     pub fn clear_committed_draft(&mut self, prefix_length: impl FnOnce(&str) -> Option<usize>) {
-        let clipboard = self.projection.clipboard_text.clone();
+        let clipboard = self.projected.clipboard_text.clone();
         if let Some(length) = prefix_length(&clipboard) {
             let end = detect_offset_of_clipboard_offset(&self.segments(), length);
             let _ = self.replace_text(EditSelection { start: 0, end }, "");

@@ -9,7 +9,7 @@ use dsh_ui_prelude::gpui::{
     StrikethroughStyle, StyledText, UnderlineStyle, Window, div, px,
 };
 use dsh_ui_prelude::markdown::{MarkdownKind, MarkdownNode, StreamingMarkdown, Tag, parse};
-use dsh_ui_prelude::{ActiveTheme, IntoElement, ParentElement, Styled};
+use dsh_ui_prelude::{ActiveTheme, FluentBuilder, IntoElement, ParentElement, Styled};
 
 use super::diff::{DiffRowKind, is_diff_fence_language, parse_diff_fence};
 

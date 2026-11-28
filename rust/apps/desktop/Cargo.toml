@@ -6,6 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+serde = { workspace = true }
 dsh-prelude = { path = "../../crates/prelude" }
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 dsh-host = { path = "../../crates/host", default-features = false }

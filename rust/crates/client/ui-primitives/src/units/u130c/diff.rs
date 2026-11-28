@@ -88,7 +88,7 @@ pub fn hunk_remainder(raw: &str) -> Option<HunkRemainder> {
         old = count;
         rest = &after_comma[used..];
     }
-    let rest = rest.strip_prefix(" +")?;
+    let mut rest = rest.strip_prefix(" +")?;
     let (_new_start, used) = decimal_digits_at(rest)?;
     rest = &rest[used..];
     let mut new = 1;
@@ -156,25 +156,26 @@ pub fn parse_diff_fence(code: &str) -> DiffFence {
     let mut file: isize = -1;
 
     for raw in code.split('\n') {
-        let push = |rows: &mut Vec<DiffRow>, kind, marker: &str, body: &str, raw: &str| {
-            rows.push(DiffRow {
-                kind,
-                marker: marker.to_owned(),
-                body: body.to_owned(),
-                raw: raw.to_owned(),
-                file,
-            });
-        };
+        let push =
+            |rows: &mut Vec<DiffRow>, kind, marker: &str, body: &str, raw: &str, file: isize| {
+                rows.push(DiffRow {
+                    kind,
+                    marker: marker.to_owned(),
+                    body: body.to_owned(),
+                    raw: raw.to_owned(),
+                    file,
+                });
+            };
         if raw.starts_with("diff --git ") {
             in_hunk = false;
             remainder = None;
-            push(&mut rows, DiffRowKind::Meta, "", "", raw);
+            push(&mut rows, DiffRowKind::Meta, "", "", raw, file);
             continue;
         }
         if raw.starts_with("@@") {
             in_hunk = true;
             remainder = hunk_remainder(raw);
-            push(&mut rows, DiffRowKind::Hunk, "", "", raw);
+            push(&mut rows, DiffRowKind::Hunk, "", "", raw, file);
             continue;
         }
         if !in_hunk && (raw.starts_with("--- ") || raw.starts_with("+++ ")) {
@@ -186,31 +187,31 @@ pub fn parse_diff_fence(code: &str) -> DiffFence {
             {
                 languages.insert(file as usize, language.to_owned());
             }
-            push(&mut rows, DiffRowKind::Meta, "", "", raw);
+            push(&mut rows, DiffRowKind::Meta, "", "", raw, file);
             continue;
         }
         if is_diff_meta(raw) {
-            push(&mut rows, DiffRowKind::Meta, "", "", raw);
+            push(&mut rows, DiffRowKind::Meta, "", "", raw, file);
             continue;
         }
         if raw.starts_with('+') {
             if let Some(rest) = remainder.as_mut() {
                 rest.new -= 1;
             }
-            push(&mut rows, DiffRowKind::Add, "+", &raw[1..], raw);
+            push(&mut rows, DiffRowKind::Add, "+", &raw[1..], raw, file);
         } else if raw.starts_with('-') {
             if let Some(rest) = remainder.as_mut() {
                 rest.old -= 1;
             }
-            push(&mut rows, DiffRowKind::Del, "-", &raw[1..], raw);
+            push(&mut rows, DiffRowKind::Del, "-", &raw[1..], raw, file);
         } else if raw.starts_with(' ') {
             if let Some(rest) = remainder.as_mut() {
                 rest.old -= 1;
                 rest.new -= 1;
             }
-            push(&mut rows, DiffRowKind::Context, " ", &raw[1..], raw);
+            push(&mut rows, DiffRowKind::Context, " ", &raw[1..], raw, file);
         } else {
-            push(&mut rows, DiffRowKind::Context, "", raw, raw);
+            push(&mut rows, DiffRowKind::Context, "", raw, raw, file);
         }
         if in_hunk && remainder.is_some_and(|rest| rest.old <= 0 && rest.new <= 0) {
             in_hunk = false;

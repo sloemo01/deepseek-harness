@@ -400,7 +400,6 @@ impl Default for VfsState {
     }
 }
 
-#[derive(Debug)]
 struct MemoryVfsInner {
     state: Mutex<VfsState>,
     sink: Mutex<Option<Arc<dyn VfsMutationSink>>>,
@@ -699,7 +698,7 @@ impl MemoryVfs {
             paths: vec![],
         }));
         Self::set_file(state, target, node.clone());
-        self.touch_directory_in_state(state, &dirname(target));
+        Self::touch_directory_in_state(state, &dirname(target));
         self.publish(VfsMutation::Write {
             path: target.into(),
             bytes,

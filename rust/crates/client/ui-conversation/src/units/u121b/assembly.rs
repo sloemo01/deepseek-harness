@@ -129,7 +129,7 @@ struct BoundConversationInner<E: ConversationAssemblerEngine> {
     scheduler: Arc<dyn FrameScheduler>,
 }
 
-impl<E: ConversationAssemblerEngine> BoundConversationInner<E> {
+impl<E: ConversationAssemblerEngine + 'static> BoundConversationInner<E> {
     fn current_snapshot(&self) -> ConversationAssemblySnapshot {
         let mut view_snapshots = HashMap::new();
         let mut grouped_snapshots = HashMap::new();
@@ -309,7 +309,7 @@ impl<E: ConversationAssemblerEngine> Clone for BoundConversation<E> {
     }
 }
 
-impl<E: ConversationAssemblerEngine> BoundConversation<E> {
+impl<E: ConversationAssemblerEngine + 'static> BoundConversation<E> {
     pub fn new(
         feed: Arc<dyn SessionEventSource>,
         assembler: E,

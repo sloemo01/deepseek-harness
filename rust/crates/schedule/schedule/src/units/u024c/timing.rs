@@ -1030,7 +1030,7 @@ fn decode_u64(object: &Map<String, Value>, key: &str) -> Option<u64> {
     object.get(key).and_then(Value::as_u64)
 }
 
-fn decode_str(object: &Map<String, Value>, key: &str) -> Option<&str> {
+fn decode_str<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     object.get(key).and_then(Value::as_str)
 }
 

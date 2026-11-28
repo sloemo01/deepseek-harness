@@ -130,7 +130,8 @@ fn is_canonical_millisecond_utc(text: &str) -> bool {
     if !shape || text.starts_with("0000-") {
         return false;
     }
-    let digits = |range: std::ops::Range<usize>| range.all(|index| bytes[index].is_ascii_digit());
+    let digits =
+        |mut range: std::ops::Range<usize>| range.all(|index| bytes[index].is_ascii_digit());
     digits(0..4)
         && digits(5..7)
         && digits(8..10)
@@ -216,7 +217,7 @@ fn decode_target(value: &Value) -> LogResult<(ScheduleTarget, bool)> {
 }
 
 /// Stable reservation for a task without a saved destination; reads never allocate or persist a Session.
-pub fn default_session_id(id: &ScheduleId) -> SessionId {
+pub fn default_session_id(id: &str) -> SessionId {
     let digest = Sha256::digest(id.as_bytes());
     format!("session-schedule-{}", hex_lower(&digest))
 }
@@ -511,7 +512,7 @@ pub fn decode_schedule_task(value: &Value) -> LogResult<ScheduleTask> {
     {
         None => None,
         Some(value) => {
-            let pending = object(value, "pending delivery")?;
+            let pending = self::object(value, "pending delivery")?;
             exact_keys(pending, &["targetSessionId"], "pending delivery")?;
             Some(PendingDelivery {
                 target_session_id: session_id(pending.get("targetSessionId"))?,

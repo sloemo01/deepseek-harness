@@ -5,7 +5,10 @@ use std::rc::Rc;
 use dsh_ui_prelude::{
     ActiveTheme,
     composer::{ComposerInput, ComposerInputEvent, Draft},
-    gpui::{App, Context, Entity, KeyDownEvent, Render, Subscription, Window, div, prelude::*},
+    gpui::{
+        App, Context, Entity, Focusable, KeyDownEvent, Render, Subscription, Window, div,
+        prelude::*,
+    },
     metrics::radius,
     px,
 };
@@ -92,6 +95,7 @@ impl Render for InlineEditor {
             }))
             .child(
                 div()
+                    .id("inline-editor-scroll")
                     .w_full()
                     .min_h(px(28.0))
                     .max_h(px(127.0))

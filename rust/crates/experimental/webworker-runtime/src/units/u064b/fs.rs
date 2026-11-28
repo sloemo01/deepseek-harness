@@ -14,7 +14,9 @@ use dsh_prelude::futures::FutureExt;
 use serde::{Deserialize, Serialize};
 
 use crate::units::u052a::posix_path::dirname;
-use crate::units::u064c::memory::{MemoryVfs, VfsError, VfsOpenFile, VfsResult, VfsStatsOrBigInt};
+use crate::units::u064c::memory::{
+    MemoryVfs, VfsError, VfsMutation, VfsOpenFile, VfsResult, VfsStatsOrBigInt,
+};
 
 fn lock<'a, T>(mutex: &'a Mutex<T>) -> MutexGuard<'a, T> {
     mutex.lock().unwrap_or_else(|poison| poison.into_inner())
@@ -358,7 +360,10 @@ pub fn readdir_sync(path: impl Into<PathArg>, with_file_types: bool) -> VfsResul
     let entries = vfs()?.readdir_sync(&target, with_file_types)?;
     Ok(entries
         .into_iter()
-        .map(|entry| Dirent::new(entry.name, entry.parent_path, entry.is_file()))
+        .map(|entry| {
+            let is_file = entry.is_file();
+            Dirent::new(entry.name, entry.parent_path, is_file)
+        })
         .collect())
 }
 
@@ -1095,7 +1100,7 @@ fn watcher_filename(target: &str, mutation_path: &str, directory: bool, recursiv
 }
 
 /// Watch one file or directory through the active VFS mutation stream.
-pub fn watch(
+pub fn watch_sync(
     path: impl Into<PathArg>,
     recursive: bool,
     listener: Option<WatchListener>,
@@ -1428,7 +1433,7 @@ pub mod promises {
                 filename,
             });
         });
-        let watcher = watch(path, recursive, Some(listener))?;
+        let watcher = watch_sync(path, recursive, Some(listener))?;
         Ok(PromiseWatch {
             receiver,
             watcher: Some(watcher),

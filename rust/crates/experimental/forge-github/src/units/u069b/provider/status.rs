@@ -1301,7 +1301,7 @@ async fn fetch_snapshots(
     if complete_checks && bytes > provider.limits().max_output_bytes {
         return too_large();
     }
-    if let Some(body) = body.filter(has_graphql_fields) {
+    if let Some(body) = body.clone().filter(has_graphql_fields) {
         map_snapshot_response(
             provider,
             &body,

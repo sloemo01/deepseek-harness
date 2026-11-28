@@ -9,9 +9,11 @@ use std::time::Duration;
 
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
-    Animation, AnimationExt, AnyElement, Context, Div, EventEmitter, Render, SharedString,
-    Stateful, Subscription, Transformation, Window, div, prelude::*, px, radians,
+    Animation, AnimationExt, AnyElement, Context, Div, EventEmitter, Focusable, Render,
+    SharedString, Stateful, Subscription, Transformation, Window, div, prelude::*, px, radians,
+    svg,
 };
+use dsh_ui_prelude::icons::icon_asset_path;
 use dsh_ui_prelude::metrics::{composer as composer_metrics, radius};
 use dsh_ui_prelude::{ActiveTheme, IconWeight, icon};
 
@@ -654,6 +656,7 @@ impl Render for InputBar {
         } else {
             input_surface = input_surface.child(
                 div()
+                    .id("composer-text-scroll")
                     .max_h(px(composer_metrics::TEXT_MAX_HEIGHT))
                     .overflow_y_scroll()
                     .mr(px(composer_metrics::SCROLL_MARGIN_RIGHT))
@@ -666,6 +669,7 @@ impl Render for InputBar {
         }
 
         let mut card = div()
+            .id("composer-card")
             .w_full()
             .max_w(px(axis.composer_card_max_width))
             .mx_auto()
@@ -760,8 +764,9 @@ impl Render for InputBar {
             let icon_element: AnyElement = if decision.primary_stops {
                 icon("stop-fill").size(16.0).into_any_element()
             } else if decision.sending {
-                div()
-                    .child(icon("loading-outline").size(16.0))
+                svg()
+                    .path(icon_asset_path("loading-outline", IconWeight::Regular))
+                    .size(px(16.0))
                     .with_animation(
                         "composer-send-spin",
                         Animation::new(Duration::from_millis(900)).repeat(),

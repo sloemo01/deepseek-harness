@@ -199,7 +199,7 @@ pub struct ExpansionContext<'a> {
     pub fs: &'a Rc<dyn ShellFileSystem>,
     /// Run one nested command line and return its standard output, trailing
     /// newlines already stripped.
-    pub substitute: Rc<dyn Fn(&ShellLine) -> String>,
+    pub substitute: Rc<dyn Fn(&ShellLine) -> String + 'a>,
 }
 
 /// Expand one glob against the filesystem, one path segment at a time.

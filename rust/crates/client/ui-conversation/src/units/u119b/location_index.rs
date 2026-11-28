@@ -268,7 +268,7 @@ impl ConversationLocationDataSource {
             listeners.insert(id, listener);
         }
         LocationDataSubscription {
-            listeners: Arc::downgrade(&self.core.listeners),
+            listeners: Arc::downgrade(&self.core),
             id,
         }
     }
@@ -276,14 +276,14 @@ impl ConversationLocationDataSource {
 
 /// Unsubscribe guard returned by [`ConversationLocationDataSource::subscribe`].
 pub struct LocationDataSubscription {
-    listeners: Weak<Mutex<HashMap<u64, Listener>>>,
+    listeners: Weak<SourceCore>,
     id: u64,
 }
 
 impl Drop for LocationDataSubscription {
     fn drop(&mut self) {
-        if let Some(listeners) = self.listeners.upgrade()
-            && let Ok(mut listeners) = listeners.lock()
+        if let Some(core) = self.listeners.upgrade()
+            && let Ok(mut listeners) = core.listeners.lock()
         {
             listeners.remove(&self.id);
         }
@@ -620,7 +620,7 @@ impl fmt::Display for LocationIndexError {
 }
 impl std::error::Error for LocationIndexError {}
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Coordinates {
     turn: Option<u32>,
     step: Option<u32>,

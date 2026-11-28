@@ -109,14 +109,14 @@ pub fn compare_entries(
             .cmp(right.record.scheduled_at())
             .then_with(|| left.record.id().cmp(right.record.id()));
     }
-    let recent = |entry: &ScheduleCatalogEntry| {
+    let recent = |entry: &ScheduleCatalogEntry| -> String {
         entry
             .last_delivery
             .as_ref()
-            .map(|receipt| receipt.delivered_at.as_str())
-            .or(entry.updated_at.as_deref())
-            .or(entry.created_at.as_deref())
-            .unwrap_or_else(|| entry.record.scheduled_at())
+            .map(|receipt| receipt.delivered_at.clone())
+            .or_else(|| entry.updated_at.clone())
+            .or_else(|| entry.created_at.clone())
+            .unwrap_or_else(|| entry.record.scheduled_at().to_owned())
     };
     recent(right)
         .cmp(recent(left))

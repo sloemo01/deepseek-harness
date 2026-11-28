@@ -3,7 +3,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use dsh_ui_prelude::{
-    ActiveTheme, FishLogo, FocusRing,
+    ActiveTheme, FishLogo, FocusRing, div,
     gpui::{
         AnyElement, App, ClickEvent, Div, ElementId, KeyDownEvent, Stateful, Window, img,
         prelude::*,
@@ -897,7 +897,7 @@ pub fn risk_confirmation(
             "risk-acknowledge",
             props.acknowledged,
             props.acknowledge_label.clone(),
-            (!props.disabled).then_some(move |next, window, cx| {
+            (!props.disabled).then_some(move |next: bool, window: &mut Window, cx: &mut App| {
                 let _ = checked;
                 on_acknowledged_change(next, window, cx);
             }),

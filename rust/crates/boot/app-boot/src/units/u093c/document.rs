@@ -75,7 +75,7 @@ pub fn build_config_schema_document(
         "unknownConfig".into(),
         json!({ "$comment": "No projected Config schema is available; this is unknown configuration, not a prohibition on fields." }),
     );
-    definitions.insert("includeConfig", json!({
+    definitions.insert("includeConfig".to_string(), json!({
         "type": "object", "required": ["path"],
         "properties": {
             "path": { "type": "string", "description": "YAML/JSON filename resolved relative to the owning Loader tree. This field is literal, not a !!js expression." },

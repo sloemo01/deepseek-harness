@@ -3,7 +3,7 @@
 use std::{collections::HashMap, time::Duration};
 
 use dsh_ui_prelude::{
-    ActiveTheme, div,
+    ActiveTheme, FluentBuilder, div,
     gpui::{
         AnyElement, App, ClipboardItem, Context, FontWeight, HighlightStyle, Hsla, Render,
         SharedString, StyledText, Timer, Window, prelude::*, px,
@@ -431,7 +431,7 @@ impl Render for CodeBlockView {
                     .text_color(marker_color)
                     .font_family(typography.code_family.clone())
                     .text_size(px(typography.code_font_size))
-                    .line_height(px(typography.code_line_height));
+                    .line_height(px((19.0 + typography.code_font_size - 11.0)));
                 if let Some(background) = background {
                     row_element = row_element.bg(background);
                 }
@@ -451,7 +451,7 @@ impl Render for CodeBlockView {
                         .w_full()
                         .font_family(typography.code_family.clone())
                         .text_size(px(typography.code_font_size))
-                        .line_height(px(typography.code_line_height))
+                        .line_height(px((19.0 + typography.code_font_size - 11.0)))
                         .child(
                             div()
                                 .flex_none()
@@ -471,7 +471,7 @@ impl Render for CodeBlockView {
                         .w_full()
                         .font_family(typography.code_family.clone())
                         .text_size(px(typography.code_font_size))
-                        .line_height(px(typography.code_line_height))
+                        .line_height(px((19.0 + typography.code_font_size - 11.0)))
                         .child(styled_plain(line))
                         .into_any_element(),
                 );

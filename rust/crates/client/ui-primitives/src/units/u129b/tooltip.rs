@@ -632,6 +632,7 @@ impl Render for TooltipView {
             || self.model.suppressed;
         let visible = self.model.visible && !self.model.disabled && !suppressed;
         let mut root = div()
+            .id("tooltip-anchor")
             .relative()
             .child((self.anchor)())
             .on_hover(cx.listener(|this, hovered: &bool, _, cx| {

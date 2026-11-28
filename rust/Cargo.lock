@@ -1719,11 +1719,16 @@ dependencies = [
 name = "dsh-app-desktop"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-shortcuts",
  "dsh-host",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-atomic-write",
+ "reqwest",
+ "semver",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "url",
 ]
 
@@ -1885,6 +1890,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-boot-app-boot",
  "dsh-prelude",
+ "dsh-util-atomic-write",
+ "libc",
  "regex",
  "semver",
  "serde",
@@ -2207,12 +2214,15 @@ name = "dsh-client-ui-conversation"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-cordis",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-values",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -2400,6 +2410,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-code-language",
+ "serde",
 ]
 
 [[package]]
@@ -2579,8 +2591,10 @@ dependencies = [
 name = "dsh-client-ui-sidebar-files"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-store",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-workspace-path",
  "serde",
  "serde_json",
 ]
@@ -2658,6 +2672,7 @@ dependencies = [
  "dsh-ui-prelude",
  "indexmap",
  "pulldown-cmark",
+ "serde",
 ]
 
 [[package]]
@@ -3339,7 +3354,10 @@ version = "0.0.0"
 dependencies = [
  "dsh-experimental-forge",
  "dsh-prelude",
+ "regex",
+ "serde",
  "serde_json",
+ "url",
 ]
 
 [[package]]
@@ -3395,8 +3413,10 @@ name = "dsh-experimental-inspector"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "regex",
  "serde",
  "serde_json",
+ "url",
 ]
 
 [[package]]
@@ -3656,9 +3676,13 @@ dependencies = [
  "anyhow",
  "dsh-prelude",
  "flate2",
+ "futures",
+ "regex",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tokio",
+ "tracing",
  "uuid",
 ]
 
@@ -4270,11 +4294,20 @@ dependencies = [
 name = "dsh-llm-llm-pi-ai"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
+ "base64 0.22.1",
  "dsh-llm-llm",
  "dsh-prelude",
+ "futures",
+ "indexmap",
+ "regex",
+ "reqwest",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -4530,8 +4563,11 @@ dependencies = [
  "async-trait",
  "chrono",
  "dsh-prelude",
+ "dsh-storage-storage-domain",
+ "jiff",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "thiserror 2.0.21",
  "tokio",
  "uuid",

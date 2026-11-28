@@ -471,6 +471,7 @@ impl Render for TerminalBlockView {
             labels.copy.clone()
         };
         let mut header = div()
+            .id("terminal-header-scroll")
             .flex()
             .items_start()
             .gap(px(12.0))
@@ -550,6 +551,7 @@ impl Render for TerminalBlockView {
             if snapshot.empty {
                 card = card.child(
                     div()
+                        .id("terminal-body-scroll")
                         .pt(px(12.0))
                         .pr(px(14.0))
                         .pb(px(12.0))
@@ -604,6 +606,7 @@ impl Render for TerminalBlockView {
                 };
                 card = card.child(
                     div()
+                        .id("terminal-body-scroll")
                         .pt(px(12.0))
                         .pr(px(14.0))
                         .pb(px(12.0))

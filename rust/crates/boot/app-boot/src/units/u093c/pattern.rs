@@ -65,10 +65,12 @@ enum AssertionKind {
 
 const INFINITY: u32 = u32::MAX;
 
+#[derive(PartialEq)]
 struct Alternative {
     elements: Vec<Node>,
 }
 
+#[derive(PartialEq)]
 struct Pattern {
     alternatives: Vec<Alternative>,
 }

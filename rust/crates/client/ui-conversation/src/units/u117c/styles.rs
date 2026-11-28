@@ -100,9 +100,6 @@ pub mod queue_dock {
     pub const CONTROL_RADIUS_MD: f32 = 12.0;
     pub const CONTROL_RADIUS_SM: f32 = 8.0;
     pub const CONTROL_RADIUS_XS: f32 = 4.0;
-    pub const CONTROL_RADIUS_MD: f32 = 12.0;
-    pub const CONTROL_RADIUS_SM: f32 = 8.0;
-    pub const CONTROL_RADIUS_XS: f32 = 4.0;
     pub const HEADER_HEIGHT: f32 = 36.0;
     pub const HEADER_GAP: f32 = 10.0;
     pub const HEADER_PADDING_X: f32 = 12.0;
@@ -167,7 +164,6 @@ pub mod todo_panel {
     pub const ITEM_FONT_SIZE: f32 = 13.0;
     pub const ITEM_LINE_HEIGHT: f32 = 20.0;
     pub const GLYPH_EDGE: f32 = 16.0;
-    pub const ROOT_RADIUS: f32 = 16.0;
     pub const ROOT_RADIUS: f32 = 16.0;
 
     /// TodoPanel subtracts two side clearances and four dock insets, then

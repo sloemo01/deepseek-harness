@@ -1112,7 +1112,7 @@ impl BufferedSink {
     fn flush_to(&self, target: ResponseEmitter) {
         let events = {
             let mut state = lock(&self.state);
-            state.target = Some(target);
+            state.target = Some(target.clone());
             std::mem::take(&mut state.events)
         };
         for event in events {

@@ -6,6 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+serde = { workspace = true }
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-util-code-language = { path = "../../util/code-language" }

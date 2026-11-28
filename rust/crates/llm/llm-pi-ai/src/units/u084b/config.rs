@@ -1156,7 +1156,7 @@ pub fn resolve_route_models_with_catalog(
         return Err(invalid(
             provider,
             format!(
-                "sets compat "{field}", but no model on the route speaks a protocol that takes it; it exists on {}",
+                "sets compat \"{field}\", but no model on the route speaks a protocol that takes it; it exists on {}",
                 takers.join(", ")
             ),
         ));
