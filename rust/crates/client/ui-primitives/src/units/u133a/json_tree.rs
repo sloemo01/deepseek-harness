@@ -15,8 +15,8 @@ use std::{
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing, div,
     gpui::{
-        AnyElement, ClipboardItem, Context, ElementId, IntoElement, KeyDownEvent, MouseButton,
-        Render, ScrollHandle, Timer, Window, prelude::*,
+        AnyElement, ClipboardItem, Context, ElementId, FocusHandle, IntoElement, KeyDownEvent,
+        MouseButton, Render, ScrollHandle, Timer, Window, prelude::*,
     },
     px,
 };
@@ -549,6 +549,7 @@ pub struct JsonTreeView {
     copy_snapshot: Option<CopySnapshot>,
     copy_epoch: u64,
     tab_stop_id: Option<String>,
+    expander_focus: HashMap<String, FocusHandle>,
     scroll: ScrollHandle,
 }
 
@@ -567,6 +568,7 @@ impl JsonTreeView {
             copy_snapshot: None,
             copy_epoch: 0,
             tab_stop_id,
+            expander_focus: HashMap::new(),
             scroll: ScrollHandle::new(),
         }
     }
@@ -581,6 +583,46 @@ impl JsonTreeView {
         self.copy_snapshot = None;
         self.copy_epoch += 1;
         self.tab_stop_id = initial_tab_stop(&self.options.data, self.options.expand_top_level);
+    }
+
+    fn focus_for(&mut self, id: &str, cx: &mut Context<Self>) -> FocusHandle {
+        self.expander_focus
+            .entry(id.into())
+            .or_insert_with(|| cx.focus_handle())
+            .clone()
+    }
+
+    fn focus_expander(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.tab_stop_id = Some(id.into());
+        self.focus_for(id, cx).focus(window);
+    }
+
+    fn move_expander_focus(
+        &mut self,
+        current_id: &str,
+        direction: isize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let expanders = visible_expanders(
+            &self.options.data,
+            &self.expanded_nodes,
+            self.options.expand_top_level,
+        );
+        if expanders.is_empty() {
+            return;
+        }
+        let current = expanders.iter().position(|id| id == current_id);
+        let Some(current) = current else {
+            return;
+        };
+        let next = if direction < 0 {
+            (current + expanders.len() - 1) % expanders.len()
+        } else {
+            (current + 1) % expanders.len()
+        };
+        let target = expanders[next].clone();
+        self.focus_expander(&target, window, cx);
     }
 
     fn collapse_node_and_descendants(&mut self, id: &str) {
@@ -1018,7 +1060,7 @@ impl JsonTreeView {
     }
 
     fn render_node(
-        &self,
+        &mut self,
         value: Value,
         field: Option<String>,
         path: JsonPath,
@@ -1090,6 +1132,9 @@ impl JsonTreeView {
                 }
             } else {
                 let expanded = self.expanded_nodes.contains(&node_id);
+                let focus = self
+                    .focus_for(&node_id, cx)
+                    .tab_stop(self.tab_stop_id.as_deref() == Some(&node_id));
                 let toggle_id = node_id.clone();
                 let key_id = toggle_id.clone();
                 let arrow = if expanded { "▾" } else { "▸" };
@@ -1104,27 +1149,36 @@ impl JsonTreeView {
                         .cursor_pointer()
                         .text_size(px(9.))
                         .text_color(colors.icon)
-                        .tab_index(if self.tab_stop_id.as_deref() == Some(&node_id) {
-                            0
-                        } else {
-                            -1
-                        })
+                        .tab_index(0)
+                        .tab_stop(self.tab_stop_id.as_deref() == Some(&node_id))
+                        .track_focus(&focus)
                         .focus_ring(cx)
                         .child(arrow)
-                        .on_click(cx.listener(move |this, _, _, cx| {
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.focus_expander(&toggle_id, window, cx);
                             this.toggle_node(&toggle_id);
                             cx.notify();
                         }))
                         .on_key_down(cx.listener(move |this, key: &KeyDownEvent, window, cx| {
                             match key.keystroke.key.as_str() {
-                                "right" => {
+                                "arrowright" => {
                                     window.prevent_default();
                                     this.expanded_nodes.insert(key_id.clone());
                                     cx.notify();
                                 }
-                                "left" => {
+                                "arrowleft" => {
                                     window.prevent_default();
                                     this.collapse_node_and_descendants(&key_id);
+                                    cx.notify();
+                                }
+                                "arrowdown" => {
+                                    window.prevent_default();
+                                    this.move_expander_focus(&key_id, 1, window, cx);
+                                    cx.notify();
+                                }
+                                "arrowup" => {
+                                    window.prevent_default();
+                                    this.move_expander_focus(&key_id, -1, window, cx);
                                     cx.notify();
                                 }
                                 _ => {}
