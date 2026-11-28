@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-029-client-ui-chat",
+  "file_count": 11,
+  "files": [
+    "packages/client/ui-chat/src/client/chat/AssistantNodeView.tsx",
+    "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
+    "packages/client/ui-chat/src/client/chat/CompactionItem.tsx",
+    "packages/client/ui-chat/src/client/chat/ContextInjectionRow.tsx",
+    "packages/client/ui-chat/src/client/chat/MessageIconActions.tsx",
+    "packages/client/ui-chat/src/client/chat/ReasoningRow.tsx",
+    "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+    "packages/client/ui-chat/src/client/chat/TurnUsagePanel.tsx",
+    "packages/client/ui-chat/src/client/chat/compaction-preview.ts",
+    "packages/client/ui-chat/src/client/chat/message-chrome.ts",
+    "packages/client/ui-chat/src/client/chat/register-node-renderers.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
