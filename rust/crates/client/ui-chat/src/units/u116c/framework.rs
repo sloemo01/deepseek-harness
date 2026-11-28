@@ -74,6 +74,67 @@ pub struct SessionEventLike {
     pub surface_op: Option<SurfaceOp>,
 }
 
+/// Borrowed or owned event facts needed by turn-local chat folds. This lets
+/// shell adapters project footers directly over the authoritative event window
+/// without eagerly copying large assistant streams or tool payloads.
+pub trait SessionEventFacts {
+    fn event_type(&self) -> &str;
+    fn seq(&self) -> u64;
+    fn time(&self) -> u64;
+    fn data(&self) -> &Value;
+    fn surface_op(&self) -> Option<SurfaceOp>;
+
+    fn data_u64(&self, key: &str) -> Option<u64> {
+        self.data().get(key).and_then(Value::as_u64)
+    }
+}
+
+impl SessionEventFacts for SessionEventLike {
+    fn event_type(&self) -> &str {
+        &self.event_type
+    }
+    fn seq(&self) -> u64 {
+        self.seq
+    }
+    fn time(&self) -> u64 {
+        self.time
+    }
+    fn data(&self) -> &Value {
+        &self.data
+    }
+    fn surface_op(&self) -> Option<SurfaceOp> {
+        self.surface_op
+    }
+}
+
+/// Borrowed view over one durable event payload.
+#[derive(Clone, Copy, Debug)]
+pub struct SessionEventLikeRef<'a> {
+    pub event_type: &'a str,
+    pub seq: u64,
+    pub time: u64,
+    pub data: &'a Value,
+    pub surface_op: Option<SurfaceOp>,
+}
+
+impl SessionEventFacts for SessionEventLikeRef<'_> {
+    fn event_type(&self) -> &str {
+        self.event_type
+    }
+    fn seq(&self) -> u64 {
+        self.seq
+    }
+    fn time(&self) -> u64 {
+        self.time
+    }
+    fn data(&self) -> &Value {
+        self.data
+    }
+    fn surface_op(&self) -> Option<SurfaceOp> {
+        self.surface_op
+    }
+}
+
 impl SessionEventLike {
     pub fn new(event_type: impl Into<String>, seq: u64, time: u64, data: Value) -> Self {
         Self {
