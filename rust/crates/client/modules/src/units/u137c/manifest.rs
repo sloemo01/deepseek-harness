@@ -495,7 +495,7 @@ pub enum LoaderTargetMode {
     Live,
 }
 
-type LiveRegistrationSink =
+pub(crate) type LiveRegistrationSink =
     Arc<dyn Fn(ClientBundleRegistration) -> Result<(), String> + Send + Sync>;
 
 struct LoaderTargetInner {

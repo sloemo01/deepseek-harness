@@ -1138,7 +1138,7 @@ impl ClientModuleSystem {
             let factory_keys = state
                 .factories
                 .keys()
-                .filter(|key| **key == normalized || key.starts_with(&prefix))
+                .filter(|key| key.as_str() == normalized.as_str() || key.starts_with(&prefix))
                 .cloned()
                 .collect::<Vec<_>>();
             for key in factory_keys {
@@ -1147,7 +1147,7 @@ impl ClientModuleSystem {
             let cache_keys = state
                 .load_cache
                 .keys()
-                .filter(|key| **key == normalized || key.starts_with(&prefix))
+                .filter(|key| key.as_str() == normalized.as_str() || key.starts_with(&prefix))
                 .cloned()
                 .collect::<Vec<_>>();
             for key in cache_keys {

@@ -27,6 +27,15 @@ pub const COMBO_REVISION_PLACEHOLDER: &str = "000000000000";
 pub const PLUGIN_ROUTE: &str = "/plugins";
 pub const CLIENT_MODULES_ID: &str = "@deepseek-ai/dsh-client-modules";
 
+/// Host release identity for one package version, with the same commit
+/// environment contract as the TypeScript host artifact.
+pub fn release_for_version(version: impl Into<String>) -> WebBootRelease {
+    WebBootRelease {
+        version: version.into(),
+        commit: std::env::var("DSH_CLIENT_COMMIT_HASH").ok(),
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WebBootRowFields {
     pub inject: Option<Vec<String>>,
@@ -837,24 +846,52 @@ impl ClientModuleRegistry {
         Ok(this)
     }
 
-    /// Absolute path of an entry's client bundle, or `None` for an unknown id.
-    pub fn client_path(&self, id: &str) -> Option<PathBuf> {
-        self.state
-            .lock()
-            .expect("client registry poisoned")
-            .table
-            .get(id)
-            .map(|record| record.meta.client_path.clone())
-    }
-
-    /// Copy of the artifact baseline recorded with one entry's bundle.
-    pub fn artifact_baseline(&self, id: &str) -> Option<ClientArtifactBaseline> {
-        self.state
-            .lock()
-            .expect("client registry poisoned")
-            .table
-            .get(id)
-            .map(|record| record.baseline.clone())
+    /// Construct the registry as a shared service and wire synced-value
+    /// republication exactly as the host constructor does: only rows and the
+    /// graph revision change; batch artifacts and prior generations stay.
+    pub fn new_arc(release: WebBootRelease) -> Result<Arc<Self>, String> {
+        let registry = Arc::new(Self::new(release)?);
+        let weak = Arc::downgrade(&registry);
+        let _subscription_disposer = registry.synced_config.subscribe_changed(move || {
+            let Some(registry) = weak.upgrade() else {
+                return;
+            };
+            let recomposed = {
+                let mut state = registry.state.lock().expect("client registry poisoned");
+                if let Some(composed) = state.composed.clone() {
+                    let records_map = state
+                        .table
+                        .iter()
+                        .map(|(id, record)| (id.clone(), record.loader_name.clone()))
+                        .collect::<BTreeMap<_, _>>();
+                    let rows = registry
+                        .synced_config
+                        .apply(&composed.entries, &records_map);
+                    let rev = short_hash(
+                        &serde_json::to_string(&serde_json::json!({
+                            "entries": rows,
+                            "batches": composed.batches,
+                        }))
+                        .expect("graph hash input serializes"),
+                    );
+                    state.composed = Some(WebBootGraph {
+                        rev,
+                        release: composed.release.clone(),
+                        entries: rows,
+                        batches: composed.batches.clone(),
+                    });
+                    true
+                } else {
+                    false
+                }
+            };
+            if recomposed {
+                registry.notify_graph_changed();
+            }
+        });
+        // The publisher owns the listener; dropping this closure value is not cancellation.
+        drop(_subscription_disposer);
+        Ok(registry)
     }
 
     /// Current composed entry graph (stable data between recompositions).
@@ -875,6 +912,7 @@ impl ClientModuleRegistry {
         &self.synced_config
     }
 
+    /// Absolute path of an entry's client bundle, or `None` for an unknown id.
     pub fn client_path(&self, id: &str) -> Option<String> {
         self.state
             .lock()
@@ -884,6 +922,7 @@ impl ClientModuleRegistry {
             .map(|record| record.meta.client_path.clone())
     }
 
+    /// Copy of the artifact baseline recorded with one entry's bundle.
     pub fn artifact_baseline(&self, id: &str) -> Option<ClientArtifactBaseline> {
         self.state
             .lock()
@@ -1114,6 +1153,24 @@ impl ClientModuleRegistry {
         )
     }
 
+    /// Activation pass over the complete Loader enumeration. This is the
+    /// explicit native counterpart of the constructor's initial synchronous flush.
+    pub fn activate_entries(
+        &self,
+        entries: &[LoaderEntrySnapshot],
+    ) -> Result<(), ClientPackageCompositionError> {
+        let dirty = entries
+            .iter()
+            .map(|entry| entry.name.clone())
+            .collect::<Vec<_>>();
+        let failures = self.reconcile_entries(entries, dirty);
+        if failures.is_empty() {
+            Ok(())
+        } else {
+            Err(ClientPackageCompositionError { failures })
+        }
+    }
+
     /// Reconcile dirty Loader entry names against one snapshot of the Loader
     /// enumeration. Enumeration/order failures are returned per batch; one
     /// broken package does not poison the others.
@@ -1144,9 +1201,13 @@ impl ClientModuleRegistry {
         if changed {
             let result = {
                 let mut state = self.state.lock().expect("client registry poisoned");
-                self.compose_locked(&mut state).map(|graph| {
-                    state.composed = Some(graph);
-                })
+                match self.compose_locked(&mut state) {
+                    Ok(graph) => {
+                        state.composed = Some(graph);
+                        Ok(())
+                    }
+                    Err(error) => Err(error),
+                }
             };
             match result {
                 Ok(()) => self.notify_graph_changed(),
@@ -1226,7 +1287,7 @@ impl ClientModuleRegistry {
         if resolved.package_name != package_name {
             return Ok(None);
         }
-        let source_key = format!("{}\\0{}", entry.base_url, entry.name);
+        let source_key = format!("{}\0{}", entry.base_url, entry.name);
         Ok(Some(ClientPackageSource {
             package_name: resolved.package_name,
             meta: resolved.meta,
@@ -1665,12 +1726,14 @@ impl ClientModuleRegistry {
         let Some(media_type) = package_asset_media_type(&file.to_string_lossy()) else {
             return BundleResponse::status(404);
         };
-        let mut headers = BTreeMap::from_iter([
+        let mut headers = [
             ("content-type".to_owned(), media_type.to_owned()),
             ("cache-control".to_owned(), IMMUTABLE_CACHE.to_owned()),
             ("etag".to_owned(), format!("\"{asset_path}\"")),
             ("x-content-type-options".to_owned(), "nosniff".to_owned()),
-        ]);
+        ]
+        .into_iter()
+        .collect::<BTreeMap<_, _>>();
         if media_type == "image/svg+xml" {
             headers.insert(
                 "content-security-policy".to_owned(),
@@ -1748,10 +1811,12 @@ impl ClientModuleRegistry {
             };
             return BundleResponse {
                 status: 200,
-                headers: BTreeMap::from_iter([
+                headers: [
                     ("content-type".to_owned(), response.content_type),
                     ("cache-control".to_owned(), IMMUTABLE_CACHE.to_owned()),
-                ]),
+                ]
+                .into_iter()
+                .collect(),
                 body,
             };
         }

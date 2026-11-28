@@ -78,7 +78,14 @@ fn entry_targets(manifest: &BootManifest) -> String {
     let rows = manifest
         .modules
         .iter()
-        .map(|row| serde_json::json!([row.id, row.rev, row.inject, row.external]))
+        .map(|row| {
+            serde_json::json!([
+                row.id.clone(),
+                row.rev.clone(),
+                row.inject.clone(),
+                row.external.clone()
+            ])
+        })
         .collect::<Vec<_>>();
     serde_json::to_string(&rows).expect("entry targets serialize")
 }

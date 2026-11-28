@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::units::u137c::SyncedConfigValues;
 
 /// Schemastery node fields the projection reads.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SchemaMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<Value>,
@@ -311,19 +311,23 @@ mod tests {
             volatile: Some(Value::Bool(true)),
         };
         let mut object = node("object", volatile.clone());
-        object.dict = Some(BTreeMap::from_iter([
-            (
-                "public".into(),
-                node(
-                    "string",
-                    SchemaMeta {
-                        role: None,
-                        volatile: None,
-                    },
+        object.dict = Some(
+            [
+                (
+                    "public".into(),
+                    node(
+                        "string",
+                        SchemaMeta {
+                            role: None,
+                            volatile: None,
+                        },
+                    ),
                 ),
-            ),
-            ("token".into(), node("string", secret)),
-        ]));
+                ("token".into(), node("string", secret)),
+            ]
+            .into_iter()
+            .collect(),
+        );
         let mut root = node(
             "object",
             SchemaMeta {
@@ -331,12 +335,14 @@ mod tests {
                 volatile: None,
             },
         );
-        root.dict = Some(BTreeMap::from_iter([("ui".into(), object)]));
+        root.dict = Some([("ui".into(), object)].into_iter().collect());
         assert!(has_synced_fields(&root).expect("schema parts"));
-        let effective = EffectiveConfig::from_iter([(
+        let effective: EffectiveConfig = [(
             "ui".into(),
             EffectiveValue::Value(serde_json::json!({"public":"yes","token":"no","extra":1})),
-        )]);
+        )]
+        .into_iter()
+        .collect();
         let values = synced_values_from_effective(&root, &effective, "pkg")
             .expect("projection")
             .expect("synced fields");
