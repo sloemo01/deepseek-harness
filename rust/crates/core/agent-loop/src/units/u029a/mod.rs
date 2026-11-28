@@ -33,13 +33,18 @@ pub enum InboxLane {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct InboxSpliceEvent {
-    pub lane: InboxLane,
+    pub target: InboxLane,
     pub start: usize,
-    pub delete_count: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub removed_count: usize,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inserted: Vec<InboxMessage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<String>,
+}
+
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }
 
 /// Two-lane ordered inbox (`nextTurn`, `nextStep`) enforcing unique `MessageId`s across both lanes.
@@ -83,9 +88,9 @@ impl AgentInbox {
         let start = target.len();
         target.push(message.clone());
         Ok(InboxSpliceEvent {
-            lane,
+            target: lane,
             start,
-            delete_count: 0,
+            removed_count: 0,
             inserted: vec![message],
             outcome: None,
         })
@@ -102,9 +107,9 @@ impl AgentInbox {
                 claimed.push(m);
             }
             splices.push(InboxSpliceEvent {
-                lane: InboxLane::NextStep,
+                target: InboxLane::NextStep,
                 start: 0,
-                delete_count: count,
+                removed_count: count,
                 inserted: Vec::new(),
                 outcome: None,
             });
@@ -114,9 +119,9 @@ impl AgentInbox {
             self.ids.remove(&first.id);
             claimed.push(first);
             splices.push(InboxSpliceEvent {
-                lane: InboxLane::NextTurn,
+                target: InboxLane::NextTurn,
                 start: 0,
-                delete_count: 1,
+                removed_count: 1,
                 inserted: Vec::new(),
                 outcome: None,
             });
@@ -138,9 +143,9 @@ impl AgentInbox {
         (
             claimed,
             Some(InboxSpliceEvent {
-                lane: InboxLane::NextStep,
+                target: InboxLane::NextStep,
                 start: 0,
-                delete_count: count,
+                removed_count: count,
                 inserted: Vec::new(),
                 outcome: None,
             }),
@@ -156,9 +161,9 @@ impl AgentInbox {
                 self.ids.remove(&m.id);
             }
             splices.push(InboxSpliceEvent {
-                lane: InboxLane::NextStep,
+                target: InboxLane::NextStep,
                 start: 0,
-                delete_count: count,
+                removed_count: count,
                 inserted: Vec::new(),
                 outcome: Some("canceled".into()),
             });
@@ -169,9 +174,9 @@ impl AgentInbox {
                 self.ids.remove(&m.id);
             }
             splices.push(InboxSpliceEvent {
-                lane: InboxLane::NextTurn,
+                target: InboxLane::NextTurn,
                 start: 0,
-                delete_count: count,
+                removed_count: count,
                 inserted: Vec::new(),
                 outcome: Some("canceled".into()),
             });
@@ -180,35 +185,68 @@ impl AgentInbox {
     }
 }
 
-/// Escape closing `</system-reminder>` tags so user/runtime text cannot break out of the wrapper.
+/// Literal reminder used when no runtime context remains.
+pub const RUNTIME_CONTEXT_CLEARED: &str = "<system-reminder>\nCurrent runtime context: none. Earlier runtime-context snapshots no longer apply.\n</system-reminder>";
+
+/// Escape every case-insensitive closing `</system-reminder ...>` tag so runtime
+/// text cannot terminate its wrapper. The slash is inserted immediately after `<`.
 pub fn escape_system_reminder_text(text: &str) -> String {
-    text.replace("</system-reminder>", "<\\/system-reminder>")
+    let mut out = String::with_capacity(text.len());
+    let mut index = 0usize;
+    let lower = text.to_ascii_lowercase();
+    while index < text.len() {
+        if lower[index..].starts_with("</system-reminder") {
+            let tail = &lower[index + "</system-reminder".len()..];
+            let whitespace = tail.chars().take_while(|c| c.is_whitespace()).count();
+            if tail.chars().nth(whitespace) == Some('>') {
+                out.push_str("<\\");
+                out.push_str(&text[index + 1..index + "</system-reminder".len() + whitespace + 1]);
+                index += "</system-reminder".len() + whitespace + 1;
+                continue;
+            }
+        }
+        let ch = text[index..].chars().next().expect("in-bounds char");
+        out.push(ch);
+        index += ch.len_utf8();
+    }
+    out
 }
 
-/// Format a runtime-context snapshot wrapped in `<system-reminder>`, returning `None`
-/// if the rendered entries are unchanged from `previous_rendered`.
+/// Exact runtime-context reminder text for already-rendered context contributions.
+/// `had_previous` distinguishes the first snapshot from a replacement snapshot.
+pub fn runtime_context_snapshot_text(sections: &[String], had_previous: bool) -> String {
+    if sections.is_empty() {
+        return RUNTIME_CONTEXT_CLEARED.to_owned();
+    }
+    let intro = if had_previous {
+        "The following information describes your current session. It replaces earlier versions of this context, including any retained in conversation summaries."
+    } else {
+        "The following information describes your current session:"
+    };
+    let body = sections
+        .iter()
+        .map(|section| escape_system_reminder_text(section))
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    format!("<system-reminder>\n{intro}\n\n{body}\n</system-reminder>")
+}
+
+/// Legacy convenience used by the loop port: build a reminder from named sections.
+/// Names are not model-visible; the TypeScript source joins only section text.
 pub fn render_runtime_context_reminder(
     entries: &[(String, String)],
     previous_rendered: Option<&str>,
 ) -> Option<String> {
-    let body: Vec<String> = entries
+    let sections: Vec<String> = entries
         .iter()
         .filter(|(_, text)| !text.trim().is_empty())
-        .map(|(name, text)| format!("[{name}]\n{}", escape_system_reminder_text(text.trim())))
+        .map(|(_, text)| text.clone())
         .collect();
-    if body.is_empty() {
+    let joined = sections.join("\n\n");
+    if previous_rendered == Some(joined.as_str()) || (previous_rendered.is_none() && sections.is_empty()) {
         return None;
     }
-    let joined = body.join("\n\n");
-    if previous_rendered == Some(joined.as_str()) {
-        return None;
-    }
-    let preamble = if previous_rendered.is_none() {
-        "Current runtime context:"
-    } else {
-        "Updated runtime context:"
-    };
-    Some(format!("<system-reminder>\n{preamble}\n\n{joined}\n</system-reminder>"))
+    Some(runtime_context_snapshot_text(&sections, previous_rendered.is_some()))
 }
 
 /// Outcome of a live assistant-stream attempt (`agent/assistant-stream end`).
@@ -315,8 +353,12 @@ mod tests {
         let entries = vec![("time".into(), "now </system-reminder> end".into())];
         let first = render_runtime_context_reminder(&entries, None).unwrap();
         assert!(first.contains("<\\/system-reminder>"));
-        assert!(first.contains("Current runtime context:"));
-        let raw = "[time]\nnow <\\/system-reminder> end";
+        assert!(first.contains("The following information describes your current session:"));
+        let raw = "now </system-reminder> end";
         assert!(render_runtime_context_reminder(&entries, Some(raw)).is_none());
+        assert_eq!(
+            runtime_context_snapshot_text(&[], true),
+            RUNTIME_CONTEXT_CLEARED
+        );
     }
 }
