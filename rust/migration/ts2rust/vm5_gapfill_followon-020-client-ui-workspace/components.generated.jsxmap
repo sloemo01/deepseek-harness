@@ -1,0 +1,318 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{() => { setOpen(false) }}",
+    "items": "{[\n        { type: 'label' as const, id: 'group-by', text: t('groupBy.label') },\n        { id: 'workspace', label: t('groupBy.workspace'), icon: <IconFolderCloseRegular /> },\n        { id: 'workspace-tree', label: t('groupBy.workspaceTree'), icon: <IconWorkspaceTreeOutlineRegular /> },\n        { id: 'flat', label: t('groupBy.flat'), icon: <IconFlatListOutlineRegular /> },\n        { type: 'separator' as const, id: 'order-by-separator' },\n        { type: 'label' as const, id: 'order-by', text: t('orderBy.label') },\n        { id: 'manual', label: t('orderBy.manual'), icon: <IconChevronsUpDownOutlineRegular /> },\n        { id: 'updated', label: t('orderBy.updated'), icon: <IconClockOutlineRegular /> },\n        { type: 'separator' as const, id: 'archived-filter-separator' },\n        { type: 'label' as const, id: 'filter-by', text: t('filterBy.label') },\n        { id: 'hide-archived', label: t('viewOptions.hideArchived'), icon: <IconArchiveOffOutlineRegular /> },\n        { id: 'show-archived', label: t('viewOptions.showArchived'), icon: <IconQueueOutlineRegular /> },\n        { id: 'only-archived', label: t('viewOptions.onlyArchived'), icon: <IconArchiveCheckOutlineRegular /> },\n      ]}",
+    "selectedIds": "{[\n        groupBy,\n        orderBy,\n        { default: 'hide-archived', show: 'show-archived', only: 'only-archived' }[archivedFilter],\n      ]}",
+    "onSelect": "{(id) => {\n        if (id === 'workspace' || id === 'workspace-tree' || id === 'flat') onGroupPick(id)\n        else if (id === 'manual' || id === 'updated') onOrderPick(id)\n        else if (id === 'hide-archived') onArchivedFilterPick('default')\n        else if (id === 'show-archived') onArchivedFilterPick('show')\n        else if (id === 'only-archived') onArchivedFilterPick('only')\n        setOpen(false)\n      }}",
+    "align": "\"end\"",
+    "dense": "true",
+    "listClassName": "{css.viewOptionsMenu}",
+    "portal": "true",
+    "anchor": "{(\n        <Tooltip label={t('viewOptions.label')} side=\"bottom\" delayMs={500} portal>\n          <button\n            type=\"button\"\n            className={clsx(css.iconButton, css.wide)}\n            aria-label={t('viewOptions.label')}\n            onClick={() => { setOpen(v => !v) }}\n          >\n            <IconSlidersTwoOutlineRegular />\n          </button>\n        </Tooltip>\n      )}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.emptyState}",
+    "data-row-key": "\"empty\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "archivedOnly ? <IconArchiveOutlineRegular size={24} /> : <IconQueueOutlineRegular size={24} />"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "archivedOnly ? t('empty.noneArchived') : t('empty.none')"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "archivedOnly && (\n        <button type=\"button\" className={css.emptyAction} onClick={onLeaveArchivedOnly}>\n          {t('empty.viewOthers')}\n        </button>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{group.key}",
+    "style": "{{ '--dsh-workspace-indent': `${depth * 12}px` } as CSSProperties}",
+    "className": "{clsx(\n          css.groupSection,\n          workspaceMarker === 'before' && css.workspaceDropBefore,\n          workspaceMarker === 'after' && css.workspaceDropAfter,\n        )}",
+    "onDragOver": "{workspaceDrag === null\n          ? undefined\n          : (e) => {\n            e.preventDefault()\n            if (hoverWorkspace === undefined && parents.get(group.key) !== undefined) return\n            e.stopPropagation()\n            if (hoverWorkspace === undefined) {\n              e.dataTransfer.dropEffect = 'none'\n              if (workspaceDrag.over !== null) setWorkspaceDrag({ ...workspaceDrag, over: null })\n            } else {\n              e.dataTransfer.dropEffect = 'move'\n              hoverWorkspace(workspaceGroupHalf(e))\n            }\n          }}",
+    "onDrop": "{workspaceDrag === null\n          ? undefined\n          : (e) => {\n            e.preventDefault()\n            if (dropWorkspace === undefined && parents.get(group.key) !== undefined) return\n            e.stopPropagation()\n            if (dropWorkspace === undefined) {\n              workspaceDropCommitted.current = true\n              setWorkspaceDrag(null)\n            } else {\n              dropWorkspace(workspaceGroupHalf(e))\n            }\n          }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "ProjectRowItem",
+      "props": {
+        "newShortcut": "{shortcuts.find(row => row.id === 'session.new')}",
+        "group": "{group}",
+        "renderFactorySlot": "{renderFactorySlot}",
+        "useContextMenu": "{useContextMenu}",
+        "useContextMenuTarget": "{useContextMenuTarget}",
+        "useWorkspaceAccess": "{useWorkspaceAccess}",
+        "containsCurrentDescendant": "{currentAncestors.has(group.key)}",
+        "home": "{home}",
+        "t": "{t}",
+        "onToggle": "{() => {\n            if (group.expanded) dropWatermarks(key => withinGroup(key, group.key))\n            setGroupExpanded(group.key, !group.expanded)\n          }}",
+        "onCreate": "{(workspaceId) => {\n            setGroupExpanded(group.key, true)\n            startSession(workspaceId)\n          }}",
+        "drag": "{workspaceDragProps}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "childRows.length > 0 && (\n          <div role=\"group\">\n            {childRows}\n          </div>\n        )"
+    },
+    {
+      "type": "expression",
+      "text": "sessions.map((node) => {\n        // Session drag never leaves its browser-local account, and pinned\n        // rows reorder only within their leading pinned block.\n          const sameGroupDrag = drag !== null && drag.accountKey === group.key\n          const compatibleTarget = sameGroupDrag && drag.pinned === node.pinned\n          const normalizeHalf = (half: 'before' | 'after'): 'before' | 'after' =>\n            node.blank ? 'after' : half\n          const dragProps = {\n            start: () => {\n              sessionDropCommitted.current = false\n              setDrag({ accountKey: group.key, sessionId: node.id, pinned: node.pinned, over: null })\n            },\n            active: compatibleTarget,\n            marker: sameGroupDrag && drag.over?.id === node.id ? drag.over.half : null,\n            hover: (half: 'before' | 'after') => {\n            /* v8 ignore next -- narrowing guard: Rows gates hover on `active`, which is false while the drag state is null. */\n              setDrag(d => (d === null ? d : {\n                ...d, over: { id: node.id, half: normalizeHalf(half) },\n              }))\n            },\n            drop: (half: 'before' | 'after') => {\n            /* v8 ignore next -- narrowing guard: Rows gates drop on `active`, which is false while the drag state is null. */\n              if (drag === null) return\n              commitSessionDrag(drag, { id: node.id, half: normalizeHalf(half) })\n            },\n            end: (claimed: boolean) => {\n              if (!claimed && drag?.over !== null && drag?.over !== undefined) commitSessionDrag(drag, drag.over)\n              else setDrag(null)\n              sessionDropCommitted.current = false\n            },\n          }\n          return (\n            <SessionNodeItem\n              key={node.id}\n              node={node}\n              currentId={current}\n              now={now}\n              onOpen={open}\n              onRenameRequest={onSessionRenameRequest}\n              renderSlot={renderSlot}\n              renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}\n              useContextMenuTarget={useContextMenuTarget}\n              onReveal={node.id === revealSessionId && group.key === revealGroup\n                ? () => { onSessionRevealed(node.id) }\n                : undefined}\n              drag={dragProps}\n              home={home}\n              useSessionAccess={useSessionAccess}\n              t={t}\n            />\n          )\n        })"
+    },
+    {
+      "type": "expression",
+      "text": "collapsed.hiddenCount > 0 && (\n          <button\n            type=\"button\"\n            className={css.sessionOverflowButton}\n            data-row-key={`overflow:${group.key}`}\n            aria-expanded={sessionsExpanded}\n            onClick={() => {\n              if (sessionsExpanded) {\n                dropWatermarks(key => key === group.key)\n                return\n              }\n              setStoredWatermarks(marks => ({\n                ...marks,\n                [group.key]: visible.hiddenCount <= SESSION_WATERMARK_BASE ? Infinity : watermark + SESSION_WATERMARK_BASE,\n              }))\n              setWatermarkMotionKey(key => key + 1)\n            }}\n          >\n            {sessionsExpanded\n              ? t('sessions.collapse')\n              : t('sessions.expand', { n: visible.hiddenCount })}\n          </button>\n        )"
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+{
+  "type": "element",
+  "tag": "HoverCardGroup",
+  "props": {
+    "className": "{clsx(css.treeBody, css.wide)}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "workspaceDropAtListStart && <span className={css.listTopDropIndicator} aria-hidden=\"true\" />"
+    },
+    {
+      "type": "element",
+      "tag": "AnimatedRows",
+      "props": {
+        "className": "{clsx(css.list, workspaceDropAtListStart && css.listTopDropActive)}",
+        "role": "\"tree\"",
+        "label": "{t('section.sessions')}",
+        "rowKeys": "{rowKeys}",
+        "ready": "{list.phase === 'ready' && workspaceReady && !nativeDragActive}",
+        "resetKey": "{JSON.stringify([animationResetKey, watermarkMotionKey])}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "groups.length === 0 && (\n          <EmptySessions rowState={rowState} onLeaveArchivedOnly={onLeaveArchivedOnly} t={t} />\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "groupRows"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+{
+  "type": "element",
+  "tag": "HoverCardGroup",
+  "props": {
+    "className": "{clsx(css.treeBody, css.wide)}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "AnimatedRows",
+      "props": {
+        "className": "{clsx(css.list, css.flatList)}",
+        "role": "\"tree\"",
+        "label": "{t('section.sessions')}",
+        "rowKeys": "{rows.length === 0 ? ['empty'] : rows.map(row => `session:${row.id}`)}",
+        "ready": "{list.phase === 'ready' && workspaceReady && drag === null}",
+        "resetKey": "{animationResetKey}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "rows.length === 0 && (\n          <EmptySessions rowState={rowState} onLeaveArchivedOnly={onLeaveArchivedOnly} t={t} />\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "rows.map((node) => {\n          const active = drag !== null && drag.pinned === node.pinned\n          const normalizeHalf = (half: 'before' | 'after'): 'before' | 'after' =>\n            node.blank ? 'after' : half\n          return (\n            <SessionNodeItem\n              key={node.id}\n              node={node}\n              currentId={currentId}\n              now={now}\n              onOpen={open}\n              onRenameRequest={onSessionRenameRequest}\n              renderSlot={renderSlot}\n              renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}\n              useContextMenuTarget={useContextMenuTarget}\n              onReveal={node.id === revealSessionId\n                ? () => { onSessionRevealed(node.id) }\n                : undefined}\n              useSessionAccess={useSessionAccess}\n              drag={{\n                start: () => {\n                  dropCommitted.current = false\n                  setDrag({ accountKey: FLAT_SESSION_ORDER_KEY, sessionId: node.id, pinned: node.pinned, over: null })\n                },\n                active,\n                marker: active && drag.over?.id === node.id ? drag.over.half : null,\n                hover: (half) => {\n                  setDrag(current => current === null ? current : {\n                    ...current, over: { id: node.id, half: normalizeHalf(half) },\n                  })\n                },\n                drop: (half) => {\n                  if (drag !== null) commitDrag(drag, { id: node.id, half: normalizeHalf(half) })\n                },\n                end: (claimed) => {\n                  if (!claimed && drag?.over !== null && drag?.over !== undefined) commitDrag(drag, drag.over)\n                  else setDrag(null)\n                  dropCommitted.current = false\n                },\n              }}\n              home={home}\n              t={t}\n            />\n          )\n        })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.treeBody, css.wide)}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.list}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.searchTree}",
+            "role": "\"tree\"",
+            "aria-label": "{t('search.results.aria')}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "results.items.map(result => (\n            <SearchResultItem\n              key={result.id}\n              result={result}\n              currentId={currentId}\n              onOpen={open}\n              onUnarchive={onUnarchive}\n              useSessionAccess={useSessionAccess}\n              t={t}\n            />\n          ))"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "pending && (\n          /* Two skeleton rows on an empty list, one when local matches already\n             show and only the content hits are outstanding. */\n          <div role=\"status\" aria-label={t('search.pending')}>\n            {(results.items.length === 0 ? [0, 1] : [0]).map(i => (\n              <div key={i} className={css.skeletonRow} aria-hidden=\"true\">\n                <span className={css.skeletonDot} />\n                <span className={css.skeletonBars}>\n                  <span className={css.skeletonBar} />\n                  <span className={clsx(css.skeletonBar, css.skeletonBarWide)} />\n                </span>\n              </div>\n            ))}\n          </div>\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "!pending && results.items.length === 0 && (\n          <div className={css.empty}>{t('search.noMatches')}</div>\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "results.hasMore && (\n          <div className={css.searchStatus}>\n            {t('search.hasMore', { n: resultLimit })}\n          </div>\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.root, !wide && css.rail)}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)}",
+        "data-sidebar-workspace-header": "\"\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "wide && (\n          <span className={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}>\n            {groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}\n          </span>\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "wide && (\n          <div className={clsx(css.searchSlot, searchExpanded && css.searchSlotExpanded)}>\n            <div\n              ref={searchRoot}\n              className={clsx(css.search, searchExpanded && css.searchExpanded)}\n              onClick={() => {\n                closeAddWorkspace()\n                changeSearchExpanded(true)\n                focusSearch()\n              }}\n            >\n              <Tooltip label={t('search')} shortcutKeys={searchShortcut?.keys} side=\"bottom\" delayMs={500} disabled={searchExpanded} portal>\n                <button\n                  type=\"button\"\n                  className={css.searchButton}\n                  aria-label={t('search.sessions.aria')}\n                  aria-keyshortcuts={searchShortcut?.aria}\n                  aria-expanded={searchExpanded}\n                  onClick={() => {\n                    requestSearch()\n                  }}\n                >\n                  <IconSearchOutlineRegular size={searchExpanded ? 11 : 14} />\n                </button>\n              </Tooltip>\n              <input\n                ref={searchInput}\n                className={css.searchInput}\n                type=\"text\"\n                placeholder={t('search.placeholder')}\n                maxLength={SEARCH_QUERY_MAX_CODE_UNITS}\n                value={query}\n                tabIndex={searchExpanded ? 0 : -1}\n                onChange={(e) => { setQuery(sanitizeSearchQuery(e.target.value)) }}\n                onKeyDown={(e) => {\n                  if (e.key !== 'Escape') return\n                  setQuery('')\n                  changeSearchExpanded(false)\n                }}\n              />\n              {searchExpanded && (\n                <button\n                  type=\"button\"\n                  className={css.clearButton}\n                  aria-label={t('search.clear')}\n                  onClick={(e) => {\n                    e.stopPropagation()\n                    setQuery('')\n                    changeSearchExpanded(false)\n                  }}\n                >\n                  <IconCloseFillRegular />\n                </button>\n              )}\n            </div>\n          </div>\n        )"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{clsx(css.headerActions, wide && searchExpanded && css.headerActionsHidden)}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "wide && (\n            <ViewOptionsMenu\n              groupBy={groupBy}\n              orderBy={orderBy}\n              archivedFilter={archivedFilter}\n              onGroupPick={actions.setGroupBy}\n              onOrderPick={(mode) => { actions.setOrderBy(mode, activeSessionOrders) }}\n              onArchivedFilterPick={actions.setArchivedFilter}\n              t={t}\n            />\n          )"
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "expression",
+              "text": "directoryFlowAvailable && (\n            <Tooltip label={t('workspace.add')} shortcutKeys={addShortcut?.keys} side=\"bottom\" delayMs={500} portal>\n              <button\n                ref={wsPlusRef}\n                type=\"button\"\n                className={css.iconButton}\n                aria-label={t('workspace.add')}\n                aria-keyshortcuts={addShortcut?.aria}\n                onClick={() => {\n                  requestAddWorkspace()\n                }}\n              >\n                <IconProjectAddOutlineRegular size={wide ? 16 : 18} />\n              </button>\n            </Tooltip>\n          )"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": ""
+        },
+        {
+          "type": "element",
+          "tag": "WorkspacePickFlow",
+          "props": {
+            "t": "{t}",
+            "open": "{wsPickerOpen}",
+            "anchorRef": "{wsPlusRef}",
+            "useWorkspaces": "{useWorkspaces}",
+            "createWorkspace": "{createWorkspace}",
+            "useDirectoryFlow": "{useDirectoryFlow}",
+            "renderDirectoryFlow": "{owner => renderSlot('sidebar.workspaces.directoryFlow', owner)}",
+            "addOnly": "true",
+            "onBusyChange": "{setDirectoryBusy}",
+            "side": "\"right\"",
+            "onPick": "{(workspaceId) => {\n            closeAddWorkspace()\n            startSession(workspaceId, { clearPreviousDraft: false })\n          }}",
+            "onClose": "{() => { closeAddWorkspace() }}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "!wide && <div className={css.search}>\n        <Tooltip label={t('search')} shortcutKeys={searchShortcut?.keys} portal>\n          <button\n            type=\"button\"\n            className={css.searchButton}\n            aria-label={t('search.sessions.aria')}\n            aria-keyshortcuts={searchShortcut?.aria}\n            onClick={() => {\n              requestSearch()\n            }}\n          >\n            <IconSearchOutlineRegular size={18} />\n          </button>\n        </Tooltip>\n      </div>"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{wide ? bindScrollerRef : undefined}",
+        "className": "{css.listArea}",
+        "data-sidebar-list-area": "\"\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "wide && (normalizedQuery !== ''\n          ? (\n            <SearchResults\n              usePanelInfo={usePanelInfo}\n              useSessionAccess={useSessionAccess}\n              useSessions={useSessions}\n              useSessionStatus={useSessionStatus}\n              open={openSearchResult}\n              onUnarchive={onSessionUnarchive}\n              workspaces={workspaces}\n              archivedSessionIds={archivedSessionIds}\n              archivedFilter={archivedFilter}\n              query={normalizedQuery}\n              remote={remoteSearch}\n              resultLimit={searchResultLimit}\n              t={t}\n            />\n          )\n          : groupBy === 'flat'\n            ? (\n              <FlatList\n                useSessionAccess={useSessionAccess}\n                usePanelInfo={usePanelInfo}\n                list={list}\n                sessionIds={orderedFlatSessionIds}\n                rowState={rowState}\n                onLeaveArchivedOnly={leaveArchivedOnly}\n                workspaceReady={workspaceReady}\n                animationResetKey={`${groupBy}/${orderBy}/${archivedFilter}`}\n                useSessionStatus={useSessionStatus}\n                open={guardedOpen}\n                onSessionRenameRequest={requestSessionRename}\n                renderSlot={renderSlot}\n                renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}\n                useContextMenuTarget={useContextMenuTarget}\n                setSessionOrder={saveSessionOrder}\n                revealSessionId={revealSessionId}\n                onSessionRevealed={acknowledgeSessionReveal}\n                home={home}\n                t={t}\n              />\n            )\n            : (\n              <SessionTree\n                useSessionAccess={useSessionAccess}\n                useWorkspaceAccess={useWorkspaceAccess}\n                usePanelInfo={usePanelInfo}\n                list={list}\n                shortcuts={shortcuts}\n                useSessionStatus={useSessionStatus}\n                onSessionRenameRequest={requestSessionRename}\n                renderSlot={renderSlot}\n                renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}\n                useContextMenuTarget={useContextMenuTarget}\n                workspaces={orderedWorkspaces}\n                ungroupedSessionIds={orderedUngroupedSessionIds}\n                workspaceReady={workspaceReady}\n                nestWorkspaces={groupBy === 'workspace-tree'}\n                animationResetKey={`${groupBy}/${orderBy}/${archivedFilter}`}\n                groupExpansion={groupExpansion}\n                setGroupExpanded={actions.setGroupExpanded}\n                setSessionOrder={saveSessionOrder}\n                rowState={rowState}\n                onLeaveArchivedOnly={leaveArchivedOnly}\n                startSession={startSession}\n                open={guardedOpen}\n                insertWorkspaceBefore={insertWorkspaceBefore}\n                revealSessionId={revealSessionId}\n                onSessionRevealed={acknowledgeSessionReveal}\n                home={home}\n                t={t}\n              />\n            ))"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "workspaceActionRequest !== null && <WorkspaceDialogs key={`${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`}\n        request={workspaceActionRequest} workspaces={workspaces} renameWorkspace={renameWorkspace} deleteWorkspace={deleteWorkspace}\n        settleWorkspaceAction={settleWorkspaceAction} t={t} />"
+    }
+  ]
+}
