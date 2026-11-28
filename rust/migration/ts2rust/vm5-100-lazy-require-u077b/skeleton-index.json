@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/util/lazy-require/src/index.ts",
+      "lines": 25,
+      "bytes": 942
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "createLazyRequire"
+  ],
+  "jsxRoots": 0
+}
