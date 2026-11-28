@@ -1,68 +1,37 @@
-//! OpenTelemetry OTLP span encoding for session telemetry.
+//! Migration unit `u036a` for `packages/session/session-telemetry-otel`.
 //!
-//! Ported from `packages/session/session-telemetry-otel/src/index.ts`.
+//! Implements the feedback-authorized OpenTelemetry Session backend: exact mode
+//! and transport validation, feedback-only canonical capture authorization,
+//! redaction containment, one-record-per-event ledger identity/severity mapping,
+//! byte/count-batched OTLP/HTTP JSON delivery (including gzip), and bounded
+//! shutdown. Narrow facades for the Session canonical object, redaction
+//! waterfall, logger, and anonymous identity are documented in `types.rs` and
+//! `identity.rs` because their owning migration units land independently.
 
-use std::collections::BTreeMap;
+pub mod backend;
+pub mod identity;
+pub mod otlp;
+pub mod reporter;
+pub mod types;
 
-use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::serde_json::{Value, json};
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct OtelExporterConfig {
-    pub endpoint: String,
-    pub service_name: String,
-    #[serde(default)]
-    pub headers: BTreeMap<String, String>,
-}
-
-impl Default for OtelExporterConfig {
-    fn default() -> Self {
-        Self {
-            endpoint: "http://127.0.0.1:4318/v1/traces".into(),
-            service_name: "deepseek-harness".into(),
-            headers: BTreeMap::new(),
-        }
-    }
-}
-
-/// Convert a session span into an OTLP/JSON span object.
-pub fn encode_otlp_span(
-    trace_id: &str,
-    span_id: &str,
-    parent_span_id: Option<&str>,
-    name: &str,
-    start_ms: i64,
-    end_ms: i64,
-    attrs: &BTreeMap<String, String>,
-    is_error: bool,
-) -> Value {
-    let otlp_attrs: Vec<Value> = attrs
-        .iter()
-        .map(|(k, v)| json!({ "key": k, "value": { "stringValue": v } }))
-        .collect();
-    json!({
-        "traceId": trace_id,
-        "spanId": span_id,
-        "parentSpanId": parent_span_id.unwrap_or(""),
-        "name": name,
-        "startTimeUnixNano": (start_ms.max(0) as u128 * 1_000_000).to_string(),
-        "endTimeUnixNano": (end_ms.max(0) as u128 * 1_000_000).to_string(),
-        "attributes": otlp_attrs,
-        "status": { "code": if is_error { 2 } else { 1 } }
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn encodes_otlp_json_span_with_nanos() {
-        let mut attrs = BTreeMap::new();
-        attrs.insert("session.id".into(), "s1".into());
-        let span = encode_otlp_span("tr", "sp", None, "turn", 10, 20, &attrs, false);
-        assert_eq!(span["startTimeUnixNano"], "10000000");
-        assert_eq!(span["status"]["code"], 1);
-    }
-}
+pub use backend::{
+    APP_IDENTITY, APP_PRODUCT, APP_REPOSITORY_URL, AppIdentity, DEFAULT_SHUTDOWN_TIMEOUT_MILLIS,
+    DISABLED_FEEDBACK_WARNING, MAX_TIMER_DELAY_MILLIS, NON_CANONICAL_EVENT_WARNING,
+    ORACLE_PACKAGE_VERSION, OpenTelemetryBackendDependencies, OpenTelemetrySessionBackend,
+    OpenTelemetrySessionBackendPlugin, SessionTelemetryOtelError, format_js_number, is_feedback,
+};
+pub use identity::{
+    ANONYMOUS_USER_ID_FILE_NAME, DSH_HOME_ENV, get_or_create_anonymous_user_id, resolve_dsh_home,
+};
+pub use otlp::{InstrumentationScope, OtlpHttpJsonExporter, OtlpLogRecord, serialize_logs_request};
+pub use reporter::{
+    SESSION_LOG_MAX_REQUEST_BYTES, SessionLogFailureHook, SessionLogOptions, SessionLogRecord,
+    SessionLogReporter, resolve_session_log_limits,
+};
+pub use types::{
+    CanonicalSession, CompressionAlgorithm, Config, DEFAULT_TELEMETRY_MODE,
+    FeedbackCommittedInspection, LogExporterOptions, PassThroughRedactor, RecordRedactor,
+    SessionLogProcessorOptions, SessionTelemetryChannel, SessionTelemetryMode,
+    SessionTelemetryRecord, SessionTelemetrySeverity, SessionTelemetrySharingStatus,
+    SessionTelemetrySourceEvent, TelemetryAttributeValue, TelemetryLogger, TracingTelemetryLogger,
+};
