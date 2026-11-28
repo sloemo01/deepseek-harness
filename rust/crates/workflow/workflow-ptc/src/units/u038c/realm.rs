@@ -42,7 +42,18 @@ fn display_json_as_javascript(value: &Value) -> String {
         Value::Bool(value) => value.to_string(),
         Value::Number(value) => value.to_string(),
         Value::String(value) => value.clone(),
-        Value::Array(_) | Value::Object(_) => serde_json::to_string(value).unwrap_or_default(),
+        // Array.prototype.toString joins element string coercions and renders
+        // null/undefined entries as empty segments. Plain objects use their
+        // ordinary Object.prototype string tag rather than JSON text.
+        Value::Array(entries) => entries
+            .iter()
+            .map(|entry| match entry {
+                Value::Null => String::new(),
+                nested => display_json_as_javascript(nested),
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        Value::Object(_) => "[object Object]".to_owned(),
     }
 }
 
@@ -160,5 +171,10 @@ mod tests {
         );
         assert_eq!(render_thrown_value(&json!("plain")), "plain");
         assert_eq!(render_thrown_value(&json!(null)), "null");
+        assert_eq!(render_thrown_value(&json!([1, null, ["x"]])), "1,,x");
+        assert_eq!(
+            render_thrown_value(&json!({"other": true})),
+            "[object Object]"
+        );
     }
 }

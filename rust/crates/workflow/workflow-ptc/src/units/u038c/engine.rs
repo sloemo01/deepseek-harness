@@ -318,6 +318,14 @@ pub struct PtcWorkflowEngine {
 }
 
 impl PtcWorkflowEngine {
+    /// Service names the TypeScript plugin declares through `static inject`.
+    pub const INJECT: [&'static str; 4] = [
+        "subagents",
+        "ptcRuntime",
+        "sandboxPolicy",
+        "workingDirectory",
+    ];
+
     pub fn new(
         config: Config,
         subagents: Arc<dyn WorkflowSubagentRuntime>,

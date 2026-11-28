@@ -34,10 +34,12 @@ pub use host::{
     guest_url, progress_batch, workflow_program, workflow_program_for_format, workflow_result,
 };
 pub use meta::validate_meta;
-pub use realm::{MaterializeError, materialize_from_realm, materialize_json, render_thrown_value};
+pub use realm::{
+    MaterializeError, materialize_from_realm, materialize_json, render_thrown, render_thrown_value,
+};
 pub use runtime::{
-    ChildHandle, ChildPort, ClosureScript, ExecutionObserver, NoopExecutionObserver,
-    WorkflowExecution, WorkflowScript, default_label,
+    AgentOptions, ChildHandle, ChildPort, ClosureScript, ExecutionObserver, NoopExecutionObserver,
+    SharedChildResult, WorkflowExecution, WorkflowScript, default_label,
 };
 pub use schema::{JsonSchemaError, assert_object_json_schema, assert_supported_json_schema};
 pub use types::{
