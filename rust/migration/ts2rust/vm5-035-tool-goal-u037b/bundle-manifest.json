@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-035-tool-goal-u037b",
+  "file_count": 3,
+  "files": [
+    "packages/goal/tool-goal/src/authority.ts",
+    "packages/goal/tool-goal/src/index.ts",
+    "packages/goal/tool-goal/src/wrapup.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
