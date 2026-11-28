@@ -19,7 +19,6 @@ use dsh_core_agent_loop::{
     ToolOutcome, ToolRequest, ToolResolver, ToolResult, TurnEndReason, TurnError, TurnEvent,
     TurnInput, TurnSession,
 };
-use dsh_core_session::units::u023a::derive_messages;
 use dsh_core_tools::units::u022a::ToolRegistry;
 use dsh_core_tools::units::u022b::{
     HarnessError, ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolExecutionInput,
@@ -507,8 +506,11 @@ impl TurnSession for LiveAgentTurnSession {
     }
 
     async fn model_messages(&self) -> Result<Vec<dsh_core_agent_loop::ModelMessage>, Failure> {
-        let messages = derive_messages(&self.agent.events())
-            .map_err(|error| failure("INVALID_SESSION_HISTORY", error))?;
+        let messages = self
+            .agent
+            .session()
+            .derive_messages()
+            .map_err(|error| failure("INVALID_SESSION_HISTORY", error.to_string()))?;
         let mut projected = Vec::new();
         for value in messages {
             let role = match value.get("role").and_then(Value::as_str) {
