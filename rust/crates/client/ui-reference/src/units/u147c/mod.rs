@@ -2,6 +2,9 @@
 
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
+mod view;
+pub use view::{OpenFile, Reference};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     File,
