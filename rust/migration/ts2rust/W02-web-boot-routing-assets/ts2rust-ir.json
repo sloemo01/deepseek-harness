@@ -1,0 +1,438 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/client/web/src/apply-injections.ts",
+      "bytes": 1785,
+      "lines": 53,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-host-webserver",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IndexInjection",
+                "local": "IndexInjection"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "applyIndexInjections"
+      ],
+      "exportDetails": [
+        {
+          "name": "applyIndexInjections",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertNever",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function assertNever(row: never): never {\n  throw new Error(`web boot: unknown index injection row ${JSON.stringify(row)}`)\n}",
+          "params": [
+            {
+              "name": "row",
+              "type": "never",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new Error(`web boot: unknown index injection row ${JSON.stringify(row)}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "applyIndexInjections",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function applyIndexInjections(\n  rows: readonly IndexInjection[],\n  loadScript: (src: string) => Promise<void>,\n): Promise<void> {\n  for (const row of rows) {\n    switch (row.kind) {\n      case 'global':\n        (globalThis as Record<string, unknown>)[row.name] = row.value\n        break\n      case 'script': {\n        const el = document.createElement('script')\n        el.textContent = row.text\n        ;(row.placement === 'head' ? document.head : document.body).append(el)\n        break\n      }\n      case 'script-src':\n        await loadScript(row.src)\n        break\n      case 'script-preload':\n        // Some transports cannot preload without executing; loadScript owns the actual request.\n        break\n      case 'style': {\n        const el = document.createElement('style')\n        el.textContent = row.text\n        document.head.append(el)\n        break\n      }\n      case 'html':\n        (row.placement === 'head' ? document.head : document.body).insertAdjacentHTML('beforeend', row.html)\n        break\n      default:\n        assertNever(row)\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "rows",
+              "type": "readonly IndexInjection[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "loadScript",
+              "type": "(src: string) => Promise<void>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  for (const row of rows) {\n    switch (row.kind) {\n      case 'global':\n        (globalThis as Record<string, unknown>)[row.name] = row.value\n        break\n      case 'script': {\n        const el = document.createElement('script')\n        el.textContent = row.text\n        ;(row.placement === 'head' ? document.head : document.body).append(el)\n        break\n      }\n      case 'script-src':\n        await loadScript(row.src)\n        break\n      case 'script-preload':\n        // Some transports cannot preload without executing; loadScript owns the actual request.\n        break\n      case 'style': {\n        const el = document.createElement('style')\n        el.textContent = row.text\n        document.head.append(el)\n        break\n      }\n      case 'html':\n        (row.placement === 'head' ? document.head : document.body).insertAdjacentHTML('beforeend', row.html)\n        break\n      default:\n        assertNever(row)\n    }\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/boot.ts",
+      "bytes": 5965,
+      "lines": 136,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BootManifest",
+                "local": "BootManifest"
+              },
+              {
+                "imported": "ClientModuleCreateOptions",
+                "local": "ClientModuleCreateOptions"
+              },
+              {
+                "imported": "ClientModuleSystem",
+                "local": "ClientModuleSystem"
+              },
+              {
+                "imported": "DshWindow",
+                "local": "DshWindow"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./boot-client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "bootClient",
+                "local": "bootClient"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./boot-page.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BootPage",
+                "local": "BootPage"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./mount.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mountClient",
+                "local": "mountClient"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./seed.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "getStaticModules",
+                "local": "getStaticModules"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./window-drag/recall.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "installWindowDragRecall",
+                "local": "installWindowDragRecall"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./base.css",
+          "clause": {
+            "sideEffectOnly": true
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "BootSeams",
+        "AppWebEntry"
+      ],
+      "exportDetails": [
+        {
+          "name": "BootSeams",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "AppWebEntry",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "BootSeams",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type BootSeams = Pick<ClientModuleCreateOptions, 'loadBundle' | 'resolveAsset'>",
+          "aliasType": "Pick<ClientModuleCreateOptions, 'loadBundle' | 'resolveAsset'>"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "AppWebEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class AppWebEntry {\n  private readonly container: HTMLElement\n  private readonly seams: BootSeams | undefined\n  private readonly page: BootPage\n  private ctx: Context | undefined\n  private stopDragRecall: (() => void) | undefined\n  private modules: ClientModuleSystem | undefined\n  private manifest!: BootManifest\n\n  /**\n   * Draw the boot page; {@link run} starts the loader.\n   * @param container - Application mount point.\n   * @param seams - Optional module transport replacement.\n   */\n  constructor(container: HTMLElement, seams?: BootSeams) {\n    this.container = container\n    this.seams = seams\n    this.page = new BootPage(container)\n  }\n\n  /**\n   * Load and activate every client entry, audit activation, then hand the\n   * mount point to the UI renderer. A required-entry failure remains visible\n   * on the boot page; optional-entry failures are reported to the console and\n   * the application mounts without them.\n   * @param onFailure - Optional carrier-owned fatal presentation; keeps the boot page visible.\n   * @returns Resolves after application mount or failure reporting.\n   */\n  async run(onFailure?: (reason: unknown) => void): Promise<void> {\n    try {\n      // Boot-readiness gate: whichever bootstrap applies the injection table\n      // settles this deferred once every row has taken effect — the served\n      // index resolves it in the rendered tail, so the await returns on the\n      // next microtask; an asynchronous bootstrap resolves it after its last\n      // row, or rejects it into the failure rendering below. An absent global\n      // means no bootstrap owns the document and there is nothing to wait for.\n      await (globalThis as { __DSH_BOOT_READY__?: { promise: Promise<void> } }).__DSH_BOOT_READY__?.promise\n      const win = globalThis as DshWindow\n      const moduleLoader = win.__ModuleLoader__\n      if (moduleLoader === undefined) {\n        throw new Error('web boot: window.__ModuleLoader__ bootstrap facade is missing')\n      }\n      // A pre-injected transport (the worker preview page) owns bundle and asset\n      // bytes; its loadBundle and resolveAsset are the defaults and explicit seams still win. The global\n      // is `ClientTransportHooks`, owned by @deepseek-ai/dsh-client-connection;\n      // this structural slice reads two optional members without adding a\n      // package edge.\n      const transport = (globalThis as {\n        __DSH_TRANSPORT__?: Pick<ClientModuleCreateOptions, 'loadBundle' | 'resolveAsset'>\n      }).__DSH_TRANSPORT__\n      const modules = moduleLoader.create({\n        boot: win.__DSH_BOOT__,\n        staticModules: getStaticModules(),\n        ...transport?.loadBundle === undefined ? {} : { loadBundle: transport.loadBundle },\n        ...transport?.resolveAsset === undefined ? {} : { resolveAsset: transport.resolveAsset },\n        ...this.seams,\n      })\n      this.modules = modules\n      this.manifest = modules.manifest\n\n      const prefetching = this.prefetchImmediateTier(modules)\n      const ctx = new Context()\n      this.ctx = ctx\n      this.page.setTotal(this.manifest.plugins.length)\n      await prefetching\n      await bootClient({\n        ctx,\n        modules,\n        manifest: this.manifest,\n        // A failed entry may be optional; only the audit decides whether the boot page reports a failure.\n        onEntryState: (name, state) => {\n          if (state !== 'failed') this.page.setState(name, state)\n        },\n      })\n      // The shell owns the one watcher that keeps Electron's window drag rects in\n      // step with the rows that own them (electron#32341), so no chrome row has to\n      // know that trap. It installs before the first mount, so the surface the\n      // renderer draws is the one the first frame measures.\n      this.stopDragRecall = installWindowDragRecall({ document: this.container.ownerDocument })\n      await mountClient(ctx, this.container)\n    } catch (reason) {\n      console.error(reason)\n      if (onFailure !== undefined) onFailure(reason)\n      else this.page.fail(reason instanceof Error ? reason.message : String(reason))\n    }\n  }\n\n  /** Dispose the client plugin tree and whichever page owns the mount point. */\n  async dispose(): Promise<void> {\n    this.stopDragRecall?.()\n    this.stopDragRecall = undefined\n    const ctx = this.ctx\n    this.ctx = undefined\n    try {\n      if (ctx !== undefined) await ctx.fiber.dispose()\n    } finally {\n      try {\n        await this.modules?.dispose()\n      } finally {\n        this.page.dispose()\n      }\n    }\n  }\n\n  /** Prefetch stage-one bundles and their dynamic requests before concurrent plugin imports. */\n  private async prefetchImmediateTier(modules: ClientModuleSystem): Promise<void> {\n    await Promise.all(this.manifest.plugins\n      .filter(row => row.immediately)\n      .map(row => modules.prefetch(row.id).catch((_prefetchError: unknown) => {\n        // Prefetch only starts transport early; the Loader import retries and reports this bundle failure.\n      })))\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "container",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "HTMLElement",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "seams",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "BootSeams | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "page",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "BootPage",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ctx",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "Context | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stopDragRecall",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "(() => void) | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "modules",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "ClientModuleSystem | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "manifest",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "BootManifest",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "container",
+                  "type": "HTMLElement",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "seams",
+                  "type": "BootSeams",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.container = container\n    this.seams = seams\n    this.page = new BootPage(container)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "run",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "onFailure",
+                  "type": "(reason: unknown) => void",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    try {\n      // Boot-readiness gate: whichever bootstrap applies the injection table\n      // settles this deferred once every row has taken effect — the served\n      // index resolves it in the rendered tail, so the await returns on the\n      // next microtask; an asynchronous bootstrap resolves it after its last\n      // row, or rejects it into the failure rendering below. An absent global\n      // means no bootstrap owns the document and there is nothing to wait for.\n      await (globalThis as { __DSH_BOOT_READY__?: { promise: Promise<void> } }).__DSH_BOOT_READY__?.promise\n      const win = globalThis as DshWindow\n      const moduleLoader = win.__ModuleLoader__\n      if (moduleLoader === undefined) {\n        throw new Error('web boot: window.__ModuleLoader__ bootstrap facade is missing')\n      }\n      // A pre-injected transport (the worker preview page) owns bundle and asset\n      // bytes; its loadBundle and resolveAsset are the defaults and explicit seams still win. The global\n      // is `ClientTransportHooks`, owned by @deepseek-ai/dsh-client-connection;\n      // this structural slice reads two optional members without adding a\n      // package edge.\n      const transport = (globalThis as {\n        __DSH_TRANSPORT__?: Pick<ClientModuleCreateOptions, 'loadBundle' | 'resolveAsset'>\n      }).__DSH_TRANSPORT__\n      const modules = moduleLoader.create({\n        boot: win.__DSH_BOOT__,\n        staticModules: getStaticModules(),\n        ...transport?.loadBundle === undefined ? {} : { loadBundle: transport.loadBundle },\n        ...transport?.resolveAsset === undefined ? {} : { resolveAsset: transport.resolveAsset },\n        ...this.seams,\n      })\n      this.modules = modules\n      this.manifest = modules.manifest\n\n      const prefetching = this.prefetchImmediateTier(modules)\n      const ctx = new Context()\n      this.ctx = ctx\n      this.page.setTotal(this.manifest.plugins.length)\n      await prefetching\n      await bootClient({\n        ctx,\n        modules,\n        manifest: this.manifest,\n        // A failed entry may be optional; only the audit decides whether the boot page reports a failure.\n        onEntryState: (name, state) => {\n          if (state !== 'failed') this.page.setState(name, state)\n        },\n      })\n      // The shell owns the one watcher that keeps Electron's window drag rects in\n      // step with the rows that own them (electron#32341), so no chrome row has to\n      // know that trap. It installs before the first mount, so the surface the\n      // renderer draws is the one the first frame measures.\n      this.stopDragRecall = installWindowDragRecall({ document: this.container.ownerDocument })\n      await mountClient(ctx, this.container)\n    } catch (reason) {\n      console.error(reason)\n      if (onFailure !== undefined) onFailure(reason)\n      else this.page.fail(reason instanceof Error ? reason.message : String(reason))\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.stopDragRecall?.()\n    this.stopDragRecall = undefined\n    const ctx = this.ctx\n    this.ctx = undefined\n    try {\n      if (ctx !== undefined) await ctx.fiber.dispose()\n    } finally {\n      try {\n        await this.modules?.dispose()\n      } finally {\n        this.page.dispose()\n      }\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "prefetchImmediateTier",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "modules",
+                  "type": "ClientModuleSystem",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await Promise.all(this.manifest.plugins\n      .filter(row => row.immediately)\n      .map(row => modules.prefetch(row.id).catch((_prefetchError: unknown) => {\n        // Prefetch only starts transport early; the Loader import retries and reports this bundle failure.\n      })))\n  }",
+              "async": true,
+              "typeParameters": []
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

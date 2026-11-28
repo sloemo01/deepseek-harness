@@ -1,9 +1,12 @@
-//! Browser composition root for the Rust/WASM web client.
-//!
-//! `boot` owns the generated wasm-bindgen entry and document boot contract;
-//! `transport` owns browser carriers for the canonical Typert Remote protocol;
-//! `app` owns the product conversation workspace composition.
+//! Platform-neutral browser-client boot and application state.
 
 pub mod app;
 pub mod boot;
-pub mod transport;
+
+pub use app::{BootAssetResolver, BrowserApp};
+pub use boot::{
+    BOOT_CONFIG_GLOBAL, BootConfig, BootConfigError, DEFAULT_API_BASE, DEFAULT_ASSET_BASE,
+    GATEWAY_MUX_PATH, InitialRoute, ResolvedBootConfig, api_url_for_endpoint,
+    asset_url_for_reference, boot_config_from_globals, parse_boot_config,
+    parse_initial_route_location, resolve_boot_config, websocket_url_for_path,
+};

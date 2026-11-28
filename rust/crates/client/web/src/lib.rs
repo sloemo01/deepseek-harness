@@ -10,3 +10,4 @@ pub mod webclient;
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-boot"))]
 pub mod units;
+pub mod webclient;
