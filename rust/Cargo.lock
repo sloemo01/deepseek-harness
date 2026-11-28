@@ -1826,6 +1826,9 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "serde_json",
+ "sha1",
 ]
 
 [[package]]
@@ -1840,8 +1843,16 @@ dependencies = [
 name = "dsh-client-remote-connection"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
+ "chrono",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "hmac",
+ "rand 0.9.5",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]
