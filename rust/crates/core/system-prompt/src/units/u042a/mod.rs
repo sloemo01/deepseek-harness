@@ -6,6 +6,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 
+pub mod render;
+
+pub use render::{
+    AssembledContext, AssembledSection, ContextSnapshotSection, PERSONA_PREFIX_SECTION,
+    PERSONA_SUFFIX_SECTION, PromptAssembly, TOOL_ORDER_REST, interpolate_prompt_text,
+    join_context_sections, render_context_sections, render_context_snapshot, render_prompt,
+};
+
 /// Projection key and version matching `sectionAdmissionsDefinition`.
 pub const SECTION_ADMISSIONS_PROJECTION_KEY: &str = "systemSections";
 pub const SECTION_ADMISSIONS_STATE_VERSION: u32 = 4;
