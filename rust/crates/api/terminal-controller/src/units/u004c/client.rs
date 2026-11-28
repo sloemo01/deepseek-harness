@@ -3,7 +3,7 @@
 use super::bindings::TerminalBindings;
 use super::close_requests::{TerminalCloseRequest, TerminalCloseRequests};
 use super::inventory::TerminalInventory;
-use super::model::{TerminalRetain, TerminalView};
+use super::model::TerminalView;
 use super::remote::TerminalRemote;
 use super::retention::TerminalWindowHold;
 use super::roster::{TerminalRosterListener, TerminalRosterWatch, TerminalRosters};
@@ -53,12 +53,10 @@ pub struct ClientTerminals {
     rosters: Arc<TerminalRosters>,
     adopted: Mutex<HashSet<WebTerminalId>>,
     open_tabs: Mutex<Vec<TerminalOpenTab>>,
-    runtime: dsh_prelude::tokio::runtime::Handle,
 }
 
 impl ClientTerminals {
     pub fn start(remote: Arc<dyn TerminalRemote>, storage: Arc<dyn KeyValueStorage>) -> Arc<Self> {
-        let runtime = dsh_prelude::tokio::runtime::Handle::current();
         let requests = Arc::new(TerminalCloseRequests::new(Arc::clone(&storage)));
         let closed: HashSet<_> = requests
             .pending()
@@ -66,7 +64,7 @@ impl ClientTerminals {
             .map(|request| request.id)
             .collect();
         let storage_for_bindings = Arc::clone(&storage);
-        let service: Arc<Self> = Arc::new_cyclic(|weak_service: &std::sync::Weak<Self>| {
+        let service = Arc::new_cyclic(|weak_service: &std::sync::Weak<Self>| {
             let roster_service = weak_service.clone();
             Self {
                 close_failures: SnapshotStore::new(Vec::new()),
@@ -81,7 +79,6 @@ impl ClientTerminals {
                 bindings: Arc::new(TerminalBindings::new(storage_for_bindings)),
                 holds: Mutex::new(HashMap::new()),
                 rosters: TerminalRosters::new(
-                    runtime.clone(),
                     Arc::clone(&remote),
                     Arc::new(move |session, terminals| {
                         if let Some(service) = roster_service.upgrade() {
@@ -101,7 +98,6 @@ impl ClientTerminals {
                 ),
                 adopted: Mutex::new(HashSet::new()),
                 open_tabs: Mutex::new(Vec::new()),
-                runtime,
             }
         });
         for request in service.requests.pending() {
@@ -129,13 +125,6 @@ impl ClientTerminals {
             .clone()
             .unwrap_or_else(|| dsh_prelude::uuid::Uuid::new_v4().to_string());
         self.bindings.set(session, content_id, &id);
-        let retain_service = Arc::clone(self);
-        let retain_session = session.clone();
-        let retain_id = id.clone();
-        let retain: TerminalRetain = Arc::new(move |cancellation| {
-            let hold = retain_service.hold(&retain_session, &retain_id);
-            Box::pin(async move { hold.ready(&cancellation).await })
-        });
         let view = TerminalView::new(
             session.clone(),
             Arc::clone(&self.remote),
@@ -144,13 +133,12 @@ impl ClientTerminals {
             id.clone(),
             saved.is_none(),
             shell_path,
-            retain,
         );
         session_views.insert(key.into(), Arc::clone(&view));
         drop(views);
         self.reconcile_holds();
         let refresh = Arc::clone(&view);
-        self.runtime.spawn(async move {
+        dsh_prelude::tokio::spawn(async move {
             let _ = refresh.refresh().await;
         });
         view
@@ -332,12 +320,7 @@ impl ClientTerminals {
                 return Arc::clone(existing);
             }
         }
-        let hold = TerminalWindowHold::start(
-            self.runtime.clone(),
-            Arc::clone(&self.remote),
-            session.clone(),
-            id.clone(),
-        );
+        let hold = TerminalWindowHold::start(Arc::clone(&self.remote), session.clone(), id.clone());
         session_holds.insert(id.clone(), Arc::clone(&hold));
         hold
     }
@@ -411,7 +394,7 @@ impl ClientTerminals {
         holds.retain(|_, session_holds| !session_holds.is_empty());
         drop(holds);
         for hold in releasing {
-            self.runtime.spawn(async move { hold.dispose().await });
+            dsh_prelude::tokio::spawn(async move { hold.dispose().await });
         }
     }
 
@@ -484,7 +467,7 @@ impl ClientTerminals {
             .expect("client terminal closing poisoned")
             .insert(record.id.clone());
         let service = Arc::clone(self);
-        self.runtime.spawn(async move {
+        dsh_prelude::tokio::spawn(async move {
             let result = async {
                 if let Some(view) = view.as_ref() {
                     view.close().await?;

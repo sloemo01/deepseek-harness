@@ -243,6 +243,8 @@ impl BrowserTerminal {
                 screen: state.screen.serialize(),
                 info: state.info.clone(),
                 writable,
+                encoded_screen: None,
+                styled_screen: None,
                 input_window,
             };
             state.followers.insert(id, follower.clone());

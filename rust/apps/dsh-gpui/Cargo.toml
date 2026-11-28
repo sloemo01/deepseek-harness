@@ -52,6 +52,7 @@ dsh-fs-fs-local = { path = "../../crates/fs/fs-local" }
 dsh-host-open-in-app = { path = "../../crates/host/open-in-app" }
 vt100 = "0.18.1"
 dsh-client-ui-sidebar-terminal = { path = "../../crates/client/ui-sidebar-terminal" }
+dsh-api-terminal-controller = { path = "../../crates/api/terminal-controller" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

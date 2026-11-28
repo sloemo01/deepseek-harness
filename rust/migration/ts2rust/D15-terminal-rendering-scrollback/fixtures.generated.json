@@ -1,0 +1,457 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/api/terminal-controller",
+      "testFileCount": 12,
+      "testFiles": [
+        {
+          "path": "packages/api/terminal-controller/tests/bindings.client.spec.ts",
+          "lines": 56,
+          "bytes": 2520,
+          "sha256": "f3b05bbdbd1f003f114ff96d2ef8874a6022893ef64ae07cf780de2cc99822e2",
+          "testNames": [
+            "keeps current-window values usable when storage is absent or inaccessible",
+            "preserves other windows records through interleaved writes, closes and reloads"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/controller.spec.ts",
+          "lines": 1037,
+          "bytes": 61705,
+          "sha256": "279bf6ce4f49bfcc09d1566cf1bde3e92a7c00fd4acce6238709200e4d61cdab",
+          "testNames": [
+            "Agent terminals",
+            "TerminalController",
+            "accepts an omitted shell profile and defaults configured arguments to an empty list",
+            "allows Agent sandbox-mode changes while retaining the same user terminal",
+            "applies the Session limit to agent terminals",
+            "captures the validated directory before a delayed shell lookup",
+            "classifies missing and closing terminal identities for localized recovery actions",
+            "cleans up a Session when its real Agent plugin fiber is disposed",
+            "counts a failed Agent allocation awaiting cleanup toward the Session limit only",
+            "creates the environment default shell and keeps an existing identity when that default changes",
+            "deduplicates Windows executable paths regardless of letter case",
+            "deduplicates concurrent creates, scopes access by Session, and preserves terminals when a stream aborts",
+            "discovers installed shells once per path, preserves default arguments, and refuses unlisted paths",
+            "drives its terminal through the handle and closes it while the agent controls it",
+            "fails before allocation when a confined policy has no sandbox provider",
+            "frees the Agent slot when its terminal exits",
+            "honors cancellation before reading environment limits",
+            "keeps failed allocations reserved until their cleanup succeeds",
+            "keeps the committed identity on repeated creation and counts pending reservations toward the Session limit",
+            "lets close reclaim an allocation whose request failed while close was waiting",
+            "lets the Session limit bound Agent terminals when the Agent limit is larger",
+            "limits Agent-controlled terminals and frees the slot when the person takes over",
+            "lists each executable name once when PATH reaches the default shell through another directory",
+            "logs a failed history cleanup and still closes the terminal",
+            "opens a confined agent terminal and publishes its origin, control and sandbox mode",
+            "prefers the first discovered preferred shell and otherwise uses the default",
+            "propagates environment cancellation before verifying an executable",
+            "propagates optional-shell discovery transport errors and cancellation",
+            "publishes the carrier input window in the attachment snapshot",
+            "reads and observes any terminal of the Session but not another Session",
+            "reclaims confirmed idle processes and preserves closed identity exclusion after removing their screens",
+            "reclaims retained failed allocations when the owning Session ends",
+            "rejects a delayed create after close even when that identity has never been allocated",
+            "rejects invalid dimensions and unavailable shells before allocating a process",
+            "rejects invalid wire identities and names without changing retained terminals",
+            "rejects original, duplicate and later creates when close arrives during allocation",
+            "removes the history file of a failed Agent allocation after its cleanup",
+            "reports a terminal closed while its screen read drains as unavailable",
+            "reports an unavailable configured shell without consulting the provider default",
+            "resolves execution services from an Agent plugin context without consumer injections",
+            "restores a running terminal after its default executable becomes unavailable",
+            "retains a known terminal without Agent resolution and fences stream admission after explicit close",
+            "retains a terminal when process cleanup fails so closing can be retried",
+            "retains cleanup failures from both Session and Host disposal for explicit retry",
+            "retains failed allocation cleanup for a later explicit close",
+            "routes ordered input and resize through the current Remote attachment",
+            "session/event",
+            "shares cleanup between the Session and Host effects while awaiting process termination",
+            "shell resolution",
+            "starts a full-access agent terminal in the requested directory and environment, keeping its own variables",
+            "streams whole rosters on open, state changes and close until cancellation",
+            "terminates committed processes when the Session effect ends",
+            "trims Agent terminal titles and rejects blank or over-long ones before allocating",
+            "uses an explicit profile without querying the environment and preserves its name and arguments",
+            "uses recovered directory values for new creation and leaves environment reads unvalidated",
+            "uses the Session working directory without requiring a sandbox provider",
+            "uses the current directory for new user terminals while retaining earlier directories and permissions",
+            "waits for pending allocation when explicitly closing and rolls back cancellation before publication",
+            "waits for pending creation during Host disposal and rolls back its process before resolving",
+            "wakes a waiting roster consumer and keeps other watchers when one stops"
+          ],
+          "expectCount": 251
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/input.ts",
+          "lines": 17,
+          "bytes": 762,
+          "sha256": "bfce376a4fa5abb8cddb4f566c34ff433aef442b91ebed7d775e5924dbc8d52e",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/inventory.client.spec.ts",
+          "lines": 143,
+          "bytes": 6747,
+          "sha256": "101bbc2417b777f039ca6e576581289c50810c5eafd7ce8fbe8a66f558752992",
+          "testNames": [
+            "adopts a whole roster: listed terminals update and unlisted ones leave the list",
+            "does not discover unused inventories on reconnect and refreshes a settled inventory once",
+            "drops terminals a roster received during loading omits, keeping later acknowledged ones",
+            "ignores rosters after disposal",
+            "joins outstanding requests on disposal and rejects their late results",
+            "merges creation, rename, state frames and closure over an older pending list",
+            "preserves a non-Error transport rejection as the cached failure cause",
+            "retains an empty list and a discovery failure until an explicit shared retry"
+          ],
+          "expectCount": 28
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/model.client.spec.ts",
+          "lines": 589,
+          "bytes": 28062,
+          "sha256": "ebc577abd3ef60a001d12572a6063ae605413975a22754bdc2ad39f21d25f37d",
+          "testNames": [
+            "allows retry after failed process cleanup and never reconnects while close is pending",
+            "classifies a Host RemoteError carrying the carrier code as failed, not disconnected",
+            "classifies a discovery carrier failure as disconnected and supports explicit retry",
+            "counts queued resize frames against the Client buffer and cancels unsent commands on overflow",
+            "discards the old generation budget and never replays unacknowledged input after reconnect",
+            "does not publish a close result or reconnect after disposal",
+            "does not wait for the DOM callback of a screen whose generation was already cancelled at delivery",
+            "drops waiting commands when input is refused and never replays them on a new attachment",
+            "exposes a localized quota error and clears it after a successful retry",
+            "ignores a successful rename after the view is disposed",
+            "ignores an already delivered screen when its attachment is replaced before the model receives it",
+            "ignores an already settled stream error after a newer attachment has become writable",
+            "ignores controls before mount and after detach, then reuses the process on remount",
+            "keeps a burst of short commands within the advertised inbox and resumes on acknowledgements",
+            "keeps output attached after an input refusal and stops further input",
+            "marks only person-produced input as typed",
+            "publishes remote control transfer without replacing the retained screen",
+            "refuses a single escaped input frame larger than the carrier window before sending it",
+            "rejects acknowledgements for commands still waiting in the Client queue",
+            "rejects an out-of-order acknowledgement and reports synchronous send failures",
+            "releases a pending screen render on carrier generation cancellation and accepts the replacement screen",
+            "releases the UTF-8 input budget only on acknowledgement",
+            "renames an existing terminal, skips unchanged names, and exposes rename failures",
+            "reports an attachment ending while the shell is still running and permits manual reconnect",
+            "retains an exited screen and closes controls when its stream ends",
+            "retains state when disposal overtakes successful allocation or a failed discovery",
+            "sends input and clamped resize in order without waiting for acknowledgements",
+            "treats carrier loss as disconnected only for the active attachment",
+            "waits for complete-frame capacity and sends queued write and resize commands in order",
+            "waits for render acknowledgement before publishing subsequent output"
+          ],
+          "expectCount": 58
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/recovery.client.spec.ts",
+          "lines": 946,
+          "bytes": 45257,
+          "sha256": "cf483ad07d5e4eaa1525582cec83ca0fd8bf73214937f7b73e6d5f2fada13633",
+          "testNames": [
+            "applies each whole roster to a loaded Session list before watchers run, adding and dropping terminals",
+            "closes a saved inactive occurrence without mounting a view after reload",
+            "closes an inactive restored tab by tab identity and retries saved close requests after reload",
+            "connection/reset",
+            "creates new terminal identities without reading the Session list",
+            "discovers menu choices without creating a process and remembers a choice before opening its tab",
+            "does not allocate after close or disposal overtakes discovery",
+            "does not recreate a recovered terminal that disappeared after the recovery list was shown",
+            "ignores a delayed retention failure after the restored view was disposed",
+            "ignores an unknown tab and retries only saved close requests",
+            "ignores late inventory after disposal and excludes missing bindings and saved close requests",
+            "joins a failed reconnect lookup during plugin disposal without publishing another failure",
+            "keeps cleanup usable in memory when storage access itself is denied",
+            "keeps close requests usable without browser storage",
+            "keeps concurrent windows close requests independent and removes only the settled request",
+            "keeps identical occurrence keys in different Sessions independent across reload",
+            "keeps launch usable when browser storage is denied and stops late shell discovery after close",
+            "keeps new terminals with colliding layout-local tab ids independent across shared-storage windows",
+            "keeps other holds usable when releasing one transport fails",
+            "logs a failed roster stream",
+            "offers retained processes when their saved occurrence is absent from the restored layout",
+            "persists occurrence identities before allocation and removes them on close without saving process output",
+            "preserves a close failure from a non-Error rejection",
+            "preserves a missing terminal failure across remounts without retrying discovery",
+            "queries current held views after a slow recovery response and reports discovery errors",
+            "recovers Host terminals by Session while excluding held, pending-close, and already-closed identities",
+            "recovers a listed process without creating another, including its title and screen",
+            "refreshes after late plugin activation and retains a failed refresh for explicit retry",
+            "refreshes each discovered Session once per reconnect and ignores the initial connection notification",
+            "removes a view synchronously, keeps cleanup retryable, and never deletes a replacement view",
+            "reopens a failed roster stream when the connection resets",
+            "reports a missing saved terminal after reload and never starts a replacement shell",
+            "restores the same terminal in the same occurrence after reload without opening a recovery duplicate",
+            "retains an inactive close failure with its tab title until retry succeeds",
+            "retains only open saved occurrences across inactive Sessions and deduplicates their Host identities",
+            "retains the last selection across a failed automatic launch",
+            "retries lost create acknowledgements with the saved id and closes after a refused allocation",
+            "shares failed discovery between views and keeps a disposed view from cancelling another waiter",
+            "shares one Session list across concurrent and later restored terminal views",
+            "shows a missing terminal when retention loses the race to Host cleanup, without allocating a replacement",
+            "skips unrelated storage and cleanup keys removed during enumeration",
+            "starts automatically and deduplicates overlapping mounts and refreshes",
+            "treats bound, viewed and closing terminals as represented in this window",
+            "updates a restored inactive terminal title and ignores late results after disposal",
+            "waits for an in-flight creation while close detaches immediately and prevents a late connection",
+            "waits for both active and detached stream finalizers during plugin disposal without closing Host processes",
+            "waits for pending cleanup during service disposal without publishing a late failure",
+            "waits for the window hold acknowledgement before restoring an output attachment"
+          ],
+          "expectCount": 154
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/retention.client.spec.ts",
+          "lines": 65,
+          "bytes": 3244,
+          "sha256": "b6917dd6248eccd260006bb03daf5947e63a4aab3933fe5ca566d78d5f9bb5bb",
+          "testNames": [
+            "cancels an acknowledgement waiter independently of another view of the same terminal",
+            "fails pending and later attachments when the Host ends an acknowledged hold",
+            "preserves a non-Error transport failure as the cause of the failed hold"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/retention.spec.ts",
+          "lines": 196,
+          "bytes": 8480,
+          "sha256": "9c64d97f0bd2287a9a0919f521edbff4dc9de1b812a7c9cc9c2b1327babadb2b",
+          "testNames": [
+            "bounds native timers without shortening a configured cleanup retry",
+            "can disable automatic reclamation while retaining explicit cleanup and cancellation",
+            "discards an asynchronous observation invalidated by a reconnect and its subsequent disconnect",
+            "does not overlap activity queries when a disconnect schedules work during an outstanding observation",
+            "invalidates elapsed grace on failed inspection, input, and intervening shell revisions",
+            "joins explicit cleanup, closes held streams, and cancels timers on disposal",
+            "keeps failed cleanup closed to new holders and retries once without a new idle grace",
+            "retains two independent windows and starts a fresh grace after the last disconnect",
+            "starts the whole idle grace at the first positive observation and clears only at its deadline",
+            "waits for pending cleanup when the observation settles first during disposal",
+            "waits for the in-flight observation before reporting a disposal cleanup failure"
+          ],
+          "expectCount": 35
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/roster.client.spec.ts",
+          "lines": 149,
+          "bytes": 6738,
+          "sha256": "9c45c5c89a3a2db8860ebfd98bb9f87fbea27bd2667e9cb1f2667b541d19c187",
+          "testNames": [
+            "accepts a release that arrives after disposal",
+            "contains a failing listener while other watchers keep receiving rosters",
+            "keeps a replacement stream when an earlier watcher releases after its stream failed",
+            "reopens a failed stream for its remaining watchers on resume and leaves live streams alone",
+            "reports a roster that closes before its first frame",
+            "reports a stream failure and starts a new stream for the next watcher",
+            "shares one stream per Session, replays the latest roster to a late watcher and stops with the last release",
+            "treats an end after the first frame as a carrier interruption rather than a failure"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/screen.spec.ts",
+          "lines": 75,
+          "bytes": 3636,
+          "sha256": "b8c3e44cdf750474ca91900769be9a45271080c13ec6cfbe24025d2895f3d22c",
+          "testNames": [
+            "applies carriage-return rewrites, joins wrapped rows and keeps wide characters",
+            "cuts one oversized line at a code point boundary from its start",
+            "drops the oldest whole lines to fit the byte bound",
+            "finds the first row of the wrapped line holding the cursor",
+            "keeps the cursor row when trailing rows are blank",
+            "pageLines",
+            "renderLines",
+            "renders an empty range as no lines",
+            "renders the alternate screen without the normal scrollback",
+            "selects newest-relative pages",
+            "starts a range inside a wrapped line at that row"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/stream.spec.ts",
+          "lines": 98,
+          "bytes": 4170,
+          "sha256": "1f24e8d81fbd9f0c670abbd5a8864beeee02ca4c05a066af4804aa75532141a9",
+          "testNames": [
+            "TerminalFollower",
+            "accepts the exact byte limit and restores capacity after each frame is consumed",
+            "closes the follower when its consumer returns before EOF",
+            "discards queued data when detached and ignores later output",
+            "does not deliver buffered output to an already-aborted request",
+            "does not replace an ended attachment with a late input failure",
+            "drains final frames when an input failure arrives after graceful finish",
+            "fails accumulated overflow using encoded byte size",
+            "wakes a waiting reader for output and then for graceful completion",
+            "wakes a waiting reader on cancellation"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/api/terminal-controller/tests/terminal.spec.ts",
+          "lines": 446,
+          "bytes": 24022,
+          "sha256": "1052986ed8efc5174dc4ab0589dae5e85679a348b5957c6e9f76c53b03a23973",
+          "testNames": [
+            "BrowserTerminal",
+            "acknowledges provider acceptance in order and joins in-flight input on detach",
+            "agent access",
+            "does not grant input to an attachment cancelled before its screen baseline",
+            "drains final output and exit state before closing followers",
+            "flushes incomplete UTF-8 at EOF before publishing the process exit",
+            "half-closes input while continuing to publish output and exit state",
+            "keeps exit facts and screen until explicit cleanup and never starts a replacement process",
+            "marks the start of a wrapped cursor line and reports the process id",
+            "passes control to the person on typed input and not on terminal-protocol replies",
+            "preserves a leading UTF-8 BOM in the terminal output stream",
+            "preserves split UTF-8 and gives input control only to the newest attachment",
+            "preserves the current controller when a queued attachment is cancelled during an input write",
+            "publishes output-stream failure even when the process wait succeeds",
+            "refuses agent input for terminals the person created",
+            "refuses input after exit without ending the screen attachment",
+            "refuses queued input once the process completes while output is still draining",
+            "refuses retention before allocation commit and disposes an uncommitted screen directly",
+            "refuses screen reads after the screen is released",
+            "renders pages and marked output once draining applies queued output",
+            "renders the whole alternate screen after the application switches buffers",
+            "reports a mark trimmed out of scrollback as truncated",
+            "reports a non-Error provider input rejection through the attachment",
+            "reports foreground process facts without taking control",
+            "reports overflow rather than silently discarding output",
+            "restores the screen after detach without re-executing the shell or replaying duplicate output",
+            "shares concurrent close attempts and permits retry after termination fails",
+            "wakes revision waiters on output and state changes and honors cancellation",
+            "writes and signals for the agent only while it controls a running terminal"
+          ],
+          "expectCount": 98
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/ui-sidebar-terminal",
+      "testFileCount": 8,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-sidebar-terminal/tests/apply.client.spec.ts",
+          "lines": 269,
+          "bytes": 15334,
+          "sha256": "7a02e3ba38a94b77dff1d0d9b106058ad79f5bb48b2019ef6c428a1d7d3fd021",
+          "testNames": [
+            "closes the tabs of a terminal that leaves the roster in Agent control and keeps taken-over and user tabs",
+            "loads the terminal body implementation when its registered wrapper mounts",
+            "opens a terminal for the command target and refuses without a selected Session",
+            "opens each running agent terminal once, binds its new tab and skips other terminals",
+            "registers terminal views and the agent terminal opener without recovery or cleanup slots, then releases contributions on unload",
+            "retains terminal metadata from dormant layouts and releases its inventory subscription on unload",
+            "theme/change"
+          ],
+          "expectCount": 51
+        },
+        {
+          "path": "packages/client/ui-sidebar-terminal/tests/bundle-split.client.spec.ts",
+          "lines": 25,
+          "bytes": 1375,
+          "sha256": "42fbe180e6b701a82d6a03f4622ba957bef8eb3781a4e4dbbd32bdf4cd4bd9c0",
+          "testNames": [
+            "terminal client artifacts"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "packages/client/ui-sidebar-terminal/tests/cleanup.client.spec.tsx",
+          "lines": 58,
+          "bytes": 3191,
+          "sha256": "00e87029105d117d479c0639f43f0febb41348976b19e0375012d32e7ec235ae",
+          "testNames": [
+            "keeps cleanup failures separate and retries the terminal selected by the user",
+            "stays absent for ordinary closes and offers a retry only after cleanup fails"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "packages/client/ui-sidebar-terminal/tests/recovery.client.spec.tsx",
+          "lines": 84,
+          "bytes": 3979,
+          "sha256": "b27806c65a71e3b9dd6635f48082fc08f0102a48f35c04677f4ad573b3762665",
+          "testNames": [
+            "ignores an earlier Session failure after a replacement Session recovers",
+            "keeps the current Session failure when an earlier Session lookup later succeeds",
+            "restores on mount without adding controls during a successful lookup"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-sidebar-terminal/tests/terminal-body.client.spec.tsx",
+          "lines": 510,
+          "bytes": 25899,
+          "sha256": "ec9444cbd85af6f3597d9faab4ef6f1ff7c04961e9cd221cb446d3fc5664d16c",
+          "testNames": [
+            "applies the terminal font list and size and refits without replacing the terminal",
+            "displays disconnect, close and exit states and offers explicit reconnection and takeover",
+            "fits only visible writable terminals with measurable dimensions and clamps the provider limits",
+            "keeps one emulator across rename and locale updates, applies snapshots and output once, and releases listeners",
+            "keeps the screen on a temporary disconnect and presents reconnection without transport diagnostics",
+            "marks emulator input as typed only shortly after a person gesture, never for focus reports or scrolling",
+            "mounts automatic startup and offers retry only when startup fails",
+            "offers a new terminal after process exit while preserving its final output for reading",
+            "reads the current theme on xterm render and releases the cursor listener on unmount",
+            "removes a stale emulator when the Host confirms the terminal is missing",
+            "shows only the terminal screen while connected and detaches on unmount",
+            "starts a recovered screen with no local history when environment discovery is unavailable",
+            "updates screen, cursor and selection colors without replacing the terminal or clearing output"
+          ],
+          "expectCount": 136
+        },
+        {
+          "path": "packages/client/ui-sidebar-terminal/tests/terminal-cursor.client.spec.ts",
+          "lines": 52,
+          "bytes": 2567,
+          "sha256": "b198786a9a530ba1140ad262ea2e31f641e61ec99cd06b8be0777ecdc2ece298",
+          "testNames": [
+            "tracks actual cell backgrounds and restores the cursor marker after measuring"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "packages/client/ui-sidebar-terminal/tests/terminal-guide.client.spec.tsx",
+          "lines": 160,
+          "bytes": 8247,
+          "sha256": "adc4c2b213ba56abac3d86c722f3f86e9158239857c2775dc7a483db361073d0",
+          "testNames": [
+            "loads on demand, remembers a selected shell before opening, and cancels on menu dismissal",
+            "opens the default shell from the main button without querying a menu",
+            "shows empty discovery without opening a terminal and supports title-only cards"
+          ],
+          "expectCount": 26
+        },
+        {
+          "path": "packages/client/ui-sidebar-terminal/tests/terminal-theme.client.spec.ts",
+          "lines": 86,
+          "bytes": 3582,
+          "sha256": "f850317578fad194997d75513da88b5376cbb6bc159f7bd4dfceed475f919e1d",
+          "testNames": [
+            "ignores invalid palette indices without losing valid pairs in the same command",
+            "preserves indexed, extended and default application colors while updating DSH selection colors",
+            "restores selected entries, all indexed colors and special colors to the current DSH defaults"
+          ],
+          "expectCount": 18
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 2,
+    "packagesWithTests": 2,
+    "testFiles": 20,
+    "testNames": 253
+  }
+}

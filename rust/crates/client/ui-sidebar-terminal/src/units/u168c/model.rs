@@ -1,5 +1,7 @@
 //! Terminal sidebar state model and shell-launch menu behavior.
 
+use super::theme::TerminalTheme;
+use dsh_api_terminal_controller::units::u004b::types::TerminalStyledScreen;
 use dsh_ui_prelude::serde::{Deserialize, Serialize};
 
 pub const TERMINAL_KIND: &str = "terminal";
@@ -55,6 +57,7 @@ pub enum TerminalProcessState {
 pub enum SandboxMode {
     ReadOnly,
     WorkspaceWrite,
+    DangerFullAccess,
 }
 
 /// Observable terminal state consumed by the native screen.
@@ -70,6 +73,12 @@ pub struct TerminalViewState {
     pub agent_controlled: bool,
     pub sandbox_mode: Option<SandboxMode>,
     pub screen_text: String,
+    /// ANSI/SGR encoded screen capture including retained scrollback.
+    pub encoded_output: String,
+    /// Styled physical rows in scrollback-then-viewport order.
+    pub styled_screen: TerminalStyledScreen,
+    /// OSC palette state attached to this render generation.
+    pub theme: TerminalTheme,
     pub render_revision: u64,
     pub acknowledged_revision: u64,
     pub cols: u16,
@@ -91,6 +100,9 @@ impl Default for TerminalViewState {
             agent_controlled: false,
             sandbox_mode: None,
             screen_text: String::new(),
+            encoded_output: String::new(),
+            styled_screen: TerminalStyledScreen::default(),
+            theme: TerminalTheme::default(),
             render_revision: 0,
             acknowledged_revision: 0,
             cols: 80,
@@ -242,6 +254,33 @@ pub fn shell_menu_items(state: &ShellMenuState) -> Vec<ShellMenuItem> {
     }
 }
 
+/// Bottom-follow state for true scrollback. Reader movement away from the bottom pins the viewport;
+/// returning within one row rearms output following.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TerminalScrollFollow {
+    pub following: bool,
+}
+
+impl Default for TerminalScrollFollow {
+    fn default() -> Self {
+        Self { following: true }
+    }
+}
+
+impl TerminalScrollFollow {
+    pub fn observe(&mut self, top: f32, bottom: f32) {
+        self.following = bottom - top <= 18.0;
+    }
+
+    pub fn target_top(&self, current_top: f32, bottom: f32) -> f32 {
+        if self.following {
+            bottom.max(0.0)
+        } else {
+            current_top.clamp(0.0, bottom.max(0.0))
+        }
+    }
+}
+
 /// Rename editor semantics: Enter commits, Escape cancels, blank/unchanged is ignored.
 pub fn rename_commit(input: &str, current: &str) -> Option<String> {
     let next = input.trim();
@@ -270,5 +309,17 @@ mod tests {
     fn fit_enforces_minimum_and_maxima() {
         assert_eq!(fit_grid(100.0, 40.0, 8.0, 16.0, 10, 10), Some((10, 2)));
         assert_eq!(fit_grid(8.0, 40.0, 8.0, 16.0, 10, 10), None);
+    }
+
+    #[test]
+    fn scrollback_follow_pins_reader_and_rearms_at_bottom() {
+        let mut follow = TerminalScrollFollow::default();
+        assert_eq!(follow.target_top(100.0, 140.0), 140.0);
+        follow.observe(40.0, 140.0);
+        assert!(!follow.following);
+        assert_eq!(follow.target_top(40.0, 180.0), 40.0);
+        follow.observe(164.0, 180.0);
+        assert!(follow.following);
+        assert_eq!(follow.target_top(164.0, 220.0), 220.0);
     }
 }
