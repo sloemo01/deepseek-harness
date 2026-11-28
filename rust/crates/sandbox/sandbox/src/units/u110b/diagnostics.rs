@@ -1,6 +1,6 @@
 //! Classify observed sandbox runner failures and file-effect denials.
 
-use super::RunnerFailureRule;
+use super::{RunnerFailureRule, javascript_trim};
 use dsh_prelude::serde_json::Value;
 use std::collections::BTreeSet;
 use std::io;
@@ -166,7 +166,7 @@ pub fn classify_runner_failure(
         let fatal_signatures = rule
             .fatal_signatures
             .iter()
-            .filter(|signature| !signature.trim().is_empty())
+            .filter(|signature| !javascript_trim(signature).is_empty())
             .map(|signature| signature.to_lowercase())
             .collect::<Vec<_>>();
         for line in stderr_lines(stderr) {
@@ -321,6 +321,33 @@ mod tests {
             classify_runner_failure(Some(125), &format!("{notice}: extra detail"), &rules),
             Some(RunnerFailureMatch {
                 detail: format!("{notice}: extra detail")
+            })
+        );
+    }
+
+    #[test]
+    fn fatal_signature_blankness_uses_javascript_not_unicode_nel_trim() {
+        let rules = [RunnerFailureRule {
+            allowed_exit_codes: None,
+            fatal_signatures: vec!["\u{0085}".into(), "fatal".into()],
+            informational_lines: None,
+        }];
+        assert_eq!(
+            classify_runner_failure(Some(1), "fatal", &rules),
+            Some(RunnerFailureMatch {
+                detail: "fatal".into()
+            })
+        );
+        let blank_only = [RunnerFailureRule {
+            allowed_exit_codes: None,
+            fatal_signatures: vec!["\u{0085}".into()],
+            informational_lines: None,
+        }];
+        assert!(classify_runner_failure(Some(1), "anything", &blank_only).is_none());
+        assert_eq!(
+            classify_runner_failure(Some(1), "prefix \u{0085} suffix", &blank_only),
+            Some(RunnerFailureMatch {
+                detail: "prefix \u{0085} suffix".into()
             })
         );
     }

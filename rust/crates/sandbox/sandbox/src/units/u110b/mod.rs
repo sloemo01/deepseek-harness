@@ -27,9 +27,9 @@ pub use escalation::{
     sandbox_denial_marker, sandbox_permissions_description, validate_escalation_args, wider_modes,
 };
 pub use locales::{
-    LocalizedText, SandboxLocale, de_escalation, en_escalation, es_escalation,
-    escalation_display_reason, fr_escalation, ja_escalation, pt_escalation, ru_escalation,
-    zh_escalation,
+    LocalizedText, SandboxLocale, SandboxLocaleMessages, de, de_escalation, en, en_escalation, es,
+    es_escalation, escalation_display_reason, fr, fr_escalation, ja, ja_escalation, pt,
+    pt_escalation, ru, ru_escalation, zh, zh_escalation,
 };
 pub use roots::{
     SandboxInvalidRootError, canonical_path, workspace_writable_roots, writable_roots,
@@ -42,6 +42,33 @@ use std::fmt;
 use std::ops::Deref;
 use std::path::PathBuf;
 use std::str::FromStr;
+
+/** ECMAScript `String.prototype.trim` whitespace, including line terminators but not Unicode NEL. */
+pub(crate) fn is_javascript_trim_whitespace(value: char) -> bool {
+    matches!(
+        value,
+        '\u{0009}'
+            | '\u{000a}'
+            | '\u{000b}'
+            | '\u{000c}'
+            | '\u{000d}'
+            | '\u{0020}'
+            | '\u{00a0}'
+            | '\u{1680}'
+            | '\u{2000}'
+            ..='\u{200a}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202f}'
+                | '\u{205f}'
+                | '\u{3000}'
+                | '\u{feff}'
+    )
+}
+
+pub(crate) fn javascript_trim(value: &str) -> &str {
+    value.trim_matches(is_javascript_trim_whitespace)
+}
 
 /**
  * Lane-local opaque SessionId mirror. TypeScript brands the `dsh-session`
@@ -500,15 +527,18 @@ pub enum SandboxError {
     InvalidRoot { path: PathBuf, detail: String },
     InvalidRootError(SandboxInvalidRootError),
     Unavailable { mode: &'static str },
+    UnavailableError(SandboxUnavailableError),
     Preparation(String),
+    PreparationError(SandboxPreparationError),
 }
 
 impl SandboxError {
     pub fn code(&self) -> &'static str {
         match self {
             Self::InvalidRoot { .. } | Self::InvalidRootError(_) => "SANDBOX_INVALID_ROOT",
-            Self::Unavailable { .. } => SANDBOX_UNAVAILABLE,
+            Self::Unavailable { .. } | Self::UnavailableError(_) => SANDBOX_UNAVAILABLE,
             Self::Preparation(_) => "SANDBOX_PREPARATION_FAILED",
+            Self::PreparationError(error) => error.code.as_str(),
         }
     }
 }
@@ -516,6 +546,18 @@ impl SandboxError {
 impl From<SandboxInvalidRootError> for SandboxError {
     fn from(error: SandboxInvalidRootError) -> Self {
         Self::InvalidRootError(error)
+    }
+}
+
+impl From<SandboxUnavailableError> for SandboxError {
+    fn from(error: SandboxUnavailableError) -> Self {
+        Self::UnavailableError(error)
+    }
+}
+
+impl From<SandboxPreparationError> for SandboxError {
+    fn from(error: SandboxPreparationError) -> Self {
+        Self::PreparationError(error)
     }
 }
 
@@ -527,7 +569,9 @@ impl fmt::Display for SandboxError {
             }
             Self::InvalidRootError(error) => error.fmt(formatter),
             Self::Unavailable { mode } => formatter.write_str(&unavailable_message(mode, None)),
+            Self::UnavailableError(error) => error.fmt(formatter),
             Self::Preparation(message) => formatter.write_str(message),
+            Self::PreparationError(error) => error.fmt(formatter),
         }
     }
 }
@@ -536,6 +580,8 @@ impl Error for SandboxError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::InvalidRootError(error) => error.source(),
+            Self::UnavailableError(error) => error.source(),
+            Self::PreparationError(error) => error.source(),
             _ => None,
         }
     }
@@ -559,14 +605,12 @@ pub trait SandboxProvider: Send + Sync {
  */
 #[dsh_prelude::async_trait]
 pub trait AsyncSandboxProvider: Send + Sync {
-    type Error: Error + Send + Sync + 'static;
-
     async fn confine(
         &self,
         argv: Vec<String>,
         policy: &SandboxPolicy,
         signal: Option<AbortSignal>,
-    ) -> Result<ConfinedExecution, Self::Error>;
+    ) -> Result<ConfinedExecution, SandboxError>;
 }
 
 #[cfg(test)]

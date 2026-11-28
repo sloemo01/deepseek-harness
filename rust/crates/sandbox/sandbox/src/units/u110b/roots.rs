@@ -12,12 +12,29 @@ fn json_string(value: &str) -> String {
     dsh_prelude::serde_json::to_string(value).unwrap_or_else(|_| "\"\"".into())
 }
 
+#[cfg(target_os = "linux")]
+fn is_eloop(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(40)
+}
+
+#[cfg(target_os = "macos")]
+fn is_eloop(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(62)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn is_eloop(_: &io::Error) -> bool {
+    false
+}
+
 /** Format an inspection failure the way Node's `String(error)` renders it. */
 fn node_io_error_string(error: &io::Error, syscall: &str, path: &Path) -> String {
     let (code, description) = match error.kind() {
         io::ErrorKind::NotFound => ("ENOENT", "no such file or directory"),
         io::ErrorKind::PermissionDenied => ("EACCES", "permission denied"),
         io::ErrorKind::NotADirectory => ("ENOTDIR", "not a directory"),
+        io::ErrorKind::InvalidFilename => ("ENAMETOOLONG", "name too long"),
+        _ if is_eloop(error) => ("ELOOP", "too many symbolic links encountered"),
         _ => {
             return format!("Error: {}, {} '{}'", error, syscall, path.to_string_lossy());
         }
@@ -414,6 +431,43 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(roots, vec![workspace.canonicalize().unwrap(), extra]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlink_loop_inspection_error_uses_node_eloop_text() {
+        let workspace = temp_dir("dsh-roots-loop");
+        let loop_path = workspace.join("loop");
+        std::os::unix::fs::symlink(&loop_path, &loop_path).unwrap();
+        let error = workspace_writable_roots(&policy(
+            &workspace,
+            vec![loop_path.to_string_lossy().into_owned()],
+        ))
+        .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Error: ELOOP: too many symbolic links encountered, realpath '"),
+            "{error}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn long_component_inspection_error_uses_node_enametoolong_text() {
+        let workspace = temp_dir("dsh-roots-long");
+        let long = workspace.join("x".repeat(300));
+        let error = workspace_writable_roots(&policy(
+            &workspace,
+            vec![long.to_string_lossy().into_owned()],
+        ))
+        .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Error: ENAMETOOLONG: name too long, realpath '"),
+            "{error}"
+        );
     }
 
     #[test]

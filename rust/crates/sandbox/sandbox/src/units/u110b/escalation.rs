@@ -1,6 +1,6 @@
 //! Shared escalation vocabulary and approval choreography.
 
-use super::{HarnessError, SandboxMode, escalation_display_reason};
+use super::{HarnessError, SandboxMode, escalation_display_reason, javascript_trim};
 use serde::{Deserialize, Serialize};
 use std::error::Error;
 use std::fmt;
@@ -148,7 +148,7 @@ pub fn validate_escalation_args(
             SandboxEscalationErrorCode::InvalidArgument,
         ));
     }
-    if justification.is_some_and(|value| value.trim().is_empty()) {
+    if justification.is_some_and(|value| javascript_trim(value).is_empty()) {
         return Err(SandboxEscalationError::new(
             "invalid justification: expected a non-empty sentence",
             SandboxEscalationErrorCode::InvalidArgument,
@@ -575,6 +575,10 @@ mod tests {
     fn validates_pairing_and_nonblank_justification() {
         assert!(validate_escalation_args(None, None).is_ok());
         assert!(validate_escalation_args(Some("workspace-write"), Some("reason")).is_ok());
+        assert!(
+            validate_escalation_args(Some("workspace-write"), Some("\u{0085}")).is_ok(),
+            "NEL is Unicode whitespace in Rust but not JavaScript trim whitespace"
+        );
         for (mode, justification, text) in [
             (Some("workspace-write"), None, "requires a justification"),
             (

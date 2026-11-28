@@ -42,6 +42,45 @@ pub fn pt_escalation(mode: &str, justification: &str) -> String {
     format!("Permitir esta operação com permissões {mode}: {justification}")
 }
 
+/** One locale dictionary, mirroring the exported TypeScript locale objects. */
+#[derive(Debug, Clone, Copy)]
+pub struct SandboxLocaleMessages {
+    pub escalation: fn(&str, &str) -> String,
+}
+
+#[allow(non_upper_case_globals)]
+pub static en: SandboxLocaleMessages = SandboxLocaleMessages {
+    escalation: en_escalation,
+};
+#[allow(non_upper_case_globals)]
+pub static zh: SandboxLocaleMessages = SandboxLocaleMessages {
+    escalation: zh_escalation,
+};
+#[allow(non_upper_case_globals)]
+pub static ja: SandboxLocaleMessages = SandboxLocaleMessages {
+    escalation: ja_escalation,
+};
+#[allow(non_upper_case_globals)]
+pub static es: SandboxLocaleMessages = SandboxLocaleMessages {
+    escalation: es_escalation,
+};
+#[allow(non_upper_case_globals)]
+pub static fr: SandboxLocaleMessages = SandboxLocaleMessages {
+    escalation: fr_escalation,
+};
+#[allow(non_upper_case_globals)]
+pub static de: SandboxLocaleMessages = SandboxLocaleMessages {
+    escalation: de_escalation,
+};
+#[allow(non_upper_case_globals)]
+pub static ru: SandboxLocaleMessages = SandboxLocaleMessages {
+    escalation: ru_escalation,
+};
+#[allow(non_upper_case_globals)]
+pub static pt: SandboxLocaleMessages = SandboxLocaleMessages {
+    escalation: pt_escalation,
+};
+
 /// The closed locale set carried by a localized approval-display reason.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -157,5 +196,9 @@ mod tests {
             "Permitir esta operação com permissões workspace-write: the user asked"
         );
         assert_eq!(reason.iter().count(), 8);
+        assert_eq!(
+            (fr.escalation)("read-only", "reason"),
+            "Autoriser cette opération avec les permissions read-only : reason"
+        );
     }
 }
