@@ -1,3 +1,10 @@
-//! Migration unit `u060b`.
+//! Node compatibility implementation units for the worker runtime.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! These modules are platform-neutral Rust ports of the TypeScript built-in
+//! module implementations. Browser/JS-specific host access is isolated behind
+//! narrow traits in the respective modules.
+
+pub mod async_hooks;
+pub mod child_process;
+pub mod fs_watch;
+pub mod node_path;
