@@ -3209,6 +3209,10 @@ name = "dsh-feedback-command-feedback"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
 ]
 
 [[package]]
@@ -3216,6 +3220,10 @@ name = "dsh-feedback-message-feedback"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
 ]
 
 [[package]]
@@ -3413,6 +3421,10 @@ name = "dsh-host-plugin-inventory"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
 ]
 
 [[package]]
@@ -3434,6 +3446,10 @@ name = "dsh-identity-anonymous-user-id"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
 ]
 
 [[package]]
@@ -3750,7 +3766,15 @@ dependencies = [
 name = "dsh-sdk-protocol"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "uuid",
 ]
 
 [[package]]
