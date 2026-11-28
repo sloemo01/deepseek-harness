@@ -301,7 +301,7 @@ pub fn plural_key(base: &str, count: u64) -> String {
 pub fn catalog_rows() -> Vec<(&'static str, &'static str, &'static str, &'static str)> {
     let mut rows = Vec::with_capacity(ZH.len() * Locale::ALL.len());
     for locale in Locale::ALL {
-        for (key, message) in dictionary(locale) {
+        for (key, message) in dictionary(locale).iter().copied() {
             rows.push((NS, locale.code(), key, message));
         }
     }

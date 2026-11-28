@@ -439,10 +439,10 @@ pub fn validate_desktop_package_environment(
         }
         resolvers.resolve_macos_signing_environment(environment)?;
         if !options.skip_notarization {
-            let strategies: [[&str; 3]; 3] = [
-                ["APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"],
-                ["APPLE_API_KEY", "APPLE_API_KEY_ID", "APPLE_API_ISSUER"],
-                ["APPLE_KEYCHAIN_PROFILE", "APPLE_KEYCHAIN"],
+            let strategies: [&[&str]; 3] = [
+                &["APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"],
+                &["APPLE_API_KEY", "APPLE_API_KEY_ID", "APPLE_API_ISSUER"],
+                &["APPLE_KEYCHAIN_PROFILE", "APPLE_KEYCHAIN"],
             ];
             let configured = strategies
                 .iter()

@@ -1722,6 +1722,8 @@ dependencies = [
  "dsh-host",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "serde_json",
  "url",
 ]
 
@@ -2170,6 +2172,7 @@ dependencies = [
  "dsh-client-ui-conversation",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-values",
  "serde",
  "serde_json",
 ]
@@ -3414,9 +3417,12 @@ dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
  "futures",
+ "libc",
+ "rand 0.8.8",
  "reqwest",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
  "tokio-tungstenite",
  "tokio-util",

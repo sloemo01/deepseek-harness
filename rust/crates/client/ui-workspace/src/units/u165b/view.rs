@@ -186,9 +186,10 @@ fn status_dots(statuses: &[crate::units::u165b::model::SessionStatus], cx: &App)
     out.into_any_element()
 }
 
-fn pinned_indicator(copy: WorkspaceCopy, cx: &App) -> Div {
+fn pinned_indicator(id: &str, copy: WorkspaceCopy, cx: &App) -> Stateful<Div> {
     let label = copy.t("row.pinned");
     slot()
+        .id(SharedString::from(format!("workspace-pinned-{id}")))
         .ml(px(6.0))
         .text_color(cx.theme().palette.alias_label_caption)
         .tooltip(move |_, cx| cx.new(|_| RowTooltip(label.clone())).into())
@@ -575,7 +576,6 @@ pub fn search_result_item(props: SearchResultRowProps, cx: &App) -> Stateful<Div
         .group(group)
         .flex()
         .flex_col()
-        .items_stretch()
         .w_full()
         .min_h(px(48.0))
         .rounded(px(radius::LG))
@@ -724,7 +724,7 @@ pub fn session_node_item(props: SessionRowProps, cx: &App) -> Stateful<Div> {
             resting = resting.child(factory(&node.id));
         }
         if node.pinned && !node.archived {
-            resting = resting.child(pinned_indicator(props.copy, cx));
+            resting = resting.child(pinned_indicator(&node.id, props.copy, cx));
         }
         root = root.child(resting);
 

@@ -5,9 +5,9 @@ use std::sync::Arc;
 use dsh_ui_prelude::{
     ActiveTheme, div,
     gpui::{
-        AnyElement, Context, FontWeight, IntoElement, Render, SharedString, Window, prelude::*,
+        AnyElement, App, Context, FontWeight, IntoElement, Render, SharedString, Window, prelude::*,
     },
-    markdown::{MarkdownKind, MarkdownNode, Tag, parse},
+    markdown::{HeadingLevel, MarkdownKind, MarkdownNode, Tag, parse},
     metrics::radius,
     px,
 };
@@ -191,9 +191,9 @@ impl DetailDocumentView {
                     Tag::Paragraph => Some(div().my(px(6.0)).child(text).into_any_element()),
                     Tag::Heading { level, .. } => {
                         let (size, weight) = match level {
-                            pulldown_cmark::HeadingLevel::H1 => (24.0, FontWeight::BOLD),
-                            pulldown_cmark::HeadingLevel::H2 => (20.0, FontWeight::SEMIBOLD),
-                            pulldown_cmark::HeadingLevel::H3 => (17.0, FontWeight::SEMIBOLD),
+                            HeadingLevel::H1 => (24.0, FontWeight::BOLD),
+                            HeadingLevel::H2 => (20.0, FontWeight::SEMIBOLD),
+                            HeadingLevel::H3 => (17.0, FontWeight::SEMIBOLD),
                             _ => (15.0, FontWeight::SEMIBOLD),
                         };
                         Some(

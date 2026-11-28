@@ -9,8 +9,8 @@ use dsh_ui_prelude::{
     ActiveTheme, FluentBuilder, Locale, div,
     gpui::{
         self, AnyElement, ClipboardItem, Context, EventEmitter, FocusHandle, InteractiveElement,
-        IntoElement, KeyDownEvent, MouseButton, ParentElement, Render, StatefulInteractiveElement,
-        Styled, StyledImage, Window,
+        IntoElement, KeyDownEvent, MouseButton, ParentElement, Render, SharedString,
+        StatefulInteractiveElement, Styled, StyledImage, Window,
     },
     icon, px,
 };
@@ -856,13 +856,14 @@ impl LiveshareShareDialogView {
         );
         if access == ViewerPluginAccess::Custom {
             let mut list = div()
+                .id("liveshare-plugin-list-scroll")
                 .flex()
                 .flex_col()
                 .gap(px(8.0))
                 .max_h(px(260.0))
                 .overflow_y_scroll()
                 .pr(px(4.0));
-            for group in offered {
+            for group in offered.clone() {
                 let exposure = selection
                     .iter()
                     .find(|policy| policy.plugin == group.plugin)
@@ -940,6 +941,10 @@ impl LiveshareShareDialogView {
                 );
                 if exposure == PluginExposure::Partial {
                     let mut methods = div()
+                        .id(SharedString::from(format!(
+                            "liveshare-methods-scroll-{}",
+                            group.plugin
+                        )))
                         .flex()
                         .flex_col()
                         .gap(px(2.0))
@@ -1365,6 +1370,7 @@ impl Render for LiveshareShareDialogView {
             )
             .child(
                 div()
+                    .id("liveshare-share-dialog-scroll")
                     .flex()
                     .flex_col()
                     .gap(px(12.0))

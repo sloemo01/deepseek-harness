@@ -21,7 +21,7 @@ fn digest(bytes: &[u8]) -> String {
 /// a map with sorted keys.
 fn oracle_key_material(input_digest: &str, identity: &str) -> String {
     format!(
-        "{{"version":1,"inputDigest":{},"identity":{}}}",
+        r#"{{"version":1,"inputDigest":{},"identity":{}}}"#,
         serde_json::to_string(input_digest).unwrap_or_default(),
         serde_json::to_string(identity).unwrap_or_default()
     )
@@ -35,7 +35,7 @@ fn oracle_record_json(
     signed_digest: &str,
 ) -> String {
     format!(
-        "{{"version":1,"key":{},"inputDigest":{},"identity":{},"signedDigest":{}}}",
+        r#"{{"version":1,"key":{},"inputDigest":{},"identity":{},"signedDigest":{}}}"#,
         serde_json::to_string(key).unwrap_or_default(),
         serde_json::to_string(input_digest).unwrap_or_default(),
         serde_json::to_string(identity).unwrap_or_default(),

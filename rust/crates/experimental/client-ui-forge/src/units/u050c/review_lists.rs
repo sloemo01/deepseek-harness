@@ -147,7 +147,7 @@ pub fn review_search_keys(item: &ReviewItem) -> Vec<Option<String>> {
 
 /// List the repositories the lists name, by owner then name.
 pub fn review_repositories(frame: Option<&ForgeReviewFrame>) -> Vec<ViewerRepository> {
-    let groups: Vec<Vec<ViewerRepository>> = match frame {
+    let group: Vec<ViewerRepository> = match frame {
         None => vec![],
         Some(frame) => frame
             .hosts
@@ -167,7 +167,7 @@ pub fn review_repositories(frame: Option<&ForgeReviewFrame>) -> Vec<ViewerReposi
             })
             .collect(),
     };
-    merge_repositories(&groups)
+    merge_repositories(&[group])
 }
 
 trait IntoViewer {

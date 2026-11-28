@@ -5,7 +5,7 @@ use std::{sync::Arc, time::Duration};
 use dsh_ui_prelude::{
     ActiveTheme, div,
     gpui::{
-        AnyElement, ClipboardItem, Context, FontWeight, IntoElement, Render, Timer, Window,
+        AnyElement, App, ClipboardItem, Context, FontWeight, IntoElement, Render, Timer, Window,
         prelude::*,
     },
     metrics::radius,
@@ -564,6 +564,7 @@ impl Render for DiffBlockView {
             )
             .child(
                 div()
+                    .id("diff-body-scroll")
                     .py(px(8.0))
                     .px(px(14.0))
                     .font_family(code_family)

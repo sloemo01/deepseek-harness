@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use dsh_ui_prelude::{
     ActiveTheme, div,
-    gpui::{FontWeight, IntoElement, prelude::*},
+    gpui::{App, FontWeight, IntoElement, prelude::*},
     px,
 };
 

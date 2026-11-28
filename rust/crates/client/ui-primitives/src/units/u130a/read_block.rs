@@ -4,7 +4,9 @@ use std::{sync::Arc, time::Duration};
 
 use dsh_ui_prelude::{
     ActiveTheme, div,
-    gpui::{AnyElement, ClipboardItem, Context, IntoElement, Render, Timer, Window, prelude::*},
+    gpui::{
+        AnyElement, App, ClipboardItem, Context, IntoElement, Render, Timer, Window, prelude::*,
+    },
     metrics::radius,
     px,
 };
@@ -353,6 +355,7 @@ impl Render for ReadBlockView {
             )
             .child(
                 div()
+                    .id("read-body-scroll")
                     .py(px(8.0))
                     .pr(px(14.0))
                     .font_family(typography.code_family)

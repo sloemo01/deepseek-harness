@@ -77,7 +77,10 @@ pub fn pnpm_child_environment(parent: &BTreeMap<String, String>) -> BTreeMap<Str
     parent
         .iter()
         .filter(|(name, _)| {
-            if name == "NODE_OPTIONS" || name == "NODE_PATH" || name.starts_with("DSH_DESKTOP_") {
+            if name.as_str() == "NODE_OPTIONS"
+                || name.as_str() == "NODE_PATH"
+                || name.starts_with("DSH_DESKTOP_")
+            {
                 return false;
             }
             let lower = name.to_ascii_lowercase();

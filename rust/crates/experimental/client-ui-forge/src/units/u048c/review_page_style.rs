@@ -213,7 +213,7 @@ pub const NARROW_DETAIL_PADDING_X: f32 = 12.0;
 pub const NARROW_SUMMARY_PADDING: f32 = 12.0;
 
 /// Which columns the page shows at one width, as the container queries decide.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PageLayout {
     /// Whether the list column shows.
     pub list: bool,

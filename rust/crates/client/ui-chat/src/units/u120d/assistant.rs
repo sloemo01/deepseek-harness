@@ -103,6 +103,16 @@ pub fn has_visible_content(blocks: &[AssistantBlock]) -> bool {
     blocks.iter().any(|block| block_is_visible(Some(block)))
 }
 
+/// Whether blocks contain a user-facing reply rather than only reasoning or
+/// Tool-call protocol material (`contract/assistant-content.ts`).
+pub fn has_assistant_reply_content(blocks: &[AssistantBlock]) -> bool {
+    blocks.iter().any(|block| match block {
+        AssistantBlock::Reasoning { .. } | AssistantBlock::ToolCall { .. } => false,
+        AssistantBlock::Text { text } => !text.trim().is_empty(),
+        _ => true,
+    })
+}
+
 pub fn has_interruption_evidence(blocks: &[AssistantBlock]) -> bool {
     blocks.iter().any(|block| match block {
         AssistantBlock::Text { text } | AssistantBlock::Reasoning { text } => {

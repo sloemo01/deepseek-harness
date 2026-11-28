@@ -115,17 +115,17 @@ impl Render for DisclosureRowView {
         let interactive = self.row_expands();
         let mut header = div()
             .id("disclosure-row")
-            .min_h(px(metrics::ROW_HEIGHT))
-            .px(px(metrics::PADDING_X))
+            .min_h(px(metrics::row_height(0.0)))
+            .px(px(8.0))
             .py(px(5.0))
             .flex()
             .items_center()
-            .gap(px(metrics::GAP))
+            .gap(px(metrics::LEADING_MARGIN_RIGHT))
             .when(interactive, |row| row.cursor_pointer().focusable())
             .child(
                 div()
-                    .w(px(metrics::CHEVRON_BOX))
-                    .h(px(metrics::CHEVRON_BOX))
+                    .w(px(metrics::leading_box(0.0)))
+                    .h(px(metrics::leading_box(0.0)))
                     .flex_none()
                     .text_color(p.alias_label_tertiary)
                     .when(chevron_visible, |icon| {
@@ -138,8 +138,8 @@ impl Render for DisclosureRowView {
                     .min_w_0()
                     .child(
                         div()
-                            .text_size(px(metrics::FONT_SIZE))
-                            .line_height(px(metrics::LINE_HEIGHT))
+                            .text_size(px(metrics::BASE_TITLE_SIZE))
+                            .line_height(px(metrics::line_height(0.0)))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(if self.props.shimmer {
                                 p.alias_label_tertiary
@@ -184,9 +184,9 @@ impl Render for DisclosureRowView {
             if let Some(content) = self.props.content.clone() {
                 root = root.child(
                     div()
-                        .pl(px(metrics::PADDING_X + metrics::CHEVRON_BOX + metrics::GAP))
-                        .pr(px(metrics::PADDING_X))
-                        .pb(px(metrics::PADDING_X))
+                        .pl(px(metrics::leading_box(0.0) + metrics::LEADING_MARGIN_RIGHT))
+                        .pr(px(8.0))
+                        .pb(px(8.0))
                         .text_color(p.alias_label_secondary)
                         .child(content),
                 );

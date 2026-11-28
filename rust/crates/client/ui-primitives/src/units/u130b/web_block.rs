@@ -157,6 +157,7 @@ impl WebBlockView {
                     .flex_1()
                     .child(
                         div()
+                            .id(("web-result-title", index))
                             .text_size(px(web_css::TITLE_SIZE))
                             .line_height(px(web_css::TITLE_LINE_HEIGHT))
                             .font_weight(FontWeight::MEDIUM)
