@@ -1,0 +1,1155 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:01:00.374Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/shell/tool-pwsh-persistent/src/index.ts",
+      "bytes": 19694,
+      "lines": 501,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-working-directory",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "randomUUID",
+                "local": "randomUUID"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-output-retention",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "truncateWithoutSplittingSurrogatePair",
+                "local": "truncateWithoutSplittingSurrogatePair"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-terminal",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TerminalReadResult",
+                "local": "TerminalReadResult"
+              },
+              {
+                "imported": "TerminalSessionId",
+                "local": "TerminalSessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-timeout",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "deadline",
+                "local": "deadline"
+              },
+              {
+                "imported": "timeoutOf",
+                "local": "timeoutOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              },
+              {
+                "imported": "ToolArgsError",
+                "local": "ToolArgsError"
+              },
+              {
+                "imported": "ToolContextUnavailableError",
+                "local": "ToolContextUnavailableError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TRUNCATED_MESSAGE = '<response clipped><NOTE>To save on context only part of this file has been shown to you. You should retry this tool after you have searched inside the file with Select-String in order to find the line numbers of what you are looking for.</NOTE>'",
+          "variables": [
+            {
+              "name": "TRUNCATED_MESSAGE",
+              "type": null,
+              "initializer": "'<response clipped><NOTE>To save on context only part of this file has been shown to you. You should retry this tool after you have searched inside the file with Select-String in order to find the line numbers of what you are looking for.</NOTE>'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LOST_PREFIX_MESSAGE = '<response clipped><NOTE>The beginning of this command output was dropped by the terminal scrollback limit. The following text is the earliest retained output.</NOTE>\\n'",
+          "variables": [
+            {
+              "name": "LOST_PREFIX_MESSAGE",
+              "type": null,
+              "initializer": "'<response clipped><NOTE>The beginning of this command output was dropped by the terminal scrollback limit. The following text is the earliest retained output.</NOTE>\\n'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SHELL_RESET_MESSAGE = 'The persistent pwsh shell was reset; the next pwsh call starts from the workspace with a fresh current directory and environment.'",
+          "variables": [
+            {
+              "name": "SHELL_RESET_MESSAGE",
+              "type": null,
+              "initializer": "'The persistent pwsh shell was reset; the next pwsh call starts from the workspace with a fresh current directory and environment.'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TIMEOUT_CODE = 'PERSISTENT_PWSH_TIMEOUT'",
+          "variables": [
+            {
+              "name": "TIMEOUT_CODE",
+              "type": null,
+              "initializer": "'PERSISTENT_PWSH_TIMEOUT'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SCROLLBACK_PAGE_LINES = 1_000",
+          "variables": [
+            {
+              "name": "SCROLLBACK_PAGE_LINES",
+              "type": null,
+              "initializer": "1_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const POLL_INTERVAL_MS = 25",
+          "variables": [
+            {
+              "name": "POLL_INTERVAL_MS",
+              "type": null,
+              "initializer": "25"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_DESCRIPTION = 'Run commands in a persistent PowerShell shell. State, including the current directory and exported environment variables, persists across calls for this agent.'",
+          "variables": [
+            {
+              "name": "DEFAULT_DESCRIPTION",
+              "type": null,
+              "initializer": "'Run commands in a persistent PowerShell shell. State, including the current directory and exported environment variables, persists across calls for this agent.'"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolvedConfig",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ResolvedConfig {\n  backendType: string\n  timeoutMs: number\n  maxOutputChars: number\n  description: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "backendType",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxOutputChars",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CommandMarkers",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CommandMarkers {\n  start: string\n  end: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "start",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "end",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RetainedOutput",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface RetainedOutput {\n  text: string\n  truncated: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CapturedOutput",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CapturedOutput {\n  text: string\n  incomplete: boolean\n  exitCode?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "incomplete",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "exitCode",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PersistentShells",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface PersistentShells {\n  get(owner: Agent, signal: AbortSignal): Promise<TerminalSessionId>\n  reset(owner: Agent, reason: string): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "get",
+              "modifiers": [],
+              "type": "Promise<TerminalSessionId>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "reset",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "maybeTruncate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function maybeTruncate(content: string, maxOutputChars: number, incomplete = false): string {\n  if (content.length <= maxOutputChars && !incomplete) return content\n  return content.length <= maxOutputChars\n    ? content + TRUNCATED_MESSAGE\n    : truncateWithoutSplittingSurrogatePair(content, maxOutputChars) + TRUNCATED_MESSAGE\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxOutputChars",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "incomplete",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (content.length <= maxOutputChars && !incomplete) return content\n  return content.length <= maxOutputChars\n    ? content + TRUNCATED_MESSAGE\n    : truncateWithoutSplittingSurrogatePair(content, maxOutputChars) + TRUNCATED_MESSAGE\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "markers",
+          "exported": false,
+          "modifiers": [],
+          "text": "function markers(): CommandMarkers {\n  const nonce = randomUUID()\n  return {\n    start: `__DSH_PERSISTENT_PWSH_START_${nonce}__`,\n    end: `__DSH_PERSISTENT_PWSH_END_${nonce}:`,\n  }\n}",
+          "params": [],
+          "returnType": "CommandMarkers",
+          "body": "{\n  const nonce = randomUUID()\n  return {\n    start: `__DSH_PERSISTENT_PWSH_START_${nonce}__`,\n    end: `__DSH_PERSISTENT_PWSH_END_${nonce}:`,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "quoteForPwsh",
+          "exported": false,
+          "modifiers": [],
+          "text": "function quoteForPwsh(value: string): string {\n  return value\n    .replaceAll('`', '``')\n    .replaceAll('\"', '`\"')\n    .replaceAll('$', '`$')\n    .replaceAll('\\r', '')\n    .replaceAll('\\n', '`n')\n    .replaceAll('\\x1b', '`e')\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return value\n    .replaceAll('`', '``')\n    .replaceAll('\"', '`\"')\n    .replaceAll('$', '`$')\n    .replaceAll('\\r', '')\n    .replaceAll('\\n', '`n')\n    .replaceAll('\\x1b', '`e')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "wrapCommand",
+          "exported": false,
+          "modifiers": [],
+          "text": "function wrapCommand(command: string, marker: CommandMarkers): string {\n  // Keep the wrapper on one physical line: PSReadLine renders the echoed\n  // input, and a wrapped line would split the echo the extraction strips.\n  // The echoed END nonce can never fabricate completion because the status\n  // regex needs digits immediately after it and the echo continues with\n  // quote characters.\n  const body = quoteForPwsh(command)\n  return `Write-Output '${marker.start}'; $LASTEXITCODE = $null; $__s = 1; try { Invoke-Expression \"${body}\"; $__ok = $? } catch { $__ok = $false }; if ($null -ne $LASTEXITCODE) { $__s = [int]$LASTEXITCODE } else { $__s = if ($__ok) { 0 } else { 1 } }; Write-Output ('${marker.end}' + $__s)`\n}",
+          "params": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "marker",
+              "type": "CommandMarkers",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  // Keep the wrapper on one physical line: PSReadLine renders the echoed\n  // input, and a wrapped line would split the echo the extraction strips.\n  // The echoed END nonce can never fabricate completion because the status\n  // regex needs digits immediately after it and the echo continues with\n  // quote characters.\n  const body = quoteForPwsh(command)\n  return `Write-Output '${marker.start}'; $LASTEXITCODE = $null; $__s = 1; try { Invoke-Expression \"${body}\"; $__ok = $? } catch { $__ok = $false }; if ($null -ne $LASTEXITCODE) { $__s = [int]$LASTEXITCODE } else { $__s = if ($__ok) { 0 } else { 1 } }; Write-Output ('${marker.end}' + $__s)`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "trimTrailingNewline",
+          "exported": false,
+          "modifiers": [],
+          "text": "function trimTrailingNewline(text: string): string {\n  return text.replace(/\\r?\\n$/, '')\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return text.replace(/\\r?\\n$/, '')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "commandOutput",
+          "exported": false,
+          "modifiers": [],
+          "text": "function commandOutput(\n  snapshot: RetainedOutput,\n  marker: CommandMarkers,\n  wrapper: string,\n): CapturedOutput | undefined {\n  const text = snapshot.text\n  const end = text.lastIndexOf(marker.end)\n  // Terminal padding belongs to the status line, not to captured command output.\n  const status = /^(\\d+) *\\r?\\n/.exec(text.slice(end + marker.end.length))?.[1]\n  if (status === undefined) return undefined\n  const startMarker = text.lastIndexOf(marker.start, end)\n  const start = startMarker < 0 ? 0 : startMarker + marker.start.length\n  let captured = text.slice(start, end)\n  // The PSReadLine echo carries the wrapper source (including both marker\n  // nonces) before the real markers; anchor on the real markers excludes it,\n  // and stripping the wrapper covers the rare case where the real START\n  // scrolled out and extraction fell back to the echoed copy.\n  captured = captured.replaceAll(wrapper, '')\n  return {\n    text: captured.replace(/^\\r?\\n/, '').replace(/\\r?\\n$/, ''),\n    incomplete: startMarker < 0,\n    exitCode: Number(status),\n  }\n}",
+          "params": [
+            {
+              "name": "snapshot",
+              "type": "RetainedOutput",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "marker",
+              "type": "CommandMarkers",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "wrapper",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CapturedOutput | undefined",
+          "body": "{\n  const text = snapshot.text\n  const end = text.lastIndexOf(marker.end)\n  // Terminal padding belongs to the status line, not to captured command output.\n  const status = /^(\\d+) *\\r?\\n/.exec(text.slice(end + marker.end.length))?.[1]\n  if (status === undefined) return undefined\n  const startMarker = text.lastIndexOf(marker.start, end)\n  const start = startMarker < 0 ? 0 : startMarker + marker.start.length\n  let captured = text.slice(start, end)\n  // The PSReadLine echo carries the wrapper source (including both marker\n  // nonces) before the real markers; anchor on the real markers excludes it,\n  // and stripping the wrapper covers the rare case where the real START\n  // scrolled out and extraction fell back to the echoed copy.\n  captured = captured.replaceAll(wrapper, '')\n  return {\n    text: captured.replace(/^\\r?\\n/, '').replace(/\\r?\\n$/, ''),\n    incomplete: startMarker < 0,\n    exitCode: Number(status),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "partialOutput",
+          "exported": false,
+          "modifiers": [],
+          "text": "function partialOutput(\n  snapshot: RetainedOutput,\n  marker: CommandMarkers,\n  wrapper: string,\n  fallback: string,\n  fallbackTruncated = false,\n): CapturedOutput {\n  const startMarker = snapshot.text.lastIndexOf(marker.start)\n  if (startMarker >= 0) {\n    return {\n      text: trimTrailingNewline(snapshot.text.slice(startMarker + marker.start.length).replace(/^\\r?\\n/, '')),\n      incomplete: false,\n    }\n  }\n  const fallbackStart = fallback.lastIndexOf(marker.start)\n  const afterStart = fallbackStart < 0\n    ? fallback\n    : fallback.slice(fallbackStart + marker.start.length).replace(/^\\r?\\n/, '')\n  const fallbackEnd = afterStart.lastIndexOf(marker.end)\n  const beforeEnd = fallbackEnd < 0 ? afterStart : afterStart.slice(0, fallbackEnd)\n  return {\n    text: trimTrailingNewline(beforeEnd.replaceAll(wrapper, '')),\n    incomplete: fallbackTruncated || fallbackStart < 0,\n  }\n}",
+          "params": [
+            {
+              "name": "snapshot",
+              "type": "RetainedOutput",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "marker",
+              "type": "CommandMarkers",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "wrapper",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fallback",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fallbackTruncated",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "CapturedOutput",
+          "body": "{\n  const startMarker = snapshot.text.lastIndexOf(marker.start)\n  if (startMarker >= 0) {\n    return {\n      text: trimTrailingNewline(snapshot.text.slice(startMarker + marker.start.length).replace(/^\\r?\\n/, '')),\n      incomplete: false,\n    }\n  }\n  const fallbackStart = fallback.lastIndexOf(marker.start)\n  const afterStart = fallbackStart < 0\n    ? fallback\n    : fallback.slice(fallbackStart + marker.start.length).replace(/^\\r?\\n/, '')\n  const fallbackEnd = afterStart.lastIndexOf(marker.end)\n  const beforeEnd = fallbackEnd < 0 ? afterStart : afterStart.slice(0, fallbackEnd)\n  return {\n    text: trimTrailingNewline(beforeEnd.replaceAll(wrapper, '')),\n    incomplete: fallbackTruncated || fallbackStart < 0,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pause",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function pause(): Promise<void> {\n  await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))\n}",
+          "params": [],
+          "returnType": "Promise<void>",
+          "body": "{\n  await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nextScrollbackOffset",
+          "exported": false,
+          "modifiers": [],
+          "text": "function nextScrollbackOffset(page: TerminalReadResult, offset: number): number | undefined {\n  if (page.text.length === 0 || page.lineEnd <= offset) return undefined\n  return page.lineEnd\n}",
+          "params": [
+            {
+              "name": "page",
+              "type": "TerminalReadResult",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "offset",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  if (page.text.length === 0 || page.lineEnd <= offset) return undefined\n  return page.lineEnd\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "retainedScrollback",
+          "exported": false,
+          "modifiers": [],
+          "text": "function retainedScrollback(\n  ctx: Context,\n  owner: Agent,\n  id: TerminalSessionId,\n  latest = ctx.terminals.read(owner, id, { offset: 0, count: SCROLLBACK_PAGE_LINES }),\n): RetainedOutput {\n  const pages: string[] = latest.text.length === 0 ? [] : [latest.text]\n  let offset = latest.lineEnd\n  let truncated = latest.truncated\n  while (true) {\n    if (offset >= latest.totalLines) break\n    const page = ctx.terminals.read(owner, id, { offset, count: SCROLLBACK_PAGE_LINES })\n    truncated ||= page.truncated\n    if (page.text.length > 0) pages.unshift(page.text)\n    const next = nextScrollbackOffset(page, offset)\n    if (next === undefined || next >= page.totalLines) break\n    offset = next\n  }\n  return { text: pages.join('\\n'), truncated }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "owner",
+              "type": "Agent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "id",
+              "type": "TerminalSessionId",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "latest",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "ctx.terminals.read(owner, id, { offset: 0, count: SCROLLBACK_PAGE_LINES })"
+            }
+          ],
+          "returnType": "RetainedOutput",
+          "body": "{\n  const pages: string[] = latest.text.length === 0 ? [] : [latest.text]\n  let offset = latest.lineEnd\n  let truncated = latest.truncated\n  while (true) {\n    if (offset >= latest.totalLines) break\n    const page = ctx.terminals.read(owner, id, { offset, count: SCROLLBACK_PAGE_LINES })\n    truncated ||= page.truncated\n    if (page.text.length > 0) pages.unshift(page.text)\n    const next = nextScrollbackOffset(page, offset)\n    if (next === undefined || next >= page.totalLines) break\n    offset = next\n  }\n  return { text: pages.join('\\n'), truncated }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderCaptured",
+          "exported": false,
+          "modifiers": [],
+          "text": "function renderCaptured(output: CapturedOutput, maxOutputChars: number): string {\n  const rendered = maybeTruncate(output.text, maxOutputChars, output.incomplete)\n  const withPrefix = output.incomplete && output.text.length > 0\n    ? LOST_PREFIX_MESSAGE + rendered\n    : rendered\n  const marker = output.exitCode !== undefined && output.exitCode !== 0\n    ? `[exit code: ${output.exitCode}]`\n    : undefined\n  return appendStatusMarker(withPrefix, marker)\n}",
+          "params": [
+            {
+              "name": "output",
+              "type": "CapturedOutput",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxOutputChars",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const rendered = maybeTruncate(output.text, maxOutputChars, output.incomplete)\n  const withPrefix = output.incomplete && output.text.length > 0\n    ? LOST_PREFIX_MESSAGE + rendered\n    : rendered\n  const marker = output.exitCode !== undefined && output.exitCode !== 0\n    ? `[exit code: ${output.exitCode}]`\n    : undefined\n  return appendStatusMarker(withPrefix, marker)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "appendStatusMarker",
+          "exported": false,
+          "modifiers": [],
+          "text": "function appendStatusMarker(content: string, marker: string | undefined): string {\n  if (marker === undefined) return content\n  return content.length === 0 ? marker : `${content}\\n${marker}`\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "marker",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (marker === undefined) return content\n  return content.length === 0 ? marker : `${content}\\n${marker}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderShellExitStatus",
+          "exported": false,
+          "modifiers": [],
+          "text": "function renderShellExitStatus(\n  content: string,\n  exitCode: number | null,\n  signal: NodeJS.Signals | null,\n): string {\n  const marker = signal !== null\n    ? `[shell killed by signal: ${signal}]`\n    : exitCode !== null\n      ? `[shell exited: code ${exitCode}]`\n      : '[shell exited]'\n  return appendStatusMarker(content, marker)\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exitCode",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "NodeJS.Signals | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const marker = signal !== null\n    ? `[shell killed by signal: ${signal}]`\n    : exitCode !== null\n      ? `[shell exited: code ${exitCode}]`\n      : '[shell exited]'\n  return appendStatusMarker(content, marker)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "respondToSessionExit",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function respondToSessionExit(\n  ctx: Context,\n  shells: PersistentShells,\n  owner: Agent,\n  id: TerminalSessionId,\n  status: { exitCode: number | null; signal: NodeJS.Signals | null },\n  marker: CommandMarkers,\n  wrapped: string,\n  fallback: string,\n  fallbackTruncated: boolean,\n  config: ResolvedConfig,\n): Promise<string> {\n  const snapshot = retainedScrollback(ctx, owner, id)\n  await shells.reset(owner, 'persistent pwsh shell exited')\n  return [\n    renderShellExitStatus(\n      renderCaptured(partialOutput(snapshot, marker, wrapped, fallback, fallbackTruncated), config.maxOutputChars),\n      status.exitCode,\n      status.signal,\n    ),\n    SHELL_RESET_MESSAGE,\n  ].filter(part => part.length > 0).join('\\n')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "shells",
+              "type": "PersistentShells",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "owner",
+              "type": "Agent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "id",
+              "type": "TerminalSessionId",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "{ exitCode: number | null; signal: NodeJS.Signals | null }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "marker",
+              "type": "CommandMarkers",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "wrapped",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fallback",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fallbackTruncated",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "ResolvedConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  const snapshot = retainedScrollback(ctx, owner, id)\n  await shells.reset(owner, 'persistent pwsh shell exited')\n  return [\n    renderShellExitStatus(\n      renderCaptured(partialOutput(snapshot, marker, wrapped, fallback, fallbackTruncated), config.maxOutputChars),\n      status.exitCode,\n      status.signal,\n    ),\n    SHELL_RESET_MESSAGE,\n  ].filter(part => part.length > 0).join('\\n')\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "persistentShells",
+          "exported": false,
+          "modifiers": [],
+          "text": "function persistentShells(ctx: Context, config: ResolvedConfig): PersistentShells {\n  const pending = new WeakMap<Agent, Promise<TerminalSessionId>>()\n  const live = new Map<Agent, TerminalSessionId>()\n  const creating = new Set<Promise<TerminalSessionId>>()\n  const ownerCleanupInstalled = new WeakSet<Agent>()\n  const lifecycle = new AbortController()\n\n  const close = async (owner: Agent, id: TerminalSessionId, reason: string): Promise<void> => {\n    if (!ctx.terminals.list(owner).some(snapshot => snapshot.sessionId === id)) return\n    await ctx.terminals.kill(owner, id, reason)\n  }\n\n  ctx.effect(() => async () => {\n    lifecycle.abort(new Error('tool-pwsh-persistent disposed during shell creation'))\n    await Promise.allSettled([...creating])\n    const closing = [...live].map(async ([owner, id]) => { await close(owner, id, 'tool-pwsh-persistent disposed') })\n    await Promise.all(closing)\n    live.clear()\n  }, 'tool-pwsh-persistent shell cleanup')\n\n  const reset = async (owner: Agent, reason: string): Promise<void> => {\n    pending.delete(owner)\n    const id = live.get(owner)\n    live.delete(owner)\n    if (id !== undefined) await close(owner, id, reason)\n  }\n\n  const get = (owner: Agent, signal: AbortSignal): Promise<TerminalSessionId> => {\n    const existing = pending.get(owner)\n    if (existing !== undefined) return existing\n    const combinedSignal = AbortSignal.any([signal, lifecycle.signal])\n    const creation = (async () => {\n      try {\n        const cwd = await ctx.workingDirectory.ensure(owner, combinedSignal)\n        const spawned = await ctx.terminals.spawn(owner, {\n          type: config.backendType,\n          cwd,\n        }, combinedSignal)\n        live.set(owner, spawned.sessionId)\n        if (!ownerCleanupInstalled.has(owner)) {\n          ownerCleanupInstalled.add(owner)\n          owner.ctx.effect(() => () => {\n            pending.delete(owner)\n            live.delete(owner)\n          }, 'tool-pwsh-persistent owner cache cleanup')\n        }\n        return spawned.sessionId\n      } catch (error: unknown) {\n        await reset(owner, 'persistent pwsh initialization failed')\n        throw error\n      }\n    })()\n    const tracked = creation.finally(() => {\n      creating.delete(tracked)\n    })\n    creating.add(tracked)\n    pending.set(owner, tracked)\n    return tracked\n  }\n\n  return { get, reset }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "ResolvedConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PersistentShells",
+          "body": "{\n  const pending = new WeakMap<Agent, Promise<TerminalSessionId>>()\n  const live = new Map<Agent, TerminalSessionId>()\n  const creating = new Set<Promise<TerminalSessionId>>()\n  const ownerCleanupInstalled = new WeakSet<Agent>()\n  const lifecycle = new AbortController()\n\n  const close = async (owner: Agent, id: TerminalSessionId, reason: string): Promise<void> => {\n    if (!ctx.terminals.list(owner).some(snapshot => snapshot.sessionId === id)) return\n    await ctx.terminals.kill(owner, id, reason)\n  }\n\n  ctx.effect(() => async () => {\n    lifecycle.abort(new Error('tool-pwsh-persistent disposed during shell creation'))\n    await Promise.allSettled([...creating])\n    const closing = [...live].map(async ([owner, id]) => { await close(owner, id, 'tool-pwsh-persistent disposed') })\n    await Promise.all(closing)\n    live.clear()\n  }, 'tool-pwsh-persistent shell cleanup')\n\n  const reset = async (owner: Agent, reason: string): Promise<void> => {\n    pending.delete(owner)\n    const id = live.get(owner)\n    live.delete(owner)\n    if (id !== undefined) await close(owner, id, reason)\n  }\n\n  const get = (owner: Agent, signal: AbortSignal): Promise<TerminalSessionId> => {\n    const existing = pending.get(owner)\n    if (existing !== undefined) return existing\n    const combinedSignal = AbortSignal.any([signal, lifecycle.signal])\n    const creation = (async () => {\n      try {\n        const cwd = await ctx.workingDirectory.ensure(owner, combinedSignal)\n        const spawned = await ctx.terminals.spawn(owner, {\n          type: config.backendType,\n          cwd,\n        }, combinedSignal)\n        live.set(owner, spawned.sessionId)\n        if (!ownerCleanupInstalled.has(owner)) {\n          ownerCleanupInstalled.add(owner)\n          owner.ctx.effect(() => () => {\n            pending.delete(owner)\n            live.delete(owner)\n          }, 'tool-pwsh-persistent owner cache cleanup')\n        }\n        return spawned.sessionId\n      } catch (error: unknown) {\n        await reset(owner, 'persistent pwsh initialization failed')\n        throw error\n      }\n    })()\n    const tracked = creation.finally(() => {\n      creating.delete(tracked)\n    })\n    creating.add(tracked)\n    pending.set(owner, tracked)\n    return tracked\n  }\n\n  return { get, reset }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "executeCommand",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function executeCommand(\n  ctx: Context,\n  shells: PersistentShells,\n  owner: Agent,\n  command: string,\n  config: ResolvedConfig,\n  upstream: AbortSignal,\n): Promise<string> {\n  using commandDeadline = deadline(upstream, config.timeoutMs, TIMEOUT_CODE)\n  let id: TerminalSessionId\n  try {\n    id = await shells.get(owner, commandDeadline.signal)\n  } catch (error: unknown) {\n    // Initialization owns rollback; only this caller's cancellation becomes ABORTED.\n    if (upstream.aborted && error === upstream.reason) return ''\n    throw error\n  }\n  const marker = markers()\n  const wrapped = wrapCommand(command, marker)\n  let first = true\n  let fallback = ''\n  let fallbackTruncated = false\n\n  while (true) {\n    // The shell may flip to exited between iterations (a fast `exit` can\n    // settle the previous send while its exit event is still in flight, and\n    // the echoed wrapper can then carry a marker end without status digits);\n    // re-observing status before the next send closes that gap.\n    const status = ctx.terminals.list(owner).find(session => session.sessionId === id)?.status\n    if (status?.kind === 'exited') {\n      return await respondToSessionExit(\n        ctx, shells, owner, id, status, marker, wrapped, fallback, fallbackTruncated, config,\n      )\n    }\n    let operation\n    let result\n    try {\n      operation = ctx.terminals.startSend(owner, id, {\n        text: first ? wrapped : '',\n        submit: first,\n        signal: commandDeadline.signal,\n      })\n      first = false\n      result = await operation.done\n    } catch (error: unknown) {\n      await shells.reset(owner, 'persistent pwsh send failed')\n      throw error\n    }\n    const incremental = operation.readOutput()\n    fallback = incremental.delta.length > 0 ? fallback + incremental.delta : result.viewport\n    fallbackTruncated ||= incremental.truncated || result.truncated\n    const latest = ctx.terminals.read(owner, id, { offset: 0, count: SCROLLBACK_PAGE_LINES })\n    const timedOut = timeoutOf(commandDeadline.signal, TIMEOUT_CODE)\n    if (timedOut !== undefined) {\n      const snapshot = retainedScrollback(ctx, owner, id, latest)\n      const partial = renderCaptured(\n        partialOutput(snapshot, marker, wrapped, fallback, fallbackTruncated),\n        config.maxOutputChars,\n      )\n      await shells.reset(owner, 'persistent pwsh command timed out')\n      return [\n        // TODO: Report a timeout only; this signal does not establish an OOM.\n        `Your command timed out after ${Math.round(timedOut.timeoutMs / 1000)} seconds or experienced an OOM error. Below is partial output:`,\n        partial,\n        SHELL_RESET_MESSAGE,\n      ].join('\\n')\n    }\n    if (commandDeadline.signal.aborted) {\n      await shells.reset(owner, 'persistent pwsh command aborted')\n      // ToolRuntime publishes ABORTED after this cancelled invocation settles.\n      return ''\n    }\n    if (latest.text.includes(marker.end)) {\n      const complete = commandOutput(retainedScrollback(ctx, owner, id, latest), marker, wrapped)\n      if (complete !== undefined) return renderCaptured(complete, config.maxOutputChars)\n    }\n    if (result.sessionStatus.kind === 'exited') {\n      return await respondToSessionExit(\n        ctx, shells, owner, id, result.sessionStatus, marker, wrapped, fallback, fallbackTruncated, config,\n      )\n    }\n    // The shell reads stdin again (its prompt, or a foreground child's own\n    // read) without having printed the end marker — an interrupt, a replaced\n    // shell, or an interactive child. Return what was captured instead of\n    // spinning until the command deadline.\n    if (result.waitReason === 'stdin_read') {\n      const snapshot = retainedScrollback(ctx, owner, id, latest)\n      return renderCaptured(\n        partialOutput(snapshot, marker, wrapped, fallback, fallbackTruncated),\n        config.maxOutputChars,\n      )\n    }\n    await pause()\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "shells",
+              "type": "PersistentShells",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "owner",
+              "type": "Agent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "ResolvedConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "upstream",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  using commandDeadline = deadline(upstream, config.timeoutMs, TIMEOUT_CODE)\n  let id: TerminalSessionId\n  try {\n    id = await shells.get(owner, commandDeadline.signal)\n  } catch (error: unknown) {\n    // Initialization owns rollback; only this caller's cancellation becomes ABORTED.\n    if (upstream.aborted && error === upstream.reason) return ''\n    throw error\n  }\n  const marker = markers()\n  const wrapped = wrapCommand(command, marker)\n  let first = true\n  let fallback = ''\n  let fallbackTruncated = false\n\n  while (true) {\n    // The shell may flip to exited between iterations (a fast `exit` can\n    // settle the previous send while its exit event is still in flight, and\n    // the echoed wrapper can then carry a marker end without status digits);\n    // re-observing status before the next send closes that gap.\n    const status = ctx.terminals.list(owner).find(session => session.sessionId === id)?.status\n    if (status?.kind === 'exited') {\n      return await respondToSessionExit(\n        ctx, shells, owner, id, status, marker, wrapped, fallback, fallbackTruncated, config,\n      )\n    }\n    let operation\n    let result\n    try {\n      operation = ctx.terminals.startSend(owner, id, {\n        text: first ? wrapped : '',\n        submit: first,\n        signal: commandDeadline.signal,\n      })\n      first = false\n      result = await operation.done\n    } catch (error: unknown) {\n      await shells.reset(owner, 'persistent pwsh send failed')\n      throw error\n    }\n    const incremental = operation.readOutput()\n    fallback = incremental.delta.length > 0 ? fallback + incremental.delta : result.viewport\n    fallbackTruncated ||= incremental.truncated || result.truncated\n    const latest = ctx.terminals.read(owner, id, { offset: 0, count: SCROLLBACK_PAGE_LINES })\n    const timedOut = timeoutOf(commandDeadline.signal, TIMEOUT_CODE)\n    if (timedOut !== undefined) {\n      const snapshot = retainedScrollback(ctx, owner, id, latest)\n      const partial = renderCaptured(\n        partialOutput(snapshot, marker, wrapped, fallback, fallbackTruncated),\n        config.maxOutputChars,\n      )\n      await shells.reset(owner, 'persistent pwsh command timed out')\n      return [\n        // TODO: Report a timeout only; this signal does not establish an OOM.\n        `Your command timed out after ${Math.round(timedOut.timeoutMs / 1000)} seconds or experienced an OOM error. Below is partial output:`,\n        partial,\n        SHELL_RESET_MESSAGE,\n      ].join('\\n')\n    }\n    if (commandDeadline.signal.aborted) {\n      await shells.reset(owner, 'persistent pwsh command aborted')\n      // ToolRuntime publishes ABORTED after this cancelled invocation settles.\n      return ''\n    }\n    if (latest.text.includes(marker.end)) {\n      const complete = commandOutput(retainedScrollback(ctx, owner, id, latest), marker, wrapped)\n      if (complete !== undefined) return renderCaptured(complete, config.maxOutputChars)\n    }\n    if (result.sessionStatus.kind === 'exited') {\n      return await respondToSessionExit(\n        ctx, shells, owner, id, result.sessionStatus, marker, wrapped, fallback, fallbackTruncated, config,\n      )\n    }\n    // The shell reads stdin again (its prompt, or a foreground child's own\n    // read) without having printed the end marker — an interrupt, a replaced\n    // shell, or an interactive child. Return what was captured instead of\n    // spinning until the command deadline.\n    if (result.waitReason === 'stdin_read') {\n      const snapshot = retainedScrollback(ctx, owner, id, latest)\n      return renderCaptured(\n        partialOutput(snapshot, marker, wrapped, fallback, fallbackTruncated),\n        config.maxOutputChars,\n      )\n    }\n    await pause()\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerPersistentPwsh",
+          "exported": false,
+          "modifiers": [],
+          "text": "function registerPersistentPwsh(ctx: Context, config: ResolvedConfig): void {\n  const shells = persistentShells(ctx, config)\n  const queues = new WeakMap<Agent, Promise<void>>()\n\n  const serialized = async <T>(owner: Agent, operation: () => Promise<T>): Promise<T> => {\n    const prior = queues.get(owner) ?? Promise.resolve()\n    const run = prior.then(operation, operation)\n    const tail = run.then(() => undefined, () => undefined)\n    queues.set(owner, tail)\n    try {\n      return await run\n    } finally {\n      if (queues.get(owner) === tail) queues.delete(owner)\n    }\n  }\n\n  ctx.tools.register(defineTool({\n    name: 'pwsh',\n    description: config.description,\n    parameters: {\n      command: {\n        type: 'string',\n        required: true,\n        description: 'The PowerShell command to run. Relative path is preferred in the command.',\n      },\n    },\n    output: {\n      schema: { type: 'string' },\n      render: (_args, value) => [{ type: 'text', text: value }],\n    },\n    async execute(args, exec) {\n      if (args.command.trim().length === 0) throw new ToolArgsError(['command must be a non-empty string'])\n      const owner = exec.agent\n      if (owner === undefined) throw new ToolContextUnavailableError('pwsh requires an owning agent session')\n      return serialized(owner, async () => {\n        if (exec.signal.aborted) return '' // ToolRuntime publishes ABORTED after settlement.\n        return executeCommand(ctx, shells, owner, args.command, config, exec.signal)\n      })\n    },\n    presentCall: args => ({ card: 'terminal', title: args.command }),\n  }))\n}\n\nexport const name = 'tool-pwsh-persistent'\nexport const inject = ['tools', 'terminals', 'workingDirectory']\n\n/** Configuration for the persistent pwsh tool. */\nexport interface Config {\n  /** PTY backend used for each owner-isolated persistent shell (default `shell`). */\n  backendType?: string\n  /** Wall-clock limit for one command (default 300000). */\n  timeoutMs?: number\n  /** Maximum returned command-output characters before clipping (default 16000). */\n  maxOutputChars?: number\n  /** Model-facing tool description; deployments may describe their environment. */\n  description?: string\n}\n\n/** Runtime configuration schema for the persistent pwsh tool. */\nexport const Config: z<Config> = z.object({\n  backendType: z.string().default('shell'),\n  timeoutMs: z.number().default(300_000),\n  maxOutputChars: z.number().default(16_000),\n  description: z.string().default(DEFAULT_DESCRIPTION),\n})\n\n/** Register one owner-scoped persistent `pwsh` tool. */\nexport function apply(ctx: Context, config: Config): void {\n  const resolved: ResolvedConfig = {\n    backendType: config.backendType ?? 'shell',\n    timeoutMs: config.timeoutMs ?? 300_000,\n    maxOutputChars: config.maxOutputChars ?? 16_000,\n    description: config.description ?? DEFAULT_DESCRIPTION,\n  }\n  if (resolved.backendType.trim().length === 0) {\n    throw new Error('tool-pwsh-persistent: backendType must be non-empty')\n  }\n  if (!Number.isSafeInteger(resolved.timeoutMs) || resolved.timeoutMs <= 0) {\n    throw new Error('tool-pwsh-persistent: timeoutMs must be a positive safe integer')\n  }\n  if (!Number.isSafeInteger(resolved.maxOutputChars) || resolved.maxOutputChars <= 0) {\n    throw new Error('tool-pwsh-persistent: maxOutputChars must be a positive safe integer')\n  }\n  if (resolved.description.trim().length === 0) {\n    throw new Error('tool-pwsh-persistent: description must be non-empty')\n  }\n  registerPersistentPwsh(ctx, resolved)\n}\n\n/* jscpd:ignore-end */\n",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "ResolvedConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const shells = persistentShells(ctx, config)\n  const queues = new WeakMap<Agent, Promise<void>>()\n\n  const serialized = async <T>(owner: Agent, operation: () => Promise<T>): Promise<T> => {\n    const prior = queues.get(owner) ?? Promise.resolve()\n    const run = prior.then(operation, operation)\n    const tail = run.then(() => undefined, () => undefined)\n    queues.set(owner, tail)\n    try {\n      return await run\n    } finally {\n      if (queues.get(owner) === tail) queues.delete(owner)\n    }\n  }\n\n  ctx.tools.register(defineTool({\n    name: 'pwsh',\n    description: config.description,\n    parameters: {\n      command: {\n        type: 'string',\n        required: true,\n        description: 'The PowerShell command to run. Relative path is preferred in the command.',\n      },\n    },\n    output: {\n      schema: { type: 'string' },\n      render: (_args, value) => [{ type: 'text', text: value }],\n    },\n    async execute(args, exec) {\n      if (args.command.trim().length === 0) throw new ToolArgsError(['command must be a non-empty string'])\n      const owner = exec.agent\n      if (owner === undefined) throw new ToolContextUnavailableError('pwsh requires an owning agent session')\n      return serialized(owner, async () => {\n        if (exec.signal.aborted) return '' // ToolRuntime publishes ABORTED after settlement.\n        return executeCommand(ctx, shells, owner, args.command, config, exec.signal)\n      })\n    },\n    presentCall: args => ({ card: 'terminal', title: args.command }),\n  }))\n}\n\nexport const name = 'tool-pwsh-persistent'\nexport const inject = ['tools', 'terminals', 'workingDirectory']\n\n/** Configuration for the persistent pwsh tool. */\nexport interface Config {\n  /** PTY backend used for each owner-isolated persistent shell (default `shell`). */\n  backendType?: string\n  /** Wall-clock limit for one command (default 300000). */\n  timeoutMs?: number\n  /** Maximum returned command-output characters before clipping (default 16000). */\n  maxOutputChars?: number\n  /** Model-facing tool description; deployments may describe their environment. */\n  description?: string\n}\n\n/** Runtime configuration schema for the persistent pwsh tool. */\nexport const Config: z<Config> = z.object({\n  backendType: z.string().default('shell'),\n  timeoutMs: z.number().default(300_000),\n  maxOutputChars: z.number().default(16_000),\n  description: z.string().default(DEFAULT_DESCRIPTION),\n})\n\n/** Register one owner-scoped persistent `pwsh` tool. */\nexport function apply(ctx: Context, config: Config): void {\n  const resolved: ResolvedConfig = {\n    backendType: config.backendType ?? 'shell',\n    timeoutMs: config.timeoutMs ?? 300_000,\n    maxOutputChars: config.maxOutputChars ?? 16_000,\n    description: config.description ?? DEFAULT_DESCRIPTION,\n  }\n  if (resolved.backendType.trim().length === 0) {\n    throw new Error('tool-pwsh-persistent: backendType must be non-empty')\n  }\n  if (!Number.isSafeInteger(resolved.timeoutMs) || resolved.timeoutMs <= 0) {\n    throw new Error('tool-pwsh-persistent: timeoutMs must be a positive safe integer')\n  }\n  if (!Number.isSafeInteger(resolved.maxOutputChars) || resolved.maxOutputChars <= 0) {\n    throw new Error('tool-pwsh-persistent: maxOutputChars must be a positive safe integer')\n  }\n  if (resolved.description.trim().length === 0) {\n    throw new Error('tool-pwsh-persistent: description must be non-empty')\n  }\n  registerPersistentPwsh(ctx, resolved)\n}\n\n/* jscpd:ignore-end */\n",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "T",
+          "props": {},
+          "children": [
+            {
+              "type": "text",
+              "text": "=>"
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "text",
+              "text": "const prior = queues.get(owner) ?? Promise.resolve() const run = prior.then(operation, operation) const tail = run.then(() => undefined, () => undefined) queues.set(owner, tail) try"
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "text",
+              "text": "return await run } finally"
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "text",
+              "text": "if (queues.get(owner) === tail) queues.delete(owner) } } ctx.tools.register(defineTool("
+            },
+            {
+              "type": "expression",
+              "text": "name"
+            },
+            {
+              "type": "text",
+              "text": ": 'pwsh', description: config.description, parameters:"
+            },
+            {
+              "type": "expression",
+              "text": "command"
+            },
+            {
+              "type": "text",
+              "text": ":"
+            },
+            {
+              "type": "expression",
+              "text": "type"
+            },
+            {
+              "type": "text",
+              "text": ": 'string', required: true, description: 'The PowerShell command to run. Relative path is preferred in the command.', }, }, output:"
+            },
+            {
+              "type": "expression",
+              "text": "schema"
+            },
+            {
+              "type": "text",
+              "text": ":"
+            },
+            {
+              "type": "expression",
+              "text": "type"
+            },
+            {
+              "type": "text",
+              "text": ": 'string' }, render: (_args, value) => ["
+            },
+            {
+              "type": "expression",
+              "text": "type"
+            },
+            {
+              "type": "text",
+              "text": ": 'text', text: value }], }, async execute(args, exec)"
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "text",
+              "text": "if (args.command.trim().length === 0) throw new ToolArgsError(['command must be a non-empty string']) const owner = exec.agent if (owner === undefined) throw new ToolContextUnavailableError('pwsh requires an owning agent session') return serialized(owner, async () =>"
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "text",
+              "text": "if (exec.signal.aborted) return '' // ToolRuntime publishes ABORTED after settlement. return executeCommand(ctx, shells, owner, args.command, config, exec.signal) }) }, presentCall: args => ("
+            },
+            {
+              "type": "expression",
+              "text": "card"
+            },
+            {
+              "type": "text",
+              "text": ": 'terminal', title: args.command }), })) } export const name = 'tool-pwsh-persistent' export const inject = ['tools', 'terminals', 'workingDirectory'] /** Configuration for the persistent pwsh tool. */ export interface Config"
+            },
+            {
+              "type": "expression",
+              "text": "backendType?: string"
+            },
+            {
+              "type": "text",
+              "text": "/** Wall-clock limit for one command (default 300000). */ timeoutMs?: number /** Maximum returned command-output characters before clipping (default 16000). */ maxOutputChars?: number /** Model-facing tool description; deployments may describe their environment. */ description?: string } /** Runtime configuration schema for the persistent pwsh tool. */ export const Config: z"
+            },
+            {
+              "type": "element",
+              "tag": "Config",
+              "props": {},
+              "children": [
+                {
+                  "type": "text",
+                  "text": "= z.object("
+                },
+                {
+                  "type": "expression",
+                  "text": "backendType"
+                },
+                {
+                  "type": "text",
+                  "text": ": z.string().default('shell'), timeoutMs: z.number().default(300_000), maxOutputChars: z.number().default(16_000), description: z.string().default(DEFAULT_DESCRIPTION), }) /** Register one owner-scoped persistent `pwsh` tool. */ export function apply(ctx: Context, config: Config): void"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "text",
+                  "text": "const resolved: ResolvedConfig ="
+                },
+                {
+                  "type": "expression",
+                  "text": "backendType"
+                },
+                {
+                  "type": "text",
+                  "text": ": config.backendType ?? 'shell', timeoutMs: config.timeoutMs ?? 300_000, maxOutputChars: config.maxOutputChars ?? 16_000, description: config.description ?? DEFAULT_DESCRIPTION, } if (resolved.backendType.trim().length === 0)"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "text",
+                  "text": "throw new Error('tool-pwsh-persistent: backendType must be non-empty') } if (!Number.isSafeInteger(resolved.timeoutMs) || resolved.timeoutMs"
+                },
+                {
+                  "type": "element",
+                  "tag": "",
+                  "props": {},
+                  "children": []
+                },
+                {
+                  "type": "text",
+                  "text": "= 0)"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "text",
+                  "text": "throw new Error('tool-pwsh-persistent: timeoutMs must be a positive safe integer') } if (!Number.isSafeInteger(resolved.maxOutputChars) || resolved.maxOutputChars"
+                },
+                {
+                  "type": "element",
+                  "tag": "",
+                  "props": {},
+                  "children": []
+                },
+                {
+                  "type": "text",
+                  "text": "= 0)"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "text",
+                  "text": "throw new Error('tool-pwsh-persistent: maxOutputChars must be a positive safe integer') } if (resolved.description.trim().length === 0)"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "text",
+                  "text": "throw new Error('tool-pwsh-persistent: description must be non-empty') } registerPersistentPwsh(ctx, resolved) } /* jscpd:ignore-end */"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
