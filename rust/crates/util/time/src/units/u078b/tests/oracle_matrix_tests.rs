@@ -2699,3 +2699,39 @@ fn rrule_generated_oracle_sequences() {
         assert_eq!(actual, *expected, "{text}");
     }
 }
+
+#[test]
+fn rrule_reject_ineffective_set_positions_option_matches_oracle() {
+    let text = "DTSTART:20260916T090000Z\nRRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1";
+    assert!(matches!(
+        RRule::parse(text),
+        RecurrenceResult::Accepted { .. }
+    ));
+    assert!(matches!(
+        RRule::parse_with_options(text, true),
+        RecurrenceResult::Rejected {
+            reason: RecurrenceRejection::Syntax,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn duration_error_text_matches_javascript() {
+    assert_eq!(
+        Duration::from_milliseconds(f64::INFINITY).unwrap_err(),
+        "duration milliseconds must be finite, got Infinity"
+    );
+    assert_eq!(
+        Duration::from_milliseconds(f64::NEG_INFINITY).unwrap_err(),
+        "duration milliseconds must be finite, got -Infinity"
+    );
+    assert_eq!(
+        Duration::from_milliseconds(f64::NAN).unwrap_err(),
+        "duration milliseconds must be finite, got NaN"
+    );
+    assert_eq!(
+        Duration::from_milliseconds(9_007_199_254_740_992.0).unwrap_err(),
+        "duration milliseconds must not exceed 9007199254740991 so its parts stay exact, got 9007199254740992"
+    );
+}

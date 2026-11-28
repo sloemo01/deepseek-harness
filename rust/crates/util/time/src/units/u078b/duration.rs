@@ -8,6 +8,28 @@ const SECONDS_PER_HOUR: i64 = 3_600;
 const SECONDS_PER_MINUTE: i64 = 60;
 const MAX_SPAN_MS: f64 = 9_007_199_254_740_991.0;
 
+fn js_number(value: f64) -> String {
+    if value.is_nan() {
+        return "NaN".into();
+    }
+    if value == f64::INFINITY {
+        return "Infinity".into();
+    }
+    if value == f64::NEG_INFINITY {
+        return "-Infinity".into();
+    }
+    let absolute = value.abs();
+    if absolute != 0.0 && !(1e-6..1e21).contains(&absolute) {
+        let scientific = format!("{value:e}");
+        if let Some((mantissa, exponent)) = scientific.split_once('e') {
+            let sign = if exponent.starts_with('-') { "" } else { "+" };
+            return format!("{mantissa}e{sign}{exponent}");
+        }
+        return scientific;
+    }
+    value.to_string()
+}
+
 /// One signed span of time in milliseconds.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub struct Duration {
@@ -19,12 +41,14 @@ impl Duration {
     pub fn from_milliseconds(milliseconds: f64) -> Result<Self, String> {
         if !milliseconds.is_finite() {
             return Err(format!(
-                "duration milliseconds must be finite, got {milliseconds}"
+                "duration milliseconds must be finite, got {}",
+                js_number(milliseconds)
             ));
         }
         if milliseconds.abs() > MAX_SPAN_MS {
             return Err(format!(
-                "duration milliseconds must not exceed {MAX_SPAN_MS} so its parts stay exact, got {milliseconds}"
+                "duration milliseconds must not exceed {MAX_SPAN_MS} so its parts stay exact, got {}",
+                js_number(milliseconds)
             ));
         }
         Ok(Self { milliseconds })

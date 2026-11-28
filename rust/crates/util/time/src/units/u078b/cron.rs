@@ -78,10 +78,32 @@ pub struct CronFields {
     pub day_of_week_star: bool,
 }
 
+fn json_string(value: &str) -> String {
+    let mut out = String::from("\"");
+    for character in value.chars() {
+        match character {
+            '\"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\u{08}' => out.push_str("\\b"),
+            '\t' => out.push_str("\\t"),
+            '\n' => out.push_str("\\n"),
+            '\u{0c}' => out.push_str("\\f"),
+            '\r' => out.push_str("\\r"),
+            character if character < '\u{20}' => {
+                out.push_str(&format!("\\u{:04x}", character as u32));
+            }
+            character => out.push(character),
+        }
+    }
+    out.push('\"');
+    out
+}
+
 fn invalid_cron_field(spec: CronFieldSpec, element: &str) -> RecurrenceInputError {
     RecurrenceInputError::syntax(format!(
-        "cron.expression {} field element {:?} must be *, a value, a-b, */n, a-b/n, or a comma-separated list of those.",
-        spec.name, element
+        "cron.expression {} field element {} must be *, a value, a-b, */n, a-b/n, or a comma-separated list of those.",
+        spec.name,
+        json_string(element)
     ))
 }
 
