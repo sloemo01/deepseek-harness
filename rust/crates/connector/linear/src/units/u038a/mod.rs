@@ -398,31 +398,51 @@ impl std::error::Error for ApplyError {}
 pub struct LinearActivation {
     effects: Vec<EffectRegistration>,
     account: Option<EffectRegistration>,
+    account_error: Option<ApplyError>,
 }
 
 impl LinearActivation {
     /// Attach the Plugins-page account while the optional account registry is
-    /// running. Calling this again while already attached is idempotent.
+    /// running. Calling this again while already attached is idempotent. Like a
+    /// failed Cordis dependency fiber, a failed account attachment remains
+    /// failed for the rest of this activation instead of retrying silently.
     pub fn attach_accounts(&mut self, registry: &dyn McpAccountsPort) -> Result<(), ApplyError> {
         if self.account.is_some() {
             return Ok(());
         }
+        if let Some(error) = &self.account_error {
+            return Err(error.clone());
+        }
         let registration = registry
             .register(account_registration())
-            .map_err(|message| ApplyError::new(ApplyOperation::McpAccountsRegister, message))?;
-        self.account = Some(registration);
-        Ok(())
+            .map_err(|message| ApplyError::new(ApplyOperation::McpAccountsRegister, message));
+        match registration {
+            Ok(registration) => {
+                self.account = Some(registration);
+                Ok(())
+            }
+            Err(error) => {
+                self.account_error = Some(error.clone());
+                Err(error)
+            }
+        }
     }
 
     /// Withdraw the account registration. Integration calls this before
     /// replacing the account-registry service, after which `attach_accounts`
-    /// may attach the replacement service.
+    /// may attach the replacement service if the prior attachment did not fail.
     pub fn detach_accounts(&mut self) {
         self.account = None;
     }
 
     pub fn has_account(&self) -> bool {
         self.account.is_some()
+    }
+
+    /// Failure of the independent `ctx.inject(['mcpAccounts'], …)` child
+    /// activation, if account registration failed.
+    pub fn account_error(&self) -> Option<&ApplyError> {
+        self.account_error.as_ref()
     }
 }
 
@@ -441,7 +461,10 @@ impl Drop for LinearActivation {
  *
  * If prompt registration fails after server registration succeeded, the server
  * registration is rolled back before the error is returned, matching Cordis
- * disposal of effects acquired by a failed plugin activation.
+ * disposal of effects acquired by a failed plugin activation. Account
+ * registration belongs to the independent injected child activation: its
+ * failure is retained on [`LinearActivation`] but does not withdraw the server
+ * or prompt registration.
  */
 pub fn apply(
     services: &LinearServices<'_>,
@@ -477,9 +500,13 @@ pub fn apply(
     let mut activation = LinearActivation {
         effects,
         account: None,
+        account_error: None,
     };
     if let Some(accounts) = services.mcp_accounts {
-        activation.attach_accounts(accounts)?;
+        // `ctx.inject` starts an independent child fiber. Its failure is
+        // observable through that fiber, not by failing the parent Linear
+        // activation after the server and prompt have been registered.
+        let _ = activation.attach_accounts(accounts);
     }
     Ok(activation)
 }
@@ -627,12 +654,37 @@ mod tests {
         assert_eq!(COPY.notice.connected.text(Language::Pt), "Linear conectado");
         assert_eq!(Language::from_code("fr"), Some(Language::Fr));
         assert_eq!(Language::from_code("fr-FR"), None);
+
+        let serialized = serde_json::to_value(COPY).unwrap();
+        assert_eq!(serialized["signOut"]["title"]["en"], "Sign out of Linear?");
+        assert_eq!(
+            serialized["detail"]["waitingBrowser"]["en"],
+            "The Linear authorization page is open. Confirm in Linear, then come back here to see the result."
+        );
+        assert_eq!(
+            serialized["notice"]["signedOut"]["en"],
+            "Signed out of Linear"
+        );
+        assert!(serialized.get("sign_out").is_none());
+        assert!(serialized["detail"].get("waiting_browser").is_none());
+    }
+
+    #[test]
+    fn account_registration_wire_shape_is_exact() {
+        let registration = serde_json::to_value(account_registration()).unwrap();
+        assert_eq!(registration["server"], "linear");
+        assert_eq!(registration["packageName"], PACKAGE_NAME);
+        assert_eq!(registration["copy"]["title"]["zh"], "Linear 账号");
+        assert_eq!(registration["copy"]["connect"]["en"], "Connect Linear");
+        assert!(registration.get("package_name").is_none());
     }
 
     #[derive(Default)]
     struct Fixture {
         events: Arc<Mutex<Vec<String>>>,
+        fail_server: bool,
         fail_prompt: bool,
+        fail_account: bool,
     }
 
     impl Fixture {
@@ -658,6 +710,9 @@ mod tests {
         ) -> Result<EffectRegistration, String> {
             assert_eq!(name, SERVER_NAME);
             assert_eq!(registration.oauth.credential_key, CREDENTIAL_KEY);
+            if self.fail_server {
+                return Err("server \"linear\" is already configured or registered".into());
+            }
             self.record("register:server");
             Ok(self.disposable("dispose:server"))
         }
@@ -686,6 +741,9 @@ mod tests {
             assert_eq!(registration.server, SERVER_NAME);
             assert_eq!(registration.package_name, PACKAGE_NAME);
             assert_eq!(registration.copy.title.en, "Linear account");
+            if self.fail_account {
+                return Err("account registry failed".into());
+            }
             self.record("register:account");
             Ok(self.disposable("dispose:account"))
         }
@@ -748,6 +806,57 @@ mod tests {
                 "register:account"
             ]
         );
+    }
+
+    #[test]
+    fn account_failure_is_independent_and_does_not_retry_within_activation() {
+        let fixture = Fixture {
+            fail_account: true,
+            ..Fixture::default()
+        };
+        let services = LinearServices {
+            mcp_manager: &fixture,
+            system_prompt: &fixture,
+            mcp_accounts: Some(&fixture),
+        };
+        let mut activation = apply(&services, &Config::default()).unwrap();
+        assert!(!activation.has_account());
+        let error = activation.account_error().unwrap().clone();
+        assert_eq!(error.operation, ApplyOperation::McpAccountsRegister);
+        assert_eq!(error.message, "account registry failed");
+        assert_eq!(activation.attach_accounts(&fixture).unwrap_err(), error);
+        activation.detach_accounts();
+        assert_eq!(activation.attach_accounts(&fixture).unwrap_err(), error);
+        drop(activation);
+        assert_eq!(
+            fixture.events(),
+            [
+                "register:server",
+                "register:prompt",
+                "dispose:prompt",
+                "dispose:server"
+            ]
+        );
+    }
+
+    #[test]
+    fn server_failure_prevents_prompt_and_account_registration() {
+        let fixture = Fixture {
+            fail_server: true,
+            ..Fixture::default()
+        };
+        let services = LinearServices {
+            mcp_manager: &fixture,
+            system_prompt: &fixture,
+            mcp_accounts: Some(&fixture),
+        };
+        let error = apply(&services, &Config::default()).unwrap_err();
+        assert_eq!(error.operation, ApplyOperation::McpManagerRegister);
+        assert_eq!(
+            error.message,
+            "server \"linear\" is already configured or registered"
+        );
+        assert!(fixture.events().is_empty());
     }
 
     #[test]
