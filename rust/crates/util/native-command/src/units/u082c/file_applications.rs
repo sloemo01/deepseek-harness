@@ -126,21 +126,41 @@ fn js_number_or_zero(text: Option<&str>) -> f64 {
     if trimmed.is_empty() {
         return 0.0;
     }
-    let parsed =
-        if trimmed.eq_ignore_ascii_case("infinity") || trimmed.eq_ignore_ascii_case("+infinity") {
-            f64::INFINITY
-        } else if trimmed.eq_ignore_ascii_case("-infinity") {
-            f64::NEG_INFINITY
-        } else if let Some(hex) = trimmed
-            .strip_prefix("0x")
-            .or_else(|| trimmed.strip_prefix("0X"))
-        {
-            u64::from_str_radix(hex, 16)
-                .map(|value| value as f64)
-                .unwrap_or(f64::NAN)
-        } else {
-            trimmed.parse::<f64>().unwrap_or(f64::NAN)
-        };
+    let (sign, unsigned) = if let Some(rest) = trimmed.strip_prefix('-') {
+        (-1.0, rest)
+    } else if let Some(rest) = trimmed.strip_prefix('+') {
+        (1.0, rest)
+    } else {
+        (1.0, trimmed)
+    };
+    let parsed = if unsigned == "Infinity" {
+        f64::INFINITY
+    } else if let Some(hex) = unsigned
+        .strip_prefix("0x")
+        .or_else(|| unsigned.strip_prefix("0X"))
+    {
+        u64::from_str_radix(hex, 16)
+            .map(|value| value as f64)
+            .unwrap_or(f64::NAN)
+    } else if let Some(binary) = unsigned
+        .strip_prefix("0b")
+        .or_else(|| unsigned.strip_prefix("0B"))
+    {
+        u64::from_str_radix(binary, 2)
+            .map(|value| value as f64)
+            .unwrap_or(f64::NAN)
+    } else if let Some(octal) = unsigned
+        .strip_prefix("0o")
+        .or_else(|| unsigned.strip_prefix("0O"))
+    {
+        u64::from_str_radix(octal, 8)
+            .map(|value| value as f64)
+            .unwrap_or(f64::NAN)
+    } else {
+        let parsed = trimmed.parse::<f64>().unwrap_or(f64::NAN);
+        return if parsed.is_nan() { 0.0 } else { parsed };
+    };
+    let parsed = parsed * sign;
     if parsed.is_nan() { 0.0 } else { parsed }
 }
 

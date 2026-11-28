@@ -18,6 +18,7 @@ pub(crate) fn current_platform() -> String {
     match env::consts::OS {
         "macos" => "darwin".to_string(),
         "windows" => "win32".to_string(),
+        "solaris" | "illumos" => "sunos".to_string(),
         other => other.to_string(),
     }
 }

@@ -14,6 +14,9 @@ use super::types::ProcessEnv;
 
 static PRODUCTION_RUNNER: TokioNativeCommandRunner = TokioNativeCommandRunner;
 
+/// Testable command boundary for path opening; native implementations never invoke a shell.
+pub type PathOpenerRunner = dyn NativeCommandRunner;
+
 /// Injectable platform facts for deterministic adapter tests.
 #[derive(Clone, Default)]
 pub struct PathOpenerInternals {

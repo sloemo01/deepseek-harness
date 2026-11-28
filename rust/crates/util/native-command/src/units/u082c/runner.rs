@@ -68,6 +68,17 @@ impl NativeCommandError {
     pub fn invalid(message: impl Into<String>) -> Self {
         Self::new(message)
     }
+
+    /// Rejection produced by the child-process runner itself. Node wraps the
+    /// signal reason in an AbortError with this exact user-facing message.
+    pub fn aborted_operation() -> Self {
+        Self {
+            message: "The operation was aborted".to_string(),
+            code: Some(NativeCommandErrorCode::Abort),
+            stdout: String::new(),
+            stderr: String::new(),
+        }
+    }
 }
 
 impl Display for NativeCommandError {
@@ -165,12 +176,56 @@ pub trait NativeCommandRunner: Send + Sync {
 /// Tokio-backed production command runner.
 pub struct TokioNativeCommandRunner;
 
+fn spawn_errno_name(error: &io::Error) -> &'static str {
+    if error.kind() == io::ErrorKind::NotFound {
+        return "ENOENT";
+    }
+    if error.kind() == io::ErrorKind::PermissionDenied {
+        return "EACCES";
+    }
+    match error.raw_os_error() {
+        Some(1) => "EPERM",
+        Some(2) => "ENOENT",
+        Some(3) => "ESRCH",
+        Some(4) => "EINTR",
+        Some(5) => "EIO",
+        Some(6) => "ENXIO",
+        Some(7) => "E2BIG",
+        Some(8) => "ENOEXEC",
+        Some(9) => "EBADF",
+        Some(10) => "ECHILD",
+        Some(11) => "EAGAIN",
+        Some(12) => "ENOMEM",
+        Some(13) => "EACCES",
+        Some(14) => "EFAULT",
+        Some(16) => "EBUSY",
+        Some(17) => "EEXIST",
+        Some(18) => "EXDEV",
+        Some(19) => "ENODEV",
+        Some(20) => "ENOTDIR",
+        Some(21) => "EISDIR",
+        Some(22) => "EINVAL",
+        Some(23) => "ENFILE",
+        Some(24) => "EMFILE",
+        Some(25) => "ENOTTY",
+        Some(26) => "ETXTBSY",
+        Some(27) => "EFBIG",
+        Some(28) => "ENOSPC",
+        Some(29) => "ESPIPE",
+        Some(30) => "EROFS",
+        Some(31) => "EMLINK",
+        Some(32) => "EPIPE",
+        Some(34) => "ERANGE",
+        _ => match error.kind() {
+            io::ErrorKind::NotFound => "ENOENT",
+            io::ErrorKind::PermissionDenied => "EACCES",
+            _ => "EIO",
+        },
+    }
+}
+
 fn spawn_error(command: &str, error: &io::Error) -> NativeCommandError {
-    let name = match error.kind() {
-        io::ErrorKind::NotFound => "ENOENT",
-        io::ErrorKind::PermissionDenied => "EACCES",
-        _ => "EIO",
-    };
+    let name = spawn_errno_name(error);
     NativeCommandError {
         message: format!("spawn {command} {name}"),
         code: Some(NativeCommandErrorCode::Errno(name.to_string())),
@@ -241,7 +296,7 @@ pub async fn run_native_command(
             stderr: String::new(),
         })?,
         () = signal.cancelled() => {
-            return Err(NativeCommandError::cancelled(signal.reason()));
+            return Err(NativeCommandError::aborted_operation());
         }
     };
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();

@@ -21,6 +21,89 @@ pub struct NativeFileApplication {
     pub icon: Option<String>,
 }
 
+impl dsh_prelude::serde::Serialize for NativeFileApplication {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        use dsh_prelude::serde::ser::SerializeStruct;
+        let mut state = serializer.serialize_struct("NativeFileApplication", 4)?;
+        state.serialize_field("id", &self.id)?;
+        state.serialize_field("name", &self.name)?;
+        state.serialize_field("default", &self.default)?;
+        state.serialize_field("icon", &self.icon)?;
+        state.end()
+    }
+}
+
+impl<'de> dsh_prelude::serde::Deserialize<'de> for NativeFileApplication {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        use dsh_prelude::serde::de::{Error, MapAccess, Visitor};
+
+        struct NativeFileApplicationVisitor;
+
+        impl<'de> Visitor<'de> for NativeFileApplicationVisitor {
+            type Value = NativeFileApplication;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a native file application object")
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+            where
+                A: MapAccess<'de>,
+            {
+                let mut id = None;
+                let mut name = None;
+                let mut default = None;
+                let mut icon = None;
+                while let Some(key) = map.next_key::<String>()? {
+                    match key.as_str() {
+                        "id" => {
+                            if id.is_some() {
+                                return Err(A::Error::duplicate_field("id"));
+                            }
+                            id = Some(map.next_value::<String>()?);
+                        }
+                        "name" => {
+                            if name.is_some() {
+                                return Err(A::Error::duplicate_field("name"));
+                            }
+                            name = Some(map.next_value::<String>()?);
+                        }
+                        "default" => {
+                            if default.is_some() {
+                                return Err(A::Error::duplicate_field("default"));
+                            }
+                            default = Some(map.next_value::<bool>()?);
+                        }
+                        "icon" => {
+                            if icon.is_some() {
+                                return Err(A::Error::duplicate_field("icon"));
+                            }
+                            icon = Some(map.next_value::<Option<String>>()?);
+                        }
+                        _ => {
+                            let _ = map.next_value::<dsh_prelude::serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(NativeFileApplication {
+                    id: id.ok_or_else(|| A::Error::missing_field("id"))?,
+                    name: name.ok_or_else(|| A::Error::missing_field("name"))?,
+                    default: default.ok_or_else(|| A::Error::missing_field("default"))?,
+                    icon: icon.ok_or_else(|| A::Error::missing_field("icon"))?,
+                })
+            }
+        }
+
+        deserializer.deserialize_map(NativeFileApplicationVisitor)
+    }
+}
+
 pub(crate) fn base64_encode(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut output = String::with_capacity(bytes.len().div_ceil(3) * 4);
@@ -123,6 +206,12 @@ mod tests {
     fn validates_entries_and_icons() {
         let value = json!([{"id":"/a","name":"A","default":true,"icon":null}]);
         assert_eq!(parse_native_file_applications(&value).unwrap()[0].id, "/a");
+        let round_trip: NativeFileApplication = dsh_prelude::serde_json::from_value(
+            dsh_prelude::serde_json::to_value(&parse_native_file_applications(&value).unwrap()[0])
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(round_trip.id, "/a");
         for value in [
             json!({}),
             json!([null]),

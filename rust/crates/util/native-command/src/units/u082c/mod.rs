@@ -24,8 +24,9 @@ pub use file_applications_linux::linux_file_applications;
 pub use file_applications_windows::windows_file_applications;
 pub use host_environment::{HostEnvironmentFacts, is_wsl};
 pub use path_opener::{
-    NativeFileManager, PathOpenerInternals, can_open_native_path, native_file_manager,
-    open_native_associated_path, open_native_path, open_native_text_file, reveal_native_path,
+    NativeFileManager, PathOpenerInternals, PathOpenerRunner, can_open_native_path,
+    native_file_manager, open_native_associated_path, open_native_path, open_native_text_file,
+    reveal_native_path,
 };
 pub use runner::{
     CommandOutput, NativeCommandError, NativeCommandErrorCode, NativeCommandRunner,

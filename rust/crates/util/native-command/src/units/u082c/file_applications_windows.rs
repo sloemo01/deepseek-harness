@@ -326,3 +326,94 @@ $application = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{}')
     let _ = fs::remove_dir_all(&directory).await;
     result
 }
+
+#[cfg(test)]
+mod tests {
+    use std::future::Future;
+    use std::sync::{Arc, Mutex};
+
+    use dsh_prelude::async_trait;
+
+    use super::*;
+    use crate::units::u082c::runner::CommandOutput;
+
+    fn block_on_test(future: impl Future<Output = ()>) {
+        dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(future);
+    }
+
+    struct ScriptReader {
+        scripts: Mutex<Vec<String>>,
+        script_paths: Mutex<Vec<String>>,
+    }
+
+    #[async_trait]
+    impl NativeCommandRunner for ScriptReader {
+        async fn run(
+            &self,
+            command: &str,
+            args: &[String],
+            _signal: &NativeCommandSignal,
+            window: WindowVisibility,
+        ) -> Result<CommandOutput, NativeCommandError> {
+            assert_eq!(command, "powershell.exe");
+            assert_eq!(window, WindowVisibility::Hidden);
+            assert_eq!(
+                &args[..6],
+                [
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-STA",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File"
+                ]
+            );
+            let script_path = args[6].clone();
+            self.script_paths.lock().unwrap().push(script_path.clone());
+            self.scripts
+                .lock()
+                .unwrap()
+                .push(std::fs::read_to_string(script_path).unwrap());
+            Ok(CommandOutput {
+                stdout: "[]".to_string(),
+                stderr: String::new(),
+            })
+        }
+    }
+
+    #[test]
+    fn encodes_windows_adapter_data_inside_a_bommarked_script_file() {
+        block_on_test(async {
+            let runner = Arc::new(ScriptReader {
+                scripts: Mutex::new(Vec::new()),
+                script_paths: Mutex::new(Vec::new()),
+            });
+            let path = "C:\\测试\\a'; write-host nope.mp3";
+            windows_file_applications(path, None, &NativeCommandSignal::new(), runner.as_ref())
+                .await
+                .unwrap();
+            windows_file_applications(
+                path,
+                Some("C:\\Apps\\Handler.exe"),
+                &NativeCommandSignal::new(),
+                runner.as_ref(),
+            )
+            .await
+            .unwrap();
+            let scripts = runner.scripts.lock().unwrap();
+            assert!(scripts[0].starts_with('\u{feff}'));
+            assert!(scripts[0].contains(&base64_encode(path.as_bytes())));
+            assert!(!scripts[0].contains(path));
+            assert!(scripts[0].contains("::List($path)"));
+            assert!(scripts[1].contains("::Open($path, $application)"));
+            drop(scripts);
+            for script_path in runner.script_paths.lock().unwrap().iter() {
+                assert!(!std::path::Path::new(script_path).exists());
+            }
+        });
+    }
+}
