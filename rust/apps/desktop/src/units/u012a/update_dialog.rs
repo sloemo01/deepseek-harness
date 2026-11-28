@@ -19,7 +19,7 @@ use dsh_ui_prelude::icons::{IconWeight, icon_asset_path};
 use dsh_ui_prelude::metrics::motion;
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, InputModality};
 
-use super::assets::UPDATE_CLOSE_ASSET;
+use super::assets::{UPDATE_CLOSE_ASSET, UPDATE_SPINNER_ASSET};
 
 /// Main-owned display state for one update confirmation. Field names keep the
 /// camelCase wire shape used by the isolated renderer bridge.
@@ -634,7 +634,7 @@ impl Render for UpdateDialog {
                 }
                 if is_busy {
                     let spinner = svg()
-                        .path(icon_asset_path("loading-outline", IconWeight::Regular))
+                        .path(UPDATE_SPINNER_ASSET)
                         .size(px(14.0))
                         .text_color(ink);
                     let spinner = if reduced_motion {

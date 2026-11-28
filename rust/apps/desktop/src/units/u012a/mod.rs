@@ -5,7 +5,10 @@ mod assets;
 mod mandatory_frame;
 mod update_dialog;
 
-pub use assets::{UPDATE_CLOSE_ASSET, UPDATE_CLOSE_SVG, UpdateDialogAssets};
+pub use assets::{
+    UPDATE_CLOSE_ASSET, UPDATE_CLOSE_SVG, UPDATE_SPINNER_ASSET, UPDATE_SPINNER_SVG,
+    UpdateDialogAssets,
+};
 pub use mandatory_frame::{
     MANDATORY_ACTION_MESSAGE, MANDATORY_CONNECT_MESSAGE, MANDATORY_FRAME_ORIGIN,
     MANDATORY_RESULT_MESSAGE, MANDATORY_STATE_MESSAGE, MandatoryActionError,

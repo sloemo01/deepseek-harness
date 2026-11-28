@@ -19,6 +19,16 @@ pub const UPDATE_CLOSE_SVG: &str = r##"<svg preserveAspectRatio="none" overflow=
 </g>
 </svg>"##;
 
+/// Stable native key for the CSS busy spinner geometry.
+pub const UPDATE_SPINNER_ASSET: &str = "apps/desktop/update-spinner.svg";
+
+/// A 14px, 2px circular stroke with the right quadrant transparent, matching
+/// `button[aria-busy="true"]::before` in `update-dialog.css` after CSS
+/// `border-box` sizing and circular border joins are resolved to vector geometry.
+pub const UPDATE_SPINNER_SVG: &str = r##"<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.2426406871 11.2426406871A6 6 0 1 1 11.2426406871 2.7573593129" stroke="#000000" stroke-width="2"/>
+</svg>"##;
+
 /// Asset source facade for the shell composition root. It delegates every
 /// existing product asset to [`DshAssets`] and adds only this unit's private
 /// close glyph, avoiding mutation of the shared icon registry.
@@ -42,16 +52,19 @@ impl UpdateDialogAssets {
 
 impl AssetSource for UpdateDialogAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
-        if path == UPDATE_CLOSE_ASSET {
-            return Ok(Some(Cow::Borrowed(UPDATE_CLOSE_SVG.as_bytes())));
+        match path {
+            UPDATE_CLOSE_ASSET => Ok(Some(Cow::Borrowed(UPDATE_CLOSE_SVG.as_bytes()))),
+            UPDATE_SPINNER_ASSET => Ok(Some(Cow::Borrowed(UPDATE_SPINNER_SVG.as_bytes()))),
+            _ => self.base.load(path),
         }
-        self.base.load(path)
     }
 
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
         let mut assets = self.base.list(path)?;
-        if UPDATE_CLOSE_ASSET.starts_with(path) {
-            assets.push(UPDATE_CLOSE_ASSET.into());
+        for asset in [UPDATE_CLOSE_ASSET, UPDATE_SPINNER_ASSET] {
+            if asset.starts_with(path) {
+                assets.push(asset.into());
+            }
         }
         Ok(assets)
     }
@@ -74,11 +87,12 @@ mod tests {
                 .unwrap()
                 .is_some()
         );
-        assert!(
-            assets
-                .list("apps/desktop/")
-                .unwrap()
-                .contains(&UPDATE_CLOSE_ASSET.into())
+        let listed = assets.list("apps/desktop/").unwrap();
+        assert!(listed.contains(&UPDATE_CLOSE_ASSET.into()));
+        assert!(listed.contains(&UPDATE_SPINNER_ASSET.into()));
+        assert_eq!(
+            assets.load(UPDATE_SPINNER_ASSET).unwrap().unwrap().as_ref(),
+            UPDATE_SPINNER_SVG.as_bytes()
         );
     }
 }
