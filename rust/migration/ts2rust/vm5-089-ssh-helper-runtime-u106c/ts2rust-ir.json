@@ -1,0 +1,109 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:13:16.867Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/ssh/ssh-helper-runtime/src/index.ts",
+      "bytes": 1859,
+      "lines": 40,
+      "imports": [
+        {
+          "module": "node:module",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "registerHooks",
+                "local": "registerHooks"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "statSync",
+                "local": "statSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:sea",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isSea",
+                "local": "isSea"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "pathToFileURL",
+                "local": "pathToFileURL"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "runSshHelperRuntime"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runSshHelperRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function runSshHelperRuntime(): Promise<void> {\n  if (!isSea()) throw new Error('SSH helper runtime must run from its packaged executable')\n\n  // The operating system executes Landlock outside the SEA virtual filesystem.\n  const nativeManifest = join(dirname(process.execPath), 'native', 'system', 'package.json')\n  statSync(nativeManifest)\n  const platformPackage = `@deepseek-ai/node-addon-system-${process.platform}-${process.arch}/package.json`\n  registerHooks({\n    resolve(specifier, context, nextResolve) {\n      if (specifier === platformPackage) return { url: pathToFileURL(nativeManifest).href, shortCircuit: true }\n      return nextResolve(specifier, context)\n    },\n  })\n\n  const selection = process.env.DSH_SUBPROCESS_RUNNER\n  Reflect.deleteProperty(process.env, 'DSH_SUBPROCESS_RUNNER')\n  if (process.env.DSH_PTC_RUNTIME_NODE === '1') {\n    Reflect.deleteProperty(process.env, 'DSH_PTC_RUNTIME_NODE')\n    await import('@deepseek-ai/dsh-ptc-runtime-node/process')\n  } else if (selection !== undefined) {\n    const { runSelectedSubprocessRunner } = await import('@deepseek-ai/dsh-subprocess-local/runner')\n    await runSelectedSubprocessRunner(selection)\n  } else {\n    await import('@deepseek-ai/dsh-ssh/helper')\n  }\n}",
+          "params": [],
+          "returnType": "Promise<void>",
+          "body": "{\n  if (!isSea()) throw new Error('SSH helper runtime must run from its packaged executable')\n\n  // The operating system executes Landlock outside the SEA virtual filesystem.\n  const nativeManifest = join(dirname(process.execPath), 'native', 'system', 'package.json')\n  statSync(nativeManifest)\n  const platformPackage = `@deepseek-ai/node-addon-system-${process.platform}-${process.arch}/package.json`\n  registerHooks({\n    resolve(specifier, context, nextResolve) {\n      if (specifier === platformPackage) return { url: pathToFileURL(nativeManifest).href, shortCircuit: true }\n      return nextResolve(specifier, context)\n    },\n  })\n\n  const selection = process.env.DSH_SUBPROCESS_RUNNER\n  Reflect.deleteProperty(process.env, 'DSH_SUBPROCESS_RUNNER')\n  if (process.env.DSH_PTC_RUNTIME_NODE === '1') {\n    Reflect.deleteProperty(process.env, 'DSH_PTC_RUNTIME_NODE')\n    await import('@deepseek-ai/dsh-ptc-runtime-node/process')\n  } else if (selection !== undefined) {\n    const { runSelectedSubprocessRunner } = await import('@deepseek-ai/dsh-subprocess-local/runner')\n    await runSelectedSubprocessRunner(selection)\n  } else {\n    await import('@deepseek-ai/dsh-ssh/helper')\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
