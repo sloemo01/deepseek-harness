@@ -3457,6 +3457,7 @@ name = "dsh-core-session"
 version = "0.0.0"
 dependencies = [
  "dsh-core",
+ "dsh-llm-llm",
  "dsh-prelude",
  "serde",
  "serde_json",

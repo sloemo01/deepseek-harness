@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 use dsh_core::events::{
-    EventEnvelope, EventError, Message, MessageRole, SESSION_FORMAT_VERSION, is_surface_event_type,
+    EventEnvelope, EventError, SESSION_FORMAT_VERSION, is_surface_event_type,
     validate_event_sequence,
 };
 use dsh_core::ids::{SessionId, SessionLogOffset, SessionSeq};
@@ -289,67 +289,12 @@ pub fn validate_lossless_json(value: &Value) -> Result<(), SessionRuntimeError> 
 
 /// Derive the active model-visible surface messages from an event slice.
 ///
-/// Handles `"append"` and `{ "op": "replace", "startSeq": ..., "endSeq": ... }` shadowing,
-/// and omits empty `assistant/message` or empty `system/message` heads from model output.
-pub fn derive_messages(events: &[EventEnvelope]) -> Vec<Message> {
-    let mut nodes: Vec<(u64, Message)> = Vec::new();
-    for ev in events {
-        if !is_surface_event_type(&ev.kind) {
-            continue;
-        }
-        let Some(op) = &ev.surface_op else {
-            continue;
-        };
-        if let Some(obj) = op.as_object()
-            && obj.get("op").and_then(Value::as_str) == Some("replace")
-            && let (Some(start), Some(end)) = (
-                obj.get("startSeq").and_then(Value::as_u64),
-                obj.get("endSeq").and_then(Value::as_u64),
-            )
-        {
-            let lo = start.min(end);
-            let hi = start.max(end);
-            nodes.retain(|(seq, _)| *seq < lo || *seq > hi);
-        }
-        if let Some(msg) = project_event_to_message(ev) {
-            nodes.push((ev.seq.get(), msg));
-        }
-    }
-    nodes.into_iter().map(|(_, m)| m).collect()
-}
-
-fn project_event_to_message(ev: &EventEnvelope) -> Option<Message> {
-    let role = match ev.kind.as_str() {
-        "system/message" => MessageRole::System,
-        "developer/message" => MessageRole::Developer,
-        "user/message" => MessageRole::User,
-        "assistant/message" => MessageRole::Assistant,
-        "tool/result" => MessageRole::Tool,
-        _ => return None,
-    };
-    let content = ev
-        .data
-        .get("message")
-        .and_then(|m| m.get("content"))
-        .or_else(|| ev.data.get("content"))
-        .cloned()
-        .unwrap_or_else(|| ev.data.clone());
-    if matches!(role, MessageRole::Assistant | MessageRole::System)
-        && content.as_array().is_some_and(Vec::is_empty)
-    {
-        return None;
-    }
-    let name = ev
-        .data
-        .get("name")
-        .or_else(|| ev.data.get("callId"))
-        .and_then(Value::as_str)
-        .map(ToOwned::to_owned);
-    Some(Message {
-        role,
-        content,
-        name,
-    })
+/// This is the canonical surface fold from `u023b`: positional replacement,
+/// provenance, empty-head omission, and plugin projection requirements share
+/// one implementation. Invalid input is reported instead of being interpreted
+/// by a parallel simplified projection.
+pub fn derive_messages(events: &[EventEnvelope]) -> Result<Vec<Value>, String> {
+    derive_message_values(events)
 }
 
 /// Summary of tool calls and their matching results in a session log.
@@ -484,7 +429,7 @@ struct SessionInner {
     object_id: u64,
     header: SessionHeader,
     events: Vec<EventEnvelope>,
-    cached_messages: Option<Vec<Message>>,
+    cached_messages: Option<Vec<Value>>,
     publishing: bool,
     observers: Vec<(u64, SessionObserver)>,
     next_observer_id: u64,
@@ -505,6 +450,15 @@ impl LiveSession {
     ) -> Result<Self, SessionRuntimeError> {
         let zero = SessionSeq::try_from(0).expect("0 is valid seq");
         validate_event_sequence(&seed_events, zero)?;
+        for event in &seed_events {
+            validate_session_event_data(
+                &event.kind,
+                &event.data,
+                &format!("seed {} at seq {}", event.kind, event.seq.get()),
+            )
+            .map_err(SessionRuntimeError::Validation)?;
+        }
+        fold_surface(&seed_events).map_err(SessionRuntimeError::Validation)?;
         Ok(Self {
             inner: Arc::new(RwLock::new(SessionInner {
                 object_id: NEXT_SESSION_OBJECT_ID.fetch_add(1, Ordering::Relaxed),
@@ -598,6 +552,12 @@ impl LiveSession {
             let mut staged = Vec::with_capacity(inputs.len());
             for (idx, input) in inputs.iter().enumerate() {
                 validate_lossless_json(&input.data)?;
+                validate_session_event_data(
+                    &input.kind,
+                    &input.data,
+                    &format!("session event \"{}\"", input.kind),
+                )
+                .map_err(SessionRuntimeError::Validation)?;
                 let is_surface = is_surface_event_type(&input.kind);
                 if is_surface && input.surface_op.is_none() {
                     return Err(SessionRuntimeError::Validation(format!(
@@ -635,6 +595,9 @@ impl LiveSession {
                     ignorable: input.ignorable,
                 });
             }
+            let mut candidate_events = guard.events.clone();
+            candidate_events.extend(staged.iter().cloned());
+            fold_surface(&candidate_events).map_err(SessionRuntimeError::Validation)?;
             guard.events.extend(staged.iter().cloned());
             guard.cached_messages = None;
             guard.publishing = true;
@@ -660,14 +623,14 @@ impl LiveSession {
         Ok(out.remove(0))
     }
 
-    pub fn derive_messages(&self) -> Vec<Message> {
+    pub fn derive_messages(&self) -> Result<Vec<Value>, SessionRuntimeError> {
         let mut guard = self.inner.write().expect("session lock poisoned");
         if let Some(cached) = &guard.cached_messages {
-            return cached.clone();
+            return Ok(cached.clone());
         }
-        let derived = derive_messages(&guard.events);
+        let derived = derive_messages(&guard.events).map_err(SessionRuntimeError::Validation)?;
         guard.cached_messages = Some(derived.clone());
-        derived
+        Ok(derived)
     }
 
     pub fn fork(
@@ -835,9 +798,9 @@ mod tests {
         })
         .unwrap();
 
-        let msgs = sess.derive_messages();
+        let msgs = sess.derive_messages().unwrap();
         assert_eq!(msgs.len(), 1);
-        assert_eq!(msgs[0].content[0]["text"], "summary");
+        assert_eq!(msgs[0]["content"][0]["text"], "summary");
     }
 
     #[test]

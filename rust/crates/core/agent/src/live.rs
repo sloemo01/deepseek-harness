@@ -507,6 +507,9 @@ impl Agent {
     /// request header, when any request has been recorded.
     pub fn request_header(&self) -> Option<Value> {
         fold_request_header(&self.inner.session.events(), None)
+            .ok()
+            .flatten()
+            .and_then(|header| dsh_prelude::serde_json::to_value(header).ok())
     }
 
     /// The `config` member of the folded request header, when present.

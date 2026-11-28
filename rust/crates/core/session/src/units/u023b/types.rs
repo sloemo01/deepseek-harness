@@ -9,6 +9,10 @@ use dsh_core::events::{EventEnvelope, SESSION_FORMAT_VERSION as CORE_SESSION_FOR
 pub use dsh_core::ids::{
     MAX_SAFE_INTEGER, SessionId, SessionLogOffset, SessionSeq, SessionSeqCursor,
 };
+use dsh_llm_llm::units::u085a::{
+    AssistantStreamRecord, ContentBlock, LlmCallConfig, LlmFailure, Message as LlmMessage,
+    MessageSource, TokenUsage, ToolSchema,
+};
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{Map, Value};
 
@@ -325,21 +329,47 @@ pub enum TurnEndReason {
     Completed,
     Aborted { reason: TurnEndCancelCause },
     Blocked,
-    Error { error: Value },
+    Error { error: LlmFailure },
     MaxTokens,
     Interrupted,
     Forked,
 }
 
+/// Effective config fields materialized from the exact adapter rather than proposed by a caller.
+///
+/// The oracle type admits only `true` for each marker. Deserialization is
+/// deliberately strict at the typed boundary; raw persistence rows are validated
+/// before they are read through this representation.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmCallConfigAdapterDefaults {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<bool>,
+}
+
+impl LlmCallConfigAdapterDefaults {
+    /// Whether at least one adapter-owned default is effective.
+    pub fn is_effective(self) -> bool {
+        self.reasoning_effort == Some(true) || self.max_tokens == Some(true)
+    }
+}
+
 /// Logged request state outside derived history.
+///
+/// This is the precise oracle header vocabulary rather than an opaque JSON
+/// object: the conversation config, adapter-default markers, tool schemas, and
+/// system-prompt retirement rule all have static shape. Optional canonical-empty
+/// fields are absent in serialized form.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EpochHeader {
-    pub config: Value,
+    pub config: LlmCallConfig,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub adapter_defaults: Option<Value>,
+    pub adapter_defaults: Option<LlmCallConfigAdapterDefaults>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tools: Option<Vec<Value>>,
+    pub tools: Option<Vec<ToolSchema>>,
     // `system` is persistence-reserved retired syntax and has no representable value.
 }
 
@@ -374,6 +404,423 @@ pub enum RequestHeaderReason {
 
 /// One immutable entry in the session log.
 pub type SessionEvent = EventEnvelope;
+
+/// A user-role specialization of the shared durable message representation.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UserMessage(LlmMessage);
+
+/// A rendered system prompt attributed to the system-prompt producer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SystemMessage(LlmMessage);
+
+/// Incremental agent session changes in conversation order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeveloperMessage(LlmMessage);
+
+/// A model-produced assistant specialization.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AssistantMessage(LlmMessage);
+
+/// A first-class tool-role message carrying one tool invocation result.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolResultMessage(LlmMessage);
+
+macro_rules! implement_role_message {
+    ($name:ident, $variant:ident, $role:literal) => {
+        impl $name {
+            /// Construct the role-specialized canonical LLM message.
+            pub fn new(id: String, content: Vec<ContentBlock>, source: MessageSource) -> Self {
+                Self(LlmMessage::$variant {
+                    id,
+                    content,
+                    source,
+                })
+            }
+
+            /// Borrow the canonical LLM message enum value.
+            pub fn message(&self) -> &LlmMessage {
+                &self.0
+            }
+
+            /// Unwrap the canonical LLM message enum value.
+            pub fn into_message(self) -> LlmMessage {
+                self.0
+            }
+        }
+
+        impl Serialize for $name {
+            fn serialize<S: dsh_prelude::serde::Serializer>(
+                &self,
+                serializer: S,
+            ) -> Result<S::Ok, S::Error> {
+                self.0.serialize(serializer)
+            }
+        }
+
+        impl<'de> Deserialize<'de> for $name {
+            fn deserialize<D: dsh_prelude::serde::Deserializer<'de>>(
+                deserializer: D,
+            ) -> Result<Self, D::Error> {
+                let message = LlmMessage::deserialize(deserializer)?;
+                if message.role() == $role {
+                    Ok(Self(message))
+                } else {
+                    Err(dsh_prelude::serde::de::Error::custom(format!(
+                        concat!("message must have role \"", $role, "\", got \"{}\""),
+                        message.role()
+                    )))
+                }
+            }
+        }
+    };
+}
+
+implement_role_message!(UserMessage, User, "user");
+implement_role_message!(SystemMessage, System, "system");
+implement_role_message!(DeveloperMessage, Developer, "developer");
+implement_role_message!(AssistantMessage, Assistant, "assistant");
+
+impl ToolResultMessage {
+    /// Construct a tool result message with its correlated provider call id.
+    pub fn new(
+        id: String,
+        content: Vec<ContentBlock>,
+        source: MessageSource,
+        tool_call_id: String,
+        is_error: Option<bool>,
+    ) -> Self {
+        Self(LlmMessage::Tool {
+            id,
+            content,
+            source,
+            tool_call_id,
+            is_error,
+        })
+    }
+
+    /// Borrow the canonical LLM message enum value.
+    pub fn message(&self) -> &LlmMessage {
+        &self.0
+    }
+
+    /// Unwrap the canonical LLM message enum value.
+    pub fn into_message(self) -> LlmMessage {
+        self.0
+    }
+}
+
+impl Serialize for ToolResultMessage {
+    fn serialize<S: dsh_prelude::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolResultMessage {
+    fn deserialize<D: dsh_prelude::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        let message = LlmMessage::deserialize(deserializer)?;
+        if message.role() == "tool" {
+            Ok(Self(message))
+        } else {
+            Err(dsh_prelude::serde::de::Error::custom(format!(
+                "message must have role \"tool\", got \"{}\"",
+                message.role()
+            )))
+        }
+    }
+}
+
+/// One turn-opening ordinal.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TurnStartData {
+    pub turn: u64,
+}
+
+/// One turn-closing ordinal and exact end reason.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TurnEndData {
+    pub turn: u64,
+    pub reason: TurnEndReason,
+}
+
+/// One step boundary ordinal pair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StepBoundaryData {
+    pub turn: u64,
+    pub step: u64,
+}
+
+/// Incremental agent session change admitted at the named turn and step.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeveloperMessageData {
+    pub turn: u64,
+    pub step: u64,
+    pub message: DeveloperMessage,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub header_seq: Option<SessionSeq>,
+}
+
+/// System instructions and notices on the model-visible surface.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SystemMessageData {
+    pub turn: u64,
+    pub step: u64,
+    pub message: SystemMessage,
+}
+
+/// Assembled assistant message for one step, with its exact compact stream.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AssistantMessageData {
+    pub turn: u64,
+    pub step: u64,
+    pub message: AssistantMessage,
+    pub stream: Vec<AssistantStreamRecord>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage: Option<TokenUsage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interrupted: Option<bool>,
+}
+
+/// One model attempt that committed no surface message.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AssistantAttemptData {
+    pub turn: u64,
+    pub step: u64,
+    pub stream: Vec<AssistantStreamRecord>,
+}
+
+/// The model requested one tool invocation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolCallData {
+    pub turn: u64,
+    pub step: u64,
+    pub call_id: String,
+    pub name: String,
+    pub arguments: String,
+}
+
+/// Optional failure identity and raw user-facing reason for one tool result.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ToolResultError {
+    pub name: String,
+    pub code: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// A completed tool call's model-facing result and presentation metadata.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ToolResultData {
+    pub turn: u64,
+    pub step: u64,
+    pub message: ToolResultMessage,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<ToolResultError>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// Full header for the next request.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestHeaderData {
+    pub header: EpochHeader,
+    pub reason: RequestHeaderReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starts_series: Option<bool>,
+}
+
+/// Separator between inherited or restored history and later lifecycle-owned work.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SessionEndSeedData {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inherited: Option<bool>,
+}
+
+/// Precise payload for every core session event, plus the oracle's
+/// merge-extensible raw extension slot.
+///
+/// The extension slot is not an admission of imprecision: plugin-owned event
+/// schemas live in their owning crates, exactly as TypeScript declaration
+/// merging delegates their types to those packages. Core events deserialize
+/// into the precise variants above and serialize back to the same logical JSON.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionEventPayload {
+    TurnStart(TurnStartData),
+    TurnEnd(TurnEndData),
+    StepStart(StepBoundaryData),
+    StepEnd(StepBoundaryData),
+    UserMessage(UserMessage),
+    DeveloperMessage(DeveloperMessageData),
+    SystemMessage(SystemMessageData),
+    AssistantMessage(AssistantMessageData),
+    AssistantAttempt(AssistantAttemptData),
+    ToolCall(ToolCallData),
+    ToolResult(ToolResultData),
+    RequestHeader(RequestHeaderData),
+    RequestContext(RequestContext),
+    SessionEndSeed(SessionEndSeedData),
+    Extension { kind: String, data: Value },
+}
+
+impl SessionEventPayload {
+    /// Exact event-type discriminator paired with this payload variant.
+    pub fn kind(&self) -> &str {
+        match self {
+            Self::TurnStart(_) => "turn/start",
+            Self::TurnEnd(_) => "turn/end",
+            Self::StepStart(_) => "step/start",
+            Self::StepEnd(_) => "step/end",
+            Self::UserMessage(_) => "user/message",
+            Self::DeveloperMessage(_) => "developer/message",
+            Self::SystemMessage(_) => "system/message",
+            Self::AssistantMessage(_) => "assistant/message",
+            Self::AssistantAttempt(_) => "assistant/attempt",
+            Self::ToolCall(_) => "tool/call",
+            Self::ToolResult(_) => "tool/result",
+            Self::RequestHeader(_) => "request/header",
+            Self::RequestContext(_) => "request/context",
+            Self::SessionEndSeed(_) => "session/end-seed",
+            Self::Extension { kind, .. } => kind,
+        }
+    }
+
+    /// Serialize the payload into its exact logical JSON shape.
+    pub fn to_value(&self) -> Result<Value, String> {
+        macro_rules! encode {
+            ($value:expr) => {
+                dsh_prelude::serde_json::to_value($value).map_err(|error| error.to_string())
+            };
+        }
+        match self {
+            Self::TurnStart(value) => encode!(value),
+            Self::TurnEnd(value) => encode!(value),
+            Self::StepStart(value) => encode!(value),
+            Self::StepEnd(value) => encode!(value),
+            Self::UserMessage(value) => encode!(value),
+            Self::DeveloperMessage(value) => encode!(value),
+            Self::SystemMessage(value) => encode!(value),
+            Self::AssistantMessage(value) => encode!(value),
+            Self::AssistantAttempt(value) => encode!(value),
+            Self::ToolCall(value) => encode!(value),
+            Self::ToolResult(value) => encode!(value),
+            Self::RequestHeader(value) => encode!(value),
+            Self::RequestContext(value) => encode!(value),
+            Self::SessionEndSeed(value) => encode!(value),
+            Self::Extension { data, .. } => Ok(data.clone()),
+        }
+    }
+
+    /// Parse one payload under its event-type discriminator.
+    pub fn from_value(kind: &str, value: Value) -> Result<Self, String> {
+        macro_rules! decode {
+            ($ty:ty, $variant:expr) => {{
+                let decoded: $ty = dsh_prelude::serde_json::from_value(value)
+                    .map_err(|error| format!("invalid {kind} payload: {error}"))?;
+                Ok($variant(decoded))
+            }};
+        }
+        match kind {
+            "turn/start" => decode!(TurnStartData, Self::TurnStart),
+            "turn/end" => decode!(TurnEndData, Self::TurnEnd),
+            "step/start" => decode!(StepBoundaryData, Self::StepStart),
+            "step/end" => decode!(StepBoundaryData, Self::StepEnd),
+            "user/message" => decode!(UserMessage, Self::UserMessage),
+            "developer/message" => decode!(DeveloperMessageData, Self::DeveloperMessage),
+            "system/message" => decode!(SystemMessageData, Self::SystemMessage),
+            "assistant/message" => decode!(AssistantMessageData, Self::AssistantMessage),
+            "assistant/attempt" => decode!(AssistantAttemptData, Self::AssistantAttempt),
+            "tool/call" => decode!(ToolCallData, Self::ToolCall),
+            "tool/result" => decode!(ToolResultData, Self::ToolResult),
+            "request/header" => decode!(RequestHeaderData, Self::RequestHeader),
+            "request/context" => decode!(RequestContext, Self::RequestContext),
+            "session/end-seed" => decode!(SessionEndSeedData, Self::SessionEndSeed),
+            _ => Ok(Self::Extension {
+                kind: kind.to_owned(),
+                data: value,
+            }),
+        }
+    }
+}
+
+/// One immutable core-typed session event paired with precise surface metadata.
+///
+/// `EventEnvelope` remains the raw persistence row representation so unknown
+/// required records and plugin extension rows round-trip byte-for-byte through
+/// storage. This view is the precise oracle interpretation constructed at the
+/// session boundary; conversion validates discriminant/payload agreement and
+/// canonicalizes only the typed logical representation, never the stored row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PreciseSessionEvent {
+    pub payload: SessionEventPayload,
+    pub seq: SessionSeq,
+    pub time: i64,
+    pub surface_op: Option<SurfaceOp>,
+    pub source_event_seqs: Option<Vec<SessionSeq>>,
+    pub ignorable: Option<bool>,
+}
+
+impl PreciseSessionEvent {
+    /// Interpret one raw persistence/event envelope through the precise core contracts.
+    pub fn from_envelope(event: &EventEnvelope) -> Result<Self, String> {
+        let payload = SessionEventPayload::from_value(&event.kind, event.data.clone())?;
+        let surface_op = event
+            .surface_op
+            .clone()
+            .map(|value| {
+                dsh_prelude::serde_json::from_value(value).map_err(|error| error.to_string())
+            })
+            .transpose()?;
+        let source_event_seqs = event
+            .source_event_seqs
+            .clone()
+            .map(|value| {
+                let raw: Vec<u64> = dsh_prelude::serde_json::from_value(value)
+                    .map_err(|error| error.to_string())?;
+                raw.into_iter()
+                    .map(|seq| SessionSeq::try_from(seq).map_err(str::to_owned))
+                    .collect()
+            })
+            .transpose()?;
+        Ok(Self {
+            payload,
+            seq: event.seq,
+            time: event.time,
+            surface_op,
+            source_event_seqs,
+            ignorable: event.ignorable,
+        })
+    }
+
+    /// Convert the precise logical event to the raw envelope used at persistence boundaries.
+    pub fn to_envelope(&self) -> Result<EventEnvelope, String> {
+        Ok(EventEnvelope {
+            kind: self.payload.kind().to_owned(),
+            seq: self.seq,
+            time: self.time,
+            data: self.payload.to_value()?,
+            surface_op: self
+                .surface_op
+                .map(|op| dsh_prelude::serde_json::to_value(op).map_err(|error| error.to_string()))
+                .transpose()?,
+            source_event_seqs: self
+                .source_event_seqs
+                .as_ref()
+                .map(|seqs| {
+                    let raw: Vec<u64> = seqs.iter().map(|seq| seq.get()).collect();
+                    dsh_prelude::serde_json::to_value(raw).map_err(|error| error.to_string())
+                })
+                .transpose()?,
+            ignorable: self.ignorable,
+        })
+    }
+}
 
 /// Core entries of the merge-extensible session event map.
 ///
