@@ -1,303 +1,350 @@
-//! Workspace domain (`version: 2`): workspace entities, realpath normalization,
-//! session membership, mutually exclusive pin/archive states preserving `session_ids`
-//! slot order, and `pending_mutation` crash-recovery state.
+//! Workspace entity registry (`ctx.workspaceRegistry`): durable workspace
+//! records, stable registry order, and header-validated session membership
+//! over the domain data form.
 //!
-//! Ported from `packages/workspace/workspace/src/{service,store,types,index}.ts`.
+//! Rust port of `packages/workspace/workspace/src/{index,entity,paths,spec}.ts`.
+//!
+//! Cross-lane facades: [`WorkspaceTable`] narrows the storage domain table;
+//! the host wires live-session and session-persistence header indexes into
+//! [`WorkspaceEntityHost`].
 
-use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, RwLock};
+use serde::{Deserialize, Serialize};
+use std::path::Path;
 
-use dsh_prelude::serde::{Deserialize, Serialize};
+/// Cordis service identity.
+pub const NAME: &str = "workspaceRegistry";
 
-pub const WORKSPACE_DOMAIN_NAME: &str = "workspace";
-pub const WORKSPACE_DOMAIN_VERSION: u32 = 2;
+/// Domain spec constants.
+pub const DOMAIN_NAME: &str = "workspace";
+pub const DOMAIN_VERSION: u64 = 2;
+pub const WORKSPACES_TABLE: &str = "workspaces";
 
-/// Workspace entity record stored in table `workspaces`.
+/// Durable shape of one workspace record. `path` is the realpath canon
+/// stamped at create; `session_ids` is the ordered ownership account (array
+/// order is display order); timestamps are ISO-8601 strings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 pub struct WorkspaceRecord {
-    pub id: String,
     pub path: String,
     pub title: String,
-    #[serde(default)]
     pub session_ids: Vec<String>,
-    pub created_at: i64,
-    pub updated_at: i64,
+    pub created_at: String,
+    pub updated_at: String,
 }
 
-/// Crash-recovery marker for in-flight workspace create/delete mutations.
+/// Recoverable two-write mutation marker.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct PendingWorkspaceMutation {
-    pub operation: PendingMutationOp,
-    pub workspace_id: String,
+#[serde(tag = "operation", rename_all = "camelCase")]
+pub enum WorkspacePendingMutation {
+    Create { workspace_id: String },
+    Delete { workspace_id: String },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "lowercase")]
-pub enum PendingMutationOp {
-    Create,
-    Delete,
-}
-
-/// Global singleton state for the `workspace` storage domain.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct WorkspaceGlobalState {
+/// Durable registry state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceDomainState {
     pub initialized: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_workspace_id: Option<String>,
-    #[serde(default)]
     pub workspace_ids: Vec<String>,
     #[serde(default)]
     pub archived_session_ids: Vec<String>,
     #[serde(default)]
     pub pinned_session_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending_mutation: Option<PendingWorkspaceMutation>,
+    pub pending_mutation: Option<WorkspacePendingMutation>,
 }
 
-/// Errors from workspace operations.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum WorkspaceError {
-    NotFound(String),
-    DuplicatePath(String),
-    InvalidTitle,
-}
-
-impl std::fmt::Display for WorkspaceError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotFound(id) => write!(f, "workspace `{id}` not found"),
-            Self::DuplicatePath(p) => write!(f, "workspace already exists for path `{p}`"),
-            Self::InvalidTitle => write!(f, "workspace title must be nonempty"),
-        }
-    }
-}
-
-impl std::error::Error for WorkspaceError {}
-
-/// Canonicalize a workspace path via realpath when it exists on disk, or clean lexical fallback.
-pub fn normalize_workspace_path(path: impl AsRef<Path>) -> String {
-    let p = path.as_ref();
-    let resolved: PathBuf = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-    resolved.to_string_lossy().into_owned()
-}
-
-struct WorkspaceInner {
-    global: WorkspaceGlobalState,
-    records: HashMap<String, WorkspaceRecord>,
-}
-
-/// Thread-safe workspace service managing workspace entities and session pin/archive states.
-#[derive(Clone)]
-pub struct WorkspaceService {
-    inner: Arc<RwLock<WorkspaceInner>>,
-}
-
-impl Default for WorkspaceService {
+impl Default for WorkspaceDomainState {
     fn default() -> Self {
-        Self::new()
+        Self {
+            initialized: false,
+            default_workspace_id: None,
+            workspace_ids: Vec::new(),
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
+            pending_mutation: None,
+        }
     }
 }
 
-impl WorkspaceService {
-    pub fn new() -> Self {
-        Self {
-            inner: Arc::new(RwLock::new(WorkspaceInner {
-                global: WorkspaceGlobalState::default(),
-                records: HashMap::new(),
-            })),
+/// A session-move request violated membership accounting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceMoveInvalidError(pub String);
+
+impl std::fmt::Display for WorkspaceMoveInvalidError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// An archive or pin request named a session neither live nor persisted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceUnknownSessionError(pub String);
+
+/// Check whether a path names one fixed host location without process cwd
+/// or current-drive resolution. Posix and Windows separators both handled.
+pub fn fully_qualified_workspace_path(path: &str, windows: bool) -> bool {
+    if !windows {
+        return path.starts_with('/');
+    }
+    // Windows: requires drive-letter or UNC absolute, never bare-root.
+    let bytes = path.as_bytes();
+    let drive_absolute = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/');
+    let unc = path.starts_with("\\\\");
+    drive_absolute || unc
+}
+
+/// Derive a non-empty default title from a canonical workspace path: the
+/// final segment when present, otherwise the complete root spelling.
+pub fn default_workspace_title(path: &str) -> String {
+    let trimmed = path.trim_end_matches(['/', '\\']);
+    let base = trimmed.rsplit(['/', '\\']).next().unwrap_or(trimmed);
+    if base.is_empty() {
+        trimmed.to_string()
+    } else {
+        base.to_string()
+    }
+}
+
+/// Canonicalize a fully qualified directory path: relative paths reject
+/// before resolution can fall to the host cwd.
+pub fn canonicalize_workspace_path(path: &str) -> Result<String, String> {
+    let windows = cfg!(windows);
+    if !fully_qualified_workspace_path(path, windows) {
+        return Err(format!("Workspace path is not fully qualified: '{path}'"));
+    }
+    std::fs::canonicalize(path)
+        .map(|resolved| resolved.display().to_string())
+        .map_err(|error| format!("Workspace path '{path}' does not resolve: {error}"))
+}
+
+/// Attach validation: the session's stored header cwd must exist, be a
+/// directory, and resolve to the workspace's canonical path.
+pub fn validate_attach_cwd(
+    session_id: &str,
+    header_cwd: Option<&str>,
+    workspace_path: &str,
+) -> Result<String, String> {
+    let Some(header_cwd) = header_cwd else {
+        return Err(format!(
+            "cannot attach session '{session_id}' to workspace '{workspace_path}': its stored header carries no cwd to validate against"
+        ));
+    };
+    let cwd = std::fs::canonicalize(header_cwd)
+        .map(|resolved| resolved.display().to_string())
+        .map_err(|_| {
+            format!(
+                "cannot attach session '{session_id}' to workspace '{workspace_path}': its cwd '{header_cwd}' does not resolve, so it cannot be validated"
+            )
+        })?;
+    if !Path::new(&cwd).is_dir() {
+        return Err(format!(
+            "cannot attach session '{session_id}' to workspace '{workspace_path}': its cwd '{header_cwd}' is not a directory"
+        ));
+    }
+    if cwd != workspace_path {
+        return Err(format!(
+            "cannot attach session '{session_id}' to workspace '{workspace_path}': its cwd resolves to '{cwd}'"
+        ));
+    }
+    Ok(cwd)
+}
+
+/// Insert a session at the head of the account, idempotently.
+pub fn account_attach(record: &WorkspaceRecord, session_id: &str) -> WorkspaceRecord {
+    if record.session_ids.iter().any(|id| id == session_id) {
+        record.clone()
+    } else {
+        let mut session_ids = vec![session_id.to_string()];
+        session_ids.extend(record.session_ids.iter().cloned());
+        WorkspaceRecord {
+            session_ids,
+            ..record.clone()
         }
     }
+}
 
-    pub fn create_workspace(
+/// Move a session before an anchor (or to the end), idempotently.
+pub fn account_move(
+    record: &WorkspaceRecord,
+    session_id: &str,
+    before_session_id: Option<&str>,
+) -> Result<WorkspaceRecord, WorkspaceMoveInvalidError> {
+    if !record.session_ids.iter().any(|id| id == session_id) {
+        return Err(WorkspaceMoveInvalidError(format!(
+            "cannot move session '{session_id}' in workspace '{}': the session is not accounted",
+            record.path
+        )));
+    }
+    if let Some(anchor) = before_session_id {
+        if !record.session_ids.iter().any(|id| id == anchor) {
+            return Err(WorkspaceMoveInvalidError(format!(
+                "cannot move session '{session_id}' before '{anchor}' in workspace '{}': the anchor session is not accounted",
+                record.path
+            )));
+        }
+    }
+    if before_session_id == Some(session_id) {
+        return Ok(record.clone());
+    }
+    let without: Vec<String> = record
+        .session_ids
+        .iter()
+        .filter(|id| id.as_str() != session_id)
+        .cloned()
+        .collect();
+    let at = match before_session_id {
+        None => without.len(),
+        Some(anchor) => without
+            .iter()
+            .position(|id| id == anchor)
+            .expect("validated"),
+    };
+    let mut session_ids = without[..at].to_vec();
+    session_ids.push(session_id.to_string());
+    session_ids.extend(without[at..].iter().cloned());
+    if session_ids == record.session_ids {
+        return Ok(record.clone());
+    }
+    Ok(WorkspaceRecord {
+        session_ids,
+        ..record.clone()
+    })
+}
+
+/// Detach a session from the account, idempotently.
+pub fn account_detach(record: &WorkspaceRecord, session_id: &str) -> WorkspaceRecord {
+    if !record.session_ids.iter().any(|id| id == session_id) {
+        return record.clone();
+    }
+    WorkspaceRecord {
+        session_ids: record
+            .session_ids
+            .iter()
+            .filter(|id| id.as_str() != session_id)
+            .cloned()
+            .collect(),
+        ..record.clone()
+    }
+}
+
+/// Archive or pin accounting over the registry-global sets: pinning and
+/// archival are mutually exclusive, so archiving drops the session's pin.
+pub fn account_archive(state: &mut WorkspaceDomainState, session_id: &str) {
+    state.pinned_session_ids.retain(|id| id != session_id);
+    if !state.archived_session_ids.iter().any(|id| id == session_id) {
+        state.archived_session_ids.push(session_id.to_string());
+    }
+}
+
+/// Unarchive restores the session's visibility; its slot in `session_ids`
+/// never moved.
+pub fn account_unarchive(state: &mut WorkspaceDomainState, session_id: &str) {
+    state.archived_session_ids.retain(|id| id != session_id);
+}
+
+/// Pin one session; most recently pinned first. Pinned sessions cannot be
+/// archived.
+pub fn account_pin(state: &mut WorkspaceDomainState, session_id: &str) {
+    state.pinned_session_ids.retain(|id| id != session_id);
+    state.pinned_session_ids.insert(0, session_id.to_string());
+}
+
+/// Workspace status: any stat failure means the directory is not usable;
+/// the record itself never mutates.
+pub fn workspace_status(path: &str) -> &'static str {
+    if Path::new(path).is_dir() {
+        "ok"
+    } else {
+        "missing-dir"
+    }
+}
+
+/// Narrow table facade for the owning record.
+pub trait WorkspaceTable: Send + Sync {
+    fn update(
         &self,
-        id: impl Into<String>,
-        path: impl AsRef<Path>,
-        title: impl Into<String>,
-        now_ms: i64,
-    ) -> Result<WorkspaceRecord, WorkspaceError> {
-        let title = title.into();
-        if title.trim().is_empty() {
-            return Err(WorkspaceError::InvalidTitle);
-        }
-        let norm = normalize_workspace_path(path);
-        let id = id.into();
-        let mut guard = self.inner.write().expect("workspace lock poisoned");
-        if guard.records.values().any(|w| w.path == norm) {
-            return Err(WorkspaceError::DuplicatePath(norm));
-        }
-        let rec = WorkspaceRecord {
-            id: id.clone(),
-            path: norm,
-            title,
-            session_ids: Vec::new(),
-            created_at: now_ms,
-            updated_at: now_ms,
-        };
-        guard.records.insert(id.clone(), rec.clone());
-        guard.global.workspace_ids.push(id.clone());
-        if guard.global.default_workspace_id.is_none() {
-            guard.global.default_workspace_id = Some(id);
-        }
-        guard.global.initialized = true;
-        Ok(rec)
-    }
+        id: &str,
+        mutate: &dyn Fn(&WorkspaceRecord) -> Option<WorkspaceRecord>,
+    ) -> Result<WorkspaceRecord, String>;
+}
 
-    pub fn add_session(
-        &self,
-        workspace_id: &str,
-        session_id: impl Into<String>,
-        now_ms: i64,
-    ) -> Result<(), WorkspaceError> {
-        let session_id = session_id.into();
-        let mut guard = self.inner.write().expect("workspace lock poisoned");
-        let rec = guard
-            .records
-            .get_mut(workspace_id)
-            .ok_or_else(|| WorkspaceError::NotFound(workspace_id.into()))?;
-        if !rec.session_ids.contains(&session_id) {
-            rec.session_ids.push(session_id);
-            rec.updated_at = now_ms;
-        }
-        Ok(())
-    }
+/// The host the entity reads live state through.
+pub trait WorkspaceEntityHost: Send + Sync {
+    /// Whether one account candidate's header cwd still matches the
+    /// workspace path (invalid-account pruning).
+    fn candidate_matches(&self, session_id: &str, workspace_path: &str) -> bool;
+}
 
-    /// Archive a session: removes it from `pinned_session_ids` (mutually exclusive) while
-    /// preserving its slot in `workspace.session_ids`.
-    pub fn archive_session(&self, session_id: &str) {
-        let mut guard = self.inner.write().expect("workspace lock poisoned");
-        guard.global.pinned_session_ids.retain(|s| s != session_id);
-        if !guard
-            .global
-            .archived_session_ids
-            .iter()
-            .any(|s| s == session_id)
-        {
-            guard
-                .global
-                .archived_session_ids
-                .push(session_id.to_owned());
-        }
-    }
-
-    pub fn unarchive_session(&self, session_id: &str) {
-        let mut guard = self.inner.write().expect("workspace lock poisoned");
-        guard
-            .global
-            .archived_session_ids
-            .retain(|s| s != session_id);
-    }
-
-    /// Pin a session: removes it from `archived_session_ids` (mutually exclusive) while
-    /// preserving its slot in `workspace.session_ids`.
-    pub fn pin_session(&self, session_id: &str) {
-        let mut guard = self.inner.write().expect("workspace lock poisoned");
-        guard
-            .global
-            .archived_session_ids
-            .retain(|s| s != session_id);
-        if !guard
-            .global
-            .pinned_session_ids
-            .iter()
-            .any(|s| s == session_id)
-        {
-            guard.global.pinned_session_ids.push(session_id.to_owned());
-        }
-    }
-
-    pub fn unpin_session(&self, session_id: &str) {
-        let mut guard = self.inner.write().expect("workspace lock poisoned");
-        guard.global.pinned_session_ids.retain(|s| s != session_id);
-    }
-
-    /// Recover any interrupted create/delete mutation recorded in `global.pending_mutation`.
-    pub fn recover_pending_mutation(&self) {
-        let mut guard = self.inner.write().expect("workspace lock poisoned");
-        let Some(pending) = guard.global.pending_mutation.take() else {
-            return;
-        };
-        match pending.operation {
-            PendingMutationOp::Create => {
-                if !guard.records.contains_key(&pending.workspace_id) {
-                    guard
-                        .global
-                        .workspace_ids
-                        .retain(|id| id != &pending.workspace_id);
-                }
-            }
-            PendingMutationOp::Delete => {
-                guard.records.remove(&pending.workspace_id);
-                guard
-                    .global
-                    .workspace_ids
-                    .retain(|id| id != &pending.workspace_id);
-                if guard.global.default_workspace_id.as_deref() == Some(&pending.workspace_id) {
-                    guard.global.default_workspace_id = guard.global.workspace_ids.first().cloned();
-                }
-            }
-        }
-    }
-
-    pub fn get(&self, workspace_id: &str) -> Option<WorkspaceRecord> {
-        self.inner
-            .read()
-            .expect("workspace lock poisoned")
-            .records
-            .get(workspace_id)
-            .cloned()
-    }
-
-    pub fn global_state(&self) -> WorkspaceGlobalState {
-        self.inner
-            .read()
-            .expect("workspace lock poisoned")
-            .global
-            .clone()
-    }
-
-    pub fn archived_set(&self) -> HashSet<String> {
-        self.inner
-            .read()
-            .expect("workspace lock poisoned")
-            .global
-            .archived_session_ids
-            .iter()
-            .cloned()
-            .collect()
-    }
-
-    pub fn pinned_set(&self) -> HashSet<String> {
-        self.inner
-            .read()
-            .expect("workspace lock poisoned")
-            .global
-            .pinned_session_ids
-            .iter()
-            .cloned()
-            .collect()
-    }
+/// Prune the visible account: candidates whose cwd no longer matches are
+/// hidden (and pruned durably on the next mutation).
+pub fn visible_session_ids<H: WorkspaceEntityHost + ?Sized>(
+    host: &H,
+    record: &WorkspaceRecord,
+) -> Vec<String> {
+    record
+        .session_ids
+        .iter()
+        .filter(|id| host.candidate_matches(id, &record.path))
+        .cloned()
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn archive_and_pin_are_mutually_exclusive_and_preserve_session_order() {
-        let svc = WorkspaceService::new();
-        svc.create_workspace("w1", "/tmp/ws-alpha", "Alpha", 100)
-            .unwrap();
-        svc.add_session("w1", "s1", 101).unwrap();
-        svc.add_session("w1", "s2", 102).unwrap();
+    fn record(ids: &[&str]) -> WorkspaceRecord {
+        WorkspaceRecord {
+            path: "/work".to_string(),
+            title: "work".to_string(),
+            session_ids: ids.iter().map(|id| id.to_string()).collect(),
+            created_at: "2026-01-01T00:00:00.000Z".to_string(),
+            updated_at: "2026-01-01T00:00:00.000Z".to_string(),
+        }
+    }
 
-        svc.pin_session("s1");
-        assert!(svc.pinned_set().contains("s1"));
-        svc.archive_session("s1");
-        assert!(!svc.pinned_set().contains("s1"));
-        assert!(svc.archived_set().contains("s1"));
-        assert_eq!(svc.get("w1").unwrap().session_ids, vec!["s1", "s2"]);
+    #[test]
+    fn path_predicates() {
+        assert!(fully_qualified_workspace_path("/work", false));
+        assert!(!fully_qualified_workspace_path("work", false));
+        assert!(fully_qualified_workspace_path("C:\\work", true));
+        assert!(!fully_qualified_workspace_path("\\work", true));
+        assert_eq!(default_workspace_title("/work/project"), "project");
+    }
+
+    #[test]
+    fn account_operations() {
+        let base = record(&["a", "b"]);
+        let attached = account_attach(&base, "c");
+        assert_eq!(attached.session_ids, vec!["c", "a", "b"]);
+        // Idempotent.
+        assert_eq!(account_attach(&attached, "c"), attached);
+        let moved = account_move(&attached, "c", Some("b")).expect("move");
+        assert_eq!(moved.session_ids, vec!["a", "c", "b"]);
+        let end = account_move(&attached, "c", None).expect("move");
+        assert_eq!(end.session_ids, vec!["a", "b", "c"]);
+        assert!(account_move(&attached, "zz", None).is_err());
+        assert!(account_move(&attached, "a", Some("zz")).is_err());
+        let detached = account_detach(&attached, "c");
+        assert_eq!(detached.session_ids, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn archive_drops_pin() {
+        let mut state = WorkspaceDomainState::default();
+        account_pin(&mut state, "s1");
+        account_pin(&mut state, "s2");
+        assert_eq!(state.pinned_session_ids, vec!["s2", "s1"]);
+        account_archive(&mut state, "s2");
+        assert_eq!(state.pinned_session_ids, vec!["s1"]);
+        assert_eq!(state.archived_session_ids, vec!["s2"]);
+        account_unarchive(&mut state, "s2");
+        assert!(state.archived_session_ids.is_empty());
     }
 }

@@ -1,67 +1,99 @@
-//! `@file` reference parser (`@path/to/file`, `@path/to/file:10-25`).
+//! File-reference discovery seam shared by host-backed user interfaces.
 //!
-//! Ported from `packages/context/file-reference/src/index.ts`.
+//! Rust port of `packages/context/file-reference/src/index.ts` plus its
+//! `grammar.ts` and `types.ts` modules.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
+pub mod grammar;
+pub mod types;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct FileReference {
-    pub path: String,
-    pub start_line: Option<usize>,
-    pub end_line: Option<usize>,
+pub use grammar::{active_at_token, format_file_mention};
+pub use types::{ActiveAtToken, FileReferenceCandidate, FileReferenceKind};
+
+use dsh_prelude::async_trait;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
+/// Model guidance for path-only references selected by a user interface.
+pub const FILE_REFERENCE_PROMPT: &str = "Tokens prefixed with @ are paths the user explicitly referenced. Relative paths resolve from the workspace root; absolute paths identify files or directories on the host. A trailing slash marks a directory: list it when its contents matter. Anything else is a file: use the read tool when its contents are needed, and do not claim to have inspected it before reading. @\"...\" quotes a path containing spaces.";
+
+/// Cordis service key declared by `FileReferenceService` in the TypeScript
+/// implementation.
+pub const SERVICE_KEY: &str = "fileReferences";
+
+/// Narrow cross-lane facade for the cancellation signal the TypeScript
+/// contract receives as an `AbortSignal`. The owner of the calling operation
+/// clones the handle it keeps and flips it when the operation is cancelled.
+#[derive(Clone, Default)]
+pub struct AbortSignal {
+    aborted: Arc<AtomicBool>,
 }
 
-/// Extract `@path[:start[-end]]` file references from user text.
-pub fn parse_file_references(text: &str) -> Vec<FileReference> {
-    let mut out = Vec::new();
-    for token in text.split_whitespace() {
-        let Some(raw) = token.strip_prefix('@') else {
-            continue;
-        };
-        let cleaned = raw.trim_end_matches(|c| matches!(c, ',' | '.' | ';' | ')' | ']'));
-        if cleaned.is_empty() || cleaned.contains('@') {
-            continue;
-        }
-        let (path_part, range_part) = match cleaned.rsplit_once(':') {
-            Some((p, r)) if r.chars().all(|c| c.is_ascii_digit() || c == '-') && !r.is_empty() => {
-                (p, Some(r))
-            }
-            _ => (cleaned, None),
-        };
-        if path_part.is_empty() {
-            continue;
-        }
-        let (start_line, end_line) = match range_part {
-            Some(r) => match r.split_once('-') {
-                Some((a, b)) => (a.parse().ok(), b.parse().ok()),
-                None => {
-                    let line = r.parse().ok();
-                    (line, line)
-                }
-            },
-            None => (None, None),
-        };
-        out.push(FileReference {
-            path: path_part.to_owned(),
-            start_line,
-            end_line,
-        });
+impl AbortSignal {
+    pub fn aborted(&self) -> bool {
+        self.aborted.load(Ordering::SeqCst)
     }
-    out
+
+    pub fn abort(&self) {
+        self.aborted.store(true, Ordering::SeqCst);
+    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Narrow cross-lane facade for the `Agent` type the TypeScript contract
+/// accepts. Discovery only needs the working directory that bounds it, so
+/// consumers adapt their agent type to this surface rather than depending on
+/// the unfinished core agent crate.
+pub trait FileReferenceAgent: Send + Sync {
+    /// Working directory of the target agent's session.
+    fn working_directory(&self) -> std::path::PathBuf;
+}
 
-    #[test]
-    fn parses_file_references_with_optional_line_ranges() {
-        let refs = parse_file_references("Check @src/main.rs:10-20 and @README.md.");
-        assert_eq!(refs.len(), 2);
-        assert_eq!(refs[0].path, "src/main.rs");
-        assert_eq!(refs[0].start_line, Some(10));
-        assert_eq!(refs[0].end_line, Some(20));
-        assert_eq!(refs[1].path, "README.md");
-    }
+/// Error reported by file-reference discovery.
+#[derive(Debug, thiserror::Error)]
+pub enum FileReferenceError {
+    /// The caller cancelled discovery through the abort signal.
+    #[error("file-reference discovery aborted")]
+    Aborted,
+    /// The host filesystem or search backend failed.
+    #[error("file-reference discovery failed: {0}")]
+    Backend(String),
+}
+
+/// Host capability for cancellable file-reference discovery.
+#[async_trait]
+pub trait FileReferenceService: Send + Sync {
+    /// List file and directory candidates for one agent's working directory.
+    ///
+    /// * `agent` — target agent whose session cwd bounds discovery.
+    /// * `query` — path text following `@` or `@"`.
+    /// * `signal` — caller cancellation.
+    ///
+    /// Returns deterministic path-only candidates.
+    async fn list(
+        &self,
+        agent: &dyn FileReferenceAgent,
+        query: &str,
+        signal: &AbortSignal,
+    ) -> Result<Vec<FileReferenceCandidate>, FileReferenceError>;
+}
+
+/// Sized cordis service cell for the trait-object provider: `dsh-cordis`
+/// stores typed `Arc` values, so trait objects publish behind this newtype.
+pub struct FileReferenceProvider(pub Arc<dyn FileReferenceService>);
+
+/// Register a provider under the cordis `fileReferences` service key, mirroring
+/// the TypeScript `Service` base-class constructor.
+pub fn provide(
+    ctx: &dsh_cordis::Context,
+    service: Arc<dyn FileReferenceService>,
+) -> Result<(), dsh_cordis::ContextError> {
+    ctx.provide(SERVICE_KEY, Arc::new(FileReferenceProvider(service)))
+}
+
+/// Read the registered provider, mirroring `ctx.fileReferences` for declared
+/// consumers.
+pub fn locate(ctx: &dsh_cordis::Context) -> Option<Arc<dyn FileReferenceService>> {
+    ctx.get::<FileReferenceProvider>(SERVICE_KEY)
+        .map(|cell| cell.0.clone())
 }
