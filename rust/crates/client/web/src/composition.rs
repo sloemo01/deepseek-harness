@@ -11,33 +11,23 @@
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
-use std::sync::Arc;
-
-use dsh_ui_prelude::serde::{Deserialize, Serialize};
-use dsh_ui_prelude::serde_json::{self, Value};
-
-use crate::navigation::{
-    NavigationAction, NavigationController, NavigationEffect, NavigationStreamEvent, SessionRow,
-    SidebarProjection, WorkspaceRow,
-};
-use crate::webclient::settings::{render_settings_modal, snapshot_from_slot_data};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_ui_prelude::serde", rename_all = "kebab-case")]
-pub enum BrowserSlotKind {
-    Single,
-    Keyed,
-    List,
-    Chain,
-    Hoc,
-}
 use std::rc::Rc;
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use serde_json::Value;
 
+use crate::navigation::{
+    NavigationAction, NavigationController, NavigationEffect, NavigationStreamEvent,
+};
 use crate::slots::BrowserSlotComposition;
+use crate::static_shell::{
+    BrowserClientModule, BrowserModuleRegistry as StaticBrowserModuleRegistry,
+};
+pub use crate::static_shell::{
+    BrowserRendererInput, BrowserSlotContribution, BrowserSlotDeclaration, BrowserSlotKind,
+    BrowserSlotScope, BrowserSlotSpec, BrowserStaticManifest, BrowserStaticModuleSpec,
+};
 use crate::units::u143c::{
     EntriesAudit, FiberProjection, LoaderEntryProjection, LoaderEntryState, audit_entries,
 };
@@ -236,20 +226,18 @@ pub type BrowserModuleFactory = Rc<dyn Fn() -> Result<Rc<dyn BrowserPluginModule
 /// process-global module singleton is required.
 #[derive(Default)]
 pub struct BrowserModuleRegistry {
-    pub slots: BrowserSlotRegistry,
-    /// Continuous workspace/session navigation projection owned by the
-    /// composition rather than recreated per sidebar render. Transport adapters
-    /// feed follow frames into this object; render passes read its revisioned
-    /// projection.
-    pub navigation: NavigationController,
-    modules: BTreeMap<String, BrowserModuleRecord>,
-    registration_order: Vec<String>,
-    activation_order: Vec<String>,
-    diagnostics: Vec<ActivationDiagnostic>,
     factories: BTreeMap<String, BrowserModuleFactory>,
+    /// Continuous workspace/session projection fed by transport adapters. The
+    /// factory registry remains the owner so boot has exactly one composition
+    /// object to pass through the shell boundary.
+    pub navigation: NavigationController,
 }
 
 impl BrowserModuleRegistry {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
     /// Ingest one continuous workspace/session stream frame. Duplicate frames
     /// are invalidation-neutral inside the navigation controller.
     pub fn apply_navigation_stream_event(&mut self, event: NavigationStreamEvent) -> bool {
@@ -266,19 +254,16 @@ impl BrowserModuleRegistry {
     }
 
     /// Render the sidebar from the live controller projection. The host does
-    /// not need to reconstruct or cache Workspace/Session lists independently.
+    /// not reconstruct or cache workspace/session lists independently.
     pub fn render_navigation_sidebar_slot(&self) -> Result<Vec<String>, String> {
-        self.slots.render_slot(
-            "shell.sidebar",
-            None,
-            serde_json::to_value(self.navigation.projection())
+        let input = BrowserRendererInput {
+            slot: "shell.sidebar".into(),
+            contribution: "workspace-navigation".into(),
+            session_id: None,
+            data: serde_json::to_value(self.navigation.projection())
                 .map_err(|error| format!("navigation projection is not serializable: {error}"))?,
-        )
-    }
-
-    pub fn register_module(
-    pub fn new() -> Self {
-        Self::default()
+        };
+        crate::static_shell::render_navigation_sidebar(&input).map(|html| vec![html])
     }
 
     /// Register one module factory. Duplicate registration is a composition error;
@@ -354,104 +339,6 @@ impl StaticPluginRow {
         self
     }
 
-/// Static shell module and slot manifest. Names mirror the browser composition
-/// path, and parent declarations authorize the exact child slots rendered here.
-pub fn static_browser_manifest() -> BrowserStaticManifest {
-    let slots = vec![
-        BrowserSlotDeclaration {
-            name: "root".into(),
-            spec: BrowserSlotSpec::single(BrowserSlotScope::Root),
-            parent: None,
-            owner_module: "client.web.shell".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "shell.header".into(),
-            spec: BrowserSlotSpec::list(BrowserSlotScope::Root),
-            parent: Some("root".into()),
-            owner_module: "client.web.shell".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "shell.sidebar".into(),
-            spec: BrowserSlotSpec::single(BrowserSlotScope::Root),
-            parent: Some("root".into()),
-            owner_module: "client.web.shell".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "shell.main".into(),
-            spec: BrowserSlotSpec::single(BrowserSlotScope::SessionMaybe),
-            parent: Some("root".into()),
-            owner_module: "client.web.shell".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "shell.overlay".into(),
-            spec: BrowserSlotSpec::keyed(BrowserSlotScope::Root),
-            parent: Some("root".into()),
-            owner_module: "client.web.shell".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "conversation.transcript".into(),
-            spec: BrowserSlotSpec::single(BrowserSlotScope::Session),
-            parent: Some("shell.main".into()),
-            owner_module: "client.web.conversation".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "conversation.tool-call.card".into(),
-            spec: BrowserSlotSpec::keyed(BrowserSlotScope::Session),
-            parent: Some("conversation.transcript".into()),
-            owner_module: "client.web.conversation".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "navigation.sidebar-row.actions".into(),
-            spec: BrowserSlotSpec::list(BrowserSlotScope::Root),
-            parent: Some("shell.sidebar".into()),
-            owner_module: "client.web.navigation".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "settings.section".into(),
-            spec: BrowserSlotSpec::list(BrowserSlotScope::Root),
-            parent: Some("shell.overlay".into()),
-            owner_module: "client.web.settings".into(),
-        },
-        BrowserSlotDeclaration {
-            name: "settings.action".into(),
-            spec: BrowserSlotSpec::list(BrowserSlotScope::Root),
-            parent: Some("settings.section".into()),
-            owner_module: "client.web.settings".into(),
-        },
-    ];
-    BrowserStaticManifest {
-        schema: 1,
-        modules: vec![
-            BrowserStaticModuleSpec {
-                id: "client.web.shell".into(),
-                dependencies: vec![],
-                provides_slots: vec!["root".into()],
-            },
-            BrowserStaticModuleSpec {
-                id: "client.web.navigation".into(),
-                dependencies: vec!["client.web.shell".into()],
-                provides_slots: vec![
-                    "shell.sidebar".into(),
-                    "navigation.sidebar-row.actions".into(),
-                ],
-            },
-            BrowserStaticModuleSpec {
-                id: "client.web.conversation".into(),
-                dependencies: vec!["client.web.shell".into()],
-                provides_slots: vec!["shell.main".into(), "conversation.transcript".into()],
-            },
-            BrowserStaticModuleSpec {
-                id: "client.web.status".into(),
-                dependencies: vec!["client.web.shell".into()],
-                provides_slots: vec!["shell.header".into()],
-            },
-            BrowserStaticModuleSpec {
-                id: "client.web.settings".into(),
-                dependencies: vec!["client.web.shell".into()],
-                provides_slots: vec!["shell.overlay".into(), "settings.section".into()],
-            },
-        ],
-        slots,
     pub fn module(mut self, module: impl Into<String>) -> Self {
         self.module = module.into();
         self
@@ -535,38 +422,6 @@ pub fn static_manifest_activation_order(
     Ok(order)
 }
 
-/// Conversation shell renderer. Transcript row markup is produced by the Chat
-/// transcript renderer and supplied as trusted SSR in `data.transcriptHtml`.
-/// Hosts that only have object state may instead supply a serialized
-/// `transcript` snapshot or contiguous `events` window; both are projected by
-/// the same lossless assembler before markup reaches this shell contribution.
-pub fn render_conversation_main(input: &BrowserRendererInput) -> Result<String, String> {
-    let transcript = if let Some(html) = input.data.get("transcriptHtml").and_then(Value::as_str) {
-        html.to_owned()
-    } else if let Some(snapshot) = input.data.get("transcript") {
-        let snapshot: dsh_client_ui_chat::browser::BrowserTranscriptSnapshot =
-            serde_json::from_value(snapshot.clone())
-                .map_err(|error| format!("conversation transcript snapshot is invalid: {error}"))?;
-        dsh_client_ui_chat::leptos::transcript_html(&snapshot)
-    } else if let Some(events) = input.data.get("events") {
-        let events: Vec<dsh_client_ui_chat::browser::BrowserEvent> =
-            serde_json::from_value(events.clone())
-                .map_err(|error| format!("conversation event window is invalid: {error}"))?;
-        let assembler = dsh_client_ui_chat::browser::BrowserTranscriptAssembler::load(events);
-        dsh_client_ui_chat::leptos::transcript_html(&assembler.snapshot())
-    } else {
-        return Err("conversation input requires transcriptHtml, transcript, or events".to_owned());
-    };
-    let session = input
-        .session_id
-        .as_deref()
-        .or_else(|| input.data.get("sessionId").and_then(Value::as_str))
-        .unwrap_or_default();
-    Ok(format!(
-        "<section class=\"dsh-browser-conversation\" data-session-id=\"{}\" data-slot=\"conversation.transcript\">{}</section>",
-        escape_html(session),
-        transcript
-    ))
 /// Validate static manifest shape before any module factory runs.
 pub fn validate_static_manifest(manifest: &StaticCompositionManifest) -> Result<(), String> {
     if manifest.rows.len() > MAX_STATIC_PLUGIN_ROWS {
@@ -625,20 +480,6 @@ struct ActivePlugin {
     services: Rc<RefCell<BrowserServiceTable>>,
 }
 
-/// Settings modal SSR contribution. The input is the bounded settings snapshot;
-/// dynamic interaction is supplied by the WASM settings adapter using the same
-/// platform-neutral projection and endpoint payload owner.
-pub fn render_settings_overlay(input: &BrowserRendererInput) -> Result<String, String> {
-    let snapshot = snapshot_from_slot_data(&input.data).map_err(|error| error.to_string())?;
-    Ok(render_settings_modal(&snapshot))
-}
-
-fn declare_static_slots(
-    registry: &mut BrowserModuleRegistry,
-    manifest: &BrowserStaticManifest,
-) -> Result<(), String> {
-    for declaration in &manifest.slots {
-        registry.slots.declare(declaration.clone())?;
 impl Drop for ActivePlugin {
     fn drop(&mut self) {
         if let Some(activation) = self.activation.as_mut() {
@@ -690,31 +531,6 @@ impl Default for BrowserPluginComposition {
     }
 }
 
-fn apply_settings(registry: &mut BrowserModuleRegistry) -> Result<(), String> {
-    registry.slots.register(contribution(
-        "client.web.settings",
-        "shell.overlay",
-        "settings-modal",
-        0,
-        Some("settings"),
-        render_settings_overlay,
-    ))
-}
-
-/// Install the statically linked browser shell feature modules. Activation is
-/// intentionally explicit; constructing the registry does not execute plugins.
-pub fn install_static_browser_shell(
-    manifest: &BrowserStaticManifest,
-) -> Result<BrowserModuleRegistry, String> {
-    let mut registry = BrowserModuleRegistry::default();
-    declare_static_slots(&mut registry, manifest)?;
-    for spec in &manifest.modules {
-        let apply = match spec.id.as_str() {
-            "client.web.shell" => {
-                apply_shell as fn(&mut BrowserModuleRegistry) -> Result<(), String>
-            }
-            "client.web.navigation" => {
-                apply_navigation as fn(&mut BrowserModuleRegistry) -> Result<(), String>
 impl BrowserPluginComposition {
     pub fn new() -> Self {
         let services = Rc::new(RefCell::new(BrowserServiceTable::default()));
@@ -897,10 +713,6 @@ impl BrowserPluginComposition {
                 self.emit(&name, LoaderEntryState::Failed);
                 return;
             }
-            "client.web.settings" => {
-                apply_settings as fn(&mut BrowserModuleRegistry) -> Result<(), String>
-            }
-            other => return Err(format!("unknown static browser module: {other}")),
         };
         self.entries
             .get_mut(&name)
@@ -1132,6 +944,189 @@ impl BrowserPluginComposition {
     }
 }
 
+/// Static shell manifest projected through this composition facade. The shell
+/// markup implementation stays in `static_shell`; this projection adds the
+/// settings feature rows owned by the web client composition.
+pub fn static_browser_manifest() -> BrowserStaticManifest {
+    let mut manifest = crate::static_shell::static_browser_manifest();
+    if !manifest
+        .slots
+        .iter()
+        .any(|slot| slot.name == "settings.section")
+    {
+        manifest.slots.push(BrowserSlotDeclaration {
+            name: "settings.section".into(),
+            spec: BrowserSlotSpec::list(BrowserSlotScope::Root),
+            parent: Some("shell.overlay".into()),
+            owner_module: "client.web.settings".into(),
+        });
+    }
+    if !manifest
+        .slots
+        .iter()
+        .any(|slot| slot.name == "settings.action")
+    {
+        manifest.slots.push(BrowserSlotDeclaration {
+            name: "settings.action".into(),
+            spec: BrowserSlotSpec::list(BrowserSlotScope::Root),
+            parent: Some("settings.section".into()),
+            owner_module: "client.web.settings".into(),
+        });
+    }
+    if !manifest
+        .modules
+        .iter()
+        .any(|module| module.id == "client.web.settings")
+    {
+        manifest.modules.push(BrowserStaticModuleSpec {
+            id: "client.web.settings".into(),
+            dependencies: vec!["client.web.shell".into()],
+            provides_slots: vec!["shell.overlay".into(), "settings.section".into()],
+        });
+    }
+    manifest
+}
+
+/// Conversation shell renderer with lossless transcript projection. Hosts may
+/// provide trusted SSR directly, a serialized transcript snapshot, or a
+/// contiguous object-event window; the latter two are assembled before the
+/// static shell contribution renders its landmark.
+pub fn render_conversation_main(input: &BrowserRendererInput) -> Result<String, String> {
+    if input
+        .data
+        .get("transcriptHtml")
+        .and_then(Value::as_str)
+        .is_some()
+    {
+        return crate::static_shell::render_conversation_main(input);
+    }
+
+    let transcript_html = if let Some(snapshot) = input.data.get("transcript") {
+        let snapshot: dsh_client_ui_chat::browser::BrowserTranscriptSnapshot =
+            serde_json::from_value(snapshot.clone())
+                .map_err(|error| format!("conversation transcript snapshot is invalid: {error}"))?;
+        dsh_client_ui_chat::leptos::transcript_html(&snapshot)
+    } else if let Some(events) = input.data.get("events") {
+        let events: Vec<dsh_client_ui_chat::browser::BrowserEvent> =
+            serde_json::from_value(events.clone())
+                .map_err(|error| format!("conversation event window is invalid: {error}"))?;
+        let assembler = dsh_client_ui_chat::browser::BrowserTranscriptAssembler::load(events);
+        dsh_client_ui_chat::leptos::transcript_html(&assembler.snapshot())
+    } else {
+        return Err("conversation input requires transcriptHtml, transcript, or events".into());
+    };
+
+    let mut projected = input.clone();
+    let Some(data) = projected.data.as_object_mut() else {
+        return Err("conversation input data must be an object".into());
+    };
+    data.insert("transcriptHtml".into(), Value::String(transcript_html));
+    crate::static_shell::render_conversation_main(&projected)
+}
+
+/// Settings modal SSR contribution. Dynamic interaction is supplied by the
+/// WASM settings adapter using the same platform-neutral projection and
+/// endpoint payload owner.
+pub fn render_settings_overlay(input: &BrowserRendererInput) -> Result<String, String> {
+    let snapshot = crate::webclient::settings::snapshot_from_slot_data(&input.data)
+        .map_err(|error| error.to_string())?;
+    Ok(crate::webclient::settings::render_settings_modal(&snapshot))
+}
+
+fn shell_contribution(
+    module: &str,
+    slot: &str,
+    contribution: &str,
+    priority: i32,
+    key: Option<&str>,
+    factory: fn(&BrowserRendererInput) -> Result<String, String>,
+) -> BrowserSlotContribution {
+    BrowserSlotContribution {
+        slot: slot.into(),
+        contribution: contribution.into(),
+        module: module.into(),
+        key: key.map(str::to_owned),
+        priority,
+        factory: Arc::new(factory),
+    }
+}
+
+fn apply_composed_conversation(registry: &mut StaticBrowserModuleRegistry) -> Result<(), String> {
+    registry.slots.register(shell_contribution(
+        "client.web.conversation",
+        "shell.main",
+        "conversation",
+        0,
+        None,
+        render_conversation_main,
+    ))
+}
+
+fn apply_composed_settings(registry: &mut StaticBrowserModuleRegistry) -> Result<(), String> {
+    registry.slots.register(shell_contribution(
+        "client.web.settings",
+        "shell.overlay",
+        "settings-modal",
+        0,
+        Some("settings"),
+        render_settings_overlay,
+    ))
+}
+
+struct ShellContributionModule {
+    apply: fn(&mut StaticBrowserModuleRegistry) -> Result<(), String>,
+}
+
+impl BrowserClientModule for ShellContributionModule {
+    fn apply(&self, registry: &mut StaticBrowserModuleRegistry) -> Result<(), String> {
+        (self.apply)(registry)
+    }
+}
+
+/// Install the static SSR shell while preserving the ownership split created
+/// by the module-composition kernel: primitive shell markup stays in
+/// `static_shell`, and this facade contributes the composition-owned lossless
+/// conversation and settings adaptations.
+pub fn install_static_browser_shell(
+    manifest: &BrowserStaticManifest,
+) -> Result<StaticBrowserModuleRegistry, String> {
+    crate::static_shell::validate_static_manifest(manifest)?;
+    let mut primitive_manifest = manifest.clone();
+    primitive_manifest.modules.retain(|module| {
+        module.id != "client.web.conversation" && module.id != "client.web.settings"
+    });
+    let mut registry = crate::static_shell::install_static_browser_shell(&primitive_manifest)?;
+    for spec in &manifest.modules {
+        let apply = match spec.id.as_str() {
+            "client.web.conversation" => {
+                apply_composed_conversation
+                    as fn(&mut StaticBrowserModuleRegistry) -> Result<(), String>
+            }
+            "client.web.settings" => {
+                apply_composed_settings
+                    as fn(&mut StaticBrowserModuleRegistry) -> Result<(), String>
+            }
+            _ => continue,
+        };
+        registry.register_module(
+            spec.id.clone(),
+            spec.dependencies.clone(),
+            Arc::new(ShellContributionModule { apply }),
+        )?;
+    }
+    Ok(registry)
+}
+
+/// Validate, install, and activate the composed static browser shell.
+pub fn activate_static_browser_shell() -> Result<StaticBrowserModuleRegistry, String> {
+    let manifest = static_browser_manifest();
+    let mut registry = install_static_browser_shell(&manifest)?;
+    for spec in &manifest.modules {
+        registry.activate_module(&spec.id)?;
+    }
+    Ok(registry)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1177,12 +1172,6 @@ mod tests {
         let manifest = StaticCompositionManifest::new(
             "test",
             vec![
-                "client.web.shell".to_owned(),
-                "client.web.navigation".to_owned(),
-                "client.web.conversation".to_owned(),
-                "client.web.status".to_owned(),
-                "client.web.settings".to_owned(),
-            ]
                 StaticPluginRow::new("feature").injected(["base"]),
                 StaticPluginRow::new("base"),
             ],
@@ -1269,82 +1258,6 @@ mod tests {
     }
 
     #[test]
-    fn conversation_renderer_projects_event_windows_losslessly() {
-        let mut user = dsh_client_ui_chat::browser::BrowserEvent::durable(
-            "user/message",
-            1.0,
-            1_000.0,
-            serde_json::json!({"id":"u","content":[{"type":"text","text":"hello"}],"source":{}}),
-        );
-        user.surface_op = Some(Value::String("append".into()));
-        let input = BrowserRendererInput {
-            slot: "shell.main".into(),
-            contribution: "conversation".into(),
-            session_id: Some("s".into()),
-            data: serde_json::json!({"events":[user]}),
-        };
-        let html = render_conversation_main(&input).unwrap();
-        assert!(html.contains("dsh-chat-surface-user"));
-        assert!(html.contains("hello"));
-        assert!(html.contains("data-session-id=\"s\""));
-    }
-
-    #[test]
-    fn settings_overlay_is_a_composable_panel_with_exact_endpoint_metadata() {
-        let input = BrowserRendererInput {
-            slot: "shell.overlay".into(),
-            contribution: "settings-modal".into(),
-            session_id: Some("session".into()),
-            data: serde_json::to_value(
-                crate::webclient::settings::BrowserSettingsSnapshot::default(),
-            )
-            .unwrap(),
-        };
-        let html = render_settings_overlay(&input).unwrap();
-        for endpoint in [
-            "settings/describe",
-            "session/modelCatalog",
-            "session/selectModel",
-            "credentials/describe",
-            "agentPresets/list",
-        ] {
-            assert!(html.contains(endpoint), "missing {endpoint}");
-        }
-        assert!(html.contains("data-panel=\"settings-document\""));
-        assert!(html.contains("data-panel=\"model-catalog\""));
-        assert!(html.contains("data-panel=\"credentials-account\""));
-        assert!(html.contains("data-panel=\"agent-presets\""));
-    }
-
-    #[test]
-    fn sidebar_renderer_escapes_titles_and_preserves_rows() {
-        let mut controller = NavigationController::new();
-        controller.replace_baseline(SidebarBaseline {
-            workspaces: vec![WorkspaceRecord {
-                id: "w".into(),
-                title: "<bad>".into(),
-                path: None,
-                session_ids: vec!["s".into()],
-                created_at: 1,
-                updated_at: 1,
-            }],
-            workspace_order: vec!["w".into()],
-            sessions: vec![SessionRecord {
-                id: "s".into(),
-                title: "Session".into(),
-                workspace_id: Some("w".into()),
-                cwd: None,
-                created_at: 1,
-                updated_at: 1,
-                activity_at: 1,
-                archived: false,
-                pinned: false,
-                unread: false,
-                running: false,
-                continuation_of: None,
-            }],
-            archived_session_ids: Vec::new(),
-            pinned_session_ids: Vec::new(),
     fn listener_and_cumulative_entry_budgets_fail_loudly() {
         let mut composition = BrowserPluginComposition::new();
         for _ in 0..MAX_ENTRY_STATE_LISTENERS {
@@ -1400,5 +1313,71 @@ mod tests {
                 "ghost: import failed: browser composition: no static module registered"
             ));
         });
+    }
+
+    #[test]
+    fn composed_shell_adds_settings_without_replacing_primitive_shell_features() {
+        let registry = activate_static_browser_shell().unwrap();
+        assert_eq!(
+            registry.active_modules(),
+            vec![
+                "client.web.shell".to_owned(),
+                "client.web.navigation".to_owned(),
+                "client.web.conversation".to_owned(),
+                "client.web.status".to_owned(),
+                "client.web.settings".to_owned(),
+            ]
+        );
+        assert_eq!(registry.slots.contributions("shell.sidebar").len(), 1);
+        assert_eq!(registry.slots.contributions("shell.main").len(), 1);
+        assert_eq!(registry.slots.contributions("shell.overlay").len(), 1);
+    }
+
+    #[test]
+    fn conversation_renderer_projects_event_windows_losslessly() {
+        let mut user = dsh_client_ui_chat::browser::BrowserEvent::durable(
+            "user/message",
+            1.0,
+            1_000.0,
+            serde_json::json!({"id":"u","content":[{"type":"text","text":"hello"}],"source":{}}),
+        );
+        user.surface_op = Some(Value::String("append".into()));
+        let input = BrowserRendererInput {
+            slot: "shell.main".into(),
+            contribution: "conversation".into(),
+            session_id: Some("s".into()),
+            data: serde_json::json!({"events":[user]}),
+        };
+        let html = render_conversation_main(&input).unwrap();
+        assert!(html.contains("dsh-chat-surface-user"));
+        assert!(html.contains("hello"));
+        assert!(html.contains("data-session-id=\"s\""));
+    }
+
+    #[test]
+    fn registry_navigation_stream_drives_sidebar_markup() {
+        let mut registry = BrowserModuleRegistry::new();
+        assert!(
+            registry.apply_navigation_stream_event(NavigationStreamEvent::Baseline(
+                crate::navigation::SidebarBaseline {
+                    workspaces: vec![crate::navigation::WorkspaceRecord {
+                        id: "w".into(),
+                        title: "<Workspace>".into(),
+                        path: None,
+                        session_ids: Vec::new(),
+                        created_at: 1,
+                        updated_at: 1,
+                    }],
+                    workspace_order: vec!["w".into()],
+                    sessions: Vec::new(),
+                    archived_session_ids: Vec::new(),
+                    pinned_session_ids: Vec::new(),
+                }
+            ))
+        );
+        let rows = registry.render_navigation_sidebar_slot().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].contains("&lt;Workspace&gt;"));
+        assert!(rows[0].contains("data-workspace-id=\"w\""));
     }
 }

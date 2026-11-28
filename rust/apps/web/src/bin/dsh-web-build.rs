@@ -13,7 +13,6 @@ use std::process::{Command, ExitCode};
 use dsh_client_web::webclient::{
     REQUIRED_STYLESHEETS, native_stylesheet_inputs, validate_stylesheet_inputs,
 };
-use dsh_client_web::webclient::validate_stylesheet_inputs;
 
 const HELP: &str = "Usage: cargo run -p dsh-app-web --bin dsh-web-build -- [options]\n\n\
 Build the Leptos browser client into a static dist directory.\n\n\
@@ -259,23 +258,6 @@ fn concatenate_css(root: &Path, fonts: &[FontAsset]) -> Result<Vec<u8>, String> 
 
     let mut output = String::new();
     for input in native_stylesheet_inputs() {
-fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
-    // The first two entries are exact copies of the oracle compile-time
-    // imports (`client/web/base.css` and `ui-theme/brand-font.css`); the
-    // Leptos class-token sheets follow in dependency order.
-    let inputs = [
-        "apps/web/assets/base.css",
-        "apps/web/assets/brand-font.css",
-        "crates/client/ui-leptos/src/base.css",
-        "crates/client/ui-leptos/src/brand-font.css",
-        "crates/client/ui-leptos/src/primitives/foundation.css",
-        "crates/client/ui-leptos/src/theme.css",
-        "crates/client/ui-leptos/src/shell/shell.css",
-        "crates/client/ui-leptos/src/geometry.css",
-    ];
-    validate_stylesheet_inputs(&inputs)?;
-    let mut output = Vec::new();
-    for input in inputs {
         let path = root.join(input);
         let bytes = read_limited(&path, MAX_STYLESHEET_INPUT_BYTES, "stylesheet")?;
         let text = String::from_utf8(bytes)
@@ -336,13 +318,6 @@ fn write_font_assets(root: &Path, dist: &Path, fonts: &[FontAsset]) -> Result<()
     Ok(())
 }
 
-const STYLESHEET_RUNTIME_FILES: &[&str] = &[
-    "montserrat-regular.woff2",
-    "montserrat-light.woff2",
-    "montserrat-medium.woff2",
-    "Montserrat-OFL.txt",
-];
-
 const INSTALL_ASSET_FILES: &[&str] = &[
     "manifest.webmanifest",
     "apple-touch-icon.png",
@@ -355,10 +330,7 @@ const INSTALL_ASSET_FILES: &[&str] = &[
 
 fn copy_install_assets(root: &Path, dist: &Path) -> Result<(), String> {
     let source = root.join("apps/web/assets");
-    for name in INSTALL_ASSET_FILES
-        .iter()
-        .chain(STYLESHEET_RUNTIME_FILES.iter())
-    {
+    for name in INSTALL_ASSET_FILES {
         fs::copy(source.join(name), dist.join(name)).map_err(|error| {
             format!(
                 "cannot copy install asset {} from {}: {error}",
@@ -368,26 +340,6 @@ fn copy_install_assets(root: &Path, dist: &Path) -> Result<(), String> {
         })?;
     }
     Ok(())
-fn copy_brand_fonts(root: &Path, dist: &Path) -> Result<(), String> {
-    copy_tree(
-        &root.join("crates/client/ui-leptos/src/fonts"),
-        &dist.join("fonts"),
-    )
-}
-
-fn boot_config(glue_js: &str, wasm: &str, css: &str) -> String {
-    serde_json::json!({
-        "api_base": "/api",
-        "asset_manifest": {
-            "glue_js": glue_js,
-            "wasm": wasm,
-            "css": [css],
-        },
-        "workspace_id": null,
-        "session_id": null,
-    })
-    .to_string()
-    .replace('<', "\\u003c")
 }
 
 fn index_html(glue_js: &str, css: &str) -> String {
@@ -506,7 +458,6 @@ fn build(options: &Options) -> Result<(), String> {
     write_font_assets(&root, &options.dist, &fonts)?;
     copy_install_assets(&root, &options.dist)?;
     copy_support_files(&staging, &options.dist)?;
-    copy_brand_fonts(&root, &options.dist)?;
     fs::write(
         options.dist.join("index.html"),
         index_html(&glue_name, &css_name),
