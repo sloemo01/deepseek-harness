@@ -64,7 +64,7 @@ impl ClientTerminals {
             .map(|request| request.id)
             .collect();
         let storage_for_bindings = Arc::clone(&storage);
-        let service = Arc::new_cyclic(|weak_service| {
+        let service = Arc::new_cyclic(|weak_service: &std::sync::Weak<Self>| {
             let roster_service = weak_service.clone();
             Self {
                 close_failures: SnapshotStore::new(Vec::new()),

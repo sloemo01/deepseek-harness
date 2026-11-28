@@ -5,6 +5,10 @@
 //! sidebar presentation; the shell maps snapshots into the terminal unit's
 //! view-state contract.
 
+use dsh_api_terminal_controller::units::u004b::types::{
+    TerminalCell, TerminalCellColor, TerminalCellStyle, TerminalRow, TerminalStyledScreen,
+};
+use dsh_client_ui_sidebar_terminal::units::u168c::TerminalTheme;
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::collections::{BTreeMap, VecDeque};
 use std::io::{Read, Write};
@@ -59,7 +63,14 @@ pub struct TerminalSnapshot {
     pub error: Option<String>,
     pub origin: TerminalParty,
     pub control: TerminalParty,
+    pub sandbox_mode: Option<dsh_api_terminal_controller::units::u004b::types::TerminalSandboxMode>,
     pub screen: String,
+    /// Full ANSI/SGR screen capture, including retained normal-buffer scrollback.
+    pub encoded_output: String,
+    /// Physical styled rows in scrollback-then-viewport order.
+    pub styled_screen: TerminalStyledScreen,
+    /// OSC palette state observed with the output generation.
+    pub theme: TerminalTheme,
     pub revision: u64,
     pub pid: Option<u32>,
     pub cursor_row: u16,
@@ -159,6 +170,7 @@ struct SharedState {
 
 struct TitleCallback {
     title: Arc<Mutex<Option<String>>>,
+    theme: Arc<Mutex<TerminalTheme>>,
 }
 
 impl vt100::Callbacks for TitleCallback {
@@ -166,6 +178,110 @@ impl vt100::Callbacks for TitleCallback {
         *self.title.lock().expect("terminal title") =
             Some(String::from_utf8_lossy(title).into_owned());
     }
+
+    fn unhandled_osc(&mut self, _: &mut vt100::Screen, params: &[&[u8]]) {
+        let Some((code, data)) = params.split_first() else {
+            return;
+        };
+        let Ok(code) = std::str::from_utf8(code).unwrap_or("").parse::<u16>() else {
+            return;
+        };
+        let data = data
+            .iter()
+            .map(|part| String::from_utf8_lossy(part).into_owned())
+            .collect::<Vec<_>>()
+            .join(";");
+        self.theme
+            .lock()
+            .expect("terminal palette")
+            .osc(code, &data);
+    }
+}
+
+fn convert_color(color: vt100::Color) -> TerminalCellColor {
+    match color {
+        vt100::Color::Default => TerminalCellColor::Default,
+        vt100::Color::Idx(index) => TerminalCellColor::Indexed { index },
+        vt100::Color::Rgb(red, green, blue) => TerminalCellColor::Rgb { red, green, blue },
+    }
+}
+
+fn capture_row(screen: &vt100::Screen, row: u16, cols: u16) -> TerminalRow {
+    let mut cells = Vec::with_capacity(usize::from(cols));
+    for col in 0..cols {
+        let Some(cell) = screen.cell(row, col) else {
+            continue;
+        };
+        cells.push(TerminalCell {
+            text: cell.contents().to_owned(),
+            width: if cell.is_wide() { 2 } else { 1 },
+            continuation: cell.is_wide_continuation(),
+            style: TerminalCellStyle {
+                foreground: convert_color(cell.fgcolor()),
+                background: convert_color(cell.bgcolor()),
+                bold: cell.bold(),
+                dim: cell.dim(),
+                italic: cell.italic(),
+                underline: cell.underline(),
+                inverse: cell.inverse(),
+            },
+        });
+    }
+    while cells.last().is_some_and(|cell| {
+        cell.text.is_empty() && !cell.continuation && cell.style == TerminalCellStyle::default()
+    }) {
+        cells.pop();
+    }
+    TerminalRow {
+        cells,
+        wrapped: screen.row_wrapped(row),
+    }
+}
+
+/// Capture exact physical rows across the complete retained buffer.
+///
+/// vt100 exposes scrollback by shifting the visible window. The capture walks non-overlapping
+/// scrollback windows oldest-first, then appends the live viewport and always restores the live view.
+fn capture_styled_screen(parser: &mut vt100::Parser<TitleCallback>) -> TerminalStyledScreen {
+    let (viewport_rows, cols) = parser.screen().size();
+    let viewport_rows = viewport_rows.get();
+    let cols = cols.get();
+    let viewport_rows_usize = usize::from(viewport_rows);
+    let scrollback_len = parser.screen().scrollback_len();
+    let mut rows = Vec::with_capacity(scrollback_len + viewport_rows_usize);
+    if scrollback_len > 0 && viewport_rows_usize > 0 {
+        let chunks = scrollback_len.div_ceil(viewport_rows_usize);
+        for chunk in 0..chunks {
+            let offset = scrollback_len - chunk * viewport_rows_usize;
+            parser.screen_mut().set_scrollback(offset);
+            let visible_scrollback = offset.min(viewport_rows_usize);
+            for row in 0..visible_scrollback {
+                rows.push(capture_row(parser.screen(), row as u16, cols));
+            }
+        }
+    }
+    parser.screen_mut().set_scrollback(0);
+    for row in 0..viewport_rows {
+        rows.push(capture_row(parser.screen(), row, cols));
+    }
+    let (cursor_row, cursor_col) = parser.screen().cursor_position();
+    TerminalStyledScreen {
+        rows,
+        scrollback_len,
+        cursor_row: scrollback_len + usize::from(cursor_row),
+        cursor_col: usize::from(cursor_col),
+        cursor_hidden: parser.screen().hide_cursor(),
+    }
+}
+
+fn capture_encoded_screen(parser: &vt100::Parser<TitleCallback>) -> String {
+    let mut encoded = String::new();
+    let mut capture = vt100::capture::BasicFormattedCaptureState::new();
+    let _ = parser.screen().write_contents_formatted_basic(
+        &mut encoded,
+        vt100::capture::BasicFormattedCaptureRange::Full(&mut capture),
+    );
+    encoded
 }
 
 pub struct NativeTerminal {
@@ -177,6 +293,9 @@ pub struct NativeTerminal {
     pub id: String,
     pub shell: TerminalShell,
     pub cwd: String,
+    pub origin: TerminalParty,
+    pub control: Arc<Mutex<TerminalParty>>,
+    pub sandbox_mode: Option<dsh_api_terminal_controller::units::u004b::types::TerminalSandboxMode>,
 }
 
 impl Drop for NativeTerminal {
@@ -193,6 +312,9 @@ impl NativeTerminal {
         cols: u16,
         rows: u16,
         events: SyncSender<TerminalEvent>,
+        session: &str,
+        origin: TerminalParty,
+        sandbox_mode: Option<dsh_api_terminal_controller::units::u004b::types::TerminalSandboxMode>,
     ) -> Result<Self, String> {
         let size = PtySize {
             rows,
@@ -207,7 +329,7 @@ impl NativeTerminal {
         command.args(shell.args.iter().map(String::as_str));
         command.cwd(&cwd);
         command.env("TERM", "xterm-256color");
-        command.env("DSH_SESSION_ID", "gpui-local");
+        command.env("DSH_SESSION_ID", session);
         let child = pair
             .slave
             .spawn_command(command)
@@ -224,6 +346,7 @@ impl NativeTerminal {
             .map_err(|error| format!("take PTY writer: {error}"))?;
         let input_queue = Arc::new(InputQueue::new());
         let osc_title = Arc::new(Mutex::new(None));
+        let osc_theme = Arc::new(Mutex::new(TerminalTheme::default()));
         let rows_nz = NonZeroU16::new(rows.max(1)).expect("terminal rows");
         let cols_nz = NonZeroU16::new(cols.max(2)).expect("terminal cols");
         let parser = vt100::Parser::new_with_callbacks(
@@ -232,6 +355,7 @@ impl NativeTerminal {
             SCROLLBACK_ROWS,
             TitleCallback {
                 title: osc_title.clone(),
+                theme: osc_theme,
             },
         );
         let shared = Arc::new(Mutex::new(SharedState {
@@ -364,11 +488,23 @@ impl NativeTerminal {
             id,
             shell,
             cwd: cwd.to_string_lossy().into_owned(),
+            origin,
+            control: Arc::new(Mutex::new(origin)),
+            sandbox_mode,
         })
     }
 
     pub fn snapshot(&self) -> TerminalSnapshot {
-        let state = self.shared.lock().expect("terminal state");
+        let mut state = self.shared.lock().expect("terminal state");
+        let styled_screen = capture_styled_screen(&mut state.parser);
+        let encoded_output = capture_encoded_screen(&state.parser);
+        let theme = state
+            .parser
+            .callbacks()
+            .theme
+            .lock()
+            .expect("terminal palette")
+            .clone();
         TerminalSnapshot {
             id: self.id.clone(),
             title: state.title.clone(),
@@ -379,9 +515,13 @@ impl NativeTerminal {
             state: state.state,
             exit_code: state.exit_code,
             error: state.error.clone(),
-            origin: TerminalParty::User,
-            control: TerminalParty::User,
+            origin: self.origin,
+            control: *self.control.lock().expect("terminal control"),
+            sandbox_mode: self.sandbox_mode,
             screen: state.parser.screen().contents(),
+            encoded_output,
+            styled_screen,
+            theme,
             revision: state.revision,
             pid: state.pid,
             cursor_row: state.parser.screen().cursor_position().0,
@@ -402,9 +542,10 @@ impl NativeTerminal {
             return Err("not-running".into());
         }
         if typed {
-            // User terminals are user-controlled from creation. The control
-            // transition matters for agent terminals when the agent surface is
-            // wired; this facade deliberately keeps the transition point here.
+            let mut control = self.control.lock().expect("terminal control");
+            if *control == TerminalParty::Agent {
+                *control = TerminalParty::User;
+            }
         }
         self.input_queue.push(data.as_bytes())?;
         self.shared.lock().expect("terminal state").input_bytes += data.len() as u64;
@@ -575,7 +716,7 @@ fn escalate_owned_tree(
 }
 
 pub struct TerminalManager {
-    terminals: BTreeMap<String, Arc<NativeTerminal>>,
+    terminals: BTreeMap<(String, String), Arc<NativeTerminal>>,
     next: u64,
     events_tx: SyncSender<TerminalEvent>,
     events_rx: Receiver<TerminalEvent>,
@@ -604,11 +745,18 @@ impl Drop for TerminalManager {
 impl TerminalManager {
     pub fn create(
         &mut self,
+        session: &str,
         shell_path: Option<&str>,
         cols: u16,
         rows: u16,
     ) -> Result<String, String> {
-        if self.terminals.len() >= MAX_TERMINALS {
+        if self
+            .terminals
+            .keys()
+            .filter(|(owner, _)| owner == session)
+            .count()
+            >= MAX_TERMINALS
+        {
             return Err("Session terminal limit reached".into());
         }
         let shell = resolve_shell(shell_path)?;
@@ -618,25 +766,80 @@ impl TerminalManager {
             .unwrap_or_else(|| PathBuf::from("/"));
         self.next += 1;
         let id = format!("terminal-{}", self.next);
-        let terminal =
-            NativeTerminal::spawn(id.clone(), shell, cwd, cols, rows, self.events_tx.clone())?;
-        self.terminals.insert(id.clone(), Arc::new(terminal));
+        let terminal = NativeTerminal::spawn(
+            id.clone(),
+            shell,
+            cwd,
+            cols,
+            rows,
+            self.events_tx.clone(),
+            session,
+            TerminalParty::User,
+            None,
+        )?;
+        self.terminals
+            .insert((session.to_owned(), id.clone()), Arc::new(terminal));
         Ok(id)
     }
 
-    pub fn list(&self) -> Vec<TerminalSnapshot> {
+    /// Allocate an agent-controlled terminal. The same inventory, retention, input-transfer,
+    /// close and rendering rules apply; only the initial control metadata and sandbox badge differ.
+    pub fn create_agent(
+        &mut self,
+        session: &str,
+        shell_path: Option<&str>,
+        cols: u16,
+        rows: u16,
+        sandbox_mode: dsh_api_terminal_controller::units::u004b::types::TerminalSandboxMode,
+    ) -> Result<String, String> {
+        if self
+            .terminals
+            .keys()
+            .filter(|(owner, _)| owner == session)
+            .count()
+            >= MAX_TERMINALS
+        {
+            return Err("Session terminal limit reached".into());
+        }
+        let shell = resolve_shell(shell_path)?;
+        let cwd = std::env::current_dir()
+            .ok()
+            .or_else(|| std::env::var_os("HOME").map(PathBuf::from))
+            .unwrap_or_else(|| PathBuf::from("/"));
+        self.next += 1;
+        let id = format!("terminal-{}", self.next);
+        let terminal = NativeTerminal::spawn(
+            id.clone(),
+            shell,
+            cwd,
+            cols,
+            rows,
+            self.events_tx.clone(),
+            session,
+            TerminalParty::Agent,
+            Some(sandbox_mode),
+        )?;
         self.terminals
-            .values()
-            .map(|terminal| terminal.snapshot())
+            .insert((session.to_owned(), id.clone()), Arc::new(terminal));
+        Ok(id)
+    }
+
+    pub fn list(&self, session: &str) -> Vec<TerminalSnapshot> {
+        self.terminals
+            .iter()
+            .filter(|((owner, _), _)| owner == session)
+            .map(|(_, terminal)| terminal.snapshot())
             .collect()
     }
 
-    pub fn get(&self, id: &str) -> Option<Arc<NativeTerminal>> {
-        self.terminals.get(id).cloned()
+    pub fn get(&self, session: &str, id: &str) -> Option<Arc<NativeTerminal>> {
+        self.terminals
+            .get(&(session.to_owned(), id.to_owned()))
+            .cloned()
     }
 
-    pub fn close(&mut self, id: &str) -> bool {
-        let Some(terminal) = self.terminals.remove(id) else {
+    pub fn close(&mut self, session: &str, id: &str) -> bool {
+        let Some(terminal) = self.terminals.remove(&(session.to_owned(), id.to_owned())) else {
             return false;
         };
         terminal.close();
@@ -744,6 +947,55 @@ fn resolve_executable(program: &str) -> Option<PathBuf> {
 mod tests {
     use super::*;
 
+    fn test_parser(rows: u16, cols: u16, scrollback: usize) -> vt100::Parser<TitleCallback> {
+        vt100::Parser::new_with_callbacks(
+            NonZeroU16::new(rows).expect("rows"),
+            NonZeroU16::new(cols).expect("cols"),
+            scrollback,
+            TitleCallback {
+                title: Arc::new(Mutex::new(None)),
+                theme: Arc::new(Mutex::new(TerminalTheme::default())),
+            },
+        )
+    }
+
+    #[test]
+    fn styled_capture_preserves_sgr_colors_encoded_output_and_scrollback() {
+        let mut parser = test_parser(5, 40, 20);
+        parser.process(b"\x1b[31mred\x1b[0m plain\r\n");
+        for line in 1..=12 {
+            parser.process(format!("line{line}\r\n").as_bytes());
+        }
+        let styled = capture_styled_screen(&mut parser);
+        assert!(styled.scrollback_len > 0);
+        assert!(styled.rows.len() > usize::from(5));
+        let red = styled
+            .rows
+            .iter()
+            .flat_map(|row| &row.cells)
+            .find(|cell| cell.text.contains('r'))
+            .expect("red cell");
+        assert_eq!(
+            red.style.foreground,
+            dsh_api_terminal_controller::units::u004b::types::TerminalCellColor::Indexed {
+                index: 1
+            }
+        );
+        assert_eq!(styled.cursor_row, styled.scrollback_len + 4);
+        let encoded = capture_encoded_screen(&parser);
+        assert!(encoded.contains("\x1b[31m"));
+        assert!(encoded.contains("line1"));
+        assert!(encoded.contains("line12"));
+    }
+
+    #[test]
+    fn osc_palette_sequences_update_the_terminal_theme() {
+        let mut parser = test_parser(5, 40, 20);
+        parser.process(b"\x1b]4;1;rgb:f/0/0\x07");
+        let theme = parser.callbacks().theme.lock().expect("theme").clone();
+        assert_eq!(theme.indexed.get(&1).map(String::as_str), Some("#ff0000"));
+    }
+
     #[test]
     fn shell_discovery_has_unique_named_profiles() {
         let shells = discover_shells();
@@ -763,8 +1015,10 @@ mod tests {
             return;
         }
         let mut manager = TerminalManager::default();
-        let id = manager.create(None, 80, 24).expect("spawn shell");
-        let terminal = manager.get(&id).expect("terminal");
+        let id = manager
+            .create("test-session", None, 80, 24)
+            .expect("spawn shell");
+        let terminal = manager.get("test-session", &id).expect("terminal");
         terminal
             .write("printf '__dsh_terminal_test__\\n'\r", true)
             .expect("write");
@@ -787,7 +1041,7 @@ mod tests {
         terminal.resize(100, 30).expect("resize");
         let snapshot = terminal.snapshot();
         assert_eq!((snapshot.cols, snapshot.rows), (100, 30));
-        assert!(manager.close(&id));
+        assert!(manager.close("test-session", &id));
     }
 
     #[test]
@@ -826,8 +1080,10 @@ mod tests {
             return;
         }
         let mut manager = TerminalManager::default();
-        let id = manager.create(None, 80, 24).expect("spawn shell");
-        let terminal = manager.get(&id).expect("terminal");
+        let id = manager
+            .create("test-session", None, 80, 24)
+            .expect("spawn shell");
+        let terminal = manager.get("test-session", &id).expect("terminal");
         terminal
             .write("sh -c 'trap \"\" HUP TERM; exec sleep 30' &\r", true)
             .expect("spawn descendant");
@@ -842,7 +1098,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(25));
         }
         assert!(!descendants.is_empty());
-        assert!(manager.close(&id));
+        assert!(manager.close("test-session", &id));
         let deadline = std::time::Instant::now()
             + std::time::Duration::from_millis(TERMINAL_SHUTDOWN_TIMEOUT_MS + 1_500);
         while std::time::Instant::now() < deadline

@@ -1,6 +1,12 @@
 //! GPUI terminal body, title badges and shell-menu presentation.
 
-use dsh_ui_prelude::gpui::{Context, Render, SharedString, Window, div, prelude::*, px};
+use dsh_api_terminal_controller::units::u004b::types::{
+    TerminalCellColor, TerminalRow, TerminalStyledScreen,
+};
+use dsh_ui_prelude::gpui::{
+    Context, FontStyle, FontWeight, HighlightStyle, Render, Rgba, SharedString, StyledText,
+    UnderlineStyle, Window, div, prelude::*, px,
+};
 use dsh_ui_prelude::locale::Catalog;
 use dsh_ui_prelude::{ActiveTheme, Locale, icon};
 
@@ -8,6 +14,175 @@ use super::locales;
 use super::model::{
     TerminalIssue, TerminalStatus, TerminalViewState, status_locale_key, terminal_status,
 };
+use super::theme::{TerminalTheme, color_channels, cursor_colors, resolve_cell_color};
+
+fn css_rgba(color: &str) -> Option<Rgba> {
+    let [red, green, blue, alpha] = color_channels(color)?;
+    Some(Rgba {
+        r: red / 255.0,
+        g: green / 255.0,
+        b: blue / 255.0,
+        a: (alpha / 255.0).clamp(0.0, 1.0),
+    })
+}
+
+fn rgba_css(color: Rgba) -> String {
+    format!(
+        "rgb({}, {}, {})",
+        (color.r * 255.0).round() as u8,
+        (color.g * 255.0).round() as u8,
+        (color.b * 255.0).round() as u8
+    )
+}
+
+fn concrete_cell_color(
+    color: TerminalCellColor,
+    foreground: bool,
+    bold: bool,
+    theme: &TerminalTheme,
+    default_foreground: Rgba,
+    default_background: Rgba,
+) -> Rgba {
+    let fallback = if foreground {
+        default_foreground
+    } else {
+        default_background
+    };
+    let resolved = resolve_cell_color(
+        color,
+        foreground,
+        bold,
+        theme,
+        &rgba_css(default_foreground),
+        &rgba_css(default_background),
+    );
+    css_rgba(&resolved).unwrap_or(fallback)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct TerminalRunKey {
+    foreground: Rgba,
+    background: Rgba,
+    bold: bool,
+    dim: bool,
+    italic: bool,
+    underline: bool,
+}
+
+fn run_highlight(key: TerminalRunKey) -> HighlightStyle {
+    HighlightStyle {
+        color: Some(key.foreground.into()),
+        font_weight: key.bold.then_some(FontWeight::BOLD),
+        font_style: key.italic.then_some(FontStyle::Italic),
+        background_color: Some(key.background.into()),
+        underline: key.underline.then_some(UnderlineStyle {
+            thickness: px(1.0),
+            ..Default::default()
+        }),
+        fade_out: key.dim.then_some(0.7),
+        ..Default::default()
+    }
+}
+
+/// Convert one physical styled row to GPUI rich text without embedding or re-running an emulator.
+/// Runs are coalesced only when their fully resolved colors and SGR attributes match.
+pub fn terminal_row_styled_text(
+    row: &TerminalRow,
+    theme: &TerminalTheme,
+    default_foreground: Rgba,
+    default_background: Rgba,
+) -> StyledText {
+    let mut text = String::new();
+    let mut highlights = Vec::new();
+    let mut current: Option<(TerminalRunKey, usize)> = None;
+    for cell in &row.cells {
+        if cell.continuation {
+            continue;
+        }
+        let mut foreground = concrete_cell_color(
+            cell.style.foreground,
+            true,
+            cell.style.bold,
+            theme,
+            default_foreground,
+            default_background,
+        );
+        let mut background = concrete_cell_color(
+            cell.style.background,
+            false,
+            false,
+            theme,
+            default_foreground,
+            default_background,
+        );
+        if cell.style.inverse {
+            std::mem::swap(&mut foreground, &mut background);
+        }
+        let key = TerminalRunKey {
+            foreground,
+            background,
+            bold: cell.style.bold,
+            dim: cell.style.dim,
+            italic: cell.style.italic,
+            underline: cell.style.underline,
+        };
+        let cell_text = if cell.text.is_empty() {
+            " "
+        } else {
+            cell.text.as_str()
+        };
+        if let Some((active, start)) = current {
+            if active == key {
+                text.push_str(cell_text);
+                continue;
+            }
+            let end = text.len();
+            if start < end {
+                highlights.push((start..end, run_highlight(active)));
+            }
+            current = Some((key, end));
+            text.push_str(cell_text);
+        } else {
+            current = Some((key, text.len()));
+            text.push_str(cell_text);
+        }
+    }
+    if let Some((active, start)) = current {
+        let end = text.len();
+        if start < end {
+            highlights.push((start..end, run_highlight(active)));
+        }
+    }
+    if text.is_empty() {
+        text.push(' ');
+    }
+    StyledText::new(SharedString::from(text)).with_highlights(highlights)
+}
+
+/// Cursor fill/accent following the oracle contrast rule after OSC 12 and product-theme defaults.
+pub fn terminal_cursor_colors(
+    theme: &TerminalTheme,
+    default_foreground: Rgba,
+    default_background: Rgba,
+) -> (Rgba, Rgba) {
+    let background = theme
+        .default_color(false)
+        .unwrap_or_else(|| rgba_css(default_background));
+    let preferred = theme
+        .cursor()
+        .map(str::to_owned)
+        .unwrap_or_else(|| rgba_css(default_foreground));
+    let (fill, accent) = cursor_colors(&background, &preferred);
+    (
+        css_rgba(&fill).unwrap_or(default_foreground),
+        css_rgba(&accent).unwrap_or(default_background),
+    )
+}
+
+/// Rows exposed to the render adapter. Scrollback rows are first; viewport rows retain physical line heights.
+pub fn terminal_visible_rows(screen: &TerminalStyledScreen) -> &[TerminalRow] {
+    &screen.rows
+}
 
 fn locale(cx: &dsh_ui_prelude::gpui::App) -> Locale {
     cx.try_global::<Catalog>()
@@ -213,11 +388,22 @@ impl Render for TerminalBodyView {
                 .text_size(px(13.0))
                 .line_height(px(18.0))
                 .overflow_hidden()
-                .child(if state.screen_text.is_empty() {
-                    SharedString::from(" ")
-                } else {
-                    SharedString::from(state.screen_text.clone())
-                }),
+                .children(
+                    terminal_visible_rows(&state.styled_screen)
+                        .iter()
+                        .map(|row| {
+                            div()
+                                .h(px(18.0))
+                                .whitespace_nowrap()
+                                .child(terminal_row_styled_text(
+                                    row,
+                                    &state.theme,
+                                    p.alias_label_primary,
+                                    p.alias_bg_layer_1,
+                                ))
+                                .into_any_element()
+                        }),
+                ),
         );
         let error = state.error.clone().or_else(|| {
             state

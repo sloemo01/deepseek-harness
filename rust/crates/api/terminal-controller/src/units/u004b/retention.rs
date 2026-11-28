@@ -125,7 +125,7 @@ impl TerminalRetention {
         })
     }
 
-    fn release_holder(&self, id: u64) {
+    fn release_holder(self: &Arc<Self>, id: u64) {
         let mut state = self
             .state
             .lock()

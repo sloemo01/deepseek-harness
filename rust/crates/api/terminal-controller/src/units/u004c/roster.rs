@@ -171,9 +171,11 @@ impl TerminalRosters {
         let mut receiver = self.remote.watch(session, cancellation);
         let session = session.clone();
         let entry = Arc::clone(entry);
+        let task_entry = Arc::clone(&entry);
         let received = Arc::clone(&self.received);
         let failed = Arc::clone(&self.failed);
         let task = dsh_prelude::tokio::spawn(async move {
+            let entry = task_entry;
             let mut accepted = false;
             while let Some(item) = receiver.recv().await {
                 match item {
