@@ -1507,7 +1507,15 @@ dependencies = [
 name = "dsh-api-gateway"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "bytes",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "uuid",
 ]
 
 [[package]]
