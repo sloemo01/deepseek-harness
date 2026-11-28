@@ -887,7 +887,7 @@ fn BrowserApp() -> impl IntoView {
     view! {
       <style>{STYLE}</style>
       <div class="dsh-wasm-root">
-        <div class="af-frame" data-sidebar-drawer=move || (viewport_width.get() < 768.0).then_some("") attr:data-sidebar-collapsed=move || collapsed.get().then_some("") style=move || {
+        <div class="af-frame" data-sidebar-drawer=move || (viewport_width.get() < 768.0).then_some("") data-sidebar-collapsed=move || collapsed.get().then_some("") style=move || {
           let drawer = viewport_width.get() < 768.0;
           let sidebar = if drawer { 0 } else if collapsed.get() { 56 } else { 280 };
           format!("grid-template-columns: {sidebar}px minmax(0px, 1fr) minmax(0px, 0px);")
