@@ -3044,6 +3044,7 @@ impl HarnessShell {
                     let id = id.to_owned();
                     cx.spawn(async move |_| {
                         let sync = seat.blank_session_id().map(|expected| {
+                            let seat = seat.clone();
                             Rc::new(move |selected: String| {
                                 let seat = seat.clone();
                                 let expected = expected.clone();
@@ -12247,7 +12248,6 @@ mod settings_composition_tests {
                 .iter()
                 .any(|row| row.id == "account")
         );
-        root.child(self.shortcut_reference.clone())
     }
 }
 

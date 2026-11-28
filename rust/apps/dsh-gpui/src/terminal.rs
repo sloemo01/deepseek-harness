@@ -20,8 +20,8 @@ use dsh_api_terminal_controller::units::u004c::model::{
 };
 use dsh_api_terminal_controller::units::u004c::storage::KeyValueStorage;
 use dsh_client_ui_sidebar_terminal::units::u168c::{
-    SandboxMode, TerminalCellColor, TerminalIssue, TerminalPhase, TerminalProcessState,
-    TerminalScrollFollow, TerminalTheme, TerminalViewState,
+    SandboxMode, TerminalIssue, TerminalPhase, TerminalProcessState, TerminalScrollFollow,
+    TerminalTheme, TerminalViewState,
 };
 
 /// Conservative Host-limit fallback used before environment discovery completes.
