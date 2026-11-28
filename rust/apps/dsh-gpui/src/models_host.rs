@@ -189,16 +189,6 @@ fn refresh_loaded(store: &Arc<ModelsSettingsStore>) {
     }
 }
 
-fn remote_mux_url(base_url: &str) -> String {
-    let mut url = format!("{}/api/remote.mux", base_url.trim_end_matches('/'));
-    if let Some(rest) = url.strip_prefix("https://") {
-        url = format!("wss://{rest}");
-    } else if let Some(rest) = url.strip_prefix("http://") {
-        url = format!("ws://{rest}");
-    }
-    url
-}
-
 fn is_model_invalidation(event: &str) -> bool {
     matches!(
         event,
@@ -214,11 +204,7 @@ async fn event_connection(
     store: &Arc<ModelsSettingsStore>,
 ) -> Result<(), String> {
     let (base_url, cookie) = super::host_ready(backend).await?;
-    let request = tokio_tungstenite::tungstenite::http::Request::builder()
-        .uri(remote_mux_url(&base_url))
-        .header("cookie", cookie)
-        .header("origin", base_url)
-        .body(())
+    let request = crate::remote::mux_request(&base_url, &cookie)
         .map_err(|error| format!("remote events request failed: {error}"))?;
     let (socket, _) = tokio_tungstenite::connect_async(request)
         .await

@@ -151,8 +151,10 @@ impl HostUnaryClient {
                     .map_err(|error| failure("gateway/result-invalid", error.to_string()))
             }
             Some(false) => {
-                serde_json::from_value(result.get("error").cloned().unwrap_or(Value::Null))
-                    .map_err(|error| failure("gateway/internal", error.to_string()))
+                let server_failure: RemoteFailure =
+                    serde_json::from_value(result.get("error").cloned().unwrap_or(Value::Null))
+                        .map_err(|error| failure("gateway/internal", error.to_string()))?;
+                Err(server_failure)
             }
             _ => Err(failure(
                 "gateway/internal",
@@ -367,8 +369,10 @@ impl CommandsNamespace for NativeCommandsNamespace {
                 .cloned()
                 .filter(|value| !value.is_null())),
             Some(false) => {
-                serde_json::from_value(result.get("error").cloned().unwrap_or(Value::Null))
-                    .map_err(|error| failure("gateway/internal", error.to_string()))
+                let server_failure: RemoteFailure =
+                    serde_json::from_value(result.get("error").cloned().unwrap_or(Value::Null))
+                        .map_err(|error| failure("gateway/internal", error.to_string()))?;
+                Err(server_failure)
             }
             _ => Err(failure(
                 "gateway/internal",
@@ -563,17 +567,7 @@ async fn workspace_follow_generation(
     model: Arc<workspace_api::ClientWorkspaceModel>,
 ) -> WorkspaceFollowOutcome {
     let result: Result<bool, workspace_api::RemoteFailure> = async {
-        let mut url = format!("{}/api/remote.mux", client.base_url().trim_end_matches('/'));
-        if let Some(rest) = url.strip_prefix("https://") {
-            url = format!("wss://{rest}");
-        } else if let Some(rest) = url.strip_prefix("http://") {
-            url = format!("ws://{rest}");
-        }
-        let request = tokio_tungstenite::tungstenite::http::Request::builder()
-            .uri(url)
-            .header("cookie", client.cookie())
-            .header("origin", client.base_url())
-            .body(())
+        let request = mux_request(client.base_url(), client.cookie())
             .map_err(workspace_frame_failure)?;
         let (socket, _) = tokio_tungstenite::connect_async(request)
             .await
@@ -758,20 +752,7 @@ impl NativeSessionEventStream {
             };
         }
         let result: RemoteResult<()> = async {
-            let url = {
-                let mut url = format!("{}/api/remote.mux", client.base_url().trim_end_matches('/'));
-                if let Some(rest) = url.strip_prefix("https://") {
-                    url = format!("wss://{rest}");
-                } else if let Some(rest) = url.strip_prefix("http://") {
-                    url = format!("ws://{rest}");
-                }
-                url
-            };
-            let request = tokio_tungstenite::tungstenite::http::Request::builder()
-                .uri(url)
-                .header("cookie", client.cookie())
-                .header("origin", client.base_url())
-                .body(())
+            let request = mux_request(client.base_url(), client.cookie())
                 .map_err(transport_error)?;
             let (socket, _) = tokio_tungstenite::connect_async(request)
                 .await
@@ -1034,6 +1015,31 @@ fn mux_url(base_url: &str) -> String {
     url
 }
 
+/// Build one authenticated mux handshake request. `connect_async` uses a
+/// pre-built request verbatim, so the upgrade, version, key, and host headers
+/// must come from `into_client_request`; hand-built requests without them are
+/// rejected by the Host with `Missing, duplicated or incorrect header
+/// sec-websocket-key`.
+pub(crate) fn mux_request(
+    base_url: &str,
+    cookie: &str,
+) -> tokio_tungstenite::tungstenite::Result<
+    tokio_tungstenite::tungstenite::handshake::client::Request,
+> {
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+    use tokio_tungstenite::tungstenite::http::HeaderValue;
+    let mut request = mux_url(base_url).into_client_request()?;
+    for (name, value) in [
+        ("cookie", cookie),
+        ("origin", base_url.trim_end_matches('/')),
+    ] {
+        let value = HeaderValue::from_str(value)
+            .map_err(tokio_tungstenite::tungstenite::Error::from)?;
+        request.headers_mut().insert(name, value);
+    }
+    Ok(request)
+}
+
 async fn run_mux_stream<Down, Up>(
     client: HostUnaryClient,
     endpoint: String,
@@ -1053,11 +1059,7 @@ async fn run_mux_stream<Down, Up>(
         >,
         String,
     > {
-        let request = tokio_tungstenite::tungstenite::http::Request::builder()
-            .uri(mux_url(client.base_url()))
-            .header("cookie", client.cookie())
-            .header("origin", client.base_url())
-            .body(())
+        let request = mux_request(client.base_url(), client.cookie())
             .map_err(|error| format!("gateway/internal: Remote stream request failed: {error}"))?;
         let (socket, _) = tokio_tungstenite::connect_async(request)
             .await
@@ -1706,17 +1708,7 @@ impl Drop for NativeSessionControlControl {
 
 async fn session_control_generation(client: HostUnaryClient, sessions: Arc<ClientSessions>) {
     let result: RemoteResult<()> = async {
-        let mut url = format!("{}/api/remote.mux", client.base_url().trim_end_matches('/'));
-        if let Some(rest) = url.strip_prefix("https://") {
-            url = format!("wss://{rest}");
-        } else if let Some(rest) = url.strip_prefix("http://") {
-            url = format!("ws://{rest}");
-        }
-        let request = tokio_tungstenite::tungstenite::http::Request::builder()
-            .uri(url)
-            .header("cookie", client.cookie())
-            .header("origin", client.base_url())
-            .body(())
+        let request = mux_request(client.base_url(), client.cookie())
             .map_err(transport_error)?;
         let (socket, _) = tokio_tungstenite::connect_async(request)
             .await

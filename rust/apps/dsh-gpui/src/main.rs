@@ -12845,6 +12845,11 @@ fn main() {
         backend: launch.backend(),
         runtime: launch.runtime_handle(),
     };
+    // Client services (session controller, composer, streams) spawn tokio
+    // tasks from synchronous gpui main-thread calls. Entering the launch
+    // runtime gives those spawns a reactor; the tasks still run on the
+    // runtime's worker threads, never on the main thread itself.
+    let _runtime_context = host_bridge.runtime.enter();
     let runtime_slot: Rc<RefCell<Option<Entity<ChatRuntime>>>> = Rc::new(RefCell::new(None));
     let application = Application::new().with_assets(DshAssets::new());
     {
