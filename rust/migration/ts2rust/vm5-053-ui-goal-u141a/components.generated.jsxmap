@@ -1,0 +1,354 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-goal/src/client/GoalBar.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.dock}",
+    "data-goal-bar": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{`${css.bar} ${css.editBar}`}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "InlineEditor",
+          "props": {
+            "value": "{draft}",
+            "label": "{t('objective.aria')}",
+            "onChange": "{setDraft}",
+            "onSave": "{() => { void handleEdit() }}",
+            "onCancel": "{() => { setEditing(false) }}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "actionError !== null && <span className={css.error} role=\"alert\">{actionError}</span>"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.actions}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "portal": "true",
+                "label": "{t('action.save')}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.iconBtn}",
+                    "onClick": "{() => { void handleEdit() }}",
+                    "disabled": "{pending || draft.trim() === ''}",
+                    "aria-label": "{t('action.save')}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconCheckOutlineRegular",
+                      "props": {
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "portal": "true",
+                "label": "{t('action.cancel')}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.iconBtn}",
+                    "onClick": "{() => { setEditing(false) }}",
+                    "disabled": "{pending}",
+                    "aria-label": "{t('action.cancel')}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconCloseOutlineRegular",
+                      "props": {
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-goal/src/client/GoalBar.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.dock}",
+    "data-goal-bar": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.bar}",
+        "title": "{title}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.goalGlyph}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconGoalOutlineRegular",
+              "props": {
+                "size": "{14}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.label}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "label"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.objective}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "goal.objective"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "actionError !== null && <span className={css.error} role=\"alert\">{actionError}</span>"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.actions}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "portal": "true",
+                "label": "{t('action.edit')}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.iconBtn}",
+                    "disabled": "{pending}",
+                    "onClick": "{() => { setDraft(goal.objective); setEditing(true) }}",
+                    "aria-label": "{t('action.edit')}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconEditOutlineRegular",
+                      "props": {
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "portal": "true",
+                "label": "{t('action.clear')}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.iconBtn}",
+                    "disabled": "{pending}",
+                    "onClick": "{() => { void handleClear(goal.id) }}",
+                    "aria-label": "{t('action.clear')}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconTrashOutlineRegular",
+                      "props": {
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "portal": "true",
+                "label": "{toggleLabel}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.iconBtn}",
+                    "disabled": "{pending || (!resume && activation === undefined)}",
+                    "onClick": "{() => { void runAction(resume ? onResume : onPause) }}",
+                    "aria-label": "{toggleLabel}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "resume ? <IconPlayOutlineRegular size={14} /> : <IconPauseOutlineRegular size={14} />"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-goal/src/client/GoalBar.tsx
+{
+  "type": "element",
+  "tag": "GoalBar",
+  "props": {
+    "goal": "{goal}",
+    "...activation === undefined ? {} : { activation }": "spread",
+    "onEdit": "{onEdit}",
+    "onPause": "{onPause}",
+    "onResume": "{onResume}",
+    "onClear": "{onClear}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-goal/src/client/GoalCommandInputView.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}",
+    "data-command-input": "\"\"",
+    "role": "\"group\"",
+    "aria-label": "{t('commandInput.aria')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.stack}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.bubble}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "renderFactorySlot('conversation.user.text', {\n            text: data.text,\n            facts: { commands: GOAL_COMMANDS },\n            interactive: false,\n          })"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-goal/src/client/GoalCommandReference.tsx
+{
+  "type": "element",
+  "tag": "ReferenceChip",
+  "props": {
+    "appearance": "\"command\"",
+    "label": "{`/${node.data.name}`}",
+    "title": "{raw}"
+  },
+  "children": []
+}
