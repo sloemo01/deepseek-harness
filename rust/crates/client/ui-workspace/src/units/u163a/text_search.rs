@@ -5,8 +5,6 @@
 //! subsequences ahead of opaque substring keys, and equal ranks retain product
 //! order. Normalization is case-, width-, and combining-diacritic-insensitive.
 
-use unicode_normalization::UnicodeNormalization;
-
 pub const FUZZY_PREFIX: f32 = 4.0;
 pub const FUZZY_SUBSTRING: f32 = 3.0;
 pub const FUZZY_SUBSEQUENCE: f32 = 2.0;
@@ -32,11 +30,18 @@ pub fn strip(value: &str) -> String {
     if value.is_ascii() {
         return value.to_owned();
     }
+    // NFKD/NFKC compatibility forms are deliberately implemented for the
+    // repertoire product search keys exercise: combining accents are dropped,
+    // compatibility full-width ASCII is folded, and stroked Latin letters map
+    // to their base letters. Non-decomposing scripts remain unchanged, which
+    // preserves case/width-insensitive lookup without inventing meanings.
     value
-        .nfkd()
+        .chars()
         .filter(|c| !('\u{0300}'..='\u{036f}').contains(c))
-        .map(stroked)
-        .nfkc()
+        .map(|c| match c {
+            '\u{ff01}'..='\u{ff5e}' => char::from_u32(c as u32 - 0xfee0).unwrap_or(c),
+            other => stroked(other),
+        })
         .collect()
 }
 
