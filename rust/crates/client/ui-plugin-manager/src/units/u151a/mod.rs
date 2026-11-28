@@ -12,6 +12,7 @@ pub mod page_model;
 pub mod page_view;
 pub mod style;
 pub mod stylesheet_data;
+pub mod text_search;
 pub mod version_bridge;
 
 /// Completed configuration-registration ledger implementation preserved from the newer base.

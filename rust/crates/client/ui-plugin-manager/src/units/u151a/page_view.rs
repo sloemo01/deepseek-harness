@@ -8,9 +8,11 @@
 use std::{collections::HashMap, rc::Rc};
 
 use dsh_ui_prelude::{
-    ActiveTheme, FocusRing, Locale, div,
+    ActiveTheme, FocusRing, Locale,
+    composer::ComposerInput,
+    div,
     gpui::{
-        AnyElement, App, Div, ElementId, FontWeight, Hsla, SharedString, Window, deferred,
+        AnyElement, App, Div, ElementId, Entity, FontWeight, Hsla, SharedString, Window, deferred,
         prelude::*, rgba,
     },
     icon,
@@ -99,6 +101,12 @@ pub struct PageInput<'a> {
     pub version_disclosures: &'a HashMap<String, crate::units::u153c::versions::Disclosure>,
     /// Local guide disclosure in the install dialog.
     pub install_guide_open: bool,
+    /// Controlled native spec editor; its draft is synchronized to `snapshot.install.spec`.
+    pub install_spec_editor: Option<Entity<ComposerInput>>,
+    /// Controlled custom-registry editor while the registry panel is open.
+    pub install_registry_editor: Option<Entity<ComposerInput>>,
+    /// Controlled native row filter editors keyed as `package#row`.
+    pub row_filter_editors: &'a HashMap<String, Entity<ComposerInput>>,
     pub activated: Option<&'a str>,
 }
 
@@ -818,6 +826,7 @@ fn rows_section(
     pkg: &PackageView,
     rows: &[PackageRow],
     filter: Option<&str>,
+    filter_editor: Option<Entity<ComposerInput>>,
     locale: Locale,
     can_toggle: bool,
     busy: bool,
@@ -877,7 +886,13 @@ fn rows_section(
                     .bg(p.alias_bg_layer_3)
                     .text_size(px(13.0))
                     .text_color(p.alias_label_tertiary)
-                    .child(filter.unwrap_or_default().to_owned()),
+                    .child(
+                        filter_editor
+                            .map(IntoElement::into_any_element)
+                            .unwrap_or_else(|| {
+                                filter.unwrap_or_default().to_owned().into_any_element()
+                            }),
+                    ),
             )
         })
         .when(visibility.filter_empty, |el| {
@@ -1034,6 +1049,7 @@ fn package_detail(
     snapshot: &Snapshot,
     ledger: &ConfigLedger,
     row_filters: &HashMap<String, String>,
+    row_filter_editors: &HashMap<String, Entity<ComposerInput>>,
     version_disclosures: &HashMap<String, crate::units::u153c::versions::Disclosure>,
     locale: Locale,
     busy: bool,
@@ -1163,6 +1179,7 @@ fn package_detail(
             pkg,
             &pkg.rows,
             row_filters.get(&key).map(String::as_str),
+            row_filter_editors.get(&key).cloned(),
             locale,
             pkg.enabled,
             busy,
@@ -1881,6 +1898,7 @@ pub fn render_plugin_manager_page(
                 snapshot,
                 input.ledger,
                 input.row_filters,
+                input.row_filter_editors,
                 input.version_disclosures,
                 input.locale,
                 busy,
@@ -2054,6 +2072,8 @@ pub fn render_plugin_manager_page(
             &snapshot.install,
             input.locale,
             input.install_guide_open,
+            input.install_spec_editor.clone(),
+            input.install_registry_editor.clone(),
             dispatch.clone(),
             cx,
         ));

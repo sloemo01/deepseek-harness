@@ -410,25 +410,57 @@ fn in_order(term: &str, text: &str) -> bool {
     true
 }
 
-/// Crude word-start subsequence hit, used only after prefix/substring tiers fail.
-fn fuzzy_word_start(term: &str, stripped_term: &str, text: &str, stripped_text: &str) -> bool {
-    if !in_order(term, text) {
-        return false;
+/// Best fuzzysort score over tails beginning at source word starts.
+fn fuzzy_word_start_score(
+    folded_term: &str,
+    stripped_term: &str,
+    stripped_text: &str,
+) -> Option<f64> {
+    if !in_order(folded_term, &stripped_text.to_lowercase()) {
+        return None;
     }
-    let first = stripped_term.chars().next().unwrap().to_lowercase().next();
-    let mut byte_index = 0;
+    let first = stripped_term.chars().next()?.to_lowercase().next()?;
+    let chars: Vec<char> = stripped_text.chars().collect();
+    let mut starts = Vec::new();
     let mut previous = None;
-    for c in stripped_text.chars() {
-        if word_start(stripped_text, byte_index, c, previous) && c.to_lowercase().next() == first {
-            let tail = &strip_text(&stripped_text[byte_index..]).to_lowercase();
-            if in_order(term, tail) {
-                return true;
-            }
+    let mut byte_index = 0;
+    for (char_index, c) in chars.iter().copied().enumerate() {
+        if word_start(stripped_text, byte_index, c, previous) {
+            starts.push((char_index, byte_index, c));
         }
         byte_index += c.len_utf8();
         previous = Some(c);
     }
-    false
+    let mut best = None::<f64>;
+    for (char_index, byte_index, c) in starts {
+        if c.to_lowercase().next() != Some(first) {
+            continue;
+        }
+        let tail = &stripped_text[byte_index..];
+        let Some((score, indexes)) = super::text_search::fuzzysort_single(stripped_term, tail)
+        else {
+            continue;
+        };
+        // Text-search accepts an alignment only when its first matched character is itself
+        // a word start in the complete key, not merely inside the attempted tail.
+        let first_match_char = char_index + indexes.first().copied().unwrap_or(0);
+        let mut match_byte = 0;
+        let mut match_previous = None;
+        for (index, ch) in chars.iter().copied().enumerate().take(first_match_char + 1) {
+            if index == first_match_char
+                && !word_start(stripped_text, match_byte, ch, match_previous)
+            {
+                break;
+            }
+            if index == first_match_char {
+                best = Some(best.map_or(score, |best: f64| best.max(score)));
+                break;
+            }
+            match_byte += ch.len_utf8();
+            match_previous = Some(ch);
+        }
+    }
+    best
 }
 
 fn localized_values(text: Option<&LocalizedText>) -> Vec<&str> {
@@ -491,8 +523,8 @@ pub fn filter_rows<'a>(rows: &'a [PackageRow], query: &str) -> Vec<&'a PackageRo
                     best = Some(best.unwrap_or(0.0).max(4.0));
                 } else if folded.contains(term) {
                     best = Some(best.unwrap_or(0.0).max(3.0));
-                } else if fuzzy_word_start(term, stripped_term, folded, stripped) {
-                    best = Some(best.unwrap_or(0.0).max(2.0));
+                } else if let Some(score) = fuzzy_word_start_score(term, stripped_term, stripped) {
+                    best = Some(best.unwrap_or(0.0).max(2.0 + score.min(0.99) as f32));
                 }
             }
             if substring_keys.iter().any(|text| text.contains(term)) {

@@ -1,8 +1,10 @@
 //! Native rendering of the install wizard's states and dialogs.
 
 use dsh_ui_prelude::{
-    ActiveTheme, div,
-    gpui::{AnyElement, App, FontWeight, Hsla, SharedString, prelude::*},
+    ActiveTheme,
+    composer::ComposerInput,
+    div,
+    gpui::{AnyElement, App, Entity, FontWeight, Hsla, SharedString, prelude::*},
     metrics::radius,
     px,
 };
@@ -192,6 +194,8 @@ pub fn install_dialog(
     install: &InstallState,
     locale: dsh_ui_prelude::Locale,
     guide_open: bool,
+    spec_editor: Option<Entity<ComposerInput>>,
+    registry_editor: Option<Entity<ComposerInput>>,
     dispatch: Dispatch,
     cx: &App,
 ) -> AnyElement {
@@ -242,11 +246,18 @@ pub fn install_dialog(
                     .text_size(px(style::install::INPUT_FONT))
                     .line_height(px(style::install::INPUT_HEIGHT - 1.0))
                     .text_color(input_color)
-                    .child(if install.spec.is_empty() {
-                        tr0(locale, "installSpecPlaceholder")
-                    } else {
-                        install.spec.clone()
-                    }),
+                    .child(
+                        spec_editor
+                            .map(IntoElement::into_any_element)
+                            .unwrap_or_else(|| {
+                                (if install.spec.is_empty() {
+                                    tr0(locale, "installSpecPlaceholder")
+                                } else {
+                                    install.spec.clone()
+                                })
+                                .into_any_element()
+                            }),
+                    ),
             );
         if let Some(error) = &install.input_error {
             let sentence = input_problem_sentence(
@@ -381,16 +392,32 @@ pub fn install_dialog(
                     cx,
                 ));
             }
-            panel = panel.child(text(
-                format!(
-                    "{} — {}",
-                    tr0(locale, "registryCustom"),
-                    tr0(locale, "registryCustomHint")
-                ),
-                12.0,
-                18.0,
-                p.alias_label_secondary,
-            ));
+            if let Some(editor) = registry_editor {
+                panel = panel.child(
+                    div()
+                        .h(px(32.0))
+                        .px(px(8.0))
+                        .rounded(px(radius::SM))
+                        .border(px(0.5))
+                        .border_color::<Hsla>(if install.registry_error {
+                            p.alias_state_error_primary.into()
+                        } else {
+                            p.alias_border_l2.into()
+                        })
+                        .child(editor),
+                );
+            } else {
+                panel = panel.child(text(
+                    format!(
+                        "{} — {}",
+                        tr0(locale, "registryCustom"),
+                        tr0(locale, "registryCustomHint")
+                    ),
+                    12.0,
+                    18.0,
+                    p.alias_label_secondary,
+                ));
+            }
             if install.registry_error {
                 panel = panel.child(text(
                     tr0(locale, "registryCustomInvalid"),
