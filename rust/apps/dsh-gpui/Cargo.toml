@@ -14,3 +14,7 @@ dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 gpui = { workspace = true }
 dsh-host = { path = "../../crates/host", default-features = false }
 tokio = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+cocoa = "0.26.0"
+objc = "0.2"

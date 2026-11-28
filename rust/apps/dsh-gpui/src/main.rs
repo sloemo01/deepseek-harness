@@ -283,10 +283,7 @@ impl HarnessShell {
             .w(px(width))
             .overflow_hidden();
         root = if platform.has_vibrancy() && !drawer {
-            // The web sidebar's translucent tint is composited over the opaque
-            // document background, not directly over the desktop behind the window.
-            root.bg(p.alias_bg_base)
-                .child(div().absolute().inset_0().bg(p.specific_sidebar_tint))
+            root.bg(p.specific_sidebar_tint)
                 .child(div().absolute().inset_0().bg(linear_gradient(
                     180.0,
                     linear_color_stop(p.specific_sidebar_wash_top, 0.0),
@@ -789,6 +786,41 @@ impl Render for Tooltip {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn apply_sidebar_vibrancy_material() {
+    use cocoa::appkit::{NSVisualEffectMaterial, NSVisualEffectView, NSWindow};
+    use cocoa::base::id;
+    use objc::{class, msg_send, sel, sel_impl};
+
+    unsafe {
+        let app: id = msg_send![class!(NSApplication), sharedApplication];
+        let windows: id = msg_send![app, windows];
+        let window_count: usize = msg_send![windows, count];
+        for window_index in 0..window_count {
+            let window: id = msg_send![windows, objectAtIndex: window_index];
+            let content: id = window.contentView();
+            if content.is_null() {
+                continue;
+            }
+            let subviews: id = msg_send![content, subviews];
+            let view_count: usize = msg_send![subviews, count];
+            for view_index in 0..view_count {
+                let view: id = msg_send![subviews, objectAtIndex: view_index];
+                let is_effect_view: bool =
+                    msg_send![view, isKindOfClass: class!(NSVisualEffectView)];
+                if is_effect_view {
+                    // gpui's generic blurred window uses Selection; Electron's
+                    // `vibrancy: "sidebar"` contract requires Sidebar.
+                    view.setMaterial_(NSVisualEffectMaterial::Sidebar);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn apply_sidebar_vibrancy_material() {}
+
 fn open_main_window(cx: &mut App) {
     let platform = Platform::current();
     let title = cx.t(ns::COMMON, "brand.localBuild");
@@ -797,6 +829,7 @@ fn open_main_window(cx: &mut App) {
         cx.new(|cx| HarnessShell::new(window, cx))
     })
     .expect("open main window");
+    apply_sidebar_vibrancy_material();
 }
 
 /// Focus or recreate the primary window, never during quit.
