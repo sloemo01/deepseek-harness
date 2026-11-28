@@ -113,7 +113,7 @@ fn protect_html_blocks(source: &str, replacements: &mut Vec<String>) -> String {
     out.join("\n")
 }
 
-fn encode_raw_html(markdown: &str) -> (String, Vec<String>, Vec<String>) {
+pub(crate) fn encode_raw_html(markdown: &str) -> (String, Vec<String>, Vec<String>) {
     let mut blocks = Vec::new();
     let protected = protect_html_blocks(markdown, &mut blocks);
     let mut tags = Vec::new();
@@ -121,14 +121,29 @@ fn encode_raw_html(markdown: &str) -> (String, Vec<String>, Vec<String>) {
     (encoded, blocks, tags)
 }
 
-fn decode_raw_html(mut text: String, blocks: &[String], tags: &[String]) -> String {
+pub(crate) fn decode_raw_html_mode(
+    mut text: String,
+    blocks: &[String],
+    tags: &[String],
+    preserve: bool,
+) -> String {
     for (index, raw) in blocks.iter().enumerate() {
-        text = text.replace(&format!("{BLOCK_OPEN}{index}{BLOCK_CLOSE}"), raw);
+        text = text.replace(
+            &format!("{BLOCK_OPEN}{index}{BLOCK_CLOSE}"),
+            if preserve { raw } else { "" },
+        );
     }
     for (index, raw) in tags.iter().enumerate() {
-        text = text.replace(&format!("{TAG_OPEN}{index}{TAG_CLOSE}"), raw);
+        text = text.replace(
+            &format!("{TAG_OPEN}{index}{TAG_CLOSE}"),
+            if preserve { raw } else { "" },
+        );
     }
     text
+}
+
+fn decode_raw_html(text: String, blocks: &[String], tags: &[String]) -> String {
+    decode_raw_html_mode(text, blocks, tags, true)
 }
 
 fn compact_inline(text: String) -> String {
@@ -202,7 +217,7 @@ fn full_text(root: &[MarkdownNode]) -> String {
 }
 
 fn find_first_paragraph(node: &MarkdownNode) -> Option<String> {
-    if matches!(node.kind, MarkdownKind::Container(Tag::Paragraph)) {
+    if matches!(&node.kind, MarkdownKind::Container(Tag::Paragraph)) {
         let text = compact_inline(inline_text(node));
         if !text.is_empty() {
             return Some(text);
@@ -226,7 +241,16 @@ pub fn extract_markdown_plain_text(markdown: &str, options: MarkdownPlainTextOpt
         MarkdownPlainTextMode::FirstParagraph => root
             .iter()
             .find_map(find_first_paragraph)
-            .map(|text| decode_raw_html(text, &blocks, &tags))
+            .map(|text| {
+                let decoded = decode_raw_html(text, &blocks, &tags);
+                // A protected raw HTML block is paragraph-shaped in the Markdown
+                // projection but line-oriented in the oracle extraction.
+                if decoded.starts_with('<') && decoded.contains('\n') {
+                    decoded.lines().next().unwrap_or("").to_owned()
+                } else {
+                    decoded
+                }
+            })
             .or_else(|| {
                 all.split('\n')
                     .find(|line| !line.is_empty())

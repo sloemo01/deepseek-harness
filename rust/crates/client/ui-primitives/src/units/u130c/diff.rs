@@ -38,7 +38,7 @@ pub struct DiffRow {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DiffFence {
     pub rows: Vec<DiffRow>,
-    pub languages: BTreeMap<usize, String>,
+    pub languages: BTreeMap<isize, String>,
 }
 
 const DIFF_META_PREFIXES: [&str; 15] = [
@@ -88,7 +88,7 @@ pub fn hunk_remainder(raw: &str) -> Option<HunkRemainder> {
         old = count;
         rest = &after_comma[used..];
     }
-    let mut rest = rest.strip_prefix(" +")?;
+    let rest = rest.strip_prefix(" +")?;
     let (_new_start, used) = decimal_digits_at(rest)?;
     rest = &rest[used..];
     let mut new = 1;
@@ -147,6 +147,23 @@ pub fn header_language(raw: &str) -> Option<&'static str> {
     language_for_path(without_prefix)
 }
 
+fn push_diff_row(
+    rows: &mut Vec<DiffRow>,
+    kind: DiffRowKind,
+    marker: &str,
+    body: &str,
+    raw: &str,
+    file: isize,
+) {
+    rows.push(DiffRow {
+        kind,
+        marker: marker.to_owned(),
+        body: body.to_owned(),
+        raw: raw.to_owned(),
+        file,
+    });
+}
+
 /// Split a unified diff into rows without losing a byte.
 pub fn parse_diff_fence(code: &str) -> DiffFence {
     let mut rows = Vec::new();
@@ -156,62 +173,50 @@ pub fn parse_diff_fence(code: &str) -> DiffFence {
     let mut file: isize = -1;
 
     for raw in code.split('\n') {
-        let push =
-            |rows: &mut Vec<DiffRow>, kind, marker: &str, body: &str, raw: &str, file: isize| {
-                rows.push(DiffRow {
-                    kind,
-                    marker: marker.to_owned(),
-                    body: body.to_owned(),
-                    raw: raw.to_owned(),
-                    file,
-                });
-            };
         if raw.starts_with("diff --git ") {
             in_hunk = false;
             remainder = None;
-            push(&mut rows, DiffRowKind::Meta, "", "", raw, file);
+            push_diff_row(&mut rows, DiffRowKind::Meta, "", "", raw, file);
             continue;
         }
         if raw.starts_with("@@") {
             in_hunk = true;
             remainder = hunk_remainder(raw);
-            push(&mut rows, DiffRowKind::Hunk, "", "", raw, file);
+            push_diff_row(&mut rows, DiffRowKind::Hunk, "", "", raw, file);
             continue;
         }
         if !in_hunk && (raw.starts_with("--- ") || raw.starts_with("+++ ")) {
             if raw.starts_with("--- ") {
                 file += 1;
             }
-            if let Some(language) = header_language(raw)
-                && file >= 0
-            {
-                languages.insert(file as usize, language.to_owned());
+            if let Some(language) = header_language(raw) {
+                languages.insert(file, language.to_owned());
             }
-            push(&mut rows, DiffRowKind::Meta, "", "", raw, file);
+            push_diff_row(&mut rows, DiffRowKind::Meta, "", "", raw, file);
             continue;
         }
         if is_diff_meta(raw) {
-            push(&mut rows, DiffRowKind::Meta, "", "", raw, file);
+            push_diff_row(&mut rows, DiffRowKind::Meta, "", "", raw, file);
             continue;
         }
         if raw.starts_with('+') {
             if let Some(rest) = remainder.as_mut() {
                 rest.new -= 1;
             }
-            push(&mut rows, DiffRowKind::Add, "+", &raw[1..], raw, file);
+            push_diff_row(&mut rows, DiffRowKind::Add, "+", &raw[1..], raw, file);
         } else if raw.starts_with('-') {
             if let Some(rest) = remainder.as_mut() {
                 rest.old -= 1;
             }
-            push(&mut rows, DiffRowKind::Del, "-", &raw[1..], raw, file);
+            push_diff_row(&mut rows, DiffRowKind::Del, "-", &raw[1..], raw, file);
         } else if raw.starts_with(' ') {
             if let Some(rest) = remainder.as_mut() {
                 rest.old -= 1;
                 rest.new -= 1;
             }
-            push(&mut rows, DiffRowKind::Context, " ", &raw[1..], raw, file);
+            push_diff_row(&mut rows, DiffRowKind::Context, " ", &raw[1..], raw, file);
         } else {
-            push(&mut rows, DiffRowKind::Context, "", raw, raw, file);
+            push_diff_row(&mut rows, DiffRowKind::Context, "", raw, raw, file);
         }
         if in_hunk && remainder.is_some_and(|rest| rest.old <= 0 && rest.new <= 0) {
             in_hunk = false;
@@ -273,9 +278,7 @@ pub fn diff_fence_tokens_with(
     let mut tokens = HashMap::new();
     let mut highlighted = false;
     for ((file, side), entries) in groups {
-        let language = (file >= 0)
-            .then(|| diff.languages.get(&(file as usize)).map(String::as_str))
-            .flatten();
+        let language = diff.languages.get(&file).map(String::as_str);
         let source = entries
             .iter()
             .map(|entry| entry.body.as_str())

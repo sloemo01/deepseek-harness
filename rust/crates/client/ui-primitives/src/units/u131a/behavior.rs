@@ -167,6 +167,42 @@ impl CommandTextOverflow {
 }
 
 /// Textarea rows in `ConfigField`: at least one, at most eight.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConfigControlKind {
+    Choice,
+    Secret,
+    Text,
+}
+
+/// ConfigField's control branching: a finite choice list uses a select with an
+/// empty inherited choice; otherwise secrets use password masking and ordinary
+/// values use the auto-sized multiline text control.
+pub fn config_control_kind(secret: bool, choice_count: usize) -> ConfigControlKind {
+    if choice_count > 0 {
+        ConfigControlKind::Choice
+    } else if secret {
+        ConfigControlKind::Secret
+    } else {
+        ConfigControlKind::Text
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ConfigChoiceAction {
+    Reset,
+    Change(String),
+}
+
+/// Select semantics: the empty inherited option removes the override; every
+/// concrete choice stages that value.
+pub fn config_choice_action(value: &str) -> ConfigChoiceAction {
+    if value.is_empty() {
+        ConfigChoiceAction::Reset
+    } else {
+        ConfigChoiceAction::Change(value.to_owned())
+    }
+}
+
 pub fn config_textarea_rows(value: &str) -> usize {
     value.split('\n').count().clamp(1, 8)
 }
@@ -335,6 +371,40 @@ impl StickyMenuGroupState {
     pub fn clear(&mut self) {
         self.observation = StickyMenuGroupObservation::default();
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ModalKeyAction {
+    Pass,
+    Close,
+    WrapFocus(usize),
+}
+
+/// Foreground-modal keyboard ownership. Escape closes only unmodified,
+/// non-repeated presses. Tab wraps at the first/last focusable index; when the
+/// dialog itself or an outside element is active the integration focuses the
+/// first/last control rather than letting focus escape.
+pub fn modal_tab_wrap(focused: Option<usize>, count: usize, shift: bool) -> Option<usize> {
+    if count == 0 {
+        return None;
+    }
+    match (shift, focused) {
+        (true, Some(0) | None) => Some(count - 1),
+        (false, Some(index)) if index + 1 == count => Some(0),
+        (false, None) => Some(0),
+        _ => None,
+    }
+}
+
+pub fn modal_escape_closes(
+    key: &str,
+    shift: bool,
+    ctrl: bool,
+    alt: bool,
+    platform: bool,
+    repeat: bool,
+) -> bool {
+    key == "escape" && !shift && !ctrl && !alt && !platform && !repeat
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -568,5 +638,35 @@ mod tests {
         assert_eq!(grammar_for_hint(Some("TSX")), Some("typescript"));
         assert_eq!(grammar_for_hint(Some("tfvars")), Some("hcl"));
         assert_eq!(grammar_for_hint(Some("__proto__")), None);
+    }
+
+    #[test]
+    fn config_control_branching_and_choice_reset_match_the_oracle() {
+        assert_eq!(config_control_kind(false, 0), ConfigControlKind::Text);
+        assert_eq!(config_control_kind(true, 0), ConfigControlKind::Secret);
+        assert_eq!(config_control_kind(true, 2), ConfigControlKind::Choice);
+        assert_eq!(config_choice_action(""), ConfigChoiceAction::Reset);
+        assert_eq!(
+            config_choice_action("a"),
+            ConfigChoiceAction::Change("a".to_owned())
+        );
+    }
+
+    #[test]
+    fn modal_keyboard_arbitration_wraps_only_at_edges_and_rejects_modified_escape() {
+        assert_eq!(modal_tab_wrap(None, 2, false), Some(0));
+        assert_eq!(modal_tab_wrap(None, 2, true), Some(1));
+        assert_eq!(modal_tab_wrap(Some(1), 2, false), Some(0));
+        assert_eq!(modal_tab_wrap(Some(0), 2, true), Some(1));
+        assert_eq!(modal_tab_wrap(Some(0), 2, false), None);
+        assert!(modal_escape_closes(
+            "escape", false, false, false, false, false
+        ));
+        assert!(!modal_escape_closes(
+            "escape", false, false, false, false, true
+        ));
+        assert!(!modal_escape_closes(
+            "escape", true, false, false, false, false
+        ));
     }
 }
