@@ -6,7 +6,15 @@
 //! - Loading, Error, TooLarge, and Binary fallback states.
 //! - GPUI view: `render_document_preview`.
 
+pub mod document;
+pub mod excel;
+pub mod failure;
+pub mod html;
 pub mod locales;
+pub mod markdown;
+pub mod store;
+pub mod text;
+pub mod zoom;
 
 use std::rc::Rc;
 
