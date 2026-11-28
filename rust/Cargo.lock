@@ -2504,6 +2504,9 @@ dependencies = [
 name = "dsh-client-ui-settings-general"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-store",
+ "dsh-client-ui-primitives",
+ "dsh-client-ui-slots",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
