@@ -758,8 +758,8 @@ impl ConversionQueue {
                 state.digests.remove(&key);
             }
         }
-        signal.throw_if_cancelled()?;
         let converted = converted?;
+        signal.throw_if_cancelled()?;
         let stored = StoredOutput {
             output: converted,
             cache_key: key,

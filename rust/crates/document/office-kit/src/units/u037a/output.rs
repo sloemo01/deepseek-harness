@@ -136,9 +136,18 @@ fn valid_pdf_header(pdf: &[u8]) -> bool {
 
 fn valid_pdf_eof(pdf: &[u8]) -> bool {
     let start = pdf.len().saturating_sub(1024);
-    std::str::from_utf8(&pdf[start..])
-        .map(str::trim_end)
-        .is_ok_and(|tail| tail.ends_with("%%EOF"))
+    let mut end = pdf.len();
+    // Node's ASCII string conversion never fails on binary document bytes. Only the ASCII EOF
+    // marker and trailing ASCII whitespace affect this validation.
+    while end > start
+        && matches!(
+            pdf[end - 1],
+            b'\t' | b'\n' | b'\x0b' | b'\x0c' | b'\r' | b' '
+        )
+    {
+        end -= 1;
+    }
+    pdf[start..end].ends_with(b"%%EOF")
 }
 
 /// Refuse missing, link-shaped, oversized, truncated, and non-PDF output.
@@ -206,6 +215,14 @@ mod tests {
                 );
 
                 fs::write(&output, b"%PDF-1.7\nbody\n%%EOF\n")
+                    .await
+                    .unwrap();
+                assert!(
+                    read_pdf(&output, 100, CancellationToken::new())
+                        .await
+                        .is_ok()
+                );
+                fs::write(&output, b"%PDF-1.7\n\xffbinary\n%%EOF")
                     .await
                     .unwrap();
                 assert!(

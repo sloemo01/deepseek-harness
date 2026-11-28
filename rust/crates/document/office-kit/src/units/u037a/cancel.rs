@@ -3,14 +3,16 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use dsh_prelude::tokio::sync::Notify;
+use dsh_prelude::tokio::sync::watch;
 
 use crate::units::u037a::errors::{OfficeKitError, OfficeKitErrorCode};
 
 #[derive(Debug)]
 struct CancellationState {
     cancelled: AtomicBool,
-    notify: Notify,
+    sender: watch::Sender<bool>,
+    // Keeping one receiver alive makes cancellation delivery independent of waiter timing.
+    _receiver: watch::Receiver<bool>,
 }
 
 /// Cloneable cancellation token with abort-signal-like semantics.
@@ -30,10 +32,12 @@ impl Default for CancellationToken {
 impl CancellationToken {
     /// Create a live token.
     pub fn new() -> Self {
+        let (sender, receiver) = watch::channel(false);
         Self {
             state: Arc::new(CancellationState {
                 cancelled: AtomicBool::new(false),
-                notify: Notify::new(),
+                sender,
+                _receiver: receiver,
             }),
         }
     }
@@ -41,7 +45,7 @@ impl CancellationToken {
     /// Permanently cancel the token and wake every waiter.
     pub fn cancel(&self) {
         self.state.cancelled.store(true, Ordering::SeqCst);
-        self.state.notify.notify_waiters();
+        self.state.sender.send_replace(true);
     }
 
     /// Whether cancellation has already been requested.
@@ -51,8 +55,11 @@ impl CancellationToken {
 
     /// Wait until cancellation is requested; returns immediately for an already-cancelled token.
     pub async fn cancelled(&self) {
+        let mut receiver = self.state.sender.subscribe();
         while !self.is_cancelled() {
-            self.state.notify.notified().await;
+            if receiver.changed().await.is_err() {
+                return;
+            }
         }
     }
 

@@ -1,20 +1,82 @@
 //! Provider concurrency and kit rendering/font configuration.
 
-use std::path::PathBuf;
+use std::path::{Component, PathBuf};
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 
+fn normalize_path(path: PathBuf) -> PathBuf {
+    let mut normalized = PathBuf::new();
+    let mut depth = 0usize;
+    let mut anchored = false;
+    for component in path.components() {
+        match component {
+            Component::Prefix(prefix) => {
+                normalized.push(prefix.as_os_str());
+                anchored = true;
+            }
+            Component::RootDir => {
+                normalized.push(component.as_os_str());
+                anchored = true;
+            }
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if depth > 0 {
+                    normalized.pop();
+                    depth -= 1;
+                } else if !anchored {
+                    normalized.push(component.as_os_str());
+                }
+            }
+            Component::Normal(part) => {
+                normalized.push(part);
+                depth += 1;
+            }
+        }
+    }
+    normalized
+}
+
+fn expand_home(path: &str, home: &str) -> String {
+    if path == "~" {
+        home.to_owned()
+    } else if let Some(rest) = path.strip_prefix("~/") {
+        PathBuf::from(home)
+            .join(rest)
+            .to_string_lossy()
+            .into_owned()
+    } else if let Some(rest) = path.strip_prefix("~\\") {
+        PathBuf::from(home)
+            .join(rest)
+            .to_string_lossy()
+            .into_owned()
+    } else {
+        path.to_owned()
+    }
+}
+
+fn resolve_path(path: String) -> PathBuf {
+    let mut path = PathBuf::from(path);
+    if !path.is_absolute()
+        && let Ok(current) = std::env::current_dir()
+    {
+        path = current.join(path);
+    }
+    normalize_path(path)
+}
+
 fn default_home() -> PathBuf {
-    if let Some(home) = std::env::var_os("DSH_HOME").filter(|value| !value.is_empty()) {
-        return PathBuf::from(home);
+    let home = std::env::var_os("HOME")
+        .filter(|value| !value.is_empty())
+        .or_else(|| std::env::var_os("USERPROFILE").filter(|value| !value.is_empty()))
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    if let Some(configured) = std::env::var("DSH_HOME")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+    {
+        return resolve_path(expand_home(&configured, &home.to_string_lossy()));
     }
-    if let Some(home) = std::env::var_os("HOME").filter(|value| !value.is_empty()) {
-        return PathBuf::from(home).join(".dsh");
-    }
-    if let Some(home) = std::env::var_os("USERPROFILE").filter(|value| !value.is_empty()) {
-        return PathBuf::from(home).join(".dsh");
-    }
-    std::env::temp_dir().join("dsh")
+    home.join(".dsh")
 }
 
 /// Provider concurrency and kit rendering/font configuration.

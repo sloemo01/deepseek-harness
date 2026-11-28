@@ -213,9 +213,9 @@ impl EngineRunner {
             let converter = self.converter(slot_index).await?;
             signal.throw_if_cancelled()?;
             let scratch = std::env::temp_dir().join(format!("dsh-office-kit-{}", Uuid::new_v4()));
-            fs::create_dir(&scratch).await.map_err(|error| {
+            create_private_directory(&scratch).await.map_err(|error| {
                 OfficeKitError::with_cause(
-                    OfficeKitErrorCode::Unavailable,
+                    OfficeKitErrorCode::Failed,
                     "LibreOffice conversion failed.",
                     error,
                 )
@@ -415,6 +415,18 @@ impl EngineRunner {
     }
 }
 
+async fn create_private_directory(path: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        let mut builder = std::fs::DirBuilder::new();
+        builder.mode(0o700);
+        builder.create(path)
+    }
+    #[cfg(not(unix))]
+    fs::create_dir(path).await
+}
+
 async fn write_private_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
@@ -432,30 +444,37 @@ async fn write_private_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 #[derive(Debug)]
 struct RemoteRequestSet {
     count: AtomicUsize,
-    notify: dsh_prelude::tokio::sync::Notify,
+    sender: dsh_prelude::tokio::sync::watch::Sender<usize>,
+    // Keeping one receiver alive makes zero-count delivery independent of waiter timing.
+    _receiver: dsh_prelude::tokio::sync::watch::Receiver<usize>,
 }
 
 impl RemoteRequestSet {
     fn new() -> Self {
+        let (sender, receiver) = dsh_prelude::tokio::sync::watch::channel(0);
         Self {
             count: AtomicUsize::new(0),
-            notify: dsh_prelude::tokio::sync::Notify::new(),
+            sender,
+            _receiver: receiver,
         }
     }
 
     fn enter(&self) {
-        self.count.fetch_add(1, Ordering::SeqCst);
+        let count = self.count.fetch_add(1, Ordering::SeqCst) + 1;
+        self.sender.send_replace(count);
     }
 
     fn leave(&self) {
-        if self.count.fetch_sub(1, Ordering::SeqCst) == 1 {
-            self.notify.notify_waiters();
-        }
+        let count = self.count.fetch_sub(1, Ordering::SeqCst) - 1;
+        self.sender.send_replace(count);
     }
 
     async fn wait(&self) {
+        let mut receiver = self.sender.subscribe();
         while self.count.load(Ordering::SeqCst) != 0 {
-            self.notify.notified().await;
+            if receiver.changed().await.is_err() {
+                return;
+            }
         }
     }
 }
