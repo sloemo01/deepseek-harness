@@ -3,6 +3,7 @@
 use dsh_prelude::{async_trait, futures::FutureExt, tokio::sync::watch};
 use std::{
     any::Any,
+    borrow::Cow,
     collections::HashMap,
     future::Future,
     panic::AssertUnwindSafe,
@@ -10,6 +11,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+pub mod js_bridge;
 mod waterfall;
 pub use waterfall::{Next, Waterfall, WaterfallListener};
 
@@ -48,7 +50,7 @@ impl EffectBag {
 #[derive(Debug, PartialEq, Eq)]
 pub enum ContextError {
     InactiveEffect,
-    ServiceOccupied(&'static str),
+    ServiceOccupied(Cow<'static, str>),
 }
 
 impl std::fmt::Display for ContextError {
@@ -77,7 +79,7 @@ impl Cancellation {
     }
 }
 
-type Services = Mutex<HashMap<&'static str, Arc<dyn Any + Send + Sync>>>;
+type Services = Mutex<HashMap<Cow<'static, str>, Arc<dyn Any + Send + Sync>>>;
 type OwnedEffects = Arc<Mutex<Option<EffectBag>>>;
 
 /// A plugin's shared service view and its privately owned effects.
@@ -90,6 +92,10 @@ pub struct Context {
 
 impl Context {
     pub fn get<T: Any + Send + Sync>(&self, key: &'static str) -> Option<Arc<T>> {
+        self.get_str(key)
+    }
+
+    pub fn get_str<T: Any + Send + Sync>(&self, key: &str) -> Option<Arc<T>> {
         self.services
             .lock()
             .expect("services poisoned")
@@ -97,6 +103,25 @@ impl Context {
             .cloned()?
             .downcast()
             .ok()
+    }
+
+    pub fn has(&self, key: &str) -> bool {
+        self.services
+            .lock()
+            .expect("services poisoned")
+            .contains_key(key)
+    }
+
+    pub fn service_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .services
+            .lock()
+            .expect("services poisoned")
+            .keys()
+            .map(|key| key.as_ref().to_owned())
+            .collect();
+        names.sort();
+        names
     }
 
     pub fn cancellation(&self) -> Cancellation {
@@ -129,15 +154,36 @@ impl Context {
         key: &'static str,
         value: Arc<T>,
     ) -> Result<(), ContextError> {
+        self.provide_key(Cow::Borrowed(key), value)
+    }
+
+    /// Publish a dynamically keyed service (such as one contributed by a legacy JS plugin)
+    /// for this activation and remove it at teardown.
+    pub fn provide_dynamic<T: Any + Send + Sync>(
+        &self,
+        key: impl Into<String>,
+        value: Arc<T>,
+    ) -> Result<(), ContextError> {
+        self.provide_key(Cow::Owned(key.into()), value)
+    }
+
+    fn provide_key<T: Any + Send + Sync>(
+        &self,
+        key: Cow<'static, str>,
+        value: Arc<T>,
+    ) -> Result<(), ContextError> {
         self.install(|effects| {
             let mut services = self.services.lock().expect("services poisoned");
-            if services.contains_key(key) {
+            if services.contains_key(key.as_ref()) {
                 return Err(ContextError::ServiceOccupied(key));
             }
-            services.insert(key, value);
+            services.insert(key.clone(), value);
             let services = self.services.clone();
             effects.push(move || async move {
-                let removed = services.lock().expect("services poisoned").remove(key);
+                let removed = services
+                    .lock()
+                    .expect("services poisoned")
+                    .remove(key.as_ref());
                 drop(removed);
             });
             Ok(())
@@ -148,6 +194,11 @@ impl Context {
 #[async_trait]
 pub trait Plugin: Send + Sync {
     fn name(&self) -> &'static str;
+
+    fn display_name(&self) -> Cow<'_, str> {
+        Cow::Borrowed(self.name())
+    }
+
     async fn apply(&self, ctx: &Context) -> anyhow::Result<()>;
 }
 
@@ -179,6 +230,27 @@ impl Runtime {
         Self::default()
     }
 
+    pub fn get<T: Any + Send + Sync>(&self, key: &'static str) -> Option<Arc<T>> {
+        self.get_str(key)
+    }
+
+    pub fn get_str<T: Any + Send + Sync>(&self, key: &str) -> Option<Arc<T>> {
+        self.services
+            .lock()
+            .expect("services poisoned")
+            .get(key)
+            .cloned()?
+            .downcast()
+            .ok()
+    }
+
+    pub fn has(&self, key: &str) -> bool {
+        self.services
+            .lock()
+            .expect("services poisoned")
+            .contains_key(key)
+    }
+
     /// Roll back effects registered by a failed activation before returning.
     /// If the caller drops the mount future, the activation remains owned by
     /// the runtime and must be shut down before using the runtime further.
@@ -197,7 +269,7 @@ impl Runtime {
                 .expect("activation just installed")
                 .dispose()
                 .await;
-            return Err(error.context(format!("mount plugin {}", plugin.name())));
+            return Err(error.context(format!("mount plugin {}", plugin.display_name())));
         }
         Ok(())
     }

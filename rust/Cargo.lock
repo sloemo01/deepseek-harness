@@ -1672,6 +1672,7 @@ dependencies = [
 name = "dsh-boot-app-boot"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
  "dsh-prelude",
 ]
 
@@ -2553,9 +2554,12 @@ dependencies = [
  "async-trait",
  "dsh-prelude",
  "futures",
+ "serde",
  "serde_json",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "yaml-rust2",
 ]
 
 [[package]]
@@ -4542,6 +4546,7 @@ dependencies = [
 name = "dsh-vendor-include"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
  "dsh-prelude",
 ]
 
@@ -4549,6 +4554,7 @@ dependencies = [
 name = "dsh-vendor-loader"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
  "dsh-prelude",
 ]
 
