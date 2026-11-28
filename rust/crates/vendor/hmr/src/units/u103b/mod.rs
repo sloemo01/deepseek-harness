@@ -36,9 +36,20 @@ pub fn analyze_changes(
     let mut declined: HashSet<ModuleKey> = externals.iter().cloned().collect();
     let mut pending: Vec<ModuleKey> = Vec::new();
     for url in stashed {
-        for dependent in cache.get(url).map(|record| record.dependencies.clone()).unwrap_or_default() {
-            if accepted.contains(&dependent) || declined.contains(&dependent) || is_excluded_url(&dependent.0) { continue }
-            if !pending.contains(&dependent) { pending.push(dependent); }
+        for dependent in cache
+            .get(url)
+            .map(|record| record.dependencies.clone())
+            .unwrap_or_default()
+        {
+            if accepted.contains(&dependent)
+                || declined.contains(&dependent)
+                || is_excluded_url(&dependent.0)
+            {
+                continue;
+            }
+            if !pending.contains(&dependent) {
+                pending.push(dependent);
+            }
         }
     }
     loop {
@@ -46,11 +57,18 @@ pub fn analyze_changes(
         let mut updated = false;
         while index < pending.len() {
             let url = pending[index].clone();
-            let dependents: Vec<_> = cache.get(&url).map(|record| record.dependencies.clone()).unwrap_or_default().into_iter().collect();
+            let dependents: Vec<_> = cache
+                .get(&url)
+                .map(|record| record.dependencies.clone())
+                .unwrap_or_default()
+                .into_iter()
+                .collect();
             let mut is_declined = true;
             let mut is_accepted = false;
             for dependent in dependents {
-                if declined.contains(&dependent) || is_excluded_url(&dependent.0) { continue }
+                if declined.contains(&dependent) || is_excluded_url(&dependent.0) {
+                    continue;
+                }
                 if accepted.contains(&dependent) {
                     is_accepted = true;
                     break;
@@ -64,14 +82,22 @@ pub fn analyze_changes(
             if is_accepted || is_declined {
                 updated = true;
                 pending.remove(index);
-                if is_accepted { accepted.insert(url); } else { declined.insert(url); }
+                if is_accepted {
+                    accepted.insert(url);
+                } else {
+                    declined.insert(url);
+                }
             } else {
                 index += 1;
             }
         }
-        if !updated { break }
+        if !updated {
+            break;
+        }
     }
-    for url in pending { declined.insert(url); }
+    for url in pending {
+        declined.insert(url);
+    }
     ChangeAnalysis {
         accepted: accepted.into_iter().collect(),
         declined: declined.into_iter().collect(),
@@ -95,17 +121,26 @@ pub struct CacheBackup {
 impl CacheBackup {
     pub fn capture(cache: &ModuleLoadCache, accepted: &BTreeSet<ModuleKey>) -> Self {
         Self {
-            records: accepted.iter().map(|key| (key.clone(), cache.get(key).cloned())).collect(),
+            records: accepted
+                .iter()
+                .map(|key| (key.clone(), cache.get(key).cloned()))
+                .collect(),
         }
     }
 
     pub fn clear_accepted(&self, cache: &mut ModuleLoadCache) {
-        for key in self.records.keys() { cache.remove(key); }
+        for key in self.records.keys() {
+            cache.remove(key);
+        }
     }
 
     pub fn rollback(&self, cache: &mut ModuleLoadCache) {
         for (key, record) in &self.records {
-            if let Some(record) = record.clone() { cache.insert(record); } else { cache.remove(key); }
+            if let Some(record) = record.clone() {
+                cache.insert(record);
+            } else {
+                cache.remove(key);
+            }
         }
     }
 }
@@ -119,13 +154,30 @@ pub fn plan_plugin_reloads(
 ) -> Vec<PluginReload> {
     let mut output = Vec::new();
     for (plugin, filename) in plugin_entries {
-        if analysis.declined.contains(filename) { continue }
+        if analysis.declined.contains(filename) {
+            continue;
+        }
         analysis.declined.remove(filename);
-        let dependencies: BTreeSet<_> = cache.dependency_tree(filename).into_iter().filter(|key| !analysis.declined.contains(key)).collect();
+        let dependencies: BTreeSet<_> = cache
+            .dependency_tree(filename)
+            .into_iter()
+            .filter(|key| !analysis.declined.contains(key))
+            .collect();
         analysis.declined.insert(filename.clone());
-        if !dependencies.iter().any(|dep| analysis.accepted.contains(dep)) { continue }
-        for dep in &dependencies { analysis.accepted.insert(dep.clone()); }
-        output.push(PluginReload { plugin: plugin.clone(), filename: filename.clone(), dependencies });
+        if !dependencies
+            .iter()
+            .any(|dep| analysis.accepted.contains(dep))
+        {
+            continue;
+        }
+        for dep in &dependencies {
+            analysis.accepted.insert(dep.clone());
+        }
+        output.push(PluginReload {
+            plugin: plugin.clone(),
+            filename: filename.clone(),
+            dependencies,
+        });
     }
     output
 }
@@ -170,10 +222,14 @@ pub fn decide_change(
     externals: &BTreeSet<ModuleKey>,
     include_files: &[PathBuf],
 ) -> ChangeDecision {
-    if externals.contains(&url) { return ChangeDecision::FullReload }
-    if cache.contains(&url) { return ChangeDecision::PartialReload }
+    if externals.contains(&url) {
+        return ChangeDecision::FullReload;
+    }
+    if cache.contains(&url) {
+        return ChangeDecision::PartialReload;
+    }
     if include_files.iter().any(|include| include == filename) {
-        return ChangeDecision::RefreshInclude(filename.to_path_buf())
+        return ChangeDecision::RefreshInclude(filename.to_path_buf());
     }
     ChangeDecision::Ignore
 }
@@ -187,7 +243,11 @@ pub struct ReloadTransaction {
 }
 
 impl ReloadTransaction {
-    pub fn prepare(cache: &ModuleLoadCache, analysis: &mut ChangeAnalysis, plugin_entries: &BTreeMap<String, ModuleKey>) -> Self {
+    pub fn prepare(
+        cache: &ModuleLoadCache,
+        analysis: &mut ChangeAnalysis,
+        plugin_entries: &BTreeMap<String, ModuleKey>,
+    ) -> Self {
         let reloads = plan_plugin_reloads(cache, analysis, plugin_entries);
         let backup = CacheBackup::capture(cache, &analysis.accepted);
         Self { backup, reloads }
@@ -197,16 +257,28 @@ impl ReloadTransaction {
 /// Formats build errors in the upstream style consumed by the HMR logger.
 pub fn format_build_error(error: &dyn std::error::Error) -> String {
     let text = error.to_string();
-    if text.contains("failed to") { text } else { format!("failed to reload plugin: {text}") }
+    if text.contains("failed to") {
+        text
+    } else {
+        format!("failed to reload plugin: {text}")
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn key(value: &str) -> ModuleKey { ModuleKey(value.into()) }
+    fn key(value: &str) -> ModuleKey {
+        ModuleKey(value.into())
+    }
     fn record(value: &str, deps: &[&str]) -> ModuleRecord {
-        ModuleRecord { key: key(value), filename: None, plugin_names: vec![], dependencies: deps.iter().map(|v| key(v)).collect(), side_effect: false }
+        ModuleRecord {
+            key: key(value),
+            filename: None,
+            plugin_names: vec![],
+            dependencies: deps.iter().map(|v| key(v)).collect(),
+            side_effect: false,
+        }
     }
 
     #[test]
@@ -214,9 +286,14 @@ mod tests {
         let mut cache = ModuleLoadCache::default();
         cache.insert(record("leaf", &[]));
         cache.insert(record("parent", &["leaf"]));
-        let mut analysis = analyze_changes(&cache, &BTreeSet::from([key("leaf")]), &BTreeSet::new());
+        let mut analysis =
+            analyze_changes(&cache, &BTreeSet::from([key("leaf")]), &BTreeSet::new());
         assert!(analysis.accepted.contains(&key("leaf")));
-        let reloads = plan_plugin_reloads(&cache, &mut analysis, &BTreeMap::from([("plugin".into(), key("parent"))]));
+        let reloads = plan_plugin_reloads(
+            &cache,
+            &mut analysis,
+            &BTreeMap::from([("plugin".into(), key("parent"))]),
+        );
         assert_eq!(reloads.len(), 1);
         assert!(analysis.accepted.contains(&key("parent")));
     }

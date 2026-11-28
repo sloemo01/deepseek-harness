@@ -28,7 +28,10 @@ pub fn camel_case(source: &str) -> String {
     let mut index = 0;
     while index < chars.len() {
         let ch = chars[index];
-        if (ch == '_' || ch == '-') && index + 1 < chars.len() && chars[index + 1].is_ascii_lowercase() {
+        if (ch == '_' || ch == '-')
+            && index + 1 < chars.len()
+            && chars[index + 1].is_ascii_lowercase()
+        {
             result.push(chars[index + 1].to_ascii_uppercase());
             index += 2;
         } else {
@@ -116,7 +119,10 @@ pub fn format_property(key: &str) -> String {
     if is_js_identifier(key) {
         format!(".{key}")
     } else {
-        format!("[{}]", dsh_prelude::serde_json::to_string(key).unwrap_or_else(|_| "\"\"".into()))
+        format!(
+            "[{}]",
+            dsh_prelude::serde_json::to_string(key).unwrap_or_else(|_| "\"\"".into())
+        )
     }
 }
 

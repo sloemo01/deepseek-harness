@@ -100,7 +100,11 @@ pub struct VolatileEntry<T = Value> {
 
 /// Collect config references without descending into their snapshots or opaque objects.
 pub fn volatile_entries(value: &VolatileNode<Value>) -> Vec<VolatileEntry<Value>> {
-    fn visit(value: &VolatileNode<Value>, path: Vec<String>, output: &mut Vec<VolatileEntry<Value>>) {
+    fn visit(
+        value: &VolatileNode<Value>,
+        path: Vec<String>,
+        output: &mut Vec<VolatileEntry<Value>>,
+    ) {
         match value {
             VolatileNode::Volatile(reference) => output.push(VolatileEntry {
                 path,

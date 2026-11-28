@@ -5,7 +5,10 @@
 //! `+Nms` suffixes. Output emission is injectable so tests and native hosts do
 //! not need to capture process stdout.
 
-use dsh_prelude::{chrono::{DateTime, Local}, serde_json::Value};
+use dsh_prelude::{
+    chrono::{DateTime, Local},
+    serde_json::Value,
+};
 use dsh_vendor_cordis::units::u097a::{Exporter, LoggerFormat, LoggerType, Message};
 use std::{
     collections::HashMap,
@@ -52,11 +55,17 @@ pub struct ConsoleExporter {
 
 impl ConsoleExporter {
     pub fn new(config: ConsoleConfig, sink: ConsoleSink) -> Self {
-        Self { config, sink, last: Mutex::new(HashMap::new()) }
+        Self {
+            config,
+            sink,
+            last: Mutex::new(HashMap::new()),
+        }
     }
 
     fn template_time(template: &str, ts: i64) -> String {
-        let datetime = DateTime::from_timestamp_millis(ts).unwrap_or_else(|| DateTime::from_timestamp_millis(0).unwrap()).with_timezone(&Local);
+        let datetime = DateTime::from_timestamp_millis(ts)
+            .unwrap_or_else(|| DateTime::from_timestamp_millis(0).unwrap())
+            .with_timezone(&Local);
         let mut result = template.to_owned();
         let replacements = [
             ("yyyy", datetime.format("%Y").to_string()),
@@ -67,7 +76,9 @@ impl ConsoleExporter {
             ("ss", datetime.format("%S").to_string()),
             ("SSS", datetime.format("%3f").to_string()),
         ];
-        for (token, value) in replacements { result = result.replace(token, &value); }
+        for (token, value) in replacements {
+            result = result.replace(token, &value);
+        }
         result
     }
 
@@ -117,15 +128,26 @@ impl ConsoleExporter {
 }
 
 impl Exporter for ConsoleExporter {
-    fn colors(&self) -> Option<u8> { Some(self.config.colors) }
-    fn max_length(&self) -> usize { self.config.max_length }
-    fn export(&self, message: &Message) { (self.sink)(&self.render(message)) }
+    fn colors(&self) -> Option<u8> {
+        Some(self.config.colors)
+    }
+    fn max_length(&self) -> usize {
+        self.config.max_length
+    }
+    fn export(&self, message: &Message) {
+        (self.sink)(&self.render(message))
+    }
 
     fn format_value(&self, value: &Value, object: bool) -> Option<String> {
         if object || value.is_object() || value.is_array() {
             Some(dsh_prelude::serde_json::to_string_pretty(value).unwrap_or_else(|_| "null".into()))
         } else {
-            Some(value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string()))
+            Some(
+                value
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| value.to_string()),
+            )
         }
     }
 }
@@ -135,12 +157,26 @@ mod tests {
     use super::*;
 
     fn message(args: Vec<Value>) -> Message {
-        Message { sn: 1, ts: 0, name: "test".into(), kind: LoggerType::Info, level: 2, args, fiber: None }
+        Message {
+            sn: 1,
+            ts: 0,
+            name: "test".into(),
+            kind: LoggerType::Info,
+            level: 2,
+            args,
+            fiber: None,
+        }
     }
 
     #[test]
     fn renders_prefix_label_and_multiline_indent() {
-        let exporter = ConsoleExporter::new(ConsoleConfig { show_time: None, ..Default::default() }, stdout_sink());
+        let exporter = ConsoleExporter::new(
+            ConsoleConfig {
+                show_time: None,
+                ..Default::default()
+            },
+            stdout_sink(),
+        );
         let output = exporter.render(&message(vec![Value::String("a\nb".into())]));
         assert!(output.starts_with("[I]test a\n"));
         let continuation = output.lines().nth(1).unwrap();
@@ -149,6 +185,9 @@ mod tests {
 
     #[test]
     fn time_template_uses_upstream_tokens() {
-        assert_eq!(ConsoleExporter::template_time("yyyy-MM-dd hh:mm:ss", 0).len(), 19);
+        assert_eq!(
+            ConsoleExporter::template_time("yyyy-MM-dd hh:mm:ss", 0).len(),
+            19
+        );
     }
 }

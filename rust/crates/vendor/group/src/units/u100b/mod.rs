@@ -22,8 +22,14 @@ impl Group {
     }
 
     /// Mount or update nested entries, then unmount entries absent from `entries`.
-    pub async fn apply(&self, entries: Vec<EntryOptions>) -> Result<Vec<ConfigEdit>, EntryOptionsError> {
-        self.tree.write().expect("group config poisoned").reconcile_children(self.parent.as_deref(), entries)
+    pub async fn apply(
+        &self,
+        entries: Vec<EntryOptions>,
+    ) -> Result<Vec<ConfigEdit>, EntryOptionsError> {
+        self.tree
+            .write()
+            .expect("group config poisoned")
+            .reconcile_children(self.parent.as_deref(), entries)
     }
 
     /// Stop the group by removing every direct child. Nested descendants are
@@ -32,7 +38,9 @@ impl Group {
         self.apply(Vec::new()).await
     }
 
-    pub fn parent(&self) -> Option<&str> { self.parent.as_deref() }
+    pub fn parent(&self) -> Option<&str> {
+        self.parent.as_deref()
+    }
 }
 
 impl Default for Group {
@@ -46,7 +54,10 @@ mod tests {
     use super::*;
 
     fn entry(name: &str) -> EntryOptions {
-        EntryOptions { name: Some(name.into()), ..Default::default() }
+        EntryOptions {
+            name: Some(name.into()),
+            ..Default::default()
+        }
     }
 
     #[tokio::test]

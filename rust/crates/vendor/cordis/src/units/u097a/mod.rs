@@ -5,6 +5,7 @@
 //! owned by `u097b`; this unit deliberately exposes narrow traits and state
 //! hooks for those instead of duplicating them.
 
+use dsh_prelude::futures::FutureExt;
 use dsh_prelude::{
     anyhow, async_trait,
     futures::future::join_all,
@@ -22,7 +23,6 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
-use dsh_prelude::futures::FutureExt;
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type Disposable = Arc<dyn Fn() -> BoxFuture<'static, ()> + Send + Sync>;
@@ -91,7 +91,12 @@ impl fmt::Display for ValidationError {
             if issue.path.is_empty() {
                 write!(f, "  - {}", issue.message)?;
             } else {
-                write!(f, "  - {} (at {})", issue.message, Self::format_path(&issue.path))?;
+                write!(
+                    f,
+                    "  - {} (at {})",
+                    issue.message,
+                    Self::format_path(&issue.path)
+                )?;
             }
         }
         Ok(())
@@ -138,7 +143,9 @@ pub struct EffectBag {
 
 impl Clone for EffectBag {
     fn clone(&self) -> Self {
-        Self { state: self.state.clone() }
+        Self {
+            state: self.state.clone(),
+        }
     }
 }
 
@@ -161,7 +168,10 @@ impl EffectBag {
             return Err(CordisError::inactive_effect());
         }
         state.disposers.push(dispose);
-        state.meta.push(EffectMeta { label: label.into(), children: Vec::new() });
+        state.meta.push(EffectMeta {
+            label: label.into(),
+            children: Vec::new(),
+        });
         Ok(())
     }
 
@@ -183,7 +193,11 @@ impl EffectBag {
                 Ok(()) => {}
             }
         }
-        if errors.is_empty() { Ok(()) } else { Err(errors) }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors)
+        }
     }
 }
 
@@ -226,7 +240,9 @@ pub struct Fiber {
 
 impl Clone for Fiber {
     fn clone(&self) -> Self {
-        Self { inner: self.inner.clone() }
+        Self {
+            inner: self.inner.clone(),
+        }
     }
 }
 
@@ -254,11 +270,25 @@ impl Fiber {
         }
     }
 
-    pub fn uid(&self) -> Option<u64> { self.inner.lock().expect("fiber poisoned").uid }
-    pub fn state(&self) -> FiberState { self.inner.lock().expect("fiber poisoned").state }
-    pub fn raw_config(&self) -> Value { self.inner.lock().expect("fiber poisoned").config.clone() }
-    pub fn effective_config(&self) -> Option<Value> { self.inner.lock().expect("fiber poisoned").effective_config.clone() }
-    pub fn effects(&self) -> Vec<EffectMeta> { self.inner.lock().expect("fiber poisoned").effects.effects() }
+    pub fn uid(&self) -> Option<u64> {
+        self.inner.lock().expect("fiber poisoned").uid
+    }
+    pub fn state(&self) -> FiberState {
+        self.inner.lock().expect("fiber poisoned").state
+    }
+    pub fn raw_config(&self) -> Value {
+        self.inner.lock().expect("fiber poisoned").config.clone()
+    }
+    pub fn effective_config(&self) -> Option<Value> {
+        self.inner
+            .lock()
+            .expect("fiber poisoned")
+            .effective_config
+            .clone()
+    }
+    pub fn effects(&self) -> Vec<EffectMeta> {
+        self.inner.lock().expect("fiber poisoned").effects.effects()
+    }
 
     pub fn set_raw_config(&self, config: Value) {
         let mut inner = self.inner.lock().expect("fiber poisoned");
@@ -278,7 +308,11 @@ impl Fiber {
     /// Register cleanup immediately, before fallible or async plugin work follows.
     pub fn effect(&self, dispose: Disposable, label: impl Into<String>) -> Result<(), CordisError> {
         self.assert_active()?;
-        self.inner.lock().expect("fiber poisoned").effects.push(dispose, label)
+        self.inner
+            .lock()
+            .expect("fiber poisoned")
+            .effects
+            .push(dispose, label)
     }
 
     fn transition(&self, state: FiberState) -> Option<(FiberState, FiberState)> {
@@ -300,17 +334,26 @@ impl Fiber {
             ctx.emit("internal/status", vec![json!({"fiber": self.uid(), "old": format!("{old:?}"), "state": format!("{new:?}")})]);
         }
         let raw = self.raw_config();
-        let validated = runtime.validate_config(raw).await.map_err(|error| anyhow::anyhow!(error.to_string()))?;
+        let validated = runtime
+            .validate_config(raw)
+            .await
+            .map_err(|error| anyhow::anyhow!(error.to_string()))?;
         match runtime.apply(ctx, validated.clone()).await {
             Ok(output) => {
                 let mut inner = self.inner.lock().expect("fiber poisoned");
                 for (index, dispose) in output.into_vec().into_iter().enumerate() {
-                    let _ = inner.effects.push(dispose, format!("{} startup effect {}", runtime.name(), index));
+                    let _ = inner.effects.push(
+                        dispose,
+                        format!("{} startup effect {}", runtime.name(), index),
+                    );
                 }
                 inner.effective_config = Some(validated);
                 inner.state = FiberState::Active;
                 drop(inner);
-                ctx.emit("internal/status", vec![json!({"fiber": self.uid(), "state": "Active"})]);
+                ctx.emit(
+                    "internal/status",
+                    vec![json!({"fiber": self.uid(), "state": "Active"})],
+                );
                 Ok(())
             }
             Err(error) => {
@@ -348,7 +391,11 @@ impl Fiber {
     }
 
     /// Dispose and immediately reload with current config.
-    pub async fn restart(&self, ctx: &Context, runtime: Arc<dyn PluginRuntime>) -> anyhow::Result<()> {
+    pub async fn restart(
+        &self,
+        ctx: &Context,
+        runtime: Arc<dyn PluginRuntime>,
+    ) -> anyhow::Result<()> {
         self.assert_active()?;
         self.inner.lock().expect("fiber poisoned").revision += 1;
         self.unload().await;
@@ -357,10 +404,19 @@ impl Fiber {
 
     /// Resolve a candidate, retain raw config, and restart when loaded. Listeners
     /// can implement update vetoing in the registry layer using `internal/update`.
-    pub async fn update(&self, ctx: &Context, runtime: Arc<dyn PluginRuntime>, config: Value, no_save: bool) -> anyhow::Result<()> {
+    pub async fn update(
+        &self,
+        ctx: &Context,
+        runtime: Arc<dyn PluginRuntime>,
+        config: Value,
+        no_save: bool,
+    ) -> anyhow::Result<()> {
         self.assert_active()?;
         if !no_save {
-            ctx.emit("internal/commit", vec![json!({"fiber": self.uid()}), config.clone()]);
+            ctx.emit(
+                "internal/commit",
+                vec![json!({"fiber": self.uid()}), config.clone()],
+            );
         }
         self.set_raw_config(config);
         self.inner.lock().expect("fiber poisoned").error = None;
@@ -424,7 +480,12 @@ impl Context {
     pub fn isolate(&self, name: impl Into<String>, label: Option<String>) -> Self {
         let name = name.into();
         let mut map = (*self.isolate).clone();
-        map.insert(name.clone(), label.unwrap_or_else(|| format!("{}#{}", name, NEXT_HOOK.fetch_add(1, Ordering::Relaxed))));
+        map.insert(
+            name.clone(),
+            label.unwrap_or_else(|| {
+                format!("{}#{}", name, NEXT_HOOK.fetch_add(1, Ordering::Relaxed))
+            }),
+        );
         let mut child = self.clone();
         child.isolate = Arc::new(map);
         child
@@ -439,44 +500,90 @@ impl Context {
         child
     }
 
-    pub fn fiber(&self) -> Fiber { self.fiber.clone() }
-    pub fn events(&self) -> EventsService { self.root.events.clone() }
-    pub fn logger_service(&self) -> LoggerService { self.root.logger.clone() }
-    pub fn logger(&self, name: impl Into<String>) -> LoggerFacade { self.root.logger.create(name.into(), None) }
-    pub fn isolate_map(&self) -> Arc<BTreeMap<String, String>> { self.isolate.clone() }
-    pub fn intercept_map(&self) -> Arc<BTreeMap<String, Value>> { self.intercept.clone() }
+    pub fn fiber(&self) -> Fiber {
+        self.fiber.clone()
+    }
+    pub fn events(&self) -> EventsService {
+        self.root.events.clone()
+    }
+    pub fn logger_service(&self) -> LoggerService {
+        self.root.logger.clone()
+    }
+    pub fn logger(&self, name: impl Into<String>) -> LoggerFacade {
+        self.root.logger.create(name.into(), None)
+    }
+    pub fn isolate_map(&self) -> Arc<BTreeMap<String, String>> {
+        self.isolate.clone()
+    }
+    pub fn intercept_map(&self) -> Arc<BTreeMap<String, Value>> {
+        self.intercept.clone()
+    }
 
-    pub fn provide<T: std::any::Any + Send + Sync>(&self, name: impl Into<String>, value: Arc<T>) -> Result<(), CordisError> {
+    pub fn provide<T: std::any::Any + Send + Sync>(
+        &self,
+        name: impl Into<String>,
+        value: Arc<T>,
+    ) -> Result<(), CordisError> {
         self.fiber().assert_active()?;
         let name = name.into();
         let values = self.root.services.values.clone();
         {
             let mut guard = values.write().expect("services poisoned");
             if guard.contains_key(&name) {
-                return Err(CordisError { code: "SERVICE_OCCUPIED".into(), message: format!("service {name} already has a provider").into() });
+                return Err(CordisError {
+                    code: "SERVICE_OCCUPIED".into(),
+                    message: format!("service {name} already has a provider").into(),
+                });
             }
             guard.insert(name.clone(), value);
         }
         let cleanup_name = name.clone();
-        self.fiber().effect(disposable(move || {
-            let values = values.clone();
-            let cleanup_name = cleanup_name.clone();
-            async move {
-                values.write().expect("services poisoned").remove(&cleanup_name);
-            }
-        }), format!("ctx.provide({name:?})"))
+        self.fiber().effect(
+            disposable(move || {
+                let values = values.clone();
+                let cleanup_name = cleanup_name.clone();
+                async move {
+                    values
+                        .write()
+                        .expect("services poisoned")
+                        .remove(&cleanup_name);
+                }
+            }),
+            format!("ctx.provide({name:?})"),
+        )
     }
 
     pub fn get<T: std::any::Any + Send + Sync>(&self, name: &str) -> Option<Arc<T>> {
-        self.root.services.values.read().expect("services poisoned").get(name)?.clone().downcast().ok()
+        self.root
+            .services
+            .values
+            .read()
+            .expect("services poisoned")
+            .get(name)?
+            .clone()
+            .downcast()
+            .ok()
     }
 
     pub fn has(&self, name: &str) -> bool {
-        self.root.services.values.read().expect("services poisoned").contains_key(name)
+        self.root
+            .services
+            .values
+            .read()
+            .expect("services poisoned")
+            .contains_key(name)
     }
 
     pub fn service_names(&self) -> Vec<String> {
-        let mut names: Vec<_> = self.root.services.values.read().expect("services poisoned").keys().cloned().collect();
+        let mut names: Vec<_> = self
+            .root
+            .services
+            .values
+            .read()
+            .expect("services poisoned")
+            .keys()
+            .cloned()
+            .collect();
         names.sort();
         names
     }
@@ -485,7 +592,12 @@ impl Context {
         self.fiber().effect(dispose, label)
     }
 
-    pub fn on(&self, name: &str, listener: EventListener, options: EventOptions) -> Result<EventRegistration, CordisError> {
+    pub fn on(
+        &self,
+        name: &str,
+        listener: EventListener,
+        options: EventOptions,
+    ) -> Result<EventRegistration, CordisError> {
         self.fiber().assert_active()?;
         self.events().on(name, listener, options)
     }
@@ -494,7 +606,11 @@ impl Context {
         self.events().emit(name, args)
     }
 
-    pub async fn parallel(&self, name: &str, args: Vec<Value>) -> Result<(), AggregateListenerError> {
+    pub async fn parallel(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+    ) -> Result<(), AggregateListenerError> {
         self.events().parallel(name, args).await
     }
 
@@ -506,13 +622,20 @@ impl Context {
         self.events().bail(name, args).await
     }
 
-    pub async fn waterfall(&self, name: &str, args: Vec<Value>, terminal: WaterfallTerminal) -> Value {
+    pub async fn waterfall(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+        terminal: WaterfallTerminal,
+    ) -> Value {
         self.events().waterfall(name, args, terminal).await
     }
 }
 
 impl Default for Context {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Return whether an event result should stop bail-style dispatch.
@@ -613,26 +736,48 @@ pub struct EventsService {
 }
 
 impl Default for EventsService {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl EventsService {
     pub fn new() -> Self {
-        Self { hooks: Arc::new(RwLock::new(HashMap::new())) }
+        Self {
+            hooks: Arc::new(RwLock::new(HashMap::new())),
+        }
     }
 
     fn snapshot(&self, name: &str) -> Vec<Hook> {
-        self.hooks.read().expect("hooks poisoned").get(name).cloned().unwrap_or_default()
+        self.hooks
+            .read()
+            .expect("hooks poisoned")
+            .get(name)
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// Register an event listener. Callers normally tie the returned registration
     /// into their fiber with `ctx.effect`.
-    pub fn on(&self, name: &str, listener: EventListener, options: EventOptions) -> Result<EventRegistration, CordisError> {
+    pub fn on(
+        &self,
+        name: &str,
+        listener: EventListener,
+        options: EventOptions,
+    ) -> Result<EventRegistration, CordisError> {
         let id = NEXT_HOOK.fetch_add(1, Ordering::Relaxed);
-        let hook = Hook { listener, global: options.global, id };
+        let hook = Hook {
+            listener,
+            global: options.global,
+            id,
+        };
         let mut hooks = self.hooks.write().expect("hooks poisoned");
         let list = hooks.entry(name.to_owned()).or_default();
-        if options.prepend { list.insert(0, hook); } else { list.push(hook); }
+        if options.prepend {
+            list.insert(0, hook);
+        } else {
+            list.push(hook);
+        }
         drop(hooks);
         Ok(EventRegistration {
             hooks: self.hooks.clone(),
@@ -643,7 +788,12 @@ impl EventsService {
     }
 
     /// Register a listener that disposes itself after its first call.
-    pub fn once(&self, name: &str, listener: EventListener, options: EventOptions) -> Result<EventRegistration, CordisError> {
+    pub fn once(
+        &self,
+        name: &str,
+        listener: EventListener,
+        options: EventOptions,
+    ) -> Result<EventRegistration, CordisError> {
         let registration = Arc::new(Mutex::new(None::<EventRegistration>));
         let registration2 = registration.clone();
         let wrapped: EventListener = Arc::new(move |invocation| {
@@ -667,7 +817,9 @@ impl EventsService {
     }
 
     async fn invoke(hook: Hook, args: Vec<Value>) -> Result<Value, anyhow::Error> {
-        let result = AssertUnwindSafe((hook.listener)(Invocation { args, next: None })).catch_unwind().await;
+        let result = AssertUnwindSafe((hook.listener)(Invocation { args, next: None }))
+            .catch_unwind()
+            .await;
         match result {
             Ok(future) => Ok(future),
             Err(_) => Err(anyhow::anyhow!("event listener panicked")),
@@ -686,17 +838,37 @@ impl EventsService {
     }
 
     /// Run listeners concurrently and wait for all of them.
-    pub async fn parallel(&self, name: &str, args: Vec<Value>) -> Result<(), AggregateListenerError> {
-        let futures = self.snapshot(name).into_iter().map(|hook| Self::invoke(hook, args.clone()));
+    pub async fn parallel(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+    ) -> Result<(), AggregateListenerError> {
+        let futures = self
+            .snapshot(name)
+            .into_iter()
+            .map(|hook| Self::invoke(hook, args.clone()));
         let results = join_all(futures).await;
-        let errors: Vec<_> = results.into_iter().filter_map(Result::err).map(|e| e.to_string()).collect();
-        if errors.is_empty() { Ok(()) } else { Err(AggregateListenerError { event: name.into(), errors }) }
+        let errors: Vec<_> = results
+            .into_iter()
+            .filter_map(Result::err)
+            .map(|e| e.to_string())
+            .collect();
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(AggregateListenerError {
+                event: name.into(),
+                errors,
+            })
+        }
     }
 
     /// Await listeners in order until one returns a bail value.
     pub async fn serial(&self, name: &str, args: Vec<Value>) -> Option<Value> {
         for hook in self.snapshot(name) {
-            if let Ok(value) = Self::invoke(hook, args.clone()).await && is_bailed(&value) {
+            if let Ok(value) = Self::invoke(hook, args.clone()).await
+                && is_bailed(&value)
+            {
                 return Some(value);
             }
         }
@@ -709,7 +881,12 @@ impl EventsService {
     }
 
     /// Compose listeners around the final `next` callback.
-    pub async fn waterfall(&self, name: &str, args: Vec<Value>, terminal: WaterfallTerminal) -> Value {
+    pub async fn waterfall(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+        terminal: WaterfallTerminal,
+    ) -> Value {
         dispatch_waterfall(self.snapshot(name), args, 0, terminal).await
     }
 
@@ -719,7 +896,12 @@ impl EventsService {
     }
 }
 
-fn dispatch_waterfall(listeners: Vec<Hook>, args: Vec<Value>, index: usize, terminal: WaterfallTerminal) -> BoxFuture<'static, Value> {
+fn dispatch_waterfall(
+    listeners: Vec<Hook>,
+    args: Vec<Value>,
+    index: usize,
+    terminal: WaterfallTerminal,
+) -> BoxFuture<'static, Value> {
     Box::pin(async move {
         if index >= listeners.len() {
             return terminal(args).await;
@@ -732,7 +914,11 @@ fn dispatch_waterfall(listeners: Vec<Hook>, args: Vec<Value>, index: usize, term
             terminal,
             called: Arc::new(AtomicBool::new(false)),
         };
-        (hook.listener)(Invocation { args, next: Some(next) }).await
+        (hook.listener)(Invocation {
+            args,
+            next: Some(next),
+        })
+        .await
     })
 }
 
@@ -745,7 +931,11 @@ pub struct AggregateListenerError {
 
 impl fmt::Display for AggregateListenerError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "one or more listeners of event \"{}\" failed", self.event)
+        write!(
+            f,
+            "one or more listeners of event \"{}\" failed",
+            self.event
+        )
     }
 }
 impl std::error::Error for AggregateListenerError {}
@@ -761,10 +951,20 @@ pub enum LoggerType {
 
 impl LoggerType {
     pub fn as_str(&self) -> &'static str {
-        match self { Self::Error => "error", Self::Info => "info", Self::Warn => "warn", Self::Debug => "debug" }
+        match self {
+            Self::Error => "error",
+            Self::Info => "info",
+            Self::Warn => "warn",
+            Self::Debug => "debug",
+        }
     }
     pub fn level(&self) -> u8 {
-        match self { Self::Error => 0, Self::Warn => 1, Self::Info => 2, Self::Debug => 3 }
+        match self {
+            Self::Error => 0,
+            Self::Warn => 1,
+            Self::Info => 2,
+            Self::Debug => 3,
+        }
     }
 }
 
@@ -782,20 +982,40 @@ pub struct Message {
 
 /// Sink that receives structured log messages.
 pub trait Exporter: Send + Sync {
-    fn colors(&self) -> Option<u8> { None }
-    fn max_length(&self) -> usize { 10240 }
-    fn level_for(&self, _name: &str) -> Option<u8> { None }
+    fn colors(&self) -> Option<u8> {
+        None
+    }
+    fn max_length(&self) -> usize {
+        10240
+    }
+    fn level_for(&self, _name: &str) -> Option<u8> {
+        None
+    }
     fn export(&self, message: &Message);
-    fn format_value(&self, value: &Value, _object: bool) -> Option<String> { let _ = value; None }
+    fn format_value(&self, value: &Value, _object: bool) -> Option<String> {
+        let _ = value;
+        None
+    }
 }
 
 /// Built-in placeholder formatting.
 pub struct LoggerFormat;
 
 impl LoggerFormat {
-    pub fn color(colors: Option<u8>, code: u8, value: impl fmt::Display, decoration: &str) -> String {
-        let Some(colors) = colors.filter(|colors| *colors > 0) else { return value.to_string() };
-        let color = if code < 8 { format!("3{code}") } else { format!("38;5;{code}") };
+    pub fn color(
+        colors: Option<u8>,
+        code: u8,
+        value: impl fmt::Display,
+        decoration: &str,
+    ) -> String {
+        let Some(colors) = colors.filter(|colors| *colors > 0) else {
+            return value.to_string();
+        };
+        let color = if code < 8 {
+            format!("3{code}")
+        } else {
+            format!("38;5;{code}")
+        };
         let decoration = if colors >= 2 { decoration } else { "" };
         format!("\x1b[{color}{decoration}m{value}\x1b[0m")
     }
@@ -803,27 +1023,44 @@ impl LoggerFormat {
     pub fn code(name: &str, colors: Option<u8>) -> u8 {
         let mut hash: i32 = 0;
         for byte in name.bytes() {
-            hash = ((hash << 3) - hash).wrapping_add(byte as i32).wrapping_add(13);
+            hash = ((hash << 3) - hash)
+                .wrapping_add(byte as i32)
+                .wrapping_add(13);
         }
         let palette: &[u8] = match colors.unwrap_or(0) {
             0 => &[],
             1 => &[6, 2, 3, 4, 5, 1],
             _ => &C256,
         };
-        if palette.is_empty() { 0 } else { palette[(hash.unsigned_abs() as usize) % palette.len()] }
+        if palette.is_empty() {
+            0
+        } else {
+            palette[(hash.unsigned_abs() as usize) % palette.len()]
+        }
     }
 
     /// Format printf-style `%s %d %i %f %o %O %c %C %%` arguments with upstream truncation.
     pub fn format(exporter: &dyn Exporter, message: &Message) -> String {
         let mut args = message.args.clone();
-        if args.first().is_some_and(|v| v.is_object() && v.get("stack").is_some()) {
-            let stack = args[0].get("stack").and_then(Value::as_str).unwrap_or("").to_owned();
+        if args
+            .first()
+            .is_some_and(|v| v.is_object() && v.get("stack").is_some())
+        {
+            let stack = args[0]
+                .get("stack")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
             args[0] = Value::String(stack);
             args.insert(0, Value::String("%s".into()));
         } else if !args.first().is_some_and(Value::is_string) {
             args.insert(0, Value::String("%o".into()));
         }
-        let format = if args.is_empty() { String::new() } else { args.remove(0).as_str().unwrap_or("%o").to_owned() };
+        let format = if args.is_empty() {
+            String::new()
+        } else {
+            args.remove(0).as_str().unwrap_or("%o").to_owned()
+        };
         let mut rest = args.into_iter();
         let mut output = String::new();
         let mut chars = format.chars().peekable();
@@ -841,43 +1078,67 @@ impl LoggerFormat {
                 continue;
             }
             let value = rest.next().unwrap_or(Value::Null);
-            let formatted = exporter.format_value(&value, matches!(kind, 'o' | 'O')).unwrap_or_else(|| match kind {
-                's' => value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string()),
-                'd' | 'i' => value.as_f64().unwrap_or(0.0).trunc().to_string(),
-                'f' => value.as_f64().unwrap_or(0.0).to_string(),
-                'o' | 'O' => dsh_prelude::serde_json::to_string(&value).unwrap_or_else(|_| "null".into()),
-                'c' => String::new(),
-                'C' => Self::color(exporter.colors(), Self::code(&message.name, exporter.colors()), value.as_str().unwrap_or(&value.to_string()), ""),
-                _ => {
-                    output.push('%');
-                    kind.to_string()
-                }
-            });
+            let formatted = exporter
+                .format_value(&value, matches!(kind, 'o' | 'O'))
+                .unwrap_or_else(|| match kind {
+                    's' => value
+                        .as_str()
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| value.to_string()),
+                    'd' | 'i' => value.as_f64().unwrap_or(0.0).trunc().to_string(),
+                    'f' => value.as_f64().unwrap_or(0.0).to_string(),
+                    'o' | 'O' => {
+                        dsh_prelude::serde_json::to_string(&value).unwrap_or_else(|_| "null".into())
+                    }
+                    'c' => String::new(),
+                    'C' => Self::color(
+                        exporter.colors(),
+                        Self::code(&message.name, exporter.colors()),
+                        value.as_str().unwrap_or(&value.to_string()),
+                        "",
+                    ),
+                    _ => {
+                        output.push('%');
+                        kind.to_string()
+                    }
+                });
             output.push_str(&formatted);
         }
         for value in rest {
             let text = if value.is_object() || value.is_array() {
-                exporter.format_value(&value, true).unwrap_or_else(|| dsh_prelude::serde_json::to_string(&value).unwrap_or_else(|_| "null".into()))
+                exporter.format_value(&value, true).unwrap_or_else(|| {
+                    dsh_prelude::serde_json::to_string(&value).unwrap_or_else(|_| "null".into())
+                })
             } else {
-                value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string())
+                value
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| value.to_string())
             };
             output.push(' ');
             output.push_str(&text);
         }
         let max = exporter.max_length();
-        output.lines().map(|line| {
-            if line.len() > max { format!("{}...", &line[..max]) } else { line.to_owned() }
-        }).collect::<Vec<_>>().join("\n")
+        output
+            .lines()
+            .map(|line| {
+                if line.len() > max {
+                    format!("{}...", &line[..max])
+                } else {
+                    line.to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }
 
 pub const C16: [u8; 6] = [6, 2, 3, 4, 5, 1];
 pub const C256: [u8; 75] = [
-    20, 21, 26, 27, 32, 33, 38, 39, 40, 41, 42, 43, 44, 45, 56, 57, 62,
-    63, 68, 69, 74, 75, 76, 77, 78, 79, 80, 81, 92, 93, 98, 99, 112, 113,
-    129, 134, 135, 148, 149, 160, 161, 162, 163, 164, 165, 166, 167, 168,
-    169, 170, 171, 172, 173, 178, 179, 184, 185, 196, 197, 198, 199, 200,
-    201, 202, 203, 204, 205, 206, 207, 208, 209, 214, 215, 220, 221,
+    20, 21, 26, 27, 32, 33, 38, 39, 40, 41, 42, 43, 44, 45, 56, 57, 62, 63, 68, 69, 74, 75, 76, 77,
+    78, 79, 80, 81, 92, 93, 98, 99, 112, 113, 129, 134, 135, 148, 149, 160, 161, 162, 163, 164,
+    165, 166, 167, 168, 169, 170, 171, 172, 173, 178, 179, 184, 185, 196, 197, 198, 199, 200, 201,
+    202, 203, 204, 205, 206, 207, 208, 209, 214, 215, 220, 221,
 ];
 
 struct LoggerInner {
@@ -893,16 +1154,25 @@ pub struct LoggerFacade {
     inner: Arc<LoggerInner>,
 }
 
-
 impl LoggerFacade {
     fn log(&self, kind: LoggerType, args: Vec<Value>) {
         let inner = &self.inner;
-        inner.service.log(kind, inner.name.clone(), inner.level, inner.fiber, args);
+        inner
+            .service
+            .log(kind, inner.name.clone(), inner.level, inner.fiber, args);
     }
-    pub fn error(&self, args: Vec<Value>) { self.log(LoggerType::Error, args) }
-    pub fn warn(&self, args: Vec<Value>) { self.log(LoggerType::Warn, args) }
-    pub fn info(&self, args: Vec<Value>) { self.log(LoggerType::Info, args) }
-    pub fn debug(&self, args: Vec<Value>) { self.log(LoggerType::Debug, args) }
+    pub fn error(&self, args: Vec<Value>) {
+        self.log(LoggerType::Error, args)
+    }
+    pub fn warn(&self, args: Vec<Value>) {
+        self.log(LoggerType::Warn, args)
+    }
+    pub fn info(&self, args: Vec<Value>) {
+        self.log(LoggerType::Info, args)
+    }
+    pub fn debug(&self, args: Vec<Value>) {
+        self.log(LoggerType::Debug, args)
+    }
 }
 
 struct LoggerServiceInner {
@@ -920,7 +1190,9 @@ pub struct LoggerService {
 }
 
 impl Default for LoggerService {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl LoggerService {
@@ -942,12 +1214,21 @@ impl LoggerService {
     /// Register an exporter. Removing the registration is the owning fiber's responsibility.
     pub fn exporter(&self, exporter: impl Exporter + 'static) -> u64 {
         let id = self.inner.sn_exporter.fetch_add(1, Ordering::Relaxed) + 1;
-        self.inner.exporters.write().expect("exporters poisoned").insert(id, Arc::new(exporter));
+        self.inner
+            .exporters
+            .write()
+            .expect("exporters poisoned")
+            .insert(id, Arc::new(exporter));
         id
     }
 
     pub fn remove_exporter(&self, id: u64) -> bool {
-        self.inner.exporters.write().expect("exporters poisoned").remove(&id).is_some()
+        self.inner
+            .exporters
+            .write()
+            .expect("exporters poisoned")
+            .remove(&id)
+            .is_some()
     }
 
     pub fn create(&self, name: impl Into<String>, level: Option<u8>) -> LoggerFacade {
@@ -961,14 +1242,40 @@ impl LoggerService {
         }
     }
 
-    pub fn buffer(&self) -> Vec<Message> { self.inner.buffer.read().expect("buffer poisoned").clone() }
+    pub fn buffer(&self) -> Vec<Message> {
+        self.inner.buffer.read().expect("buffer poisoned").clone()
+    }
 
-    fn log(&self, kind: LoggerType, name: String, logger_level: Option<u8>, fiber: Option<u64>, args: Vec<Value>) {
+    fn log(
+        &self,
+        kind: LoggerType,
+        name: String,
+        logger_level: Option<u8>,
+        fiber: Option<u64>,
+        args: Vec<Value>,
+    ) {
         let sn = self.inner.sn_message.fetch_add(1, Ordering::Relaxed) + 1;
         let ts = dsh_prelude::chrono::Utc::now().timestamp_millis();
-        let message = Message { sn, ts, name, kind, level: kind.level(), args, fiber };
-        for exporter in self.inner.exporters.read().expect("exporters poisoned").values() {
-            let threshold = exporter.level_for(&message.name).or(logger_level).unwrap_or(2);
+        let message = Message {
+            sn,
+            ts,
+            name,
+            kind,
+            level: kind.level(),
+            args,
+            fiber,
+        };
+        for exporter in self
+            .inner
+            .exporters
+            .read()
+            .expect("exporters poisoned")
+            .values()
+        {
+            let threshold = exporter
+                .level_for(&message.name)
+                .or(logger_level)
+                .unwrap_or(2);
             if threshold >= message.level {
                 exporter.export(&message);
             }
@@ -999,19 +1306,41 @@ mod tests {
     #[tokio::test]
     async fn waterfall_wraps_and_vetoes() {
         let events = EventsService::new();
-        events.on("x", Arc::new(|inv| Box::pin(async move {
-            let value = inv.next.unwrap().run().await;
-            json!(value.as_u64().unwrap() + 1)
-        })), EventOptions::default()).unwrap();
-        let value = events.waterfall("x", vec![], Arc::new(|_| Box::pin(async { json!(41) }))).await;
+        events
+            .on(
+                "x",
+                Arc::new(|inv| {
+                    Box::pin(async move {
+                        let value = inv.next.unwrap().run().await;
+                        json!(value.as_u64().unwrap() + 1)
+                    })
+                }),
+                EventOptions::default(),
+            )
+            .unwrap();
+        let value = events
+            .waterfall("x", vec![], Arc::new(|_| Box::pin(async { json!(41) })))
+            .await;
         assert_eq!(value, 42);
     }
 
     #[tokio::test]
     async fn serial_bails_first_non_nullish() {
         let events = EventsService::new();
-        events.on("x", Arc::new(|_| Box::pin(async { Value::Null })), EventOptions::default()).unwrap();
-        events.on("x", Arc::new(|_| Box::pin(async { json!("yes") })), EventOptions::default()).unwrap();
+        events
+            .on(
+                "x",
+                Arc::new(|_| Box::pin(async { Value::Null })),
+                EventOptions::default(),
+            )
+            .unwrap();
+        events
+            .on(
+                "x",
+                Arc::new(|_| Box::pin(async { json!("yes") })),
+                EventOptions::default(),
+            )
+            .unwrap();
         assert_eq!(events.serial("x", vec![]).await, Some(json!("yes")));
     }
 
@@ -1021,10 +1350,15 @@ mod tests {
         let order = Arc::new(StdMutex::new(Vec::new()));
         for index in [1, 2] {
             let order = order.clone();
-            fiber.effect(disposable(move || {
-                let order = order.clone();
-                async move { order.lock().unwrap().push(index) }
-            }), "test").unwrap();
+            fiber
+                .effect(
+                    disposable(move || {
+                        let order = order.clone();
+                        async move { order.lock().unwrap().push(index) }
+                    }),
+                    "test",
+                )
+                .unwrap();
         }
         fiber.dispose().await;
         assert_eq!(*order.lock().unwrap(), vec![2, 1]);
@@ -1037,7 +1371,15 @@ mod tests {
         impl Exporter for Capture {
             fn export(&self, _: &Message) {}
         }
-        let message = Message { sn: 1, ts: 0, name: "test".into(), kind: LoggerType::Info, level: 2, args: vec![json!("%s %d"), json!("x"), json!(1.9)], fiber: None };
+        let message = Message {
+            sn: 1,
+            ts: 0,
+            name: "test".into(),
+            kind: LoggerType::Info,
+            level: 2,
+            args: vec![json!("%s %d"), json!("x"), json!(1.9)],
+            fiber: None,
+        };
         assert_eq!(LoggerFormat::format(&Capture, &message), "x 1");
     }
 }

@@ -157,13 +157,11 @@ pub fn deep_equal(a: &Value, b: &Value, strict: bool) -> bool {
         }
         (Value::Object(a), Value::Object(b)) => {
             let keys: BTreeSet<_> = a.keys().chain(b.keys()).collect();
-            keys.into_iter().all(|key| {
-                match (a.get(key), b.get(key)) {
-                    (Some(av), Some(bv)) => deep_equal(av, bv, strict),
-                    (Some(Value::Null), None) | (None, Some(Value::Null)) => !strict,
-                    (None, None) => true,
-                    _ => false,
-                }
+            keys.into_iter().all(|key| match (a.get(key), b.get(key)) {
+                (Some(av), Some(bv)) => deep_equal(av, bv, strict),
+                (Some(Value::Null), None) | (None, Some(Value::Null)) => !strict,
+                (None, None) => true,
+                _ => false,
             })
         }
         _ => false,
@@ -192,7 +190,11 @@ mod tests {
     #[test]
     fn deep_equal_uses_union_keys() {
         assert!(deep_equal(&json!({"a": 1}), &json!({"a": 1.0}), true));
-        assert!(!deep_equal(&json!({"a": 1}), &json!({"a": 1, "b": 2}), true));
+        assert!(!deep_equal(
+            &json!({"a": 1}),
+            &json!({"a": 1, "b": 2}),
+            true
+        ));
         assert!(deep_equal(&json!({"a": null}), &json!({}), false));
         assert!(!deep_equal(&json!({"a": null}), &json!({}), true));
     }

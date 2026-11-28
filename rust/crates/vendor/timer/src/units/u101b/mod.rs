@@ -4,7 +4,12 @@
 //! exposes the same primitive as explicit `TimerHandle` values plus optional
 //! registration closures so host integration can attach handles to effects.
 
-use dsh_prelude::tokio::{self, sync::mpsc, task::JoinHandle, time::{Duration, Instant, sleep}};
+use dsh_prelude::tokio::{
+    self,
+    sync::mpsc,
+    task::JoinHandle,
+    time::{Duration, Instant, sleep},
+};
 use std::{
     future::Future,
     sync::{Arc, Mutex},
@@ -17,16 +22,26 @@ pub struct TimerHandle {
 }
 
 impl TimerHandle {
-    pub fn new(join: JoinHandle<()>) -> Self { Self { join: Mutex::new(Some(join)) } }
-    pub fn dispose(&self) {
-        if let Some(join) = self.join.lock().expect("timer poisoned").take() { join.abort(); }
+    pub fn new(join: JoinHandle<()>) -> Self {
+        Self {
+            join: Mutex::new(Some(join)),
+        }
     }
-    pub fn is_disposed(&self) -> bool { self.join.lock().expect("timer poisoned").is_none() }
+    pub fn dispose(&self) {
+        if let Some(join) = self.join.lock().expect("timer poisoned").take() {
+            join.abort();
+        }
+    }
+    pub fn is_disposed(&self) -> bool {
+        self.join.lock().expect("timer poisoned").is_none()
+    }
 }
 
 impl Drop for TimerHandle {
     fn drop(&mut self) {
-        if let Some(join) = self.join.get_mut().expect("timer poisoned").take() { join.abort(); }
+        if let Some(join) = self.join.get_mut().expect("timer poisoned").take() {
+            join.abort();
+        }
     }
 }
 
@@ -63,12 +78,17 @@ impl TimerService {
 
     /// Async-iterator-like interval stream. Each item is one elapsed interval;
     /// disposing the handle closes the receiver when the task observes abortion.
-    pub fn interval_stream(&self, duration: Duration) -> (TimerHandle, mpsc::UnboundedReceiver<Instant>) {
+    pub fn interval_stream(
+        &self,
+        duration: Duration,
+    ) -> (TimerHandle, mpsc::UnboundedReceiver<Instant>) {
         let (sender, receiver) = mpsc::unbounded_channel();
         let handle = TimerHandle::new(tokio::spawn(async move {
             loop {
                 sleep(duration).await;
-                if sender.send(Instant::now()).is_err() { break }
+                if sender.send(Instant::now()).is_err() {
+                    break;
+                }
             }
         }));
         (handle, receiver)
@@ -85,7 +105,9 @@ impl TimerService {
         let running = Arc::new(Mutex::new(false));
         move || {
             let mut guard = running.lock().expect("throttle poisoned");
-            if *guard { return }
+            if *guard {
+                return;
+            }
             *guard = true;
             drop(guard);
             let running = running.clone();
@@ -131,7 +153,9 @@ mod tests {
         let count2 = count.clone();
         let _handle = TimerService.timeout(Duration::from_millis(1), move || {
             let count = count2.clone();
-            async move { count.fetch_add(1, Ordering::SeqCst); }
+            async move {
+                count.fetch_add(1, Ordering::SeqCst);
+            }
         });
         sleep(Duration::from_millis(20)).await;
         assert_eq!(count.load(Ordering::SeqCst), 1);
@@ -143,7 +167,9 @@ mod tests {
         let count2 = count.clone();
         let debounced = TimerService.debounce(Duration::from_millis(10), move || {
             let count = count2.clone();
-            async move { count.fetch_add(1, Ordering::SeqCst); }
+            async move {
+                count.fetch_add(1, Ordering::SeqCst);
+            }
         });
         debounced();
         debounced();

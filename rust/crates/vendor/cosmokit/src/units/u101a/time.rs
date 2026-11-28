@@ -69,7 +69,11 @@ fn consume_unit(source: &str, pos: usize, unit: &str) -> Option<usize> {
         .map(|rest| source.len() - rest.len())
 }
 
-fn consume_numeric_unit(source: &str, mut pos: usize, names: &[&str]) -> Option<(Option<f64>, usize)> {
+fn consume_numeric_unit(
+    source: &str,
+    mut pos: usize,
+    names: &[&str],
+) -> Option<(Option<f64>, usize)> {
     let start = pos;
     let bytes = source.as_bytes();
     let mut saw_digit = false;
@@ -131,7 +135,10 @@ fn now_millis() -> i64 {
 }
 
 fn local_from_millis(ms: i64) -> DateTime<Local> {
-    Local.timestamp_millis_opt(ms).single().unwrap_or_else(Local::now)
+    Local
+        .timestamp_millis_opt(ms)
+        .single()
+        .unwrap_or_else(Local::now)
 }
 
 /// Parse the upstream relative/time-of-day/date forms into a timestamp.
@@ -172,7 +179,11 @@ fn parse_clock(source: &str) -> Option<(u32, u32, u32)> {
     }
     let hour = parts[0].parse().ok()?;
     let minute = parts[1].parse().ok()?;
-    let second = if parts.len() == 3 { parts[2].parse().ok()? } else { 0 };
+    let second = if parts.len() == 3 {
+        parts[2].parse().ok()?
+    } else {
+        0
+    };
     if hour < 24 && minute < 60 && second < 60 {
         Some((hour, minute, second))
     } else {

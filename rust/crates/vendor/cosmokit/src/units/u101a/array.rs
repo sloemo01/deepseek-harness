@@ -25,7 +25,13 @@ pub fn difference<S: PartialEq + Clone>(array1: &[S], array2: &[S]) -> Vec<S> {
 
 /// Return the set-union of two arrays while preserving first occurrence order.
 pub fn union<T: PartialEq + Clone>(array1: &[T], array2: &[T]) -> Vec<T> {
-    deduplicate(&array1.iter().chain(array2.iter()).cloned().collect::<Vec<_>>())
+    deduplicate(
+        &array1
+            .iter()
+            .chain(array2.iter())
+            .cloned()
+            .collect::<Vec<_>>(),
+    )
 }
 
 /// Remove duplicate values while preserving first occurrence order.

@@ -4545,6 +4545,7 @@ name = "dsh-vendor-cordis"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]
@@ -4559,6 +4560,8 @@ name = "dsh-vendor-group"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-vendor-loader",
+ "tokio",
 ]
 
 [[package]]
@@ -4566,6 +4569,7 @@ name = "dsh-vendor-hmr"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-vendor-loader",
 ]
 
 [[package]]
@@ -4574,6 +4578,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-cordis",
  "dsh-prelude",
+ "dsh-vendor-loader",
 ]
 
 [[package]]
@@ -4589,6 +4594,7 @@ name = "dsh-vendor-logger-console"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-vendor-cordis",
 ]
 
 [[package]]
@@ -4596,6 +4602,8 @@ name = "dsh-vendor-schemastery"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-vendor-cosmokit",
+ "regex",
 ]
 
 [[package]]
@@ -4603,6 +4611,7 @@ name = "dsh-vendor-timer"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]
