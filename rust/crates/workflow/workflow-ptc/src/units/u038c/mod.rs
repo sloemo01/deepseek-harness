@@ -58,10 +58,18 @@ pub fn validate_meta_shape(meta: &Value) -> Vec<String> {
             ));
         }
     }
-    if record.get("name").and_then(Value::as_str).is_none_or(str::is_empty) {
+    if record
+        .get("name")
+        .and_then(Value::as_str)
+        .is_none_or(str::is_empty)
+    {
         violations.push("meta.name must be a non-empty string".to_string());
     }
-    if record.get("description").and_then(Value::as_str).is_none_or(str::is_empty) {
+    if record
+        .get("description")
+        .and_then(Value::as_str)
+        .is_none_or(str::is_empty)
+    {
         violations.push("meta.description must be a non-empty string".to_string());
     }
     if let Some(when) = record.get("whenToUse") {
@@ -80,16 +88,25 @@ pub fn validate_meta_shape(meta: &Value) -> Vec<String> {
                     };
                     for key in entry.keys() {
                         if !["title", "detail", "provider", "model"].contains(&key.as_str()) {
-                            violations.push(format!("meta.phases[{index}].{key} is not a recognized field"));
+                            violations.push(format!(
+                                "meta.phases[{index}].{key} is not a recognized field"
+                            ));
                         }
                     }
-                    if entry.get("title").and_then(Value::as_str).is_none_or(str::is_empty) {
-                        violations.push(format!("meta.phases[{index}].title must be a non-empty string"));
+                    if entry
+                        .get("title")
+                        .and_then(Value::as_str)
+                        .is_none_or(str::is_empty)
+                    {
+                        violations.push(format!(
+                            "meta.phases[{index}].title must be a non-empty string"
+                        ));
                     }
                     for field in ["detail", "provider", "model"] {
                         if let Some(value) = entry.get(field) {
                             if !value.is_string() {
-                                violations.push(format!("meta.phases[{index}].{field} must be a string"));
+                                violations
+                                    .push(format!("meta.phases[{index}].{field} must be a string"));
                             }
                         }
                     }
@@ -106,7 +123,10 @@ pub fn validate_meta(meta: &Value) -> Result<(), (String, &'static str)> {
     if violations.is_empty() {
         Ok(())
     } else {
-        Err((format!("invalid meta: {}", violations.join("; ")), "META_INVALID"))
+        Err((
+            format!("invalid meta: {}", violations.join("; ")),
+            "META_INVALID",
+        ))
     }
 }
 
@@ -134,7 +154,9 @@ pub fn body_has_meta_statement(body: &str) -> bool {
                 if bytes[cursor..].starts_with(b"meta") {
                     cursor += 4;
                     let boundary = cursor >= bytes.len()
-                        || !(bytes[cursor].is_ascii_alphanumeric() || bytes[cursor] == b'_' || bytes[cursor] == b'$');
+                        || !(bytes[cursor].is_ascii_alphanumeric()
+                            || bytes[cursor] == b'_'
+                            || bytes[cursor] == b'$');
                     if boundary {
                         return true;
                     }
@@ -190,7 +212,10 @@ pub fn resolve_subagent_provider(
 }
 
 /// Resolve one run's total-child cap against the engine deployment ceiling.
-pub fn resolve_max_total_agents(requested: Option<u64>, ceiling: u64) -> Result<u64, (String, &'static str)> {
+pub fn resolve_max_total_agents(
+    requested: Option<u64>,
+    ceiling: u64,
+) -> Result<u64, (String, &'static str)> {
     let Some(requested) = requested else {
         return Ok(ceiling);
     };
@@ -230,14 +255,27 @@ mod tests {
         assert!(bad.0.contains("meta.extra is not a recognized field"));
         assert!(bad.0.contains("meta.name must be a non-empty string"));
         assert_eq!(bad.1, "META_INVALID");
-        assert!(validate_meta(&json!("string")).expect_err("x").0.contains("meta must be an object"));
+        assert!(
+            validate_meta(&json!("string"))
+                .expect_err("x")
+                .0
+                .contains("meta must be an object")
+        );
         let phases = validate_meta(&json!({
             "name": "a", "description": "d",
             "phases": [{"title": ""}, {"title": "ok", "bogus": 1}]
         }))
         .expect_err("phase violations");
-        assert!(phases.0.contains("meta.phases[0].title must be a non-empty string"));
-        assert!(phases.0.contains("meta.phases[1].bogus is not a recognized field"));
+        assert!(
+            phases
+                .0
+                .contains("meta.phases[0].title must be a non-empty string")
+        );
+        assert!(
+            phases
+                .0
+                .contains("meta.phases[1].bogus is not a recognized field")
+        );
     }
 
     #[test]
@@ -262,7 +300,10 @@ mod tests {
         assert_eq!(resolve_max_total_agents(None, 1000).expect("ok"), 1000);
         assert_eq!(resolve_max_total_agents(Some(500), 1000).expect("ok"), 500);
         let over = resolve_max_total_agents(Some(1001), 1000).expect_err("over");
-        assert_eq!(over.0, "workflow maxTotalAgents 1001 exceeds the engine ceiling 1000");
+        assert_eq!(
+            over.0,
+            "workflow maxTotalAgents 1001 exceeds the engine ceiling 1000"
+        );
     }
 
     #[test]

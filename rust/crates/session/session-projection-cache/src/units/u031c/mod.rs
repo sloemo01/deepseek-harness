@@ -102,7 +102,10 @@ pub struct CurrentCheckpointIdentity {
 /// Whether a stored record's identity matches the caller's lifecycle
 /// exactly. An absent format generation refuses the match because no
 /// current Session log can prove that record's fold semantics.
-pub fn identity_matches(stored: &CacheCheckpointIdentity, expected: &CurrentCheckpointIdentity) -> bool {
+pub fn identity_matches(
+    stored: &CacheCheckpointIdentity,
+    expected: &CurrentCheckpointIdentity,
+) -> bool {
     stored.format_version == Some(expected.lifecycle.format_version)
         && stored.created_at == expected.lifecycle.created_at
         && stored.cwd == expected.lifecycle.cwd
@@ -112,7 +115,10 @@ pub fn identity_matches(stored: &CacheCheckpointIdentity, expected: &CurrentChec
 
 /// The listing-face identity check: lifecycle fields only, no inherited
 /// cut. Within one format generation the cut is fixed at fork time.
-pub fn current_lifecycle_matches(stored: &CacheCheckpointIdentity, expected: &LifecycleIdentity) -> bool {
+pub fn current_lifecycle_matches(
+    stored: &CacheCheckpointIdentity,
+    expected: &LifecycleIdentity,
+) -> bool {
     stored.format_version == Some(expected.format_version)
         && stored.created_at == expected.created_at
         && stored.cwd == expected.cwd
@@ -121,8 +127,13 @@ pub fn current_lifecycle_matches(stored: &CacheCheckpointIdentity, expected: &Li
 
 /// Whether a stored record is a strict predecessor generation of the
 /// current lifecycle: same lifecycle lineage but an older format version.
-pub fn predecessor_identity_matches(stored: &CacheCheckpointIdentity, expected: &LifecycleIdentity) -> bool {
-    stored.format_version.is_some_and(|version| version < expected.format_version)
+pub fn predecessor_identity_matches(
+    stored: &CacheCheckpointIdentity,
+    expected: &LifecycleIdentity,
+) -> bool {
+    stored
+        .format_version
+        .is_some_and(|version| version < expected.format_version)
         && stored.created_at == expected.created_at
         && stored.cwd == expected.cwd
         && stored.is_seeded.unwrap_or(false) == expected.is_seeded
@@ -157,7 +168,11 @@ impl<T: CacheKvTable> SessionProjectionCache<T> {
 
     /// The stored record for one session, accepted only when its bound log
     /// identity matches `expected`.
-    pub fn record_for(&self, id: &str, expected: &CurrentCheckpointIdentity) -> Option<CheckpointRecord> {
+    pub fn record_for(
+        &self,
+        id: &str,
+        expected: &CurrentCheckpointIdentity,
+    ) -> Option<CheckpointRecord> {
         let record = self.table.get(id)?;
         if identity_matches(&record.identity, expected) {
             Some(record)
@@ -232,7 +247,11 @@ impl<T: CacheKvTable> SessionProjectionCache<T> {
     }
 
     /// Write one session's complete checkpoint; fail-soft at the caller.
-    pub fn write_checkpoint(&self, session_id: &str, record: &CheckpointRecord) -> Result<(), String> {
+    pub fn write_checkpoint(
+        &self,
+        session_id: &str,
+        record: &CheckpointRecord,
+    ) -> Result<(), String> {
         self.table.put(session_id, record)
     }
 
@@ -285,7 +304,10 @@ mod tests {
             self.rows.lock().expect("x").get(key).cloned()
         }
         fn put(&self, key: &str, record: &CheckpointRecord) -> Result<(), String> {
-            self.rows.lock().expect("x").insert(key.to_string(), record.clone());
+            self.rows
+                .lock()
+                .expect("x")
+                .insert(key.to_string(), record.clone());
             Ok(())
         }
         fn delete(&self, key: &str) -> Result<(), String> {
@@ -380,9 +402,11 @@ mod tests {
         assert_eq!(snapshot.as_of_seq, 5);
         assert_eq!(snapshot.values.len(), 1);
         // Wrong lifecycle yields nothing.
-        assert!(cache
-            .cached_snapshot("s1", &lifecycle(6), None, &|_, row| Some(row.val.clone()))
-            .is_none());
+        assert!(
+            cache
+                .cached_snapshot("s1", &lifecycle(6), None, &|_, row| Some(row.val.clone()))
+                .is_none()
+        );
     }
 
     #[test]
@@ -399,9 +423,11 @@ mod tests {
         assert_eq!(snapshot.values["title"], json!({ "title": "hello" }));
         // Same-generation records are not predecessors.
         cache.write_checkpoint("s1", &record(5)).expect("put");
-        assert!(cache
-            .cached_predecessor_title("s1", &lifecycle(5), &|_, row| Some(row.val.clone()))
-            .is_none());
+        assert!(
+            cache
+                .cached_predecessor_title("s1", &lifecycle(5), &|_, row| Some(row.val.clone()))
+                .is_none()
+        );
     }
 
     #[test]

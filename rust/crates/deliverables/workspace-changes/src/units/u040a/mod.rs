@@ -42,7 +42,11 @@ pub fn parse_numstat(output: &str) -> Result<Vec<NumstatEntry>, String> {
         // Only the first two tabs separate fields; a file name keeps its
         // own tabs.
         let first = record.find('\t');
-        let second = first.and_then(|first| record[first + 1..].find('\t').map(|second| second + first + 1));
+        let second = first.and_then(|first| {
+            record[first + 1..]
+                .find('\t')
+                .map(|second| second + first + 1)
+        });
         let (Some(first), Some(second)) = (first, second) else {
             return Err(format!("malformed numstat record: {record}"));
         };
@@ -63,8 +67,20 @@ pub fn parse_numstat(output: &str) -> Result<Vec<NumstatEntry>, String> {
         entries.push(NumstatEntry {
             path: target,
             old_path,
-            added: if binary { 0 } else { added.parse::<u64>().map_err(|_| format!("malformed numstat record: {record}"))? },
-            deleted: if binary { 0 } else { deleted.parse::<u64>().map_err(|_| format!("malformed numstat record: {record}"))? },
+            added: if binary {
+                0
+            } else {
+                added
+                    .parse::<u64>()
+                    .map_err(|_| format!("malformed numstat record: {record}"))?
+            },
+            deleted: if binary {
+                0
+            } else {
+                deleted
+                    .parse::<u64>()
+                    .map_err(|_| format!("malformed numstat record: {record}"))?
+            },
             binary,
         });
     }
@@ -153,7 +169,10 @@ fn lines_of(text: &str) -> Vec<String> {
     if text.is_empty() {
         Vec::new()
     } else {
-        text[..text.len() - 1].split('\n').map(str::to_string).collect()
+        text[..text.len() - 1]
+            .split('\n')
+            .map(str::to_string)
+            .collect()
     }
 }
 
@@ -312,7 +331,11 @@ pub enum WorkspaceFileChangeKind {
 /// when no git exists on the host.
 pub fn resolve_git_from(env_path: &str) -> Option<String> {
     for dir in env_path.split(if cfg!(windows) { ';' } else { ':' }) {
-        for name in if cfg!(windows) { &["git.exe"][..] } else { &["git"][..] } {
+        for name in if cfg!(windows) {
+            &["git.exe"][..]
+        } else {
+            &["git"][..]
+        } {
             let candidate = Path::new(dir).join(name);
             if candidate.is_file() {
                 return Some(candidate.display().to_string());

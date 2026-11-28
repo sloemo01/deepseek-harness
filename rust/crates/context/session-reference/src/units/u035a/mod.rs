@@ -163,19 +163,32 @@ fn base64url_decode(text: &str) -> Result<Vec<u8>, ()> {
 /// Canonical URI: `dsh-session:` plus base64url of the JSON string encoding.
 pub fn encode_session_reference_uri(session_id: &str) -> String {
     let json = format!("\"{session_id}\"");
-    format!("{}{}", SESSION_REFERENCE_SCHEME, base64url_encode(json.as_bytes()))
+    format!(
+        "{}{}",
+        SESSION_REFERENCE_SCHEME,
+        base64url_encode(json.as_bytes())
+    )
 }
 
 /// Decode a canonical URI, rejecting non-canonical spellings.
 pub fn decode_session_reference_uri(uri: &str) -> Result<String, SessionReferenceError> {
-    let invalid = || SessionReferenceError::new(
-        format!("invalid session reference URI {}", dsh_prelude::serde_json::to_string(uri).unwrap_or_default()),
-        SessionReferenceErrorCode::InvalidReference,
-    );
+    let invalid = || {
+        SessionReferenceError::new(
+            format!(
+                "invalid session reference URI {}",
+                dsh_prelude::serde_json::to_string(uri).unwrap_or_default()
+            ),
+            SessionReferenceErrorCode::InvalidReference,
+        )
+    };
     let Some(payload) = uri.strip_prefix(SESSION_REFERENCE_SCHEME) else {
         return Err(invalid());
     };
-    if payload.is_empty() || !payload.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+    if payload.is_empty()
+        || !payload
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
         return Err(invalid());
     }
     let Ok(bytes) = base64url_decode(payload) else {
@@ -224,7 +237,10 @@ fn unescape_label(label: &str) -> String {
 /// Format one mention: `@[label](dsh-session:<payload>)`.
 pub fn format_session_reference_mention(reference: &SessionReferenceInput) -> String {
     let label = escape_label(reference.label.as_deref().unwrap_or(&reference.session_id));
-    format!("@[{label}]({})", encode_session_reference_uri(&reference.session_id))
+    format!(
+        "@[{label}]({})",
+        encode_session_reference_uri(&reference.session_id)
+    )
 }
 
 /// Result of extracting canonical mentions from plain text.
@@ -236,7 +252,9 @@ pub struct ParsedSessionReferenceText {
 
 /// Extract canonical mentions, replacing opaque tokens with readable
 /// `@label` spans. Mentions are either the markdown form or bare URIs.
-pub fn parse_session_reference_text(text: &str) -> Result<ParsedSessionReferenceText, SessionReferenceError> {
+pub fn parse_session_reference_text(
+    text: &str,
+) -> Result<ParsedSessionReferenceText, SessionReferenceError> {
     let mut references = Vec::new();
     let mut rendered = String::new();
     let mut rest = text;
@@ -304,7 +322,9 @@ pub fn parse_session_reference_text(text: &str) -> Result<ParsedSessionReference
             Kind::Bare => {
                 let tail = &rest[position..];
                 let end = tail
-                    .find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == ':'))
+                    .find(|c: char| {
+                        !(c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == ':')
+                    })
                     .unwrap_or(tail.len());
                 let uri = &tail[..end];
                 let session_id = decode_session_reference_uri(uri)?;
@@ -375,7 +395,10 @@ pub fn normalize_references(
         }
         normalized.push((
             reference.session_id.clone(),
-            reference.label.clone().unwrap_or_else(|| reference.session_id.clone()),
+            reference
+                .label
+                .clone()
+                .unwrap_or_else(|| reference.session_id.clone()),
         ));
     }
     if normalized.len() as u64 > max_references {
@@ -443,7 +466,12 @@ pub fn retain_conversation(
         ..Default::default()
     };
     let size = |items: &[(ReferencedConversationItem, bool)]| -> usize {
-        byte_len_of(&items.iter().map(|(item, _)| item.clone()).collect::<Vec<_>>())
+        byte_len_of(
+            &items
+                .iter()
+                .map(|(item, _)| item.clone())
+                .collect::<Vec<_>>(),
+        )
     };
     while size(&retained) > max_bytes {
         let newest = retained.len().saturating_sub(1);
@@ -459,10 +487,7 @@ pub fn retain_conversation(
         stats.omitted_bytes += removed.0.text.len() as u64;
     }
     stats.retained_messages = retained.len() as u64;
-    (
-        retained.into_iter().map(|(item, _)| item).collect(),
-        stats,
-    )
+    (retained.into_iter().map(|(item, _)| item).collect(), stats)
 }
 
 #[cfg(test)]
@@ -474,7 +499,10 @@ mod tests {
     fn uri_roundtrip_and_canonicality() {
         let uri = encode_session_reference_uri("session-123");
         assert!(uri.starts_with("dsh-session:"));
-        assert_eq!(decode_session_reference_uri(&uri).expect("decode"), "session-123");
+        assert_eq!(
+            decode_session_reference_uri(&uri).expect("decode"),
+            "session-123"
+        );
         assert!(decode_session_reference_uri("dsh-session:not valid!").is_err());
         assert!(decode_session_reference_uri("http://x").is_err());
     }
@@ -496,16 +524,28 @@ mod tests {
     #[test]
     fn normalization_rules() {
         let references = vec![
-            SessionReferenceInput { session_id: "a".to_string(), label: None },
-            SessionReferenceInput { session_id: "a".to_string(), label: None },
-            SessionReferenceInput { session_id: "b".to_string(), label: Some("B".to_string()) },
+            SessionReferenceInput {
+                session_id: "a".to_string(),
+                label: None,
+            },
+            SessionReferenceInput {
+                session_id: "a".to_string(),
+                label: None,
+            },
+            SessionReferenceInput {
+                session_id: "b".to_string(),
+                label: Some("B".to_string()),
+            },
         ];
         let normalized = normalize_references("target", &references, 3).expect("ok");
         assert_eq!(normalized.len(), 2);
         assert_eq!(normalized[0].1, "a");
         assert_eq!(normalized[1].1, "B");
         // Self-reference rejects.
-        let selfy = vec![SessionReferenceInput { session_id: "target".to_string(), label: None }];
+        let selfy = vec![SessionReferenceInput {
+            session_id: "target".to_string(),
+            label: None,
+        }];
         assert!(normalize_references("target", &selfy, 3).is_err());
         // Over-cap rejects.
         assert!(normalize_references("target", &references, 1).is_err());
@@ -526,10 +566,23 @@ mod tests {
 
     #[test]
     fn retention_drops_oldest_non_checkpoint() {
-        let item = |role: &str, text: &str| (ReferencedConversationItem { role: role.to_string(), text: text.to_string() }, false);
-        let items = vec![item("user", &"x".repeat(100)), item("assistant", &"y".repeat(100))];
+        let item = |role: &str, text: &str| {
+            (
+                ReferencedConversationItem {
+                    role: role.to_string(),
+                    text: text.to_string(),
+                },
+                false,
+            )
+        };
+        let items = vec![
+            item("user", &"x".repeat(100)),
+            item("assistant", &"y".repeat(100)),
+        ];
         // Budget forces dropping the oldest; newest is never dropped.
-        let budget_of = |items: &[ReferencedConversationItem]| items.iter().map(|i| i.text.len()).sum::<usize>();
+        let budget_of = |items: &[ReferencedConversationItem]| {
+            items.iter().map(|i| i.text.len()).sum::<usize>()
+        };
         let (retained, stats) = retain_conversation(&items, &budget_of, 100);
         assert_eq!(retained.len(), 1);
         assert_eq!(stats.omitted_messages, 1);

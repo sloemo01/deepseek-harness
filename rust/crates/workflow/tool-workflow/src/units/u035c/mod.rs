@@ -72,7 +72,10 @@ pub fn stop_reason_error(result: &ToolWorkflowResult) -> Option<(String, String)
         ToolWorkflowStopReason::Cancelled => Some((
             format!(
                 "workflow run was cancelled{}",
-                result.error.as_ref().map_or(String::new(), |error| format!(" ({error})"))
+                result
+                    .error
+                    .as_ref()
+                    .map_or(String::new(), |error| format!(" ({error})"))
             ),
             "CANCELLED".to_string(),
         )),
@@ -103,7 +106,9 @@ pub fn render_result(name: &str, agents_started: u64, value: &Value, max_chars: 
         rendered
     };
     let plural = if agents_started == 1 { "" } else { "s" };
-    format!("workflow \"{name}\" completed ({agents_started} agent{plural}).\nReturn value:\n{clipped}")
+    format!(
+        "workflow \"{name}\" completed ({agents_started} agent{plural}).\nReturn value:\n{clipped}"
+    )
 }
 
 /// Job outcome vocabulary mirrored from the jobs seam.
@@ -118,7 +123,11 @@ pub struct ToolWorkflowJobOutcome {
 /// completed run carries the rendered return value as the job's result; a
 /// cancelled run leaves the detail to the registry's kill-reason merge; an
 /// errored run fails with the script's failure message.
-pub fn job_outcome_of(result: &ToolWorkflowResult, name: &str, max_chars: u64) -> ToolWorkflowJobOutcome {
+pub fn job_outcome_of(
+    result: &ToolWorkflowResult,
+    name: &str,
+    max_chars: u64,
+) -> ToolWorkflowJobOutcome {
     match result.stop_reason {
         ToolWorkflowStopReason::Completed => ToolWorkflowJobOutcome {
             status: "completed".to_string(),
@@ -127,7 +136,12 @@ pub fn job_outcome_of(result: &ToolWorkflowResult, name: &str, max_chars: u64) -
                 result.agents_started,
                 if result.agents_started == 1 { "" } else { "s" }
             )),
-            result: Some(render_result(name, result.agents_started, &result.value, max_chars)),
+            result: Some(render_result(
+                name,
+                result.agents_started,
+                &result.value,
+                max_chars,
+            )),
         },
         ToolWorkflowStopReason::Cancelled => ToolWorkflowJobOutcome {
             status: "killed".to_string(),
@@ -136,7 +150,12 @@ pub fn job_outcome_of(result: &ToolWorkflowResult, name: &str, max_chars: u64) -
         },
         ToolWorkflowStopReason::Error => ToolWorkflowJobOutcome {
             status: "failed".to_string(),
-            detail: Some(result.error.clone().unwrap_or_else(|| "unknown error".to_string())),
+            detail: Some(
+                result
+                    .error
+                    .clone()
+                    .unwrap_or_else(|| "unknown error".to_string()),
+            ),
             result: None,
         },
     }
@@ -144,7 +163,12 @@ pub fn job_outcome_of(result: &ToolWorkflowResult, name: &str, max_chars: u64) -
 
 /// Narrow engine facade.
 pub trait ToolWorkflowEngine: Send + Sync {
-    fn start(&self, script: &str, meta: &Value, args: Option<&Value>) -> Result<ToolWorkflowRunHandle, String>;
+    fn start(
+        &self,
+        script: &str,
+        meta: &Value,
+        args: Option<&Value>,
+    ) -> Result<ToolWorkflowRunHandle, String>;
 }
 
 /// The live-run handle the engine returns.
@@ -163,10 +187,18 @@ pub fn validate_meta(meta: &Value) -> Result<(), String> {
     let Some(record) = meta.as_object() else {
         return Err("meta must be an object".to_string());
     };
-    if record.get("name").and_then(Value::as_str).is_none_or(str::is_empty) {
+    if record
+        .get("name")
+        .and_then(Value::as_str)
+        .is_none_or(str::is_empty)
+    {
         return Err("meta.name must be a non-empty string".to_string());
     }
-    if record.get("description").and_then(Value::as_str).is_none_or(str::is_empty) {
+    if record
+        .get("description")
+        .and_then(Value::as_str)
+        .is_none_or(str::is_empty)
+    {
         return Err("meta.description must be a non-empty string".to_string());
     }
     Ok(())
@@ -235,7 +267,12 @@ mod tests {
         let outcome = job_outcome_of(&result, "audit", 50_000);
         assert_eq!(outcome.status, "completed");
         assert_eq!(outcome.detail.as_deref(), Some("2 agents"));
-        assert!(outcome.result.expect("result").starts_with("workflow \"audit\" completed"));
+        assert!(
+            outcome
+                .result
+                .expect("result")
+                .starts_with("workflow \"audit\" completed")
+        );
         let killed = job_outcome_of(
             &ToolWorkflowResult {
                 stop_reason: ToolWorkflowStopReason::Cancelled,

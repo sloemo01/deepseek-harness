@@ -63,12 +63,17 @@ impl Default for SkillFilesystemConfig {
 impl SkillFilesystemConfig {
     pub fn validate(&self) -> Result<(), String> {
         for (field, value) in [
-            ("watchStabilityThresholdMs", self.watch_stability_threshold_ms),
+            (
+                "watchStabilityThresholdMs",
+                self.watch_stability_threshold_ms,
+            ),
             ("watchPollIntervalMs", self.watch_poll_interval_ms),
             ("watchMaxProjects", self.watch_max_projects),
         ] {
             if value < 1 {
-                return Err(format!("skill-filesystem: {field} must be a positive integer"));
+                return Err(format!(
+                    "skill-filesystem: {field} must be a positive integer"
+                ));
             }
         }
         if self.provider_name.is_empty() {
@@ -153,7 +158,11 @@ pub fn root_layout(
     let bundled = config
         .bundled_skill_dir
         .clone()
-        .or(if config.include_default_roots { env_bundled } else { None });
+        .or(if config.include_default_roots {
+            env_bundled
+        } else {
+            None
+        });
     if let Some(path) = bundled {
         roots.push(SkillRoot {
             path,
@@ -170,8 +179,13 @@ pub fn root_layout(
 /// The skill-name grammar shared with `dsh-skill`.
 pub fn is_skill_name(name: &str) -> bool {
     !name.is_empty()
-        && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        && name.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && name
+            .bytes()
+            .next()
+            .is_some_and(|b| b.is_ascii_alphanumeric())
         && !name.ends_with('-')
         && name.split('-').all(|part| !part.is_empty())
 }
@@ -194,7 +208,10 @@ pub fn parse_frontmatter(raw: &str) -> Option<(String, String)> {
         let line = raw[line_start..line_end].trim_end_matches('\r');
         if line == "---" {
             let body_start = next_newline.map_or(raw.len(), |i| i + 1);
-            return Some((raw[start..line_start].to_string(), raw[body_start..].to_string()));
+            return Some((
+                raw[start..line_start].to_string(),
+                raw[body_start..].to_string(),
+            ));
         }
         match next_newline {
             None => return None,
@@ -287,8 +304,8 @@ pub fn parse_skill_text(path: &str, content: &str) -> Result<ParsedSkill, SkillP
     if !is_skill_name(name) {
         return Err(SkillParseFailure::InvalidName(name.to_string()));
     }
-    let invocation = parse_invocation_policy(&yaml)
-        .map_err(SkillParseFailure::InvalidInvocation)?;
+    let invocation =
+        parse_invocation_policy(&yaml).map_err(SkillParseFailure::InvalidInvocation)?;
     Ok(ParsedSkill {
         name: name.to_string(),
         description: description.to_string(),
@@ -310,7 +327,11 @@ pub enum SkillEntryKind {
 /// Classify one root entry into its locator shape: directory bundles use
 /// `<entry>/SKILL.md` with the entry as resource base; flat `*.md` files use
 /// themselves with the root as resource base.
-pub fn entry_locator(root: &Path, entry_name: &str, kind: &SkillEntryKind) -> Option<(PathBuf, PathBuf)> {
+pub fn entry_locator(
+    root: &Path,
+    entry_name: &str,
+    kind: &SkillEntryKind,
+) -> Option<(PathBuf, PathBuf)> {
     match kind {
         SkillEntryKind::Directory => {
             let directory = root.join(entry_name);
@@ -324,7 +345,11 @@ pub fn entry_locator(root: &Path, entry_name: &str, kind: &SkillEntryKind) -> Op
 }
 
 /// Whether a watch event path is relevant to this root's catalog.
-pub fn is_relevant_watch_path(root: &SkillRoot, path: &Path, segments_override: Option<Vec<String>>) -> bool {
+pub fn is_relevant_watch_path(
+    root: &SkillRoot,
+    path: &Path,
+    segments_override: Option<Vec<String>>,
+) -> bool {
     let segments = segments_override.or_else(|| contained_segments(&root.path, path));
     let Some(segments) = segments else {
         return false;
@@ -396,7 +421,9 @@ pub async fn discover_root(root: &SkillRoot) -> Vec<(ParsedSkill, PathBuf)> {
             Ok(file_type) if file_type.is_symlink() => {
                 match tokio::fs::metadata(entry.path()).await {
                     Ok(meta) if meta.is_dir() => SkillEntryKind::Directory,
-                    Ok(meta) if meta.is_file() && name.ends_with(".md") => SkillEntryKind::MarkdownFile,
+                    Ok(meta) if meta.is_file() && name.ends_with(".md") => {
+                        SkillEntryKind::MarkdownFile
+                    }
                     _ => SkillEntryKind::Other,
                 }
             }
@@ -497,9 +524,15 @@ mod tests {
             project_root: None,
             trusted_host: false,
         };
-        assert!(is_potential_skill_path(&root, Path::new("/root/office/SKILL.md")));
+        assert!(is_potential_skill_path(
+            &root,
+            Path::new("/root/office/SKILL.md")
+        ));
         assert!(is_potential_skill_path(&root, Path::new("/root/flat.md")));
-        assert!(!is_potential_skill_path(&root, Path::new("/root/.system/x/SKILL.md")));
+        assert!(!is_potential_skill_path(
+            &root,
+            Path::new("/root/.system/x/SKILL.md")
+        ));
         assert!(!is_potential_skill_path(&root, Path::new("/outside/x.md")));
     }
 }

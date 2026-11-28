@@ -103,10 +103,7 @@ pub fn fully_qualified_workspace_path(path: &str, windows: bool) -> bool {
 /// final segment when present, otherwise the complete root spelling.
 pub fn default_workspace_title(path: &str) -> String {
     let trimmed = path.trim_end_matches(['/', '\\']);
-    let base = trimmed
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(trimmed);
+    let base = trimmed.rsplit(['/', '\\']).next().unwrap_or(trimmed);
     if base.is_empty() {
         trimmed.to_string()
     } else {
@@ -203,7 +200,10 @@ pub fn account_move(
         .collect();
     let at = match before_session_id {
         None => without.len(),
-        Some(anchor) => without.iter().position(|id| id == anchor).expect("validated"),
+        Some(anchor) => without
+            .iter()
+            .position(|id| id == anchor)
+            .expect("validated"),
     };
     let mut session_ids = without[..at].to_vec();
     session_ids.push(session_id.to_string());
@@ -267,7 +267,11 @@ pub fn workspace_status(path: &str) -> &'static str {
 
 /// Narrow table facade for the owning record.
 pub trait WorkspaceTable: Send + Sync {
-    fn update(&self, id: &str, mutate: &dyn Fn(&WorkspaceRecord) -> Option<WorkspaceRecord>) -> Result<WorkspaceRecord, String>;
+    fn update(
+        &self,
+        id: &str,
+        mutate: &dyn Fn(&WorkspaceRecord) -> Option<WorkspaceRecord>,
+    ) -> Result<WorkspaceRecord, String>;
 }
 
 /// The host the entity reads live state through.
