@@ -769,6 +769,25 @@ impl DetailReader {
         }
     }
 
+    /// Read a package's detail document, reusing a fresh cached result unless `refresh` is set,
+    /// caching the outcome as `DetailReader.read` does.
+    pub async fn read(
+        &mut self,
+        location: &DetailLocation,
+        languages: &[String],
+        refresh: bool,
+        repository_files: &dyn Fn(&RepositoryRef) -> Option<std::sync::Arc<dyn DetailFiles>>,
+    ) -> Result<PluginDetail, DetailFailure> {
+        if !refresh {
+            if let Some(cached) = self.cached(location, languages) {
+                return cached;
+            }
+        }
+        let result = resolve_detail(self, location, languages, repository_files).await;
+        self.remember(location, languages, &result);
+        result
+    }
+
     /// Register a found document and answer its detail.
     pub fn found(
         &mut self,

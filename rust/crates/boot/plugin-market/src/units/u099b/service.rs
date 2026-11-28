@@ -808,24 +808,13 @@ impl PluginMarketCore {
             dir,
             repository,
         };
-        // Cached reads are reused for `cacheTtlMs` unless `refresh` is set.
-        if !refresh {
-            if let Some(cached) = reader.cached(&location, &languages) {
-                return cached.map_err(|failure| detail_remote_error(&failure));
-            }
-        }
         let repository_files = |repository: &crate::units::u099b::detail::RepositoryRef| {
             Some(build_repository_files(repository.clone(), None))
         };
-        let result = crate::units::u099b::detail::resolve_detail(
-            reader,
-            &location,
-            &languages,
-            &repository_files,
-        )
-        .await;
-        reader.remember(&location, &languages, &result);
-        result.map_err(|failure| detail_remote_error(&failure))
+        reader
+            .read(&location, &languages, refresh, &repository_files)
+            .await
+            .map_err(|failure| detail_remote_error(&failure))
     }
 }
 
@@ -835,5 +824,78 @@ fn detail_remote_error(failure: &DetailFailure) -> RemoteError {
         "plugin-market/detail-unavailable",
         failure.message.clone(),
         dsh_prelude::serde_json::json!({ "reason": failure.reason }),
+    )
+}
+
+/// Answer `GET /api/plugin-market/detail-file?document=<id>&path=<destination>` inputs.
+///
+/// Mirrors `serveDetailFile`: the cache control of images and the validation of the query; the
+/// image bytes themselves are read through the detail reader.
+pub enum DetailFileRequest {
+    /// Serve the image at this document-relative path.
+    Serve {
+        /// The document id.
+        document: String,
+        /// The authored destination.
+        path: String,
+    },
+    /// Malformed request: a missing document or path parameter.
+    Invalid,
+}
+
+/// Parse the detail-file query parameters.
+pub fn detail_file_request(query: &str) -> DetailFileRequest {
+    let params: std::collections::HashMap<String, String> =
+        url::form_urlencoded::parse(query.as_bytes())
+            .map(|(key, value)| (key.into_owned(), value.into_owned()))
+            .collect();
+    match (params.get("document"), params.get("path")) {
+        (Some(document), Some(path)) => DetailFileRequest::Serve {
+            document: document.clone(),
+            path: path.clone(),
+        },
+        _ => DetailFileRequest::Invalid,
+    }
+}
+
+/// Normalize the new index list of `setIndexes`: URLs already configured are kept as written, so a
+/// client can add or remove sources beside one that `listIndexes` reports as unusable; every other
+/// URL is normalized.
+///
+/// Returns the normalized list, or the repeated URL when one is listed twice by canonical key.
+pub fn normalize_set_indexes(
+    configured: &[String],
+    urls: &[String],
+) -> Result<Vec<String>, (String, RemoteError)> {
+    let mut normalized = Vec::new();
+    for url in urls {
+        if configured.contains(url) {
+            normalized.push(url.clone());
+        } else {
+            match normalize_index_url(url) {
+                Ok(canonical) => normalized.push(canonical),
+                Err(error) => return Err((url.clone(), error)),
+            }
+        }
+    }
+    if let Some(repeated) = repeated_index_url(&normalized) {
+        return Err((
+            repeated.clone(),
+            RemoteError::new(
+                "plugin-market/invalid-index-url",
+                format!("Index source listed twice: {repeated}"),
+                dsh_prelude::serde_json::json!({ "url": repeated, "reason": "duplicate" }),
+            ),
+        ));
+    }
+    Ok(normalized)
+}
+
+/// The failure `setIndexes` raises without the settings service or a profile entry.
+pub fn settings_unavailable_error() -> RemoteError {
+    RemoteError::new(
+        "plugin-market/settings-unavailable",
+        "Index sources require the settings service and a profile entry",
+        dsh_prelude::serde_json::json!({}),
     )
 }

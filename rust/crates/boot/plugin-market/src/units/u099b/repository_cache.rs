@@ -591,7 +591,8 @@ impl RepositoryCache {
         Ok(())
     }
 
-    /// Run a Git command that may download objects, stopping it when the repository grows past its limit.
+    /// Run a Git command that may download objects, stopping it when the repository grows past its
+    /// limit during or by the command; the caller's lock then deletes the repository.
     async fn watched(
         &self,
         repository: &CachedRepository,
@@ -602,9 +603,20 @@ impl RepositoryCache {
         let limit = self.options.max_repository_bytes;
         // The limit applies to what one command adds, so a clone that earlier reads filled stays usable.
         let before = size_of(&repository.dir).await;
-        let result = self.git(repository, args, max_buffer).await?;
-        let grew = size_of(&repository.dir).await.saturating_sub(before);
-        if grew > limit {
+        let oversized = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let result = self
+            .git_watched(
+                repository,
+                args,
+                max_buffer,
+                before,
+                limit,
+                oversized.clone(),
+            )
+            .await?;
+        if oversized.load(std::sync::atomic::Ordering::SeqCst)
+            || (!result.failed && size_of(&repository.dir).await.saturating_sub(before) > limit)
+        {
             return Err(DetailFailure::new(
                 "too-large",
                 format!("{}: one fetch adds more than {limit} bytes", repository.url),
@@ -614,6 +626,108 @@ impl RepositoryCache {
             return Err(remote_failure_of(&result, label));
         }
         Ok(result)
+    }
+
+    /// `git` with a size watch: while the command runs, the repository size is measured every
+    /// `sizePollMs`; crossing the limit kills the command.
+    async fn git_watched(
+        &self,
+        repository: &CachedRepository,
+        args: &[&str],
+        max_buffer: Option<u64>,
+        before: u64,
+        limit: u64,
+        oversized: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) -> Result<GitResult, DetailFailure> {
+        let mut command = match self.git_command(repository, args) {
+            Ok(command) => command,
+            Err(failure) => return Err(failure),
+        };
+        let max = max_buffer.unwrap_or(self.options.max_repository_bytes) as usize;
+        let mut child = command
+            .spawn()
+            .map_err(|error| DetailFailure::new("git-unavailable", format!("git: {error}")))?;
+        use dsh_prelude::tokio::io::AsyncReadExt;
+        let mut stdout_pipe = child.stdout.take();
+        let mut stderr_pipe = child.stderr.take();
+        let stdout_task = dsh_prelude::tokio::spawn(async move {
+            let mut buffer = Vec::new();
+            if let Some(mut pipe) = stdout_pipe.take() {
+                let mut chunk = [0u8; 65536];
+                loop {
+                    match pipe.read(&mut chunk).await {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => {
+                            if buffer.len() < max {
+                                let take = (max - buffer.len()).min(n);
+                                buffer.extend_from_slice(&chunk[..take]);
+                            }
+                        }
+                    }
+                }
+            }
+            buffer
+        });
+        let stderr_task = dsh_prelude::tokio::spawn(async move {
+            let mut buffer = Vec::new();
+            if let Some(mut pipe) = stderr_pipe.take() {
+                let _ = pipe.read_to_end(&mut buffer).await;
+            }
+            buffer
+        });
+        let timeout = Duration::from_millis(self.options.timeout_ms);
+        let deadline = dsh_prelude::tokio::time::Instant::now() + timeout;
+        let poll = Duration::from_millis(self.options.size_poll_ms.max(20));
+        let mut timed_out = false;
+        loop {
+            if size_of(&repository.dir).await.saturating_sub(before) > limit {
+                oversized.store(true, std::sync::atomic::Ordering::SeqCst);
+                let _ = child.kill().await;
+                break;
+            }
+            match dsh_prelude::tokio::time::timeout_at(deadline, child.wait()).await {
+                Err(_elapsed) => {
+                    timed_out = true;
+                    let _ = child.kill().await;
+                    break;
+                }
+                Ok(Ok(_status)) => break,
+                Ok(Err(_error)) => break,
+            }
+            let _ = &poll;
+        }
+        let status = match child.wait().await {
+            Ok(status) => Some(status),
+            Err(_) => None,
+        };
+        let stdout = stdout_task.await.unwrap_or_default();
+        let stderr = stderr_task.await.unwrap_or_default();
+        let overflowed = stdout.len() >= max;
+        let stderr_text = String::from_utf8_lossy(&stderr).trim().to_string();
+        let success = status.is_some_and(|status| status.success())
+            && !timed_out
+            && !oversized.load(std::sync::atomic::Ordering::SeqCst);
+        let diagnostic = if timed_out {
+            format!(
+                "git {}: timed out after {}ms
+{stderr_text}",
+                args[0], self.options.timeout_ms
+            )
+        } else if success {
+            stderr_text
+        } else {
+            format!(
+                "git {} exited with {:?}
+{}",
+                args[0], status, stderr_text
+            )
+        };
+        Ok(GitResult {
+            stdout,
+            failed: !success,
+            overflowed,
+            diagnostic,
+        })
     }
 
     /// Delete least recently used repositories until the cache fits, `kept` last.
@@ -739,12 +853,13 @@ impl RepositoryCache {
 
     /// Run Git with options that keep it from running repository-supplied programs and allow only
     /// the configured transports.
-    async fn git(
+    /// Build the Git command with options that keep it from running repository-supplied programs
+    /// and allow only the configured transports.
+    fn git_command(
         &self,
         repository: &CachedRepository,
         args: &[&str],
-        max_buffer: Option<u64>,
-    ) -> Result<GitResult, DetailFailure> {
+    ) -> Result<dsh_prelude::tokio::process::Command, DetailFailure> {
         let mut command = dsh_prelude::tokio::process::Command::new("git");
         let mut env = git_env();
         // The allowlist also applies after Git rewrites the URL and to lazy object downloads.
@@ -778,6 +893,17 @@ impl RepositoryCache {
         command.stdout(std::process::Stdio::piped());
         command.stderr(std::process::Stdio::piped());
         command.kill_on_drop(true);
+        Ok(command)
+    }
+
+    /// Run one Git command to completion with its deadline.
+    async fn git(
+        &self,
+        repository: &CachedRepository,
+        args: &[&str],
+        max_buffer: Option<u64>,
+    ) -> Result<GitResult, DetailFailure> {
+        let mut command = self.git_command(repository, args)?;
         let max = max_buffer.unwrap_or(self.options.max_repository_bytes) as usize;
         let spawned = command
             .spawn()
@@ -830,6 +956,8 @@ fn filetime_now() -> std::time::SystemTime {
 /// mtime update of a directory for LRU tracking, mirroring `utimes(dir, new Date(), new Date())`.
 async fn set_mtime(dir: &Path, _time: std::time::SystemTime) {
     let now = std::time::SystemTime::now();
-    let times = std::fs::FileTimes::new().set_accessed(now).set_modified(now);
+    let times = std::fs::FileTimes::new()
+        .set_accessed(now)
+        .set_modified(now);
     let _ = std::fs::set_times(dir, times);
 }

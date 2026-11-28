@@ -17,7 +17,10 @@ use super::listing::{BundleInfo, listing_of, pinned_git_origin};
 use super::npmsemver;
 use super::search::{MarketSearch, MarketSelection, search_terms};
 use super::tools::{Page, can_list_index, english, page_of, paged, version_result};
-use super::types::{LocalizedText, MarketSort, PluginDetail, PluginDetailOrigin, SortDirection};
+use super::types::{
+    LocalizedText, MarketListingEntry, MarketSearchResult, MarketSort, PluginDetail,
+    PluginDetailOrigin, SortDirection,
+};
 
 fn sample_index_json() -> dsh_prelude::serde_json::Value {
     json!({
@@ -439,4 +442,294 @@ fn detail_wire_shape() {
     assert_eq!(wire["origin"], json!("readme"));
     let none = dsh_prelude::serde_json::to_value(&PluginDetail::None).unwrap();
     assert_eq!(none["status"], json!("none"));
+}
+
+struct MemoryFiles {
+    key: String,
+    files: std::collections::HashMap<String, Vec<u8>>,
+}
+
+impl MemoryFiles {
+    fn new(key: &str, files: &[(&str, &str)]) -> Self {
+        Self {
+            key: key.to_string(),
+            files: files
+                .iter()
+                .map(|(path, text)| ((*path).to_string(), text.as_bytes().to_vec()))
+                .collect(),
+        }
+    }
+}
+
+#[dsh_prelude::async_trait]
+impl crate::units::u099b::detail::DetailFiles for MemoryFiles {
+    fn key(&self) -> &str {
+        &self.key
+    }
+
+    async fn read(
+        &self,
+        path: &str,
+        max_bytes: u64,
+    ) -> Result<Option<Vec<u8>>, crate::units::u099b::detail::DetailFailure> {
+        match self.files.get(path) {
+            None => Ok(None),
+            Some(bytes) => {
+                if bytes.len() as u64 > max_bytes {
+                    Err(crate::units::u099b::detail::DetailFailure::file_too_large(
+                        path, max_bytes,
+                    ))
+                } else {
+                    Ok(Some(bytes.clone()))
+                }
+            }
+        }
+    }
+
+    async fn readme(
+        &self,
+        dir: &str,
+        max_bytes: u64,
+    ) -> Result<
+        Option<crate::units::u099b::detail::FoundFile>,
+        crate::units::u099b::detail::DetailFailure,
+    > {
+        use crate::units::u099b::detail::{join_path, readme_name};
+        let prefix = if dir.is_empty() {
+            String::new()
+        } else {
+            format!("{dir}/")
+        };
+        let names: Vec<String> = self
+            .files
+            .keys()
+            .filter(|path| path.starts_with(&prefix) && !path[prefix.len()..].contains('/'))
+            .map(|path| path[prefix.len()..].to_string())
+            .collect();
+        let Some(name) = readme_name(&names) else {
+            return Ok(None);
+        };
+        let path = join_path(dir, &name);
+        Ok(self
+            .read(&path, max_bytes)
+            .await?
+            .map(|bytes| crate::units::u099b::detail::FoundFile { path, bytes }))
+    }
+}
+
+#[tokio::test]
+async fn package_document_selection() {
+    use crate::units::u099b::detail::{PackageDocumentOrigin, read_package_document};
+    // meta.detail in the display language wins over the README.
+    let files = MemoryFiles::new(
+        "mem:a",
+        &[
+            (
+                "locale/zh-cn.json",
+                r#"{"meta": {"detail": "docs/guide.md"}}"#,
+            ),
+            ("docs/guide.md", "# 指南"),
+            ("README.md", "# Readme"),
+        ],
+    );
+    let languages = language_chain("zh-CN").unwrap();
+    let document = read_package_document(&files, "", &languages, 1024)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(document.origin, PackageDocumentOrigin::Locale);
+    assert_eq!(document.markdown, "# 指南");
+    // Without a locale detail, the README is the document.
+    let plain = MemoryFiles::new("mem:b", &[("README.md", "# Readme")]);
+    let document = read_package_document(&plain, "", &languages, 1024)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(document.origin, PackageDocumentOrigin::Readme);
+    // A meta.detail naming a missing file is invalid, not absent.
+    let broken = MemoryFiles::new(
+        "mem:c",
+        &[("locale/en.json", r#"{"meta": {"detail": "missing.md"}}"#)],
+    );
+    let outcome = read_package_document(&broken, "", &languages, 1024).await;
+    assert!(outcome.is_err());
+}
+
+#[tokio::test]
+async fn detail_reader_cache_and_images() {
+    use crate::units::u099b::detail::{
+        DetailLimits, DetailLocation, DetailReader, DetailRepository,
+    };
+    use std::sync::Arc;
+    let files: Arc<dyn crate::units::u099b::detail::DetailFiles> = Arc::new(MemoryFiles::new(
+        "mem:pkg",
+        &[("README.md", "# Package"), ("shot.png", "png-bytes")],
+    ));
+    let limits = DetailLimits {
+        max_document_bytes: 1024,
+        max_image_bytes: 1024,
+        ttl_ms: 60_000,
+    };
+    let mut reader = DetailReader::new(limits);
+    let location = DetailLocation {
+        files: Some(files),
+        dir: String::new(),
+        repository: DetailRepository::None,
+    };
+    let languages = vec!["en".to_string()];
+    let no_repo = |_: &crate::units::u099b::detail::RepositoryRef| -> Option<Arc<dyn crate::units::u099b::detail::DetailFiles>> { None };
+    let detail = reader
+        .read(&location, &languages, false, &no_repo)
+        .await
+        .unwrap();
+    let PluginDetail::Found {
+        document, origin, ..
+    } = detail.clone()
+    else {
+        panic!("expected found");
+    };
+    assert_eq!(origin, PluginDetailOrigin::Readme);
+    assert_eq!(document.len(), 32);
+    // The image beside the document resolves.
+    let (_key, path, media) = reader.image_location(&document, "shot.png").unwrap();
+    assert_eq!(path, "shot.png");
+    assert_eq!(media, "image/png");
+    // The cached read returns the same document.
+    let cached = reader.cached(&location, &languages).unwrap().unwrap();
+    assert_eq!(cached, detail);
+}
+
+#[test]
+fn detail_file_request_parsing() {
+    use crate::units::u099b::service::{DetailFileRequest, detail_file_request};
+    match detail_file_request("document=abc&path=img%2Fx.png") {
+        DetailFileRequest::Serve { document, path } => {
+            assert_eq!(document, "abc");
+            assert_eq!(path, "img/x.png");
+        }
+        _ => panic!("expected serve"),
+    }
+    assert!(matches!(
+        detail_file_request("document=abc"),
+        DetailFileRequest::Invalid
+    ));
+}
+
+#[test]
+fn set_indexes_normalization() {
+    use crate::units::u099b::service::normalize_set_indexes;
+    // Configured URLs are kept as written; new ones are normalized.
+    let configured = vec!["https://market.example.com/index.json".to_string()];
+    let urls = vec![
+        "https://market.example.com/index.json".to_string(),
+        "https://other.example.com".to_string(),
+    ];
+    let normalized = normalize_set_indexes(&configured, &urls).unwrap();
+    assert_eq!(normalized[0], "https://market.example.com/index.json");
+    assert_eq!(normalized[1], "https://other.example.com/");
+    // Duplicates by canonical key are rejected.
+    let dupes = vec![
+        "https://a.example.com/".to_string(),
+        "https://a.example.com".to_string(),
+    ];
+    assert!(normalize_set_indexes(&[], &dupes).is_err());
+}
+
+#[test]
+fn detail_image_response_shaping() {
+    use crate::units::u099b::detail_files::{
+        DetailImage, detail_image_cache_control, detail_image_response,
+    };
+    let cache = detail_image_cache_control(600000);
+    assert_eq!(cache, "private, max-age=600");
+    let image = detail_image_response(
+        Some(Ok(DetailImage {
+            bytes: b"png".to_vec(),
+            media_type: "image/png".into(),
+        })),
+        &cache,
+    );
+    assert_eq!(image.status, 200);
+    assert_eq!(image.content_type, "image/png");
+    assert_eq!(image.cache_control, cache);
+    let missing = detail_image_response(None, &cache);
+    assert_eq!(missing.status, 404);
+    assert_eq!(missing.cache_control, "no-store");
+    let denied = detail_image_response(Some(Err("denied")), &cache);
+    assert_eq!(denied.status, 403);
+    let invalid = detail_image_response(Some(Err("invalid")), &cache);
+    assert_eq!(invalid.status, 400);
+}
+
+#[tokio::test]
+async fn tool_execute_list_indexes() {
+    use crate::units::u099b::tools::{MarketReader, ToolArgs, execute_tool};
+    struct Stub;
+    #[dsh_prelude::async_trait]
+    impl MarketReader for Stub {
+        async fn list_indexes(&self) -> Vec<(String, Option<LocalizedText>, Option<String>)> {
+            vec![
+                (
+                    "https://market.example.com/index.json".into(),
+                    Some(LocalizedText::Plain("Example".into())),
+                    None,
+                ),
+                (
+                    "git+https://user:pw@github.com/o/r".into(),
+                    None,
+                    Some("bad".into()),
+                ),
+            ]
+        }
+        async fn search(
+            &self,
+            _url: &str,
+            _text: &str,
+            _sort: MarketSort,
+            _offset: u64,
+            _limit: u64,
+        ) -> Result<MarketSearchResult, crate::units::u099b::index_url::RemoteError> {
+            unreachable!()
+        }
+        async fn entry(
+            &self,
+            _url: &str,
+            _name: &str,
+        ) -> Result<Option<MarketListingEntry>, crate::units::u099b::index_url::RemoteError>
+        {
+            unreachable!()
+        }
+    }
+    let args = ToolArgs {
+        action: "list_indexes".into(),
+        ..Default::default()
+    };
+    let output = execute_tool(&args, &Stub).await.unwrap();
+    let parsed: dsh_prelude::serde_json::Value =
+        dsh_prelude::serde_json::from_str(&output).unwrap();
+    // The invalid Git address, which may contain credentials, is filtered out.
+    assert_eq!(parsed["indexes"].as_array().unwrap().len(), 1);
+    assert_eq!(parsed["indexes"][0]["title"], json!("Example"));
+}
+
+#[test]
+fn market_search_result_paging() {
+    // nextOffset is null after the last page.
+    let items: Vec<i32> = (0..10).collect();
+    let (_slice, next) = paged(
+        &items,
+        Page {
+            offset: 5,
+            limit: 5,
+        },
+    );
+    assert_eq!(next, None);
+    let (_slice, next) = paged(
+        &items,
+        Page {
+            offset: 4,
+            limit: 5,
+        },
+    );
+    assert_eq!(next, Some(9));
 }
