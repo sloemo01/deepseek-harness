@@ -54,7 +54,8 @@ fn process_proxy_state() -> MutexGuard<'static, ProcessProxyState> {
 #[serde(crate = "dsh_prelude::serde")]
 pub struct DispatcherOptions {
     /// Whether the dispatcher may negotiate HTTP/2. `None` keeps the transport
-    /// default; `Some(false)` pins it to HTTP/1.1.
+    /// default, which permits HTTP/2 in both undici and reqwest; `Some(false)`
+    /// pins every connection this client makes to HTTP/1.1.
     #[serde(rename = "allowH2", skip_serializing_if = "Option::is_none", default)]
     pub allow_h2: Option<bool>,
 }
