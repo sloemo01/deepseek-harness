@@ -3569,6 +3569,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "dsh-api-remote-access",
+ "dsh-api-session-controller",
  "dsh-experimental-liveshare-protocol",
  "dsh-prelude",
  "dsh-ui-prelude",
