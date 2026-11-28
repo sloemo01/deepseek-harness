@@ -2486,6 +2486,8 @@ name = "dsh-connector-linear"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2493,6 +2495,8 @@ name = "dsh-connector-notion"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2500,6 +2504,8 @@ name = "dsh-connector-tencent-docs"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
