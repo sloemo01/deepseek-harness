@@ -1,0 +1,39 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/script-realm/src/client/index.ts",
+      "lines": 81,
+      "bytes": 3112
+    },
+    {
+      "path": "packages/client/script-realm/src/client/types.ts",
+      "lines": 49,
+      "bytes": 1895
+    },
+    {
+      "path": "packages/client/script-realm/src/index.ts",
+      "lines": 3,
+      "bytes": 110
+    },
+    {
+      "path": "packages/client/script-realm/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "ScriptRealmScript",
+    "ScriptRealm",
+    "ScriptRealmCreateOptions",
+    "ScriptRealmFactory"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ScriptRealmId"
+  ],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}
