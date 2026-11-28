@@ -16,8 +16,8 @@ use dsh_ui_prelude::window::{
     leading_chrome_clearance, main_window_options, windows_caption_controls,
 };
 use dsh_ui_prelude::{
-    ActiveTheme, Appearance, DshAssets, Elevation, FishLogo, FocusRing, InputModality, Locale,
-    Localize, Platform, Theme, WindowDragRegion, icon,
+    ActiveTheme, DshAssets, Elevation, FishLogo, FocusRing, InputModality, Locale, Localize,
+    Platform, Theme, WindowDragRegion, icon,
 };
 
 actions!(
