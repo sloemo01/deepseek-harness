@@ -24,6 +24,34 @@ use super::slots::{
     DraftFileUpload, DraftFileUploads, FileAttachmentRef, ImageMediaType,
 };
 
+/// Outward conversation face (`ctx.conversation` in the oracle): scoped verbs
+/// plus access to the input and composer-block registries.  Native scope
+/// resolution supplies the session binding to [`ConversationController`]; this
+/// trait names the complete public operation set for adapters.
+#[async_trait]
+pub trait IConversation: Send + Sync {
+    async fn send(&self, text: &str) -> Result<(), String>;
+    async fn update_queue(&self, item_id: &str, action: QueueAction) -> Result<(), String>;
+    async fn cancel(&self) -> Result<(), String>;
+    async fn load_older(&self) -> Result<(), String>;
+}
+
+/// Create one native image draft descriptor; only its id enters input state.
+pub fn browser_draft_attachment(file: DraftFile) -> ComposerImageAttachment {
+    ComposerImageAttachment {
+        id: Uuid::new_v4().to_string(),
+        preview_url: format!("blob:{}", Uuid::new_v4()),
+        file,
+        width: None,
+        height: None,
+    }
+}
+
+/// Canonical base64 of one image, matching FileReader data-url payload bytes.
+pub async fn base64_image_of(file: &DraftFile) -> String {
+    base64_encode(&file.bytes)
+}
+
 /// Upload concurrency while the Host sends no limit.
 pub const ABSENT_UPLOAD_LIMIT: usize = 2;
 
@@ -304,16 +332,16 @@ struct ControllerInner {
     active_file_uploads: AtomicUsize,
     max_concurrent_file_uploads: SnapshotStore<Option<usize>>,
     provider: Option<Arc<dyn FileUploadProvider>>,
+    subscriptions: Mutex<Vec<SnapshotSubscription>>,
 }
 
 impl ControllerInner {
-    fn finish_upload(self: &Arc<Self>, id: &str) {
-        let mut remove = false;
-        if let Ok(operations) = self.operations.lock() {
-            remove = operations.contains_key(id);
-        }
-        if remove {
-            if let Ok(mut operations) = self.operations.lock() {
+    fn finish_upload(self: &Arc<Self>, id: &str, cancellation: &UploadCancellation) {
+        if let Ok(mut operations) = self.operations.lock() {
+            if operations
+                .get(id)
+                .is_some_and(|current| current.same_token(cancellation))
+            {
                 operations.remove(id);
             }
         }
@@ -344,10 +372,11 @@ impl ConversationController {
             active_file_uploads: AtomicUsize::new(0),
             max_concurrent_file_uploads,
             provider,
+            subscriptions: Mutex::new(Vec::new()),
         });
         let controller = Self { inner };
         let weak = Arc::downgrade(&controller.inner);
-        controller
+        let subscription = controller
             .inner
             .max_concurrent_file_uploads
             .subscribe(move || {
@@ -355,6 +384,12 @@ impl ConversationController {
                     pump_file_uploads(&inner);
                 }
             });
+        controller
+            .inner
+            .subscriptions
+            .lock()
+            .expect("upload subscriptions lock")
+            .push(subscription);
         controller
     }
 
@@ -453,33 +488,27 @@ impl ConversationController {
         let mut created = Vec::with_capacity(files.len());
         for file in files {
             let attachment = if is_image_media_type(&file.media_type) {
-                let id = Uuid::new_v4().to_string();
-                let mut image = ComposerImageAttachment {
-                    id,
-                    preview_url: format!("blob:{}", Uuid::new_v4()),
-                    file: file.clone(),
-                    width: None,
-                    height: None,
-                };
+                let mut image = browser_draft_attachment(file.clone());
                 probe_dimensions(&mut image);
-                let attachment = ComposerAttachment::Image(image);
-                if upload_images {
-                    self.begin_file_upload(session_id, &attachment);
-                }
-                attachment
+                ComposerAttachment::Image(image)
             } else {
-                let attachment = ComposerAttachment::File(ComposerFileAttachment {
+                ComposerAttachment::File(ComposerFileAttachment {
                     id: Uuid::new_v4().to_string(),
                     file: file.clone(),
-                });
-                self.begin_file_upload(session_id, &attachment);
-                attachment
+                })
             };
             self.inner
                 .draft_attachments
                 .lock()
                 .expect("draft attachments lock")
                 .insert(attachment.id().to_owned(), attachment.clone());
+            let should_upload = match &attachment {
+                ComposerAttachment::Image(_) => upload_images,
+                ComposerAttachment::File(_) => true,
+            };
+            if should_upload {
+                self.begin_file_upload(session_id, &attachment);
+            }
             created.push(attachment);
         }
         created
@@ -742,6 +771,16 @@ fn pump_file_uploads(inner: &Arc<ControllerInner>) {
 async fn perform_upload(inner: Arc<ControllerInner>, task: UploadTask) {
     let attachment = task.attachment;
     let id = attachment.id().to_owned();
+    let current = inner
+        .operations
+        .lock()
+        .expect("upload operations lock")
+        .get(&id)
+        .is_some_and(|current| current.same_token(&task.cancellation));
+    if !current || task.cancellation.aborted() {
+        inner.finish_upload(&id, &task.cancellation);
+        return;
+    }
     let Some(provider) = inner.provider.clone() else {
         inner.file_uploads.update(|uploads| {
             uploads.insert(
@@ -752,7 +791,7 @@ async fn perform_upload(inner: Arc<ControllerInner>, task: UploadTask) {
                 },
             );
         });
-        inner.finish_upload(&id);
+        inner.finish_upload(&id, &task.cancellation);
         return;
     };
     let session_id = task.session_id.clone();
@@ -785,7 +824,7 @@ async fn perform_upload(inner: Arc<ControllerInner>, task: UploadTask) {
                             },
                         );
                     });
-                    inner.finish_upload(&id);
+                    inner.finish_upload(&id, &task.cancellation);
                     return;
                 }
             };
@@ -841,7 +880,7 @@ async fn perform_upload(inner: Arc<ControllerInner>, task: UploadTask) {
             }
         });
     }
-    inner.finish_upload(&id);
+    inner.finish_upload(&id, &task.cancellation);
 }
 
 /// Encode one image in canonical base64 wire form.

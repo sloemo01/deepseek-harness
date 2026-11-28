@@ -826,6 +826,299 @@ pub struct ConversationMatch {
 
 pub type ConversationStartMatch = ConversationMatch;
 
+/// Existing node identity used by grouping definitions.
+pub type NodeKey = String;
+/// Definition-local group identity within one session and target.
+pub type GroupKey = String;
+
+/// One whole node or a renderer-owned part of that node.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NodeReference {
+    pub key: NodeKey,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_part: Option<String>,
+}
+
+/// The two supported root rendering positions.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum RenderEntry {
+    Node {
+        key: NodeKey,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        group_part: Option<String>,
+    },
+    Group {
+        key: GroupKey,
+    },
+}
+
+impl RenderEntry {
+    fn node_reference(&self) -> Option<NodeReference> {
+        match self {
+            Self::Node { key, group_part } => Some(NodeReference {
+                key: key.clone(),
+                group_part: group_part.clone(),
+            }),
+            Self::Group { .. } => None,
+        }
+    }
+}
+
+/// Immutable group data and its ordered, non-nested node references.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GroupSnapshot {
+    pub key: GroupKey,
+    pub data: Value,
+    pub members: Vec<NodeReference>,
+}
+
+/// Group operation for one atomic grouping update.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum GroupOperation {
+    Replace {
+        snapshots: Vec<GroupSnapshot>,
+    },
+    Apply {
+        upserts: Vec<GroupSnapshot>,
+        removes: Vec<GroupKey>,
+    },
+}
+
+/// One atomic grouping update. Replacement input requires entries plus a
+/// complete group replacement; apply input may omit entries to preserve root.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GroupUpdate {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entries: Option<Vec<RenderEntry>>,
+    pub groups: GroupOperation,
+}
+
+/// Target-processed node values before and after one update.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NodeChange {
+    pub previous: Option<ConversationViewNode>,
+    pub current: ConversationViewNode,
+}
+
+/// Owning turn and immediate neighbours in visible target order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GroupNodePosition {
+    pub turn: Option<u64>,
+    pub previous: Option<NodeKey>,
+    pub next: Option<NodeKey>,
+}
+
+/// Owned target-local grouping input.  TypeScript exposes synchronous readers
+/// whose lifetime is one update call; the native form materializes the same
+/// facts before invoking the definition, making the lifetime explicit.
+#[derive(Clone, Debug)]
+pub struct ConversationGroupInput {
+    pub replacing: bool,
+    pub order: Vec<NodeKey>,
+    pub nodes: BTreeMap<NodeKey, ConversationViewNode>,
+    pub timeline: ConversationTimelineSnapshot,
+    pub changes: Vec<NodeChange>,
+    pub changed_turns: Vec<u64>,
+    pub changed_turn_orders: Vec<u64>,
+}
+
+impl ConversationGroupInput {
+    pub fn read_node(&self, key: &NodeKey) -> Option<&ConversationViewNode> {
+        self.nodes.get(key)
+    }
+
+    pub fn read_turn(&self, turn: u64) -> Vec<NodeKey> {
+        self.order
+            .iter()
+            .filter(|key| {
+                self.nodes
+                    .get(*key)
+                    .and_then(|node| node.data.get("turn"))
+                    .and_then(Value::as_u64)
+                    == Some(turn)
+            })
+            .cloned()
+            .collect()
+    }
+
+    pub fn read_position(&self, key: &NodeKey) -> Option<GroupNodePosition> {
+        let index = self.order.iter().position(|candidate| candidate == key)?;
+        let node = self.nodes.get(key)?;
+        Some(GroupNodePosition {
+            turn: node.data.get("turn").and_then(Value::as_u64),
+            previous: index
+                .checked_sub(1)
+                .and_then(|at| self.order.get(at).cloned()),
+            next: self.order.get(index + 1).cloned(),
+        })
+    }
+}
+
+/// Business grouping rules, driven after the target builder installs nodes.
+pub trait ConversationGroupDefinition {
+    fn kind(&self) -> &str;
+    fn target(&self) -> &str;
+    fn create(&self) -> Value;
+    fn update(&self, state: Value, input: &ConversationGroupInput) -> Result<Value, String>;
+    fn build_groups(&self, state: &Value) -> Result<Option<GroupUpdate>, String>;
+}
+
+/// Registered grouping rules consumed by the assembler.
+pub trait ConversationGroupDefinitions {
+    fn entries(&self) -> Vec<Rc<dyn ConversationGroupDefinition>>;
+    fn for_target(&self, target: &str) -> Option<Rc<dyn ConversationGroupDefinition>>;
+}
+
+/// Empty grouping registry used by the ordinary constructor.
+pub struct NoConversationGroups;
+impl ConversationGroupDefinitions for NoConversationGroups {
+    fn entries(&self) -> Vec<Rc<dyn ConversationGroupDefinition>> {
+        Vec::new()
+    }
+    fn for_target(&self, _target: &str) -> Option<Rc<dyn ConversationGroupDefinition>> {
+        None
+    }
+}
+
+/// Validated keyed group publication state.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ConversationGroupedView {
+    pub entries: Vec<RenderEntry>,
+    pub groups: BTreeMap<GroupKey, GroupSnapshot>,
+}
+
+impl ConversationGroupedView {
+    pub fn group(&self, key: &GroupKey) -> Option<&GroupSnapshot> {
+        self.groups.get(key)
+    }
+
+    /// Validate and install one atomic update. Group removal never deletes
+    /// source nodes; node existence is checked through the current target input.
+    pub fn prepare_and_install(
+        &mut self,
+        update: GroupUpdate,
+        input: &ConversationGroupInput,
+    ) -> Result<(), String> {
+        let mut entries = update
+            .entries
+            .clone()
+            .unwrap_or_else(|| self.entries.clone());
+        let mut groups = self.groups.clone();
+        match update.groups {
+            GroupOperation::Replace { snapshots } => {
+                let mut next = BTreeMap::new();
+                for snapshot in snapshots {
+                    if next.insert(snapshot.key.clone(), snapshot).is_some() {
+                        return Err("conversation group has duplicate upserts".into());
+                    }
+                }
+                groups = next;
+            }
+            GroupOperation::Apply { upserts, removes } => {
+                let mut upsert_keys = HashSet::new();
+                for snapshot in upserts {
+                    if !upsert_keys.insert(snapshot.key.clone()) {
+                        return Err(format!(
+                            "conversation group \"{}\" has duplicate upserts",
+                            snapshot.key
+                        ));
+                    }
+                    groups.insert(snapshot.key.clone(), snapshot);
+                }
+                for key in removes {
+                    if upsert_keys.contains(&key) {
+                        return Err(format!(
+                            "conversation group \"{}\" cannot be upserted and removed together",
+                            key
+                        ));
+                    }
+                    if groups.remove(&key).is_none() {
+                        return Err(format!(
+                            "conversation group \"{}\" cannot be removed because it is absent",
+                            key
+                        ));
+                    }
+                }
+            }
+        }
+        let mut referenced_groups = HashSet::new();
+        let mut placements: HashMap<NodeKey, HashSet<Option<String>>> = HashMap::new();
+        for entry in &entries {
+            match entry {
+                RenderEntry::Group { key } => {
+                    if !groups.contains_key(key) {
+                        return Err(format!(
+                            "conversation root references missing group \"{}\"",
+                            key
+                        ));
+                    }
+                    if !referenced_groups.insert(key.clone()) {
+                        return Err(format!(
+                            "conversation group \"{}\" has duplicate root references",
+                            key
+                        ));
+                    }
+                }
+                RenderEntry::Node { .. } => {}
+            }
+            if let Some(reference) = entry.node_reference() {
+                if input.read_node(&reference.key).is_none() {
+                    return Err(format!(
+                        "conversation group references missing node \"{}\"",
+                        reference.key
+                    ));
+                }
+                if !placements
+                    .entry(reference.key.clone())
+                    .or_default()
+                    .insert(reference.group_part.clone())
+                {
+                    return Err(format!(
+                        "conversation node \"{}\" has overlapping rendering positions",
+                        reference.key
+                    ));
+                }
+            }
+        }
+        for (key, snapshot) in &groups {
+            if !referenced_groups.contains(key) {
+                return Err(format!(
+                    "conversation group \"{}\" has no root reference",
+                    key
+                ));
+            }
+            for member in &snapshot.members {
+                if input.read_node(&member.key).is_none() {
+                    return Err(format!(
+                        "conversation group references missing node \"{}\"",
+                        member.key
+                    ));
+                }
+                if !placements
+                    .entry(member.key.clone())
+                    .or_default()
+                    .insert(member.group_part.clone())
+                {
+                    return Err(format!(
+                        "conversation node \"{}\" has overlapping rendering positions",
+                        member.key
+                    ));
+                }
+            }
+        }
+        self.entries = std::mem::take(&mut entries);
+        self.groups = groups;
+        Ok(())
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
+        self.groups.clear();
+    }
+}
+
 /// Target-neutral identity returned by a business definition.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ConversationViewNode {
@@ -967,6 +1260,10 @@ pub trait ConversationViewBuilder {
         timeline: &ConversationTimelineSnapshot,
         changed_turns: &[u64],
     ) -> Result<Value, String>;
+    /// Latest target-processed node input; required only for a grouped target.
+    fn group_input(&self) -> Option<ConversationGroupInput> {
+        None
+    }
     fn publish(&mut self) {}
 }
 
@@ -1095,13 +1392,17 @@ impl Clone for Dependency {
 struct ViewState {
     target: String,
     definition: Rc<dyn ConversationViewDefinition>,
+    group_definition: Option<Rc<dyn ConversationGroupDefinition>>,
     builder: Option<Box<dyn ConversationViewBuilder>>,
     snapshot: Option<Value>,
 }
 
 /// Stable collision-free key for one definition-local identity.
 pub fn conversation_context_key(kind: &str, id: &str) -> String {
-    format!("{}:{kind}{id}", kind.len())
+    format!(
+        "{}:{kind}{id}",
+        kind.chars().map(char::len_utf16).sum::<usize>()
+    )
 }
 
 fn is_location_boundary(kind: &str) -> bool {
@@ -1192,6 +1493,7 @@ fn require_state(
 pub struct ConversationNodeAssembler {
     event_definitions: Rc<dyn ConversationEventDefinitions>,
     view_definitions: Rc<dyn ConversationViewDefinitions>,
+    group_definitions: Rc<dyn ConversationGroupDefinitions>,
     contexts: HashMap<String, Rc<RefCell<InternalContext>>>,
     contexts_by_kind: HashMap<String, Vec<Rc<RefCell<InternalContext>>>>,
     contexts_by_seq: HashMap<u64, Vec<Rc<RefCell<InternalContext>>>>,
@@ -1202,6 +1504,14 @@ pub struct ConversationNodeAssembler {
     dirty_by_target: HashMap<String, HashSet<String>>,
     revised: HashSet<String>,
     views: HashMap<String, ViewState>,
+    groups: HashMap<
+        String,
+        (
+            Rc<dyn ConversationGroupDefinition>,
+            Value,
+            ConversationGroupedView,
+        ),
+    >,
     active_targets: HashSet<String>,
     has_more: bool,
     rebuild_pending: bool,
@@ -1214,9 +1524,23 @@ impl ConversationNodeAssembler {
         event_definitions: Rc<dyn ConversationEventDefinitions>,
         view_definitions: Rc<dyn ConversationViewDefinitions>,
     ) -> Self {
+        Self::with_group_definitions(
+            event_definitions,
+            view_definitions,
+            Rc::new(NoConversationGroups),
+        )
+    }
+
+    /// Construct with registered grouping rules, independent of presentation modes.
+    pub fn with_group_definitions(
+        event_definitions: Rc<dyn ConversationEventDefinitions>,
+        view_definitions: Rc<dyn ConversationViewDefinitions>,
+        group_definitions: Rc<dyn ConversationGroupDefinitions>,
+    ) -> Self {
         let mut assembler = Self {
             event_definitions,
             view_definitions,
+            group_definitions,
             contexts: HashMap::new(),
             contexts_by_kind: HashMap::new(),
             contexts_by_seq: HashMap::new(),
@@ -1227,6 +1551,7 @@ impl ConversationNodeAssembler {
             dirty_by_target: HashMap::new(),
             revised: HashSet::new(),
             views: HashMap::new(),
+            groups: HashMap::new(),
             active_targets: HashSet::new(),
             has_more: false,
             rebuild_pending: false,
@@ -1513,6 +1838,11 @@ impl ConversationNodeAssembler {
         self.snapshot(target)
     }
 
+    /// Read grouping for an activated target without activating another target.
+    pub fn grouped(&self, target: &str) -> Option<&ConversationGroupedView> {
+        self.groups.get(target).map(|(_, _, store)| store)
+    }
+
     /// Targets whose definitions classify their latest snapshot as visible activity.
     pub fn activity_targets(&self) -> HashSet<String> {
         let mut active = HashSet::new();
@@ -1543,7 +1873,8 @@ impl ConversationNodeAssembler {
             self.views.insert(
                 target.clone(),
                 ViewState {
-                    target,
+                    target: target.clone(),
+                    group_definition: self.group_definitions.for_target(&target),
                     definition,
                     builder: None,
                     snapshot: None,
@@ -2071,18 +2402,51 @@ impl ConversationNodeAssembler {
         changed_turns: &[u64],
     ) -> Result<(), String> {
         let timeline = self.location_index.snapshot();
-        let Some(view) = self.views.get_mut(target) else {
-            return Ok(());
+        let (group_definition, group_input) = {
+            let Some(view) = self.views.get_mut(target) else {
+                return Ok(());
+            };
+            if view.builder.is_none() {
+                view.builder = Some(view.definition.create());
+            }
+            let builder = view.builder.as_mut().expect("builder created");
+            view.snapshot = Some(if replacing {
+                builder.replace(&nodes, &timeline, changed_turns)?
+            } else {
+                builder.apply(&nodes, &timeline, changed_turns)?
+            });
+            (view.group_definition.clone(), builder.group_input())
         };
-        if view.builder.is_none() {
-            view.builder = Some(view.definition.create());
+        if let Some(definition) = group_definition {
+            let Some(input) = group_input else {
+                return Err(format!(
+                    "conversation group target \"{}\" requires builder.group_input()",
+                    target
+                ));
+            };
+            let initial = !self.groups.contains_key(target);
+            let (_, state, store) = self.groups.entry(target.to_owned()).or_insert_with(|| {
+                (
+                    definition.clone(),
+                    definition.create(),
+                    ConversationGroupedView::default(),
+                )
+            });
+            *state = definition.update(state.clone(), &input)?;
+            let change = definition.build_groups(state)?;
+            let complete = change.as_ref().is_some_and(|change| {
+                change.entries.is_some() && matches!(&change.groups, GroupOperation::Replace { .. })
+            });
+            if (initial || input.replacing) && !complete {
+                return Err(format!(
+                    "conversation group target \"{}\" requires complete grouping for replacement input",
+                    target
+                ));
+            }
+            if let Some(change) = change {
+                store.prepare_and_install(change, &input)?;
+            }
         }
-        let builder = view.builder.as_mut().expect("builder created");
-        view.snapshot = Some(if replacing {
-            builder.replace(&nodes, &timeline, changed_turns)?
-        } else {
-            builder.apply(&nodes, &timeline, changed_turns)?
-        });
         Ok(())
     }
 

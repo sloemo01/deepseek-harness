@@ -795,6 +795,184 @@ pub const CONVERSATION_CONTENT_FACTORY_CHILDREN: &[SlotDeclaration] = &[
     ),
 ];
 
+/* -------------------------------------------------------------------------
+ * Framework-facing contract facades
+ *
+ * The members below are type-only in the TypeScript oracle.  They exist here
+ * so native registrations can name the complete contract surface without a
+ * React type system; callback seats are explicit closure traits and opaque
+ * framework snapshots use `Value` at this package boundary.
+ * ------------------------------------------------------------------------- */
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+
+/// Loader for a durable message image. `peek` is represented by
+/// [`MessageImagePeek]`, keeping synchronous cache access separate from the
+/// asynchronous authorized read.
+pub type MessageImageLoader =
+    Arc<dyn Fn(ImageAttachmentRef) -> Pin<Box<dyn Future<Output = String> + Send>> + Send + Sync>;
+/// Optional synchronous cache read paired with a [`MessageImageLoader`].
+pub type MessageImagePeek = Arc<dyn Fn(&ImageAttachmentRef) -> Option<String> + Send + Sync>;
+
+/// Rule invalidation and document evaluation supplied by the data layer.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct UserTextInjected {
+    /// Observable revision counter encoded as a JSON value at this boundary.
+    #[serde(default)]
+    pub user_text_revision: Value,
+}
+
+/// Complete props for the selected business text node.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct UserTextNodeProps {
+    #[serde(flatten)]
+    pub owner: UserTextNodeOwnerProps,
+    #[serde(default)]
+    pub node: Value,
+}
+
+/// Selector hook values are bind-time framework objects in native code.  The
+/// type alias names the contract while keeping this crate presentation-neutral.
+pub type UseConversation<T = Value> = Arc<dyn Fn() -> T + Send + Sync>;
+/// Selector hook over the registered Conversation View roster.
+pub type UseConversationViews<T = Vec<ViewTab>> = Arc<dyn Fn() -> T + Send + Sync>;
+
+/// Registered View tab descriptor.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ViewTab {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub pinned: bool,
+}
+
+macro_rules! marker_owner_props {
+    ($($name:ident),* $(,)?) => {
+        $(
+            #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+            pub struct $name;
+        )*
+    };
+}
+
+marker_owner_props!(
+    HeroAgentPresetOwnerProps,
+    ConversationHeaderActionOwnerProps,
+    ConversationHeaderCornerOwnerProps,
+    ConversationHeaderLeadingOwnerProps,
+);
+
+/// Base props of one target-owned Conversation View entry.
+pub type ConvViewProps = ConvViewOwnerProps;
+
+/// Moves the draft of the Session a Hero shows to the Session that replaces it.
+pub type WorkspaceSessionAdopter = Arc<dyn Fn(SessionId) + Send + Sync>;
+/// Handles a Workspace chosen by the Hero picker.
+pub type WorkspaceSelectedHandler = Arc<
+    dyn Fn(WorkspaceId, WorkspaceSessionAdopter) -> Pin<Box<dyn Future<Output = ()> + Send>>
+        + Send
+        + Sync,
+>;
+
+/// Business callbacks injected into the main Conversation shell.
+pub struct ConversationShellInjected {
+    pub open_workspace: WorkspaceSelectedHandler,
+}
+
+/// Business callbacks injected into the shared Conversation content.
+pub struct ConversationInjected {
+    pub move_draft: WorkspaceSessionAdopter,
+    /// Framework-bound composer-block observable represented by the render adapter.
+    pub composer_block: Value,
+}
+
+/// Business callbacks injected into the strict Session body.
+pub struct ConversationSessionInjected {
+    pub conversation_views: Value,
+    pub inspect_call: Value,
+    pub bind_draft_persistence:
+        Arc<dyn Fn(Arc<dyn Fn(Value) + Send + Sync>) -> Box<dyn FnOnce() + Send> + Send + Sync>,
+    pub open_view: Arc<dyn Fn(String, String) + Send + Sync>,
+}
+
+/// Business callbacks injected into the strict Session header.
+pub struct ConversationSessionHeaderInjected {
+    pub conversation_views: Value,
+    pub entry_pins: Value,
+    pub entry_actions: Value,
+    pub set_pinned: Arc<dyn Fn(String, bool) + Send + Sync>,
+    pub open: Arc<dyn Fn(SessionId) + Send + Sync>,
+    pub select_view: Arc<dyn Fn(String) + Send + Sync>,
+}
+
+/// One composer's entry in the document-level paste route.  Native renderers
+/// identify their card by an opaque framework id rather than `HTMLElement`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComposerFileIntakeTarget {
+    pub card_id: String,
+    pub occurrence: ConversationOccurrence,
+}
+
+/// Disposer returned when a composer joins the document-level paste route.
+pub type ComposerFileIntakeDisposer = Box<dyn FnOnce() + Send>;
+/// Document paste routing registration callback.
+pub type ComposerFileIntake =
+    Arc<dyn Fn(ComposerFileIntakeTarget) -> ComposerFileIntakeDisposer + Send + Sync>;
+
+/// Package-private operations injected into the resident composer bar.  The
+/// fields are optional for the same reason as in TypeScript: several behaviors
+/// are absent without a strict current Session.
+pub struct ComposerBarInjected {
+    pub register_file_intake: ComposerFileIntake,
+    pub keyboard: Option<Value>,
+    pub add_files: Option<Arc<dyn Fn(Vec<DraftFile>) -> Option<String> + Send + Sync>>,
+    pub remove_attachment: Option<Arc<dyn Fn(DraftAttachmentId) + Send + Sync>>,
+    pub resolve_draft_attachments:
+        Option<Arc<dyn Fn(Vec<DraftAttachmentId>) -> Vec<ComposerAttachment> + Send + Sync>>,
+    pub retry_file_upload: Option<Arc<dyn Fn(DraftAttachmentId) + Send + Sync>>,
+    pub toggle_command_menu: Option<Arc<dyn Fn(Value) + Send + Sync>>,
+    pub stop: Option<Arc<dyn Fn() + Send + Sync>>,
+    pub retry: Option<Arc<dyn Fn(SessionSeq) + Send + Sync>>,
+    pub stop_shortcut: Value,
+    pub busy_enter: Value,
+    pub file_uploads: Value,
+    pub notices: Value,
+    pub lexicon: Value,
+    pub menu_launcher: Value,
+}
+
+/// Shared target-neutral Conversation store handle.  The concrete native store
+/// is owned by the application shell; this marker keeps the slot-prop contract
+/// name visible to registration code.
+#[derive(Clone, Debug, Default)]
+pub struct ConversationStore;
+
+macro_rules! composed_props {
+    ($($name:ident),* $(,)?) => {
+        $(
+            #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+            pub struct $name {
+                #[serde(flatten)]
+                pub owner: Value,
+            }
+        )*
+    };
+}
+
+composed_props!(
+    ComposerBarProps,
+    ConversationSlotProps,
+    ConversationContentProps,
+    ConversationViewsProps,
+    ConversationWidthControlsProps,
+    ConversationSessionSlotProps,
+    ConversationHeaderProps,
+    ConversationSessionHeaderSlotProps,
+    ComposerAttachmentsProps,
+);
+
 /// Resolve a slot declaration by exact name.
 pub fn slot_declaration(name: &str) -> Option<&'static SlotDeclaration> {
     CONVERSATION_SLOT_DECLARATIONS
