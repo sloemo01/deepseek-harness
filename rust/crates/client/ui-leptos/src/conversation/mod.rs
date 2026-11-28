@@ -6,12 +6,12 @@ use std::rc::Rc;
 use dsh_client_ui_core::conversation::{
     TranscriptRow, TranscriptRowContent, TranscriptRowDetail, TranscriptRowKind,
 };
-use dsh_client_ui_core::locale::{MessageCatalog, PresentationCopy};
-use dsh_client_ui_core::conversation::{TranscriptRow, TranscriptRowKind};
-use dsh_client_ui_core::locale::{BrowserChromeCopy, interpolate};
+use dsh_client_ui_core::locale::{
+    BrowserChromeCopy, MessageCatalog, PresentationCopy, interpolate,
+};
 use leptos::prelude::*;
 
-use crate::platform::{localized_copy, use_message_catalog};
+use crate::platform::use_message_catalog;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum MarkdownBlock {
@@ -183,17 +183,13 @@ fn row_class(kind: &TranscriptRowKind) -> &'static str {
         TranscriptRowKind::Process => "dsh-row dsh-row-process",
         TranscriptRowKind::Notice => "dsh-row dsh-row-notice",
         TranscriptRowKind::Error => "dsh-row dsh-row-error",
+        TranscriptRowKind::Approval => "dsh-row dsh-row-approval",
+        TranscriptRowKind::Question => "dsh-row dsh-row-question",
+        TranscriptRowKind::PlanReview => "dsh-row dsh-row-plan-review",
+        TranscriptRowKind::Feedback => "dsh-row dsh-row-feedback",
     }
 }
 
-fn row_copy(kind: &TranscriptRowKind) -> PresentationCopy {
-    match kind {
-        TranscriptRowKind::User => PresentationCopy::TranscriptRoleUser,
-        TranscriptRowKind::Assistant => PresentationCopy::TranscriptRoleAssistant,
-        TranscriptRowKind::Reasoning => PresentationCopy::TranscriptRoleReasoning,
-        TranscriptRowKind::Process => PresentationCopy::TranscriptRoleProcess,
-        TranscriptRowKind::Notice => PresentationCopy::TranscriptRoleNotice,
-        TranscriptRowKind::Error => PresentationCopy::TranscriptRoleError,
 fn row_label(kind: &TranscriptRowKind, copy: &BrowserChromeCopy) -> String {
     match kind {
         TranscriptRowKind::User => copy.role_user.clone(),
@@ -202,6 +198,12 @@ fn row_label(kind: &TranscriptRowKind, copy: &BrowserChromeCopy) -> String {
         TranscriptRowKind::Process => copy.role_process.clone(),
         TranscriptRowKind::Notice => copy.role_notice.clone(),
         TranscriptRowKind::Error => copy.role_error.clone(),
+        // Interactive rows have distinct structural styling. Until the fixed
+        // chrome projection grows dedicated role strings, keep their accessible
+        // names localized through the nearest existing neutral roles rather
+        // than hard-coding English copy.
+        TranscriptRowKind::Approval | TranscriptRowKind::Question => copy.role_notice.clone(),
+        TranscriptRowKind::PlanReview | TranscriptRowKind::Feedback => copy.role_process.clone(),
     }
 }
 
@@ -215,7 +217,6 @@ fn TranscriptRowView(
     let detail = row.detail.clone();
     let has_detail = detail.is_some();
     let catalog = use_message_catalog();
-    let row_label = localized_copy(catalog, row_copy(&row.kind));
     let content = row.content.clone();
     let content_catalog = catalog;
     let text = Signal::derive(move || {
@@ -235,21 +236,16 @@ fn TranscriptRowView(
                 let count = count.to_string();
                 copy.resolve_with(catalog, &[("count", count.as_str())])
             }
+            Some(TranscriptRowDetail::Note(note)) => note.clone(),
             None => String::new(),
         })
     };
     view! {
-        <article class=class data-key=row.key.clone() aria-label=row_label>
+        <article class=class data-key=row.key.clone() aria-label=move || copy.with(|copy| row_label(&kind, copy))>
             {has_detail.then(move || view! {
                 <header><span class="dsh-row-detail">{detail_text}</span></header>
             })}
             <MarkdownText text=text/>
-        <article class=class data-key=row.key.clone()>
-            <header>
-                <strong>{move || copy.with(|copy| row_label(&kind, copy))}</strong>
-                {detail.map(|detail| view! { <span class="dsh-row-detail">{detail}</span> }.into_any())}
-            </header>
-            <MarkdownText text=row.text/>
         </article>
     }
 }
@@ -294,15 +290,10 @@ pub fn ConversationTranscript(
         len.saturating_sub(budget)
     };
     let has_hidden_rows = move || hidden_count() > 0;
-    let catalog = use_message_catalog();
-    let transcript_label = localized_copy(catalog, PresentationCopy::ChatView);
-    let load_older_text = localized_copy(catalog, PresentationCopy::ChatLoadOlder);
-    let empty_text = localized_copy(catalog, PresentationCopy::ComposerPlaceholder);
 
     view! {
         <div
             class="dsh-transcript"
-            aria-label=transcript_label
             aria-label=move || copy.with(|copy| copy.transcript_label.clone())
             node_ref=scroll_ref
             on:scroll=move |event| {
@@ -314,14 +305,15 @@ pub fn ConversationTranscript(
             <Show when=has_hidden_rows>
                 <div class="dsh-transcript-window-control">
                     <button type="button" on:click=move |_| older_pages.update(|pages| *pages += 1)>
-                        {load_older_text}
-                        {move || copy.with(|copy| interpolate(&copy.show_earlier, &[("count", hidden_count().min(PAGE_ROWS).to_string().as_str())]))}
+                        {move || copy.with(|copy| {
+                            let count = hidden_count().min(PAGE_ROWS).to_string();
+                            interpolate(&copy.show_earlier, &[("count", count.as_str())])
+                        })}
                     </button>
                 </div>
             </Show>
             <Show
                 when=move || !rows.with(Vec::is_empty)
-                fallback=move || view! { <div class="dsh-empty-transcript">{empty_text.clone()}</div> }
                 fallback=move || view! { <div class="dsh-empty-transcript">{move || copy.with(|copy| copy.empty_transcript.clone())}</div> }
             >
                 <For

@@ -7,8 +7,7 @@ use std::{
 };
 
 use dsh_client_ui_core::{
-    locale::{Locale, MessageCatalog, PresentationCopy},
-    locale::{BrowserChromeCopy, Locale, MessageCatalog},
+    locale::{BrowserChromeCopy, Locale, MessageCatalog, PresentationCopy},
     shortcuts::{
         BindingIssue, NormalizedBinding, ShortcutBinding, ShortcutModifier, ShortcutPlatform,
         ShortcutRuntime, binding_issue, normalize_binding,
@@ -111,6 +110,7 @@ fn write_theme_class(
                     | "dsh-platform-windows"
                     | "dsh-platform-linux"
                     | "dsh-reduced-motion"
+                    | "dsh-custom-titlebar"
             ) && !class.starts_with("dsh-font-text-")
         })
         .map(str::to_owned)
@@ -119,6 +119,9 @@ fn write_theme_class(
     classes.push(platform_class.to_owned());
     if reduced_motion {
         classes.push("dsh-reduced-motion".to_owned());
+    }
+    if platform_class == "dsh-platform-windows" {
+        classes.push("dsh-custom-titlebar".to_owned());
     }
     if let Some(font_size) = font_size {
         classes.push(format!("dsh-font-text-{font_size}"));
@@ -134,67 +137,11 @@ fn browser_reduced_motion() -> bool {
         .is_some_and(|query| query.matches())
 }
 
-fn remove_body_property(name: &str) {
-    if let Some(body) = document().body() {
-        let _ = body.style().remove_property(name);
-    }
-}
-
-fn set_or_remove_body_property(name: &str, value: Option<&str>) {
-    if let Some(value) = value {
-        set_body_property(name, value);
-    } else {
-        remove_body_property(name);
-    }
-}
-
-/// Install one resolved theme on document and body attributes/properties.
-/// The built-in light/dark palettes themselves live in the compiled external
-/// design-platform stylesheet; runtime writes are limited to native UA chrome
-/// and user-configured font overrides, matching the oracle theme presenter.
-pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
-fn theme_class(scheme: ColorScheme) -> &'static str {
-    match scheme {
-        ColorScheme::Light => "dsh-theme-light",
-        ColorScheme::Dark => "dsh-theme-dark",
-    }
-}
-
-fn platform_class() -> &'static str {
-    let platform = window()
-        .navigator()
-        .platform()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if platform.contains("win") {
-        "dsh-platform-windows"
-    } else if platform.contains("mac") {
-        "dsh-platform-macos"
-    } else {
-        "dsh-platform-linux"
-    }
-}
-
-fn install_theme_class(element: &web_sys::Element, scheme: ColorScheme, reduced_motion: bool) {
-    let classes = element.class_list();
-    let _ = classes.remove_4(
-        "dsh-theme-light",
-        "dsh-theme-dark",
-        "dsh-reduced-motion",
-        "dsh-custom-titlebar",
-    );
-    let _ = classes.remove_3(
-        "dsh-platform-macos",
-        "dsh-platform-windows",
-        "dsh-platform-linux",
-    );
-    let _ = classes.add_2(theme_class(scheme), platform_class());
-    if reduced_motion {
-        let _ = classes.add_1("dsh-reduced-motion");
-    }
-    if platform_class() == "dsh-platform-windows" {
-        let _ = classes.add_1("dsh-custom-titlebar");
-    }
+fn validated_font_size(fonts: &FontSettings) -> Option<u32> {
+    fonts.size_px.and_then(|size| {
+        let size = size.round();
+        (size >= 10.0 && size <= 22.0).then_some(size as u32)
+    })
 }
 
 fn install_browser_theme(
@@ -203,20 +150,7 @@ fn install_browser_theme(
     fonts: &FontSettings,
     reduced_motion: bool,
 ) {
-/// Install one resolved theme as semantic classes and attributes.
-///
-/// Palette values live in the external `theme.css` artifact. This adapter only
-/// changes class tokens, so it remains functional with `style-src 'self'` and
-/// performs no runtime inline-style or `<style>` injection. User font-family
-/// lists are intentionally not written as inline CSS; a deployment that enables
-/// those settings must provide them through a generated external stylesheet.
-/// Validated integer text sizes use the finite `dsh-font-text-*` token sheet.
-pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
-    let reduced_motion = browser_reduced_motion();
-    let font_size = fonts.size_px.and_then(|size| {
-        let size = size.round();
-        (size >= 10.0 && size <= 22.0).then_some(size as u32)
-    });
+    let font_size = validated_font_size(fonts);
     if let Some(root) = document().document_element() {
         let mode = match mode {
             ThemeMode::Light => "light",
@@ -227,33 +161,26 @@ pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings)
         let _ = root.set_attribute("data-ds-color-scheme", scheme.as_str());
         write_theme_class(&root, scheme, reduced_motion, font_size);
     }
-    set_root_property("color-scheme", scheme.as_str());
-    if let Some(root) = document().document_element() {
-        install_theme_class(&root, scheme, reduced_motion);
-    }
     if let Some(body) = document().body() {
-        install_theme_class(&body, scheme, reduced_motion);
         if scheme == ColorScheme::Dark {
             let _ = body.set_attribute("data-ds-dark-theme", "");
         } else {
             let _ = body.remove_attribute("data-ds-dark-theme");
         }
-    }
-    set_or_remove_body_property("--dsh-font-family-text", fonts.text_family.as_deref());
-    set_or_remove_body_property("--dsh-font-family-code", fonts.code_family.as_deref());
-    if let Some(size) = fonts.size_px {
-        set_body_property("--dsh-content-font-size", &format!("{size}px"));
-    } else {
-        remove_body_property("--dsh-content-font-size");
         write_theme_class(&body, scheme, reduced_motion, font_size);
     }
 }
 
-/// Install one resolved theme on document and body attributes/properties.
-/// Reduced-motion media is not known by this non-reactive helper, so it only
-/// replaces appearance and platform classes and never fabricates that state.
+/// Install one resolved theme as semantic classes and attributes.
+///
+/// Palette values live in the external `theme.css` artifact. This adapter only
+/// changes class tokens, so it remains functional with `style-src 'self'` and
+/// performs no runtime inline-style or `<style>` injection. User font-family
+/// lists are intentionally not written as inline CSS; a deployment that enables
+/// those settings must provide them through a generated external stylesheet.
+/// Validated integer text sizes use the finite `dsh-font-text-*` token sheet.
 pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
-    install_browser_theme(scheme, mode, fonts, false);
+    install_browser_theme(scheme, mode, fonts, browser_reduced_motion());
 }
 
 fn system_reduced_motion() -> bool {
@@ -264,11 +191,9 @@ fn system_reduced_motion() -> bool {
         .is_some_and(|query| query.matches())
 }
 
-/// Reactive browser theme binding. It follows system color-scheme changes,
-/// selects the compiled external palette through the same dark-theme selector
-/// used by the oracle stylesheets, and publishes user font overrides.
-/// installs external-token classes, and publishes the same dark-theme selector
-/// used by the oracle stylesheets.
+/// Reactive browser theme binding. It follows system color-scheme and
+/// reduced-motion changes, installs external-token classes, and publishes the
+/// same dark-theme selector used by the oracle stylesheets.
 #[component]
 pub fn ThemeBinding(
     #[prop(into)] mode: Signal<ThemeMode>,
@@ -733,7 +658,6 @@ fn fallback_clipboard_write(text: &str) -> bool {
     let textarea: web_sys::HtmlTextAreaElement = element.unchecked_into();
     textarea.set_value(text);
     textarea.set_read_only(true);
-    let _ = textarea.set_attribute("class", "dsh-offscreen");
     textarea.set_class_name("dsh-offscreen");
     let Some(body) = document().body() else {
         return false;
