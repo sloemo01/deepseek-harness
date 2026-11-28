@@ -35,7 +35,7 @@ pub struct SessionSummary {
     #[serde(default)]
     pub running: bool,
     #[serde(default)]
-    pub updated_at: u64,
+    pub updated_at: i64,
     #[serde(default)]
     pub cwd: Option<String>,
     /// Retention counts by source. `mainView` is the selection authority used
