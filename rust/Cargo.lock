@@ -2374,6 +2374,7 @@ dependencies = [
 name = "dsh-client-ui-renderer"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-slots",
  "dsh-prelude",
  "dsh-ui-prelude",
  "thiserror 2.0.21",
