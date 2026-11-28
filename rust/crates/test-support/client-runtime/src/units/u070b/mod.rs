@@ -1,133 +1,64 @@
-//! Client-runtime session, workspace, fixture, translation, and snapshot doubles.
+//! Rust port of `packages/test-support/client-runtime` (unit `u070b`).
+//!
+//! The unit provides the package's fixture model, observable session/workspace
+//! doubles, static access face, synced configuration semantics, remote event
+//! double, roster/assembly data machinery, and platform-neutral render-test
+//! runtime. Browser/GPUI adapters consume these models; no JavaScript, React,
+//! Electron, or WebView runtime is embedded.
 
-use std::collections::HashMap;
+pub mod access;
+pub mod assembly;
+pub mod config_form;
+pub mod context_menu;
+pub mod core;
+pub mod fixtures;
+pub mod locale_env;
+pub mod remote;
+pub mod runtime;
+pub mod sessions;
+pub mod snapshot;
+pub mod synced_config;
+pub mod translate;
+pub mod workspaces;
 
-use dsh_prelude::serde_json::Value as JsonValue;
+pub use access::{
+    AccessStandardProps, StaticAccessPlugin, StaticRemoteAccess, allow_all_access,
+    allow_all_access_plugin, static_access_plugin,
+};
+pub use config_form::{
+    ConfigForm, ConfigFormPatch, ConfigFormSnapshot, ConfigFormStatus, StubConfigForm,
+    stub_config_form,
+};
+pub use context_menu::{
+    ContextMenuBindings, ContextMenuTriggerBinding, ContextMenuTriggerProps, MenuGestureEvent,
+    MenuPoint, MenuTarget, context_menu_hook, create_context_menu_bindings,
+};
+pub use fixtures::{
+    SessionBehaviorOverrides, SessionFixture, Stabilizer, WorkspaceListPhase, WorkspaceSnapshot,
+    WorkspaceSnapshotState, WorkspaceView, chat_snapshot, conversation_snapshot,
+    immediate_stabilizer, session_snapshot, workspace_snapshot,
+};
+pub use locale_env::{
+    BrowserLanguagePin, BrowserLanguages, browser_languages, pin_browser_languages,
+    use_pinned_browser_languages,
+};
+pub use remote::TestRemote;
+pub use sessions::{
+    CreateSessionOptions, FixtureSession, ForkSessionOptions, ProjectionsFace,
+    SessionRetainOptions, SessionSearchPage, SessionsCall, TestSessionBinding,
+    TestSessionReference, TestSessions, test_sessions,
+};
+pub use snapshot::{
+    DomSnapshotSerializer, ElementNode, fingerprint, needs_normalization, normalize_class_value,
+    register_dom_snapshot_serializer, svgs_of,
+};
+pub use synced_config::{SyncedConfig, SyncedConfigEntry, SyncedConfigRef, synced_config};
+pub use translate::{Translate, interpolate_template, make_translate, translate_with_dicts};
+pub use workspaces::{TestWorkspaces, WorkspaceCall};
 
-/// Minimal test-owned session row surfaced through the runtime adapter.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ClientSessionFixture {
-    pub id: String,
-    pub title: String,
-    pub workspace_id: String,
-    pub archived: bool,
-    pub events: Vec<JsonValue>,
-}
-
-/// Workspace row and stable ordering facts.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ClientWorkspaceFixture {
-    pub id: String,
-    pub name: String,
-    pub cwd: String,
-}
-
-/// Runtime fixture state; IDs are explicit so snapshots do not depend on randomness.
-#[derive(Debug, Default)]
-pub struct ClientRuntimeFixtures {
-    pub sessions: HashMap<String, ClientSessionFixture>,
-    pub workspaces: HashMap<String, ClientWorkspaceFixture>,
-}
-
-impl ClientRuntimeFixtures {
-    pub fn insert_session(&mut self, session: ClientSessionFixture) {
-        self.sessions.insert(session.id.clone(), session);
-    }
-    pub fn insert_workspace(&mut self, workspace: ClientWorkspaceFixture) {
-        self.workspaces.insert(workspace.id.clone(), workspace);
-    }
-    pub fn sessions_for_workspace(&self, workspace_id: &str) -> Vec<&ClientSessionFixture> {
-        let mut rows: Vec<_> = self
-            .sessions
-            .values()
-            .filter(|session| session.workspace_id == workspace_id)
-            .collect();
-        rows.sort_by(|left, right| left.id.cmp(&right.id));
-        rows
-    }
-}
-
-/// Dictionary interpolation: `{name}` placeholders resolve in argument order by key.
-pub fn translate_fixture(template: &str, arguments: &HashMap<&str, &str>) -> String {
-    let mut output = template.to_string();
-    for (key, value) in arguments {
-        output = output.replace(&format!("{{{key}}}"), value);
-    }
-    output
-}
-
-/// Deterministic normalized client snapshot: JSON object keys sorted recursively.
-pub fn snapshot_json(value: &JsonValue) -> String {
-    match value {
-        JsonValue::Object(map) => {
-            let mut keys: Vec<_> = map.keys().collect();
-            keys.sort();
-            format!(
-                "{{{}}}",
-                keys.into_iter()
-                    .map(|key| format!(
-                        "{}:{}",
-                        dsh_prelude::serde_json::to_string(key).unwrap(),
-                        snapshot_json(&map[key])
-                    ))
-                    .collect::<Vec<_>>()
-                    .join(",")
-            )
-        }
-        JsonValue::Array(values) => format!(
-            "[{}]",
-            values
-                .iter()
-                .map(snapshot_json)
-                .collect::<Vec<_>>()
-                .join(",")
-        ),
-        other => dsh_prelude::serde_json::to_string(other).unwrap(),
-    }
-}
-
-/// Context-menu item shape asserted by client feature tests.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ContextMenuItem {
-    pub id: String,
-    pub label: String,
-    pub enabled: bool,
-    pub destructive: bool,
-}
-
-/// Config form field shape shared with runtime-mounted declaration tests.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ConfigFormField {
-    pub key: String,
-    pub title: String,
-    pub value: JsonValue,
-    pub sensitive: bool,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use dsh_prelude::serde_json::json;
-    #[test]
-    fn sessions_are_stable_sorted() {
-        let mut fixtures = ClientRuntimeFixtures::default();
-        for id in ["b", "a"] {
-            fixtures.insert_session(ClientSessionFixture {
-                id: id.into(),
-                title: id.into(),
-                workspace_id: "w".into(),
-                archived: false,
-                events: vec![],
-            });
-        }
-        let rows = fixtures.sessions_for_workspace("w");
-        assert_eq!(rows[0].id, "a");
-    }
-    #[test]
-    fn snapshot_json_is_canonical() {
-        assert_eq!(
-            snapshot_json(&json!({"b":[2,1],"a":{"d":4,"c":3}})),
-            "{\"a\":{\"c\":3,\"d\":4},\"b\":[2,1]}"
-        );
-    }
-}
+pub use runtime::{
+    ChildrenDecl, HostObservable, OwnerPropsCell, SessionStatusRemote, SlotRegistration,
+    SlotRegistrationLease, SlotRegistry, SlotRenderer, SlotTestRenderOptions, SlotTestRuntime,
+    SlotView, SnapshotSelectorHook, TestFileUpload, TestRoot, UploadBehavior,
+    bind_snapshot_selector, create_slot_renderer, idle_reading_stream, wait_for_open,
+};

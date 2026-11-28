@@ -1,0 +1,34 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-007-client-runtime-u070b",
+  "file_count": 20,
+  "files": [
+    "packages/test-support/client-runtime/src/access.ts",
+    "packages/test-support/client-runtime/src/assembly/bundle-roster.ts",
+    "packages/test-support/client-runtime/src/assembly/index.ts",
+    "packages/test-support/client-runtime/src/assembly/modules.ts",
+    "packages/test-support/client-runtime/src/assembly/remote-default-responses.ts",
+    "packages/test-support/client-runtime/src/assembly/remote-proxies.ts",
+    "packages/test-support/client-runtime/src/assembly/roster.ts",
+    "packages/test-support/client-runtime/src/assembly/test-client.ts",
+    "packages/test-support/client-runtime/src/assembly/vitest.ts",
+    "packages/test-support/client-runtime/src/config-form.ts",
+    "packages/test-support/client-runtime/src/context-menu.ts",
+    "packages/test-support/client-runtime/src/fixtures.ts",
+    "packages/test-support/client-runtime/src/index.ts",
+    "packages/test-support/client-runtime/src/locale-env.ts",
+    "packages/test-support/client-runtime/src/remote.ts",
+    "packages/test-support/client-runtime/src/sessions.ts",
+    "packages/test-support/client-runtime/src/snapshot.ts",
+    "packages/test-support/client-runtime/src/synced-config.ts",
+    "packages/test-support/client-runtime/src/translate.ts",
+    "packages/test-support/client-runtime/src/workspaces.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

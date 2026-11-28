@@ -1,0 +1,183 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/client-runtime/src/access.ts",
+      "lines": 96,
+      "bytes": 4300
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/bundle-roster.ts",
+      "lines": 167,
+      "bytes": 8113
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/index.ts",
+      "lines": 15,
+      "bytes": 730
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/modules.ts",
+      "lines": 81,
+      "bytes": 3795
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/remote-default-responses.ts",
+      "lines": 73,
+      "bytes": 4659
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/remote-proxies.ts",
+      "lines": 96,
+      "bytes": 4875
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/roster.ts",
+      "lines": 164,
+      "bytes": 6640
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/test-client.ts",
+      "lines": 385,
+      "bytes": 15738
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/vitest.ts",
+      "lines": 61,
+      "bytes": 2666
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/config-form.ts",
+      "lines": 62,
+      "bytes": 2058
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/context-menu.ts",
+      "lines": 18,
+      "bytes": 966
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/fixtures.ts",
+      "lines": 120,
+      "bytes": 4396
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/index.ts",
+      "lines": 509,
+      "bytes": 22810
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/locale-env.ts",
+      "lines": 30,
+      "bytes": 1333
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/remote.ts",
+      "lines": 123,
+      "bytes": 5560
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/sessions.ts",
+      "lines": 831,
+      "bytes": 30692
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/snapshot.ts",
+      "lines": 90,
+      "bytes": 3473
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/synced-config.ts",
+      "lines": 13,
+      "bytes": 696
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/translate.ts",
+      "lines": 33,
+      "bytes": 1167
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/workspaces.ts",
+      "lines": 211,
+      "bytes": 8513
+    }
+  ],
+  "interfaces": [
+    "StaticAccessPlugin",
+    "PackageManifest",
+    "BundleLayer",
+    "FlatEntry",
+    "ClientRosterRow",
+    "ClientPluginModule",
+    "AssemblyPlan",
+    "TestClientOptions",
+    "MountPoint",
+    "ClientTestFixtures",
+    "StubConfigForm",
+    "SessionFixture",
+    "SlotTestRenderOptions",
+    "SlotView",
+    "FeatureHandle",
+    "TestFileUpload",
+    "SessionRecord",
+    "SessionGeneration",
+    "OpeningControl"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "AccessStandardProps",
+    "SessionBehaviorOverrides",
+    "Stabilizer",
+    "FixtureSnapshot",
+    "SessionFixtureSnapshot",
+    "ErasedRegister",
+    "WorkspaceFixtureSnapshot",
+    "WorkspaceAction",
+    "WorkspaceStub"
+  ],
+  "functions": [
+    "staticAccessPlugin",
+    "bundleRoster",
+    "readLayer",
+    "flattenGroups",
+    "readManifest",
+    "locateManifest",
+    "describe",
+    "loadPluginModules",
+    "importClient",
+    "createInProcessModules",
+    "remoteNamespacesOf",
+    "injectNames",
+    "remoteProxiesPlugin",
+    "namespaceProxy",
+    "graphFromRoster",
+    "assertPlan",
+    "installJsdomShims",
+    "toError",
+    "messageOf",
+    "connectionOf",
+    "resolveMountPoint",
+    "settle",
+    "awaitConnected",
+    "createClientTest",
+    "stubConfigForm",
+    "contextMenuHook",
+    "sessionSnapshot",
+    "conversationSnapshot",
+    "chatSnapshot",
+    "workspaceSnapshot",
+    "bindSnapshotSelector",
+    "createSlotRenderer",
+    "idleReadingStream",
+    "usePinnedBrowserLanguages",
+    "waitForOpen",
+    "normalizeClassValue",
+    "fingerprint",
+    "svgsOf",
+    "needsNormalization",
+    "registerDomSnapshotSerializer",
+    "syncedConfig",
+    "makeTranslate"
+  ],
+  "jsxRoots": 0
+}
