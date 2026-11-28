@@ -10,7 +10,8 @@ use dsh_prelude::futures::{StreamExt, channel::mpsc};
 use dsh_ui_prelude::{
     ActiveTheme, div,
     gpui::{
-        Context, Entity, Render, Subscription as GpuiSubscription, Task, Window, prelude::*, px,
+        Context, Entity, EventEmitter, Render, Subscription as GpuiSubscription, Task, Window,
+        prelude::*, px,
     },
 };
 
@@ -25,8 +26,12 @@ use crate::units::{
     u155b::{ModelsCopy, onboarding_modal},
 };
 
+/// Emitted after the step reaches a terminal completion decision.
+pub struct NativeDeepSeekOnboardingComplete;
+
 /// Shell-mounted first-run credential step. `automatic` is captured once, matching
 /// the oracle; explicit openings bypass the provider-ready short circuit.
+
 pub struct NativeDeepSeekOnboarding {
     store: Arc<ModelsSettingsStore>,
     schema: Arc<dyn SettingsSchemaOperations>,
@@ -40,6 +45,8 @@ pub struct NativeDeepSeekOnboarding {
     _updates: Task<()>,
     _editor_subscription: Option<GpuiSubscription>,
 }
+
+impl EventEmitter<NativeDeepSeekOnboardingComplete> for NativeDeepSeekOnboarding {}
 
 impl NativeDeepSeekOnboarding {
     pub fn new(
@@ -116,10 +123,18 @@ impl NativeDeepSeekOnboarding {
         !self.finished && self.editor.is_some()
     }
 
+    pub fn finished(&self) -> bool {
+        self.finished
+    }
+
     fn finish(&mut self, cx: &mut Context<Self>) {
+        if self.finished {
+            return;
+        }
         self.finished = true;
         self.editor = None;
         self._editor_subscription = None;
+        cx.emit(NativeDeepSeekOnboardingComplete);
         cx.notify();
     }
 
@@ -133,7 +148,11 @@ impl NativeDeepSeekOnboarding {
     }
 
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.finished || (!self.automatic && !self.explicit) {
+        if self.finished {
+            return;
+        }
+        if !self.automatic && !self.explicit {
+            self.finish(cx);
             return;
         }
         let state = self.store.snapshot();
