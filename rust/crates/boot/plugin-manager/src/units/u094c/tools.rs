@@ -373,3 +373,183 @@ pub async fn execute_plugin_manager_tool(
         _ => Err(ToolArgsError(vec![format!("unknown action: {action}")])),
     }
 }
+
+/// Sandboxed execution and user approval are one operation-local authorization
+/// decision. Production composition injects the adapter that resolves the real
+/// `sandboxPolicy` and, when escalation is needed, the real `approval` service.
+/// The manager tool itself never stores approval state.
+#[dsh_prelude::async_trait]
+pub trait PluginManagerAuthorization: Send + Sync {
+    async fn authorize(
+        &self,
+        args: &Value,
+        exec: &dsh_core_tools::units::u022b::ToolRunContext,
+    ) -> Result<(), dsh_core_tools::units::u022b::HarnessError>;
+}
+
+/// Concrete Cordis service wrapper for the authorization trait object.
+pub struct PluginManagerAuthorizationService(pub std::sync::Arc<dyn PluginManagerAuthorization>);
+
+pub const PLUGIN_MANAGER_AUTHORIZATION_SERVICE: &str = "pluginManagerAuthorization";
+
+fn authorization_unavailable() -> dsh_core_tools::units::u022b::HarnessError {
+    dsh_core_tools::units::u022b::HarnessError::named(
+        "ApprovalError",
+        "plugin management requires danger-full-access or an available user approval answerer",
+        "APPROVAL_UNAVAILABLE",
+    )
+}
+
+/// Build the exact canonical `plugin_manager` model tool. Model output remains
+/// the oracle's JSON string; pagination and redaction happen before encoding.
+pub fn plugin_manager_tool_definition(
+    manager: std::sync::Arc<crate::units::u094b::manager::PluginManager>,
+    authorization: Option<std::sync::Arc<dyn PluginManagerAuthorization>>,
+) -> Result<dsh_core_tools::units::u022b::ToolDefinition, dsh_core_tools::units::u022b::HarnessError>
+{
+    use dsh_core_tools::units::u022b::presentation::{GenericCallView, ToolCallView};
+    use dsh_core_tools::units::u022b::{
+        ContentBlock, DefineToolOptions, HarnessError, ToolCallKind, define_tool,
+    };
+    define_tool(DefineToolOptions {
+        name: TOOL_NAME.into(),
+        description: TOOL_DESCRIPTION.into(),
+        parameters: parameters_schema(),
+        output_schema: serde_json::json!({"type":"string"}),
+        render: std::sync::Arc::new(|_, value| {
+            Ok(vec![ContentBlock::Text {
+                text: value
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| value.to_string()),
+            }])
+        }),
+        presentation_meta: None,
+        defer_loading: None,
+        timeout_ms: None,
+        is_concurrency_safe: Some(std::sync::Arc::new(|args| {
+            args.get("action")
+                .and_then(Value::as_str)
+                .is_some_and(|action| action.starts_with("list_"))
+        })),
+        execute: std::sync::Arc::new(move |args, exec| {
+            let manager = manager.clone();
+            let authorization = authorization.clone();
+            Box::pin(async move {
+                if exec.signal().aborted() {
+                    return Err(exec.signal().reason().unwrap_or_else(|| {
+                        HarnessError::abort("tool call was aborted", "ABORTED")
+                    }));
+                }
+                let Some(authorization) = authorization else {
+                    return Err(authorization_unavailable());
+                };
+                authorization.authorize(&args, &exec).await?;
+                if exec.signal().aborted() {
+                    return Err(exec.signal().reason().unwrap_or_else(|| {
+                        HarnessError::abort("tool call was aborted", "ABORTED")
+                    }));
+                }
+                let value = execute_plugin_manager_tool(manager.as_ref(), &args)
+                    .await
+                    .map_err(|error| {
+                        HarnessError::named("ToolArgsError", error.to_string(), "TOOL_ARGS_ERROR")
+                    })?;
+                serde_json::to_string(&value)
+                    .map(Value::String)
+                    .map_err(|error| {
+                        HarnessError::harness(
+                            error.to_string(),
+                            "PLUGIN_MANAGER_RESULT_SERIALIZATION_FAILED",
+                        )
+                    })
+            })
+        }),
+        project_content: None,
+        finalize_content: None,
+        present_call: Some(std::sync::Arc::new(|args| {
+            let action = args.get("action").and_then(Value::as_str).unwrap_or("");
+            Some(ToolCallView::Generic(GenericCallView {
+                title: "Manage profile plugins".into(),
+                kind: Some(if action.starts_with("list_") {
+                    ToolCallKind::Read
+                } else {
+                    ToolCallKind::Other
+                }),
+                raw_input: Some(args.clone()),
+                ..GenericCallView::default()
+            }))
+        })),
+        present_result: None,
+    })
+}
+
+/// Function-plugin form of the oracle `@deepseek-ai/dsh-plugin-manager/tools`
+/// entry. Registration is a reversible activation effect.
+pub struct PluginManagerToolPlugin;
+
+#[dsh_prelude::async_trait]
+impl dsh_cordis::Plugin for PluginManagerToolPlugin {
+    fn name(&self) -> &'static str {
+        "tool-plugin-manager"
+    }
+
+    async fn apply(&self, ctx: &dsh_cordis::Context) -> dsh_prelude::anyhow::Result<()> {
+        let tools = ctx
+            .get::<dsh_core_tools::units::u022a::ToolRegistry>("tools")
+            .ok_or_else(|| {
+                dsh_prelude::anyhow::anyhow!("tool-plugin-manager requires the `tools` service")
+            })?;
+        let manager = ctx
+            .get::<crate::units::u094b::manager::PluginManager>(
+                crate::units::u094b::manager::PLUGIN_MANAGER_SERVICE_KEY,
+            )
+            .ok_or_else(|| {
+                dsh_prelude::anyhow::anyhow!(
+                    "tool-plugin-manager requires the `pluginManager` service"
+                )
+            })?;
+        let authorization = ctx
+            .get::<PluginManagerAuthorizationService>(PLUGIN_MANAGER_AUTHORIZATION_SERVICE)
+            .map(|service| service.0.clone());
+        let definition = plugin_manager_tool_definition(manager, authorization)
+            .map_err(|error| dsh_prelude::anyhow::anyhow!(error.to_string()))?;
+        let mut registration = tools
+            .register(std::sync::Arc::new(definition))
+            .map_err(|error| dsh_prelude::anyhow::anyhow!(error.to_string()))?;
+        ctx.effect(move || async move {
+            registration.dispose();
+        })?;
+        Ok(())
+    }
+}
+
+/// Native Loader factory for `@deepseek-ai/dsh-plugin-manager/tools`.
+pub struct PluginManagerToolNativeFactory {
+    required: Vec<String>,
+}
+
+impl Default for PluginManagerToolNativeFactory {
+    fn default() -> Self {
+        Self {
+            required: vec![
+                "tools".into(),
+                "pluginManager".into(),
+                "sandboxPolicy".into(),
+            ],
+        }
+    }
+}
+
+impl dsh_vendor_loader::units::u101b::NativeFactory for PluginManagerToolNativeFactory {
+    fn required_services(&self) -> &[String] {
+        &self.required
+    }
+
+    fn create(
+        &self,
+        _: Value,
+    ) -> dsh_prelude::anyhow::Result<std::sync::Arc<dyn dsh_cordis::Plugin>> {
+        Ok(std::sync::Arc::new(PluginManagerToolPlugin))
+    }
+}

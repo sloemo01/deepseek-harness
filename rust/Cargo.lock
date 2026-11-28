@@ -1790,6 +1790,7 @@ dependencies = [
  "anyhow",
  "dsh-boot-app-boot",
  "dsh-boot-cmdline",
+ "dsh-boot-plugin-manager",
  "dsh-bundle-web-app",
  "dsh-cordis",
  "dsh-host",
@@ -2208,8 +2209,14 @@ name = "dsh-boot-plugin-manager"
 version = "0.0.0"
 dependencies = [
  "dsh-boot-app-boot",
+ "dsh-boot-hmr",
+ "dsh-cordis",
+ "dsh-core-tools",
  "dsh-prelude",
+ "dsh-typert-protocol",
  "dsh-util-atomic-write",
+ "dsh-util-official-bundles",
+ "dsh-vendor-loader",
  "libc",
  "regex",
  "semver",
