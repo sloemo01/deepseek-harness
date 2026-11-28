@@ -1,0 +1,31 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-entry-customization/src/client/EntryMenuContent.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "moreEntries.map(entry => <div key={entry.id} className={region === 'sidebar' ? css.sidebarEntry : undefined}>\n      <MenuItemButton current={entry.active === true} icon={region === 'sidebar' ? (\n        <span className={css.entryIcon} aria-hidden=\"true\">\n          {renderFactorySlot('sidebar.panel.icon', { id: entry.id, size: 16, active: entry.active === true })}\n        </span>\n      ) : undefined}\n      onSelect={() => { onDismiss(); onOpen(entry.id) }}>\n        <span className={css.entryName}>\n          <span className={css.entryTitle}>{entry.label}</span>\n          {entry.active === true && <IconCheckOutlineRegular size={16} className={css.activeMark} />}\n        </span>\n      </MenuItemButton>\n      {region === 'sidebar' && <span className={css.pinAnchor}>\n        <Tooltip label={t('pinTooltip')} side=\"bottom\" align=\"end\" delayMs={500} portal>\n          <Button size=\"sm\" role=\"menuitem\" className={css.pinButton} aria-label={t('pin', { name: entry.label })}\n            onClick={() => { onDismiss(); onPinnedChange(entry.id, true) }}>\n            <IconPinOutlineRegular size={14} />\n          </Button>\n        </Tooltip>\n      </span>}\n    </div>)"
+    },
+    {
+      "type": "expression",
+      "text": "browsable && <MenuItemButton separatorBefore={moreEntries.length > 0} icon={<IconPluginPinwheelOutlineRegular size={16} />}\n      onSelect={() => { onDismiss(); browsePlugins() }}>\n      {t('install')}\n    </MenuItemButton>"
+    },
+    {
+      "type": "element",
+      "tag": "MenuItemButton",
+      "props": {
+        "icon": "{<IconPlusOutlineRegular size={16} />}",
+        "separatorBefore": "{!browsable && moreEntries.length > 0}",
+        "onSelect": "{() => { onDismiss(); createPlugin() }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('create')"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-entry-customization/src/client/EntryMenuContent.tsx",
+      "lines": 72,
+      "bytes": 3773
+    },
+    {
+      "path": "packages/client/ui-entry-customization/src/client/index.ts",
+      "lines": 67,
+      "bytes": 3390
+    },
+    {
+      "path": "packages/client/ui-entry-customization/src/client/locales.ts",
+      "lines": 88,
+      "bytes": 4706
+    },
+    {
+      "path": "packages/client/ui-entry-customization/src/css-modules.d.ts",
+      "lines": 6,
+      "bytes": 164
+    },
+    {
+      "path": "packages/client/ui-entry-customization/src/index.ts",
+      "lines": 3,
+      "bytes": 99
+    },
+    {
+      "path": "packages/client/ui-entry-customization/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 135
+    }
+  ],
+  "interfaces": [
+    "EntryMenuInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "EntryRegion",
+    "EntryMenuContentProps"
+  ],
+  "functions": [
+    "EntryMenuContent",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 1
+}

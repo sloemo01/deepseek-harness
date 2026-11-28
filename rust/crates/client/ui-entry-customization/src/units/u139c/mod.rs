@@ -1,8 +1,25 @@
 //! More-menu row projection and region-specific commands.
 
 mod copy;
+pub mod plugin;
+mod store;
 mod view;
-pub use view::{EntryIcon, MenuAction, creator_prompt, menu_content};
+
+pub use plugin::{
+    CREATOR_PRESET, EntryCustomizationDeps, EntryCustomizationPlugin, EntryMenuHooks,
+    EntryMenuInjected, EntryMenuSurface, FixedEntryCopy, INJECT, LOCALE_NAMESPACE,
+    MORE_MENU_ITEM_CLICK, REGISTRATION_ID, SlotRegistration, host_apply,
+};
+pub use store::{Disposer, SnapshotStore};
+pub use view::{
+    EntryFocusHandles, EntryFocusLookup, EntryIcon, MenuAction, creator_prompt, menu_content,
+    menu_content_with_focus, menu_content_with_hover_capability,
+};
+
+/// Exact namespace dictionary lookup, without fallback.
+pub fn localized_message(locale: dsh_ui_prelude::Locale, key: &str) -> Option<&'static str> {
+    copy::lookup(locale, key)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Region {
@@ -75,13 +92,15 @@ pub fn rows<'a>(region: Region, entries: &'a [Entry<'a>], browsable: bool) -> Ve
     rows
 }
 
+/// Owner callbacks consumed by `EntryMenuContent`. `browse_plugins` and
+/// `create_plugin` are the complete injected callbacks, so analytics and the
+/// Workspace request belong to their implementation rather than to row selection.
 pub trait MenuHost {
     fn dismiss(&mut self);
     fn open(&mut self, id: &str);
-    fn pin(&mut self, id: &str);
-    fn track(&mut self, region: &'static str, action: &'static str);
-    fn browse(&mut self);
-    fn append_draft(&mut self, preset: &'static str, prompt_key: &'static str);
+    fn pinned_change(&mut self, id: &str, pinned: bool);
+    fn browse_plugins(&mut self);
+    fn create_plugin(&mut self);
 }
 
 #[derive(Clone, Copy)]
@@ -92,25 +111,58 @@ pub enum Action<'a> {
     Create,
 }
 
-pub fn select(host: &mut impl MenuHost, region: Region, action: Action<'_>) {
+/// Row activation ordering shared by click and keyboard selection: every row
+/// dismisses its owner menu before invoking the row's callback. The pin action
+/// always pins (`onPinnedChange(id, true)`); it never navigates or toggles off.
+pub fn select(host: &mut impl MenuHost, _region: Region, action: Action<'_>) {
     host.dismiss();
     match action {
         Action::Open(id) => host.open(id),
-        Action::Pin(id) => host.pin(id),
-        Action::Browse => {
-            host.track(region.analytics(), "browse_plugins");
-            host.browse();
-        }
-        Action::Create => {
-            host.track(region.analytics(), "create_plugin");
-            host.append_draft("cordis", region.prompt_key());
-        }
+        Action::Pin(id) => host.pinned_change(id, true),
+        Action::Browse => host.browse_plugins(),
+        Action::Create => host.create_plugin(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct Host {
+        events: Vec<String>,
+    }
+
+    impl MenuHost for Host {
+        fn dismiss(&mut self) {
+            self.events.push("dismiss".into());
+        }
+        fn open(&mut self, id: &str) {
+            self.events.push(format!("open:{id}"));
+        }
+        fn pinned_change(&mut self, id: &str, pinned: bool) {
+            self.events.push(format!("pinned:{id}:{pinned}"));
+        }
+        fn browse_plugins(&mut self) {
+            self.events.push("browse".into());
+        }
+        fn create_plugin(&mut self) {
+            self.events.push("create".into());
+        }
+    }
+
+    #[test]
+    fn selection_dismisses_before_the_region_callback_and_pinning_is_explicit() {
+        for (action, tail) in [
+            (Action::Open("notes"), "open:notes"),
+            (Action::Pin("notes"), "pinned:notes:true"),
+            (Action::Browse, "browse"),
+            (Action::Create, "create"),
+        ] {
+            let mut host = Host { events: Vec::new() };
+            select(&mut host, Region::Sidebar, action);
+            assert_eq!(host.events, ["dismiss".to_owned(), tail.to_owned()]);
+        }
+    }
 
     #[test]
     fn regions_filter_the_owner_entries_and_separate_the_first_footer_row_only() {
