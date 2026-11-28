@@ -1,0 +1,1105 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:59:03.274Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/mcp/mcp-account/src/account.ts",
+      "bytes": 10457,
+      "lines": 227,
+      "imports": [
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "randomUUID",
+                "local": "randomUUID"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-connector-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountButton",
+                "local": "ConnectorAccountButton"
+              },
+              {
+                "imported": "ConnectorAccountCopy",
+                "local": "ConnectorAccountCopy"
+              },
+              {
+                "imported": "ConnectorAccountDisplay",
+                "local": "ConnectorAccountDisplay"
+              },
+              {
+                "imported": "ConnectorAccountSource",
+                "local": "ConnectorAccountSource"
+              },
+              {
+                "imported": "ConnectorAccountView",
+                "local": "ConnectorAccountView"
+              },
+              {
+                "imported": "ConnectorOperationId",
+                "local": "ConnectorOperationId"
+              },
+              {
+                "imported": "ConnectorOperationResult",
+                "local": "ConnectorOperationResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-mcp-client/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpAuthorizationReason",
+                "local": "McpAuthorizationReason"
+              },
+              {
+                "imported": "McpOAuthAttemptId",
+                "local": "McpOAuthAttemptId"
+              },
+              {
+                "imported": "McpOAuthAttemptView",
+                "local": "McpOAuthAttemptView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-mcp-manager",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-mcp-manager/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpManagedServerView",
+                "local": "McpManagedServerView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "text",
+                "local": "text"
+              },
+              {
+                "imported": "McpAccountKey",
+                "local": "McpAccountKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpAccountCopy",
+                "local": "McpAccountCopy"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "McpAccountKind",
+        "McpAccountView",
+        "ServerAccount",
+        "present",
+        "sectionCopy"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "McpAccountKind",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type McpAccountKind = 'connect' | 'sign-out' | 'retry'",
+          "aliasType": "'connect' | 'sign-out' | 'retry'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Running",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Running = Exclude<McpOAuthAttemptView['phase'], 'authorized' | 'cancelled' | 'failed'>",
+          "aliasType": "Exclude<McpOAuthAttemptView['phase'], 'authorized' | 'cancelled' | 'failed'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "McpAccountView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type McpAccountView = ConnectorAccountView<McpManagedServerView | undefined, McpAccountKind, Running>",
+          "aliasType": "ConnectorAccountView<McpManagedServerView | undefined, McpAccountKind, Running>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isRunning",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isRunning(phase: McpOAuthAttemptView['phase']): phase is Running {\n  return phase !== 'authorized' && phase !== 'cancelled' && phase !== 'failed'\n}",
+          "params": [
+            {
+              "name": "phase",
+              "type": "McpOAuthAttemptView['phase']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "phase is Running",
+          "body": "{\n  return phase !== 'authorized' && phase !== 'cancelled' && phase !== 'failed'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "operationId",
+          "exported": false,
+          "modifiers": [],
+          "text": "function operationId(id: string): ConnectorOperationId {\n  return brandString<ConnectorOperationId>(id)\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorOperationId",
+          "body": "{\n  return brandString<ConnectorOperationId>(id)\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ServerAccount",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ServerAccount implements ConnectorAccountSource<McpAccountView> {\n  /** The latest sign-out or restart the page ran, until the next authorization starts. */\n  private finished: ConnectorOperationResult<McpAccountKind> | undefined\n  private readonly listeners = new Set<() => void>()\n\n  /**\n   * @param ctx - the context carrying the MCP manager.\n   * @param server - the server's name with the manager.\n   */\n  constructor(private readonly ctx: Context, private readonly server: string) {}\n\n  /** @returns the server's view, with a running authorization as the operation and the latest finished operation. */\n  snapshot(): McpAccountView {\n    const account = this.ctx.mcpManager.list().find(view => view.name === this.server)\n    const attempt = account?.authorization\n    if (attempt === undefined) return { account, ...this.finished === undefined ? {} : { result: this.finished } }\n    const id = operationId(attempt.id)\n    const { phase } = attempt\n    if (isRunning(phase)) {\n      const link = attempt.authorizationUrl === undefined ? {} : { authorizationUrl: attempt.authorizationUrl }\n      return { account, operation: { id, kind: 'connect', phase, cancellable: true, ...link } }\n    }\n    return { account, result: this.finished ?? { id, kind: 'connect', outcome: phase === 'authorized' ? 'succeeded' : phase } }\n  }\n\n  /**\n   * @param listener - called after each change of the server's status or authorization, and after the page's sign-out\n   *   or restart.\n   * @returns a disposer that stops the calls.\n   */\n  observe(listener: () => void): () => void {\n    this.listeners.add(listener)\n    const stop = this.ctx.on('mcp-manager/status', (name) => { if (name === this.server) listener() })\n    return () => {\n      this.listeners.delete(listener)\n      stop()\n    }\n  }\n\n  /** The manager publishes every change of the server, so there is nothing to check. */\n  refresh(): void {\n    // The view is always current.\n  }\n\n  /**\n   * @param kind - the page operation.\n   * @returns the authorization attempt's identity, or a new identity once a sign-out or restart has finished.\n   * @throws what the manager throws, such as for a server without OAuth or whose configuration is changing.\n   */\n  async start(kind: McpAccountKind): Promise<ConnectorOperationId> {\n    switch (kind) {\n      case 'connect':\n        this.finished = undefined\n        return operationId((await this.ctx.mcpManager.startAuthorization(this.server)).id)\n      case 'sign-out':\n        await this.ctx.mcpManager.signOut(this.server)\n        return this.finish(kind)\n      case 'retry':\n        await this.ctx.mcpManager.restart(this.server)\n        return this.finish(kind)\n      /* v8 ignore next -- closed operation kind union */\n      default: return assertNever(kind)\n    }\n  }\n\n  /**\n   * @param id - the authorization to cancel; the manager ignores any other identity.\n   * @returns after the authorization's work drains.\n   */\n  async cancel(id: ConnectorOperationId): Promise<void> {\n    await this.ctx.mcpManager.cancelAuthorization(this.server, brandString<McpOAuthAttemptId>(id))\n  }\n\n  private finish(kind: Exclude<McpAccountKind, 'connect'>): ConnectorOperationId {\n    const id = operationId(randomUUID())\n    this.finished = { id, kind, outcome: 'succeeded' }\n    for (const listener of this.listeners) listener()\n    return id\n  }\n}",
+          "heritage": [
+            "implements ConnectorAccountSource<McpAccountView>"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "finished",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ConnectorOperationResult<McpAccountKind> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "listeners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<() => void>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "server",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "snapshot",
+              "modifiers": [],
+              "type": "McpAccountView",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "McpAccountView",
+              "body": "{\n    const account = this.ctx.mcpManager.list().find(view => view.name === this.server)\n    const attempt = account?.authorization\n    if (attempt === undefined) return { account, ...this.finished === undefined ? {} : { result: this.finished } }\n    const id = operationId(attempt.id)\n    const { phase } = attempt\n    if (isRunning(phase)) {\n      const link = attempt.authorizationUrl === undefined ? {} : { authorizationUrl: attempt.authorizationUrl }\n      return { account, operation: { id, kind: 'connect', phase, cancellable: true, ...link } }\n    }\n    return { account, result: this.finished ?? { id, kind: 'connect', outcome: phase === 'authorized' ? 'succeeded' : phase } }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observe",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "listener",
+                  "type": "() => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    this.listeners.add(listener)\n    const stop = this.ctx.on('mcp-manager/status', (name) => { if (name === this.server) listener() })\n    return () => {\n      this.listeners.delete(listener)\n      stop()\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "refresh",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    // The view is always current.\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "start",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ConnectorOperationId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "kind",
+                  "type": "McpAccountKind",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ConnectorOperationId>",
+              "body": "{\n    switch (kind) {\n      case 'connect':\n        this.finished = undefined\n        return operationId((await this.ctx.mcpManager.startAuthorization(this.server)).id)\n      case 'sign-out':\n        await this.ctx.mcpManager.signOut(this.server)\n        return this.finish(kind)\n      case 'retry':\n        await this.ctx.mcpManager.restart(this.server)\n        return this.finish(kind)\n      /* v8 ignore next -- closed operation kind union */\n      default: return assertNever(kind)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cancel",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "ConnectorOperationId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.ctx.mcpManager.cancelAuthorization(this.server, brandString<McpOAuthAttemptId>(id))\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "finish",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ConnectorOperationId",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "kind",
+                  "type": "Exclude<McpAccountKind, 'connect'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ConnectorOperationId",
+              "body": "{\n    const id = operationId(randomUUID())\n    this.finished = { id, kind, outcome: 'succeeded' }\n    for (const listener of this.listeners) listener()\n    return id\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CONNECT = { kind: 'start', operation: 'connect' } as const",
+          "variables": [
+            {
+              "name": "CONNECT",
+              "type": null,
+              "initializer": "{ kind: 'start', operation: 'connect' } as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CANCEL: ConnectorAccountButton = { label: text('action.cancel'), command: { kind: 'cancel' }, variant: 'ghost' }",
+          "variables": [
+            {
+              "name": "CANCEL",
+              "type": "ConnectorAccountButton",
+              "initializer": "{ label: text('action.cancel'), command: { kind: 'cancel' }, variant: 'ghost' }"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "connecting",
+          "exported": false,
+          "modifiers": [],
+          "text": "function connecting(status: McpAccountKey, detail: LocalizedText, buttons: readonly ConnectorAccountButton[]): ConnectorAccountDisplay {\n  return { phase: 'connecting', status: text(status), badge: text('badge.connecting'), detail, buttons, notes: [] }\n}",
+          "params": [
+            {
+              "name": "status",
+              "type": "McpAccountKey",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "detail",
+              "type": "LocalizedText",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "buttons",
+              "type": "readonly ConnectorAccountButton[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountDisplay",
+          "body": "{\n  return { phase: 'connecting', status: text(status), badge: text('badge.connecting'), detail, buttons, notes: [] }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "unavailable",
+          "exported": false,
+          "modifiers": [],
+          "text": "function unavailable(retryable: boolean, failure: Pick<ConnectorAccountDisplay, 'failure'>): ConnectorAccountDisplay {\n  const buttons = retryable ? [{ label: text('action.retry'), command: { kind: 'start', operation: 'retry' } } as const] : []\n  return {\n    phase: 'unavailable', status: text('status.unavailable'), badge: text('badge.unavailable'), detail: text('detail.unavailable'),\n    buttons, notes: [], ...failure,\n  }\n}",
+          "params": [
+            {
+              "name": "retryable",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "failure",
+              "type": "Pick<ConnectorAccountDisplay, 'failure'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountDisplay",
+          "body": "{\n  const buttons = retryable ? [{ label: text('action.retry'), command: { kind: 'start', operation: 'retry' } } as const] : []\n  return {\n    phase: 'unavailable', status: text('status.unavailable'), badge: text('badge.unavailable'), detail: text('detail.unavailable'),\n    buttons, notes: [], ...failure,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "reconnectDetail",
+          "exported": false,
+          "modifiers": [],
+          "text": "function reconnectDetail(reason: Exclude<McpAuthorizationReason, 'missing'>, copy: McpAccountCopy): LocalizedText {\n  switch (reason) {\n    case 'rejected': return copy.detail.rejected\n    case 'scope': return copy.detail.scope\n    case 'expired': return text('detail.reconnect.expired')\n    case 'binding': return text('detail.reconnect.binding')\n    /* v8 ignore next -- closed reason union */\n    default: return assertNever(reason)\n  }\n}",
+          "params": [
+            {
+              "name": "reason",
+              "type": "Exclude<McpAuthorizationReason, 'missing'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "copy",
+              "type": "McpAccountCopy",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "LocalizedText",
+          "body": "{\n  switch (reason) {\n    case 'rejected': return copy.detail.rejected\n    case 'scope': return copy.detail.scope\n    case 'expired': return text('detail.reconnect.expired')\n    case 'binding': return text('detail.reconnect.binding')\n    /* v8 ignore next -- closed reason union */\n    default: return assertNever(reason)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "present",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function present(view: McpAccountView, copy: McpAccountCopy): ConnectorAccountDisplay {\n  const server = view.account\n  if (server === undefined) return { phase: 'checking', status: text('status.checking'), buttons: [], notes: [] }\n  const attempt = server.authorization\n  switch (attempt?.phase) {\n    case 'waiting-browser':\n      return connecting('status.waiting-browser', copy.detail.waitingBrowser, [\n        { label: text('action.open'), command: { kind: 'open' }, variant: 'primary' }, CANCEL,\n      ])\n    case 'starting':\n    case 'exchanging':\n    case 'committing':\n      return connecting('status.authorizing', copy.detail.authorizing, [CANCEL])\n    default:\n      break\n  }\n  const failure = attempt?.phase === 'failed' ? { failure: { text: text('failed') } } : {}\n  const status = server.status\n  switch (status.state) {\n    case 'connected': {\n      const signOut = text('action.signOut')\n      return {\n        phase: 'connected', status: text('status.connected'), badge: text('badge.connected'), detail: copy.detail.connected, notes: [],\n        buttons: [\n          // Authorizing again changes the account or workspace; the manager keeps the saved grant until the new one is saved.\n          { label: text('action.reauthorize'), command: CONNECT },\n          {\n            label: signOut, command: { kind: 'start', operation: 'sign-out' },\n            confirm: { title: copy.signOut.title, body: copy.signOut.body, label: signOut },\n          },\n        ],\n      }\n    }\n    case 'connecting':\n    case 'reconnecting':\n      return connecting('status.connecting', copy.detail.connecting, [])\n    case 'waiting-authorization':\n      return status.reason === 'missing'\n        ? {\n          phase: 'disconnected', status: text('status.disconnected'), badge: text('badge.disconnected'), detail: copy.detail.disconnected,\n          buttons: [{ label: copy.connect, command: CONNECT, variant: 'primary' }], connect: CONNECT, notes: [], ...failure,\n        }\n        : {\n          phase: 'disconnected', status: text('status.reconnect'), badge: text('badge.reconnect'), detail: reconnectDetail(status.reason, copy),\n          buttons: [{ label: text('action.reconnect'), command: CONNECT, variant: 'primary' }], connect: CONNECT, notes: [], ...failure,\n        }\n    // A restart recovers a closed server; a credential update or re-enabling the entry recovers the next two.\n    case 'closed':\n      return unavailable(true, failure)\n    case 'waiting-credentials':\n    case 'disabled':\n      return unavailable(false, failure)\n    // Only a Host restart recovers incomplete cleanup.\n    case 'failed':\n      return unavailable(status.reason !== 'cleanup' && status.reason !== 'unclosed-generation', failure)\n    /* v8 ignore next -- closed managed status union */\n    default:\n      return assertNever(status)\n  }\n}",
+          "params": [
+            {
+              "name": "view",
+              "type": "McpAccountView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "copy",
+              "type": "McpAccountCopy",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountDisplay",
+          "body": "{\n  const server = view.account\n  if (server === undefined) return { phase: 'checking', status: text('status.checking'), buttons: [], notes: [] }\n  const attempt = server.authorization\n  switch (attempt?.phase) {\n    case 'waiting-browser':\n      return connecting('status.waiting-browser', copy.detail.waitingBrowser, [\n        { label: text('action.open'), command: { kind: 'open' }, variant: 'primary' }, CANCEL,\n      ])\n    case 'starting':\n    case 'exchanging':\n    case 'committing':\n      return connecting('status.authorizing', copy.detail.authorizing, [CANCEL])\n    default:\n      break\n  }\n  const failure = attempt?.phase === 'failed' ? { failure: { text: text('failed') } } : {}\n  const status = server.status\n  switch (status.state) {\n    case 'connected': {\n      const signOut = text('action.signOut')\n      return {\n        phase: 'connected', status: text('status.connected'), badge: text('badge.connected'), detail: copy.detail.connected, notes: [],\n        buttons: [\n          // Authorizing again changes the account or workspace; the manager keeps the saved grant until the new one is saved.\n          { label: text('action.reauthorize'), command: CONNECT },\n          {\n            label: signOut, command: { kind: 'start', operation: 'sign-out' },\n            confirm: { title: copy.signOut.title, body: copy.signOut.body, label: signOut },\n          },\n        ],\n      }\n    }\n    case 'connecting':\n    case 'reconnecting':\n      return connecting('status.connecting', copy.detail.connecting, [])\n    case 'waiting-authorization':\n      return status.reason === 'missing'\n        ? {\n          phase: 'disconnected', status: text('status.disconnected'), badge: text('badge.disconnected'), detail: copy.detail.disconnected,\n          buttons: [{ label: copy.connect, command: CONNECT, variant: 'primary' }], connect: CONNECT, notes: [], ...failure,\n        }\n        : {\n          phase: 'disconnected', status: text('status.reconnect'), badge: text('badge.reconnect'), detail: reconnectDetail(status.reason, copy),\n          buttons: [{ label: text('action.reconnect'), command: CONNECT, variant: 'primary' }], connect: CONNECT, notes: [], ...failure,\n        }\n    // A restart recovers a closed server; a credential update or re-enabling the entry recovers the next two.\n    case 'closed':\n      return unavailable(true, failure)\n    case 'waiting-credentials':\n    case 'disabled':\n      return unavailable(false, failure)\n    // Only a Host restart recovers incomplete cleanup.\n    case 'failed':\n      return unavailable(status.reason !== 'cleanup' && status.reason !== 'unclosed-generation', failure)\n    /* v8 ignore next -- closed managed status union */\n    default:\n      return assertNever(status)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sectionCopy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function sectionCopy(copy: McpAccountCopy): ConnectorAccountCopy {\n  return {\n    title: copy.title, hint: text('hostBrowser'),\n    activation: { title: copy.activation.title, body: copy.activation.body, connect: copy.connect },\n  }\n}",
+          "params": [
+            {
+              "name": "copy",
+              "type": "McpAccountCopy",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountCopy",
+          "body": "{\n  return {\n    title: copy.title, hint: text('hostBrowser'),\n    activation: { title: copy.activation.title, body: copy.activation.body, connect: copy.connect },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/mcp/mcp-account/src/index.ts",
+      "bytes": 2375,
+      "lines": 52,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-connector-account",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-mcp-manager",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./account.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "present",
+                "local": "present"
+              },
+              {
+                "imported": "sectionCopy",
+                "local": "sectionCopy"
+              },
+              {
+                "imported": "ServerAccount",
+                "local": "ServerAccount"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpAccountRegistration",
+                "local": "McpAccountRegistration"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "McpAccounts"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type * from './types.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** MCP connector accounts on the Plugins page. */\n    mcpAccounts: McpAccounts\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** MCP connector accounts on the Plugins page. */\n    mcpAccounts: McpAccounts\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "McpAccounts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "DefaultKeyword"
+          ],
+          "text": "export default class McpAccounts extends Service {\n  static inject = ['mcpManager', 'connectorAccounts']\n\n  /** A service method's `this.ctx` is the caller's context, so the accounts reach the manager and the registry through this one. */\n  private readonly ownerContext: Context\n\n  /** @param ctx - the Host context carrying the MCP manager and the connector account registry. */\n  constructor(ctx: Context) {\n    super(ctx, 'mcpAccounts')\n    this.ownerContext = ctx\n  }\n\n  /**\n   * Show one connector's server account on its bundle page for as long as the returned disposer has not run. The\n   * account's key is `mcp:<server>`.\n   * @param registration - the server name, the bundle package, and the connector's text.\n   * @returns the registry's idempotent disposer, which withdraws the account.\n   * @throws when another account already uses the server or the package.\n   */\n  register(registration: McpAccountRegistration): () => void {\n    const { server, packageName, copy } = registration\n    return this.ownerContext.connectorAccounts.register({\n      key: `mcp:${server}`, packageName, source: new ServerAccount(this.ownerContext, server), copy: sectionCopy(copy),\n      operations: [{ kind: 'connect', notice: copy.notice.connected }, { kind: 'sign-out', notice: copy.notice.signedOut }, { kind: 'retry' }],\n      present: view => present(view, copy),\n    })\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['mcpManager', 'connectorAccounts']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ownerContext",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Context",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'mcpAccounts')\n    this.ownerContext = ctx\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "registration",
+                  "type": "McpAccountRegistration",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const { server, packageName, copy } = registration\n    return this.ownerContext.connectorAccounts.register({\n      key: `mcp:${server}`, packageName, source: new ServerAccount(this.ownerContext, server), copy: sectionCopy(copy),\n      operations: [{ kind: 'connect', notice: copy.notice.connected }, { kind: 'sign-out', notice: copy.notice.signedOut }, { kind: 'retry' }],\n      present: view => present(view, copy),\n    })\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/mcp/mcp-account/src/locales.ts",
+      "bytes": 11844,
+      "lines": 239,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "McpAccountKey",
+        "text"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const zh = {\n  'status.checking': '正在检查连接',\n  'status.disconnected': '未连接',\n  'status.waiting-browser': '等待你在浏览器中确认',\n  'status.authorizing': '正在连接',\n  'status.connecting': '正在连接',\n  'status.connected': '已连接',\n  'status.reconnect': '需要重新连接',\n  'status.unavailable': '暂时无法连接',\n  'detail.reconnect.expired': '授权已过期，请重新连接。',\n  'detail.reconnect.binding': '授权与当前设置不再匹配，请重新连接。',\n  'detail.unavailable': '已保留现有授权，可以稍后重试。',\n  hostBrowser: '授权需要在运行 DSH 的这台电脑上的浏览器中完成。',\n  failed: '授权未完成，请重试',\n  'action.reconnect': '重新连接',\n  'action.open': '打开授权页面',\n  'action.cancel': '取消',\n  'action.signOut': '退出登录',\n  'action.reauthorize': '重新授权',\n  'action.retry': '重试',\n  'badge.connected': '已连接',\n  'badge.disconnected': '未连接',\n  'badge.reconnect': '需要重新连接',\n  'badge.unavailable': '暂时无法连接',\n  'badge.connecting': '连接中',\n}",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  'status.checking': '正在检查连接',\n  'status.disconnected': '未连接',\n  'status.waiting-browser': '等待你在浏览器中确认',\n  'status.authorizing': '正在连接',\n  'status.connecting': '正在连接',\n  'status.connected': '已连接',\n  'status.reconnect': '需要重新连接',\n  'status.unavailable': '暂时无法连接',\n  'detail.reconnect.expired': '授权已过期，请重新连接。',\n  'detail.reconnect.binding': '授权与当前设置不再匹配，请重新连接。',\n  'detail.unavailable': '已保留现有授权，可以稍后重试。',\n  hostBrowser: '授权需要在运行 DSH 的这台电脑上的浏览器中完成。',\n  failed: '授权未完成，请重试',\n  'action.reconnect': '重新连接',\n  'action.open': '打开授权页面',\n  'action.cancel': '取消',\n  'action.signOut': '退出登录',\n  'action.reauthorize': '重新授权',\n  'action.retry': '重试',\n  'badge.connected': '已连接',\n  'badge.disconnected': '未连接',\n  'badge.reconnect': '需要重新连接',\n  'badge.unavailable': '暂时无法连接',\n  'badge.connecting': '连接中',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "McpAccountKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type McpAccountKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const en: Record<McpAccountKey, string> = {\n  'status.checking': 'Checking connection',\n  'status.disconnected': 'Not connected',\n  'status.waiting-browser': 'Waiting for you to confirm in the browser',\n  'status.authorizing': 'Connecting',\n  'status.connecting': 'Connecting',\n  'status.connected': 'Connected',\n  'status.reconnect': 'Reconnection needed',\n  'status.unavailable': 'Cannot connect right now',\n  'detail.reconnect.expired': 'The authorization has expired. Connect again.',\n  'detail.reconnect.binding': 'The authorization no longer matches the current settings. Connect again.',\n  'detail.unavailable': 'The existing authorization is kept. Try again later.',\n  hostBrowser: 'Authorization must be completed in a browser on the computer running DSH.',\n  failed: 'Authorization was not completed. Try again.',\n  'action.reconnect': 'Connect again',\n  'action.open': 'Open authorization page',\n  'action.cancel': 'Cancel',\n  'action.signOut': 'Sign out',\n  'action.reauthorize': 'Authorize again',\n  'action.retry': 'Retry',\n  'badge.connected': 'Connected',\n  'badge.disconnected': 'Not connected',\n  'badge.reconnect': 'Reconnect',\n  'badge.unavailable': 'Unavailable',\n  'badge.connecting': 'Connecting',\n}",
+          "variables": [
+            {
+              "name": "en",
+              "type": "Record<McpAccountKey, string>",
+              "initializer": "{\n  'status.checking': 'Checking connection',\n  'status.disconnected': 'Not connected',\n  'status.waiting-browser': 'Waiting for you to confirm in the browser',\n  'status.authorizing': 'Connecting',\n  'status.connecting': 'Connecting',\n  'status.connected': 'Connected',\n  'status.reconnect': 'Reconnection needed',\n  'status.unavailable': 'Cannot connect right now',\n  'detail.reconnect.expired': 'The authorization has expired. Connect again.',\n  'detail.reconnect.binding': 'The authorization no longer matches the current settings. Connect again.',\n  'detail.unavailable': 'The existing authorization is kept. Try again later.',\n  hostBrowser: 'Authorization must be completed in a browser on the computer running DSH.',\n  failed: 'Authorization was not completed. Try again.',\n  'action.reconnect': 'Connect again',\n  'action.open': 'Open authorization page',\n  'action.cancel': 'Cancel',\n  'action.signOut': 'Sign out',\n  'action.reauthorize': 'Authorize again',\n  'action.retry': 'Retry',\n  'badge.connected': 'Connected',\n  'badge.disconnected': 'Not connected',\n  'badge.reconnect': 'Reconnect',\n  'badge.unavailable': 'Unavailable',\n  'badge.connecting': 'Connecting',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ja: Record<McpAccountKey, string> = {\n  'status.checking': '接続を確認中',\n  'status.disconnected': '未接続',\n  'status.waiting-browser': 'ブラウザーでの確認を待っています',\n  'status.authorizing': '接続中',\n  'status.connecting': '接続中',\n  'status.connected': '接続済み',\n  'status.reconnect': '再接続が必要です',\n  'status.unavailable': '現在接続できません',\n  'detail.reconnect.expired': '認可の有効期限が切れました。再度接続してください。',\n  'detail.reconnect.binding': '認可が現在の設定と一致しなくなりました。再度接続してください。',\n  'detail.unavailable': '現在の認可は保持されています。しばらくしてから再試行してください。',\n  hostBrowser: '認可は、DSH を実行しているコンピューターのブラウザーで完了する必要があります。',\n  failed: '認可が完了しませんでした。もう一度お試しください。',\n  'action.reconnect': '再接続',\n  'action.open': '認可ページを開く',\n  'action.cancel': 'キャンセル',\n  'action.signOut': 'サインアウト',\n  'action.reauthorize': '再認可',\n  'action.retry': '再試行',\n  'badge.connected': '接続済み',\n  'badge.disconnected': '未接続',\n  'badge.reconnect': '要再接続',\n  'badge.unavailable': '利用不可',\n  'badge.connecting': '接続中',\n}",
+          "variables": [
+            {
+              "name": "ja",
+              "type": "Record<McpAccountKey, string>",
+              "initializer": "{\n  'status.checking': '接続を確認中',\n  'status.disconnected': '未接続',\n  'status.waiting-browser': 'ブラウザーでの確認を待っています',\n  'status.authorizing': '接続中',\n  'status.connecting': '接続中',\n  'status.connected': '接続済み',\n  'status.reconnect': '再接続が必要です',\n  'status.unavailable': '現在接続できません',\n  'detail.reconnect.expired': '認可の有効期限が切れました。再度接続してください。',\n  'detail.reconnect.binding': '認可が現在の設定と一致しなくなりました。再度接続してください。',\n  'detail.unavailable': '現在の認可は保持されています。しばらくしてから再試行してください。',\n  hostBrowser: '認可は、DSH を実行しているコンピューターのブラウザーで完了する必要があります。',\n  failed: '認可が完了しませんでした。もう一度お試しください。',\n  'action.reconnect': '再接続',\n  'action.open': '認可ページを開く',\n  'action.cancel': 'キャンセル',\n  'action.signOut': 'サインアウト',\n  'action.reauthorize': '再認可',\n  'action.retry': '再試行',\n  'badge.connected': '接続済み',\n  'badge.disconnected': '未接続',\n  'badge.reconnect': '要再接続',\n  'badge.unavailable': '利用不可',\n  'badge.connecting': '接続中',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const es: Record<McpAccountKey, string> = {\n  'status.checking': 'Comprobando la conexión',\n  'status.disconnected': 'No conectado',\n  'status.waiting-browser': 'Esperando su confirmación en el navegador',\n  'status.authorizing': 'Conectando',\n  'status.connecting': 'Conectando',\n  'status.connected': 'Conectado',\n  'status.reconnect': 'Se necesita volver a conectar',\n  'status.unavailable': 'No se puede conectar en este momento',\n  'detail.reconnect.expired': 'La autorización ha caducado. Vuelva a conectar.',\n  'detail.reconnect.binding': 'La autorización ya no coincide con la configuración actual. Vuelva a conectar.',\n  'detail.unavailable': 'Se conserva la autorización actual. Inténtelo de nuevo más tarde.',\n  hostBrowser: 'La autorización debe completarse en un navegador de la computadora donde se ejecuta DSH.',\n  failed: 'La autorización no se completó. Inténtelo de nuevo.',\n  'action.reconnect': 'Volver a conectar',\n  'action.open': 'Abrir página de autorización',\n  'action.cancel': 'Cancelar',\n  'action.signOut': 'Cerrar sesión',\n  'action.reauthorize': 'Volver a autorizar',\n  'action.retry': 'Reintentar',\n  'badge.connected': 'Conectado',\n  'badge.disconnected': 'No conectado',\n  'badge.reconnect': 'Reconectar',\n  'badge.unavailable': 'No disponible',\n  'badge.connecting': 'Conectando',\n}",
+          "variables": [
+            {
+              "name": "es",
+              "type": "Record<McpAccountKey, string>",
+              "initializer": "{\n  'status.checking': 'Comprobando la conexión',\n  'status.disconnected': 'No conectado',\n  'status.waiting-browser': 'Esperando su confirmación en el navegador',\n  'status.authorizing': 'Conectando',\n  'status.connecting': 'Conectando',\n  'status.connected': 'Conectado',\n  'status.reconnect': 'Se necesita volver a conectar',\n  'status.unavailable': 'No se puede conectar en este momento',\n  'detail.reconnect.expired': 'La autorización ha caducado. Vuelva a conectar.',\n  'detail.reconnect.binding': 'La autorización ya no coincide con la configuración actual. Vuelva a conectar.',\n  'detail.unavailable': 'Se conserva la autorización actual. Inténtelo de nuevo más tarde.',\n  hostBrowser: 'La autorización debe completarse en un navegador de la computadora donde se ejecuta DSH.',\n  failed: 'La autorización no se completó. Inténtelo de nuevo.',\n  'action.reconnect': 'Volver a conectar',\n  'action.open': 'Abrir página de autorización',\n  'action.cancel': 'Cancelar',\n  'action.signOut': 'Cerrar sesión',\n  'action.reauthorize': 'Volver a autorizar',\n  'action.retry': 'Reintentar',\n  'badge.connected': 'Conectado',\n  'badge.disconnected': 'No conectado',\n  'badge.reconnect': 'Reconectar',\n  'badge.unavailable': 'No disponible',\n  'badge.connecting': 'Conectando',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const fr: Record<McpAccountKey, string> = {\n  'status.checking': 'Vérification de la connexion',\n  'status.disconnected': 'Non connecté',\n  'status.waiting-browser': 'En attente de votre confirmation dans le navigateur',\n  'status.authorizing': 'Connexion en cours',\n  'status.connecting': 'Connexion en cours',\n  'status.connected': 'Connecté',\n  'status.reconnect': 'Reconnexion nécessaire',\n  'status.unavailable': 'Connexion impossible pour le moment',\n  'detail.reconnect.expired': 'L’autorisation a expiré. Reconnectez-vous.',\n  'detail.reconnect.binding': 'L’autorisation ne correspond plus aux paramètres actuels. Reconnectez-vous.',\n  'detail.unavailable': 'L’autorisation existante est conservée. Réessayez plus tard.',\n  hostBrowser: 'L’autorisation doit être effectuée dans un navigateur de l’ordinateur qui exécute DSH.',\n  failed: 'L’autorisation n’a pas abouti. Réessayez.',\n  'action.reconnect': 'Se reconnecter',\n  'action.open': 'Ouvrir la page d’autorisation',\n  'action.cancel': 'Annuler',\n  'action.signOut': 'Se déconnecter',\n  'action.reauthorize': 'Autoriser à nouveau',\n  'action.retry': 'Réessayer',\n  'badge.connected': 'Connecté',\n  'badge.disconnected': 'Non connecté',\n  'badge.reconnect': 'À reconnecter',\n  'badge.unavailable': 'Indisponible',\n  'badge.connecting': 'Connexion en cours',\n}",
+          "variables": [
+            {
+              "name": "fr",
+              "type": "Record<McpAccountKey, string>",
+              "initializer": "{\n  'status.checking': 'Vérification de la connexion',\n  'status.disconnected': 'Non connecté',\n  'status.waiting-browser': 'En attente de votre confirmation dans le navigateur',\n  'status.authorizing': 'Connexion en cours',\n  'status.connecting': 'Connexion en cours',\n  'status.connected': 'Connecté',\n  'status.reconnect': 'Reconnexion nécessaire',\n  'status.unavailable': 'Connexion impossible pour le moment',\n  'detail.reconnect.expired': 'L’autorisation a expiré. Reconnectez-vous.',\n  'detail.reconnect.binding': 'L’autorisation ne correspond plus aux paramètres actuels. Reconnectez-vous.',\n  'detail.unavailable': 'L’autorisation existante est conservée. Réessayez plus tard.',\n  hostBrowser: 'L’autorisation doit être effectuée dans un navigateur de l’ordinateur qui exécute DSH.',\n  failed: 'L’autorisation n’a pas abouti. Réessayez.',\n  'action.reconnect': 'Se reconnecter',\n  'action.open': 'Ouvrir la page d’autorisation',\n  'action.cancel': 'Annuler',\n  'action.signOut': 'Se déconnecter',\n  'action.reauthorize': 'Autoriser à nouveau',\n  'action.retry': 'Réessayer',\n  'badge.connected': 'Connecté',\n  'badge.disconnected': 'Non connecté',\n  'badge.reconnect': 'À reconnecter',\n  'badge.unavailable': 'Indisponible',\n  'badge.connecting': 'Connexion en cours',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const de: Record<McpAccountKey, string> = {\n  'status.checking': 'Verbindung wird geprüft',\n  'status.disconnected': 'Nicht verbunden',\n  'status.waiting-browser': 'Warten auf Ihre Bestätigung im Browser',\n  'status.authorizing': 'Wird verbunden',\n  'status.connecting': 'Wird verbunden',\n  'status.connected': 'Verbunden',\n  'status.reconnect': 'Erneute Verbindung erforderlich',\n  'status.unavailable': 'Verbindung gerade nicht möglich',\n  'detail.reconnect.expired': 'Die Autorisierung ist abgelaufen. Verbinden Sie erneut.',\n  'detail.reconnect.binding': 'Die Autorisierung passt nicht mehr zu den aktuellen Einstellungen. Verbinden Sie erneut.',\n  'detail.unavailable': 'Die bestehende Autorisierung bleibt erhalten. Versuchen Sie es später erneut.',\n  hostBrowser: 'Die Autorisierung muss in einem Browser auf dem Computer abgeschlossen werden, auf dem DSH läuft.',\n  failed: 'Die Autorisierung wurde nicht abgeschlossen. Versuchen Sie es erneut.',\n  'action.reconnect': 'Erneut verbinden',\n  'action.open': 'Autorisierungsseite öffnen',\n  'action.cancel': 'Abbrechen',\n  'action.signOut': 'Abmelden',\n  'action.reauthorize': 'Erneut autorisieren',\n  'action.retry': 'Erneut versuchen',\n  'badge.connected': 'Verbunden',\n  'badge.disconnected': 'Nicht verbunden',\n  'badge.reconnect': 'Neu verbinden',\n  'badge.unavailable': 'Nicht verfügbar',\n  'badge.connecting': 'Wird verbunden',\n}",
+          "variables": [
+            {
+              "name": "de",
+              "type": "Record<McpAccountKey, string>",
+              "initializer": "{\n  'status.checking': 'Verbindung wird geprüft',\n  'status.disconnected': 'Nicht verbunden',\n  'status.waiting-browser': 'Warten auf Ihre Bestätigung im Browser',\n  'status.authorizing': 'Wird verbunden',\n  'status.connecting': 'Wird verbunden',\n  'status.connected': 'Verbunden',\n  'status.reconnect': 'Erneute Verbindung erforderlich',\n  'status.unavailable': 'Verbindung gerade nicht möglich',\n  'detail.reconnect.expired': 'Die Autorisierung ist abgelaufen. Verbinden Sie erneut.',\n  'detail.reconnect.binding': 'Die Autorisierung passt nicht mehr zu den aktuellen Einstellungen. Verbinden Sie erneut.',\n  'detail.unavailable': 'Die bestehende Autorisierung bleibt erhalten. Versuchen Sie es später erneut.',\n  hostBrowser: 'Die Autorisierung muss in einem Browser auf dem Computer abgeschlossen werden, auf dem DSH läuft.',\n  failed: 'Die Autorisierung wurde nicht abgeschlossen. Versuchen Sie es erneut.',\n  'action.reconnect': 'Erneut verbinden',\n  'action.open': 'Autorisierungsseite öffnen',\n  'action.cancel': 'Abbrechen',\n  'action.signOut': 'Abmelden',\n  'action.reauthorize': 'Erneut autorisieren',\n  'action.retry': 'Erneut versuchen',\n  'badge.connected': 'Verbunden',\n  'badge.disconnected': 'Nicht verbunden',\n  'badge.reconnect': 'Neu verbinden',\n  'badge.unavailable': 'Nicht verfügbar',\n  'badge.connecting': 'Wird verbunden',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ru: Record<McpAccountKey, string> = {\n  'status.checking': 'Проверка подключения',\n  'status.disconnected': 'Не подключено',\n  'status.waiting-browser': 'Ожидание вашего подтверждения в браузере',\n  'status.authorizing': 'Подключение',\n  'status.connecting': 'Подключение',\n  'status.connected': 'Подключено',\n  'status.reconnect': 'Требуется повторное подключение',\n  'status.unavailable': 'Сейчас не удаётся подключиться',\n  'detail.reconnect.expired': 'Срок действия авторизации истёк. Подключитесь снова.',\n  'detail.reconnect.binding': 'Авторизация больше не соответствует текущим настройкам. Подключитесь снова.',\n  'detail.unavailable': 'Текущая авторизация сохранена. Повторите попытку позже.',\n  hostBrowser: 'Авторизацию нужно завершить в браузере на компьютере, где запущен DSH.',\n  failed: 'Авторизация не завершена. Повторите попытку.',\n  'action.reconnect': 'Подключить снова',\n  'action.open': 'Открыть страницу авторизации',\n  'action.cancel': 'Отмена',\n  'action.signOut': 'Выйти',\n  'action.reauthorize': 'Авторизовать заново',\n  'action.retry': 'Повторить',\n  'badge.connected': 'Подключено',\n  'badge.disconnected': 'Не подключено',\n  'badge.reconnect': 'Переподключить',\n  'badge.unavailable': 'Недоступно',\n  'badge.connecting': 'Подключение',\n}",
+          "variables": [
+            {
+              "name": "ru",
+              "type": "Record<McpAccountKey, string>",
+              "initializer": "{\n  'status.checking': 'Проверка подключения',\n  'status.disconnected': 'Не подключено',\n  'status.waiting-browser': 'Ожидание вашего подтверждения в браузере',\n  'status.authorizing': 'Подключение',\n  'status.connecting': 'Подключение',\n  'status.connected': 'Подключено',\n  'status.reconnect': 'Требуется повторное подключение',\n  'status.unavailable': 'Сейчас не удаётся подключиться',\n  'detail.reconnect.expired': 'Срок действия авторизации истёк. Подключитесь снова.',\n  'detail.reconnect.binding': 'Авторизация больше не соответствует текущим настройкам. Подключитесь снова.',\n  'detail.unavailable': 'Текущая авторизация сохранена. Повторите попытку позже.',\n  hostBrowser: 'Авторизацию нужно завершить в браузере на компьютере, где запущен DSH.',\n  failed: 'Авторизация не завершена. Повторите попытку.',\n  'action.reconnect': 'Подключить снова',\n  'action.open': 'Открыть страницу авторизации',\n  'action.cancel': 'Отмена',\n  'action.signOut': 'Выйти',\n  'action.reauthorize': 'Авторизовать заново',\n  'action.retry': 'Повторить',\n  'badge.connected': 'Подключено',\n  'badge.disconnected': 'Не подключено',\n  'badge.reconnect': 'Переподключить',\n  'badge.unavailable': 'Недоступно',\n  'badge.connecting': 'Подключение',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const pt: Record<McpAccountKey, string> = {\n  'status.checking': 'Verificando a conexão',\n  'status.disconnected': 'Não conectado',\n  'status.waiting-browser': 'Aguardando sua confirmação no navegador',\n  'status.authorizing': 'Conectando',\n  'status.connecting': 'Conectando',\n  'status.connected': 'Conectado',\n  'status.reconnect': 'É necessário reconectar',\n  'status.unavailable': 'Não é possível conectar no momento',\n  'detail.reconnect.expired': 'A autorização expirou. Conecte novamente.',\n  'detail.reconnect.binding': 'A autorização não corresponde mais às configurações atuais. Conecte novamente.',\n  'detail.unavailable': 'A autorização atual foi mantida. Tente novamente mais tarde.',\n  hostBrowser: 'A autorização deve ser concluída em um navegador no computador que executa o DSH.',\n  failed: 'A autorização não foi concluída. Tente novamente.',\n  'action.reconnect': 'Conectar novamente',\n  'action.open': 'Abrir página de autorização',\n  'action.cancel': 'Cancelar',\n  'action.signOut': 'Sair',\n  'action.reauthorize': 'Autorizar novamente',\n  'action.retry': 'Tentar novamente',\n  'badge.connected': 'Conectado',\n  'badge.disconnected': 'Não conectado',\n  'badge.reconnect': 'Reconectar',\n  'badge.unavailable': 'Indisponível',\n  'badge.connecting': 'Conectando',\n}",
+          "variables": [
+            {
+              "name": "pt",
+              "type": "Record<McpAccountKey, string>",
+              "initializer": "{\n  'status.checking': 'Verificando a conexão',\n  'status.disconnected': 'Não conectado',\n  'status.waiting-browser': 'Aguardando sua confirmação no navegador',\n  'status.authorizing': 'Conectando',\n  'status.connecting': 'Conectando',\n  'status.connected': 'Conectado',\n  'status.reconnect': 'É necessário reconectar',\n  'status.unavailable': 'Não é possível conectar no momento',\n  'detail.reconnect.expired': 'A autorização expirou. Conecte novamente.',\n  'detail.reconnect.binding': 'A autorização não corresponde mais às configurações atuais. Conecte novamente.',\n  'detail.unavailable': 'A autorização atual foi mantida. Tente novamente mais tarde.',\n  hostBrowser: 'A autorização deve ser concluída em um navegador no computador que executa o DSH.',\n  failed: 'A autorização não foi concluída. Tente novamente.',\n  'action.reconnect': 'Conectar novamente',\n  'action.open': 'Abrir página de autorização',\n  'action.cancel': 'Cancelar',\n  'action.signOut': 'Sair',\n  'action.reauthorize': 'Autorizar novamente',\n  'action.retry': 'Tentar novamente',\n  'badge.connected': 'Conectado',\n  'badge.disconnected': 'Não conectado',\n  'badge.reconnect': 'Reconectar',\n  'badge.unavailable': 'Indisponível',\n  'badge.connecting': 'Conectando',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "text",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function text(key: McpAccountKey): LocalizedText {\n  return { en: en[key], zh: zh[key], ja: ja[key], es: es[key], fr: fr[key], de: de[key], ru: ru[key], pt: pt[key] }\n}",
+          "params": [
+            {
+              "name": "key",
+              "type": "McpAccountKey",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "LocalizedText",
+          "body": "{\n  return { en: en[key], zh: zh[key], ja: ja[key], es: es[key], fr: fr[key], de: de[key], ru: ru[key], pt: pt[key] }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/mcp/mcp-account/src/types.ts",
+      "bytes": 1867,
+      "lines": 41,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "McpAccountCopy",
+        "McpAccountRegistration"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "McpAccountCopy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface McpAccountCopy<Text extends LocalizedText = LocalizedText> {\n  /** The section title, such as the service's account. */\n  readonly title: Text\n  /** The connect button's label, which the activation prompt also uses. */\n  readonly connect: Text\n  /** The prompt after the bundle is switched on while no account is connected. */\n  readonly activation: { readonly title: Text; readonly body: Text }\n  /** The detail line of each state that names the service. */\n  readonly detail: {\n    readonly disconnected: Text\n    readonly waitingBrowser: Text\n    readonly authorizing: Text\n    readonly connecting: Text\n    readonly connected: Text\n    /** The service no longer accepts the grant. */\n    readonly rejected: Text\n    /** The grant lacks a permission the server requires. */\n    readonly scope: Text\n  }\n  /** The sign-out confirmation, including what signing out removes. */\n  readonly signOut: { readonly title: Text; readonly body: Text }\n  /** What a connection and a sign-out report in the browser that started them. */\n  readonly notice: { readonly connected: Text; readonly signedOut: Text }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Text",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "connect",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Text",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "activation",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly title: Text; readonly body: Text }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{\n    readonly disconnected: Text\n    readonly waitingBrowser: Text\n    readonly authorizing: Text\n    readonly connecting: Text\n    readonly connected: Text\n    /** The service no longer accepts the grant. */\n    readonly rejected: Text\n    /** The grant lacks a permission the server requires. */\n    readonly scope: Text\n  }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signOut",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly title: Text; readonly body: Text }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "notice",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly connected: Text; readonly signedOut: Text }",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "McpAccountRegistration",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface McpAccountRegistration {\n  /** The name the connector registers its server under with the MCP manager; it also keys the account. */\n  readonly server: string\n  /** npm package whose bundle page carries the section and tag. */\n  readonly packageName: string\n  readonly copy: McpAccountCopy\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "server",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "packageName",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "copy",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "McpAccountCopy",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

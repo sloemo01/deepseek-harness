@@ -1,0 +1,47 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/mcp/mcp-account/src/account.ts",
+      "lines": 227,
+      "bytes": 10457
+    },
+    {
+      "path": "packages/mcp/mcp-account/src/index.ts",
+      "lines": 52,
+      "bytes": 2375
+    },
+    {
+      "path": "packages/mcp/mcp-account/src/locales.ts",
+      "lines": 239,
+      "bytes": 11844
+    },
+    {
+      "path": "packages/mcp/mcp-account/src/types.ts",
+      "lines": 41,
+      "bytes": 1867
+    }
+  ],
+  "interfaces": [
+    "McpAccountCopy",
+    "McpAccountRegistration"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "McpAccountKind",
+    "Running",
+    "McpAccountView",
+    "McpAccountKey"
+  ],
+  "functions": [
+    "isRunning",
+    "operationId",
+    "connecting",
+    "unavailable",
+    "reconnectDetail",
+    "present",
+    "sectionCopy",
+    "text"
+  ],
+  "jsxRoots": 0
+}
