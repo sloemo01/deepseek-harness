@@ -112,6 +112,7 @@ members = [
     "crates/client/ui-tool",
     "crates/client/ui-trajectory",
     "crates/client/ui-user-questions",
+    "crates/client/central-workflows",
     "crates/client/ui-workflow-run",
     "crates/client/ui-workspace",
     "crates/client/web",
