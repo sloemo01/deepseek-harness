@@ -901,6 +901,18 @@ async fn read_file_text(
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
+fn validated_asset_root(config: &ResolvedConfig) -> Result<PathBuf, SkillOfficeError> {
+    let asset_root = config
+        .asset_root
+        .as_deref()
+        .map(PathBuf::from)
+        .unwrap_or_else(default_asset_root);
+    if !asset_root.is_absolute() {
+        return Err(SkillOfficeError::InvalidAssetRoot);
+    }
+    Ok(asset_root)
+}
+
 /// Bundled Office skill provider.
 pub struct OfficeSkillProvider {
     asset_root: PathBuf,
@@ -931,14 +943,7 @@ impl OfficeSkillProvider {
         warning_sink: Option<WarningSink>,
         invalidate_sink: Option<InvalidateSink>,
     ) -> Result<Self, SkillOfficeError> {
-        let asset_root = config
-            .asset_root
-            .as_deref()
-            .map(PathBuf::from)
-            .unwrap_or_else(default_asset_root);
-        if !asset_root.is_absolute() {
-            return Err(SkillOfficeError::InvalidAssetRoot);
-        }
+        let asset_root = validated_asset_root(&config)?;
         Ok(Self {
             asset_root,
             python_environment: config.python_environment,
@@ -1100,6 +1105,66 @@ impl OfficeSkillProvider {
             }
         }
     }
+}
+
+/// Control supplied by a skill registry when it invokes a provider factory.
+#[derive(Clone)]
+pub struct ProviderControl {
+    invalidate_sink: InvalidateSink,
+}
+
+impl ProviderControl {
+    /// Create control whose invalidation callback is owned by the registry.
+    pub fn new(invalidate_sink: InvalidateSink) -> Self {
+        Self { invalidate_sink }
+    }
+
+    /// Invalidate the registry catalog.
+    pub fn invalidate(&self) {
+        (self.invalidate_sink)();
+    }
+
+    fn sink(&self) -> InvalidateSink {
+        self.invalidate_sink.clone()
+    }
+}
+
+/// Narrow registration surface the Office plug-in requires from `dsh-skill`.
+///
+/// Implementations own registry insertion and removal at plug-in disposal.
+/// The factory shape mirrors TypeScript `registerProvider(control => provider)`:
+/// validation happens before registration, while the provider is constructed
+/// only after the registry supplies its control object.
+pub trait OfficeSkillRegistry {
+    /// Optional host warning sink corresponding to `ctx.logger.warn`.
+    fn warning_sink(&self) -> Option<WarningSink> {
+        None
+    }
+
+    /// Register the provider produced by this factory.
+    fn register_provider(
+        &self,
+        factory: Box<dyn FnOnce(ProviderControl) -> OfficeSkillProvider + Send>,
+    );
+}
+
+/// Register the bundled `office` skill provider.
+///
+/// This is the Rust-facing equivalent of the TypeScript `apply` export. The
+/// concrete registry remains owned by the `dsh-skill` migration unit; this
+/// function keeps validation ordering, provider construction, warning routing,
+/// and invalidation wiring exact behind that narrow boundary.
+pub fn apply<R: OfficeSkillRegistry + ?Sized>(
+    ctx: &R,
+    config: ResolvedConfig,
+) -> Result<(), SkillOfficeError> {
+    validated_asset_root(&config)?;
+    let warning_sink = ctx.warning_sink();
+    ctx.register_provider(Box::new(move |control| {
+        OfficeSkillProvider::with_sinks(config, warning_sink, Some(control.sink()))
+            .expect("asset root was validated before registration")
+    }));
+    Ok(())
 }
 
 /// Narrow facade of the `dsh-skill` provider seam this package implements.
@@ -1291,6 +1356,66 @@ mod tests {
                 .unwrap_or_else(|error| panic!("{source}: {error}"));
             assert_eq!(parsed.description, expected, "{source}");
         }
+    }
+
+    struct RecordingRegistry {
+        providers: Mutex<Vec<Arc<OfficeSkillProvider>>>,
+        invalidations: Arc<AtomicUsize>,
+    }
+
+    impl OfficeSkillRegistry for RecordingRegistry {
+        fn register_provider(
+            &self,
+            factory: Box<dyn FnOnce(ProviderControl) -> OfficeSkillProvider + Send>,
+        ) {
+            let invalidations = self.invalidations.clone();
+            let control = ProviderControl::new(Arc::new(move || {
+                invalidations.fetch_add(1, Ordering::SeqCst);
+            }));
+            self.providers
+                .lock()
+                .unwrap()
+                .push(Arc::new(factory(control)));
+        }
+    }
+
+    #[test]
+    fn apply_registers_a_control_wired_provider_after_validation() {
+        let root = temp_root("apply");
+        copy_packaged_skill(&root);
+        let registry = RecordingRegistry {
+            providers: Mutex::new(Vec::new()),
+            invalidations: Arc::new(AtomicUsize::new(0)),
+        };
+        assert!(
+            apply(
+                &registry,
+                ResolvedConfig {
+                    asset_root: Some("relative".to_string()),
+                    python_environment: PythonEnvironment::WorkspaceDependencies,
+                },
+            )
+            .is_err()
+        );
+        assert!(registry.providers.lock().unwrap().is_empty());
+
+        apply(
+            &registry,
+            ResolvedConfig {
+                asset_root: Some(root.to_string_lossy().into_owned()),
+                python_environment: PythonEnvironment::WorkspaceDependencies,
+            },
+        )
+        .unwrap();
+        let provider = registry.providers.lock().unwrap()[0].clone();
+        let catalog = block_on(provider.list(SkillLookupOptions::default())).unwrap();
+        assert_eq!(catalog.candidates.len(), 1);
+        fs::remove_file(root.join("office/SKILL.md")).unwrap();
+        let loaded =
+            block_on(provider.get(&catalog.candidates[0], SkillLookupOptions::default())).unwrap();
+        assert_eq!(loaded, None);
+        assert_eq!(registry.invalidations.load(Ordering::SeqCst), 1);
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]
