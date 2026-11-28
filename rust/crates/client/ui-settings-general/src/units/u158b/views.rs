@@ -149,57 +149,66 @@ pub fn render_desktop_update_indicator(
         || view.presentation.as_ref().is_some_and(|state| {
             state.phase == DesktopUpdatePhase::Error || state.configuration_error.is_some()
         });
-    let busy = view.opening
-        || view.presentation.as_ref().is_some_and(|state| {
-            state.configuration_error.is_none()
-                && matches!(
-                    state.phase,
-                    DesktopUpdatePhase::Checking
-                        | DesktopUpdatePhase::Downloading
-                        | DesktopUpdatePhase::Verifying
-                        | DesktopUpdatePhase::Installing
-                )
-        });
+    let updating = view.presentation.as_ref().is_some_and(|state| {
+        state.configuration_error.is_none()
+            && matches!(
+                state.phase,
+                DesktopUpdatePhase::Checking
+                    | DesktopUpdatePhase::Downloading
+                    | DesktopUpdatePhase::Verifying
+                    | DesktopUpdatePhase::Installing
+            )
+    });
+    let busy = view.opening || updating;
+    let downloading = view
+        .presentation
+        .as_ref()
+        .is_some_and(|state| state.phase == DesktopUpdatePhase::Downloading);
+    let disabled = view.opening || (updating && !downloading);
     let click = dispatch.clone();
-    Some(
-        div()
-            .id("desktop-update-indicator")
-            .flex()
-            .items_center()
-            .gap(px(4.0))
-            .max_w(px(128.0))
-            .px(px(6.0))
-            .py(px(3.0))
-            .rounded(px(radius::PILL))
-            .bg(p.alias_interactive_bg_hover)
-            .text_size(px(12.0))
-            .line_height(px(16.0))
-            .text_color(if error {
-                p.alias_state_error_primary
-            } else {
-                p.alias_brand_primary
-            })
+    let mut control = div()
+        .id("desktop-update-indicator")
+        .flex()
+        .items_center()
+        .gap(px(4.0))
+        .max_w(px(128.0))
+        .px(px(6.0))
+        .py(px(3.0))
+        .rounded(px(radius::PILL))
+        .bg(p.alias_interactive_bg_hover)
+        .text_size(px(12.0))
+        .line_height(px(16.0))
+        .text_color(if error {
+            p.alias_state_error_primary
+        } else {
+            p.alias_brand_primary
+        })
+        .child(if error {
+            icon("warning-outline")
+                .size(12.0)
+                .color(p.alias_state_error_primary)
+        } else if busy {
+            icon("loading-outline")
+                .size(12.0)
+                .color(p.alias_brand_primary)
+        } else {
+            icon("download-outline")
+                .size(12.0)
+                .color(p.alias_brand_primary)
+        })
+        .child(components::truncated(label))
+        .tooltip(move |_window, cx| {
+            cx.new(|_| crate::units::u158b::views::TextTooltip(detail.clone()))
+                .into()
+        });
+    if disabled {
+        control = control.cursor_default();
+    } else {
+        control = control
             .cursor_pointer()
-            .on_click(move |_, window, cx| click(Gesture::OpenDesktopUpdate, window, cx))
-            .child(if error {
-                icon("warning-outline")
-                    .size(12.0)
-                    .color(p.alias_state_error_primary)
-            } else if busy {
-                icon("loading-outline")
-                    .size(12.0)
-                    .color(p.alias_brand_primary)
-            } else {
-                icon("download-outline")
-                    .size(12.0)
-                    .color(p.alias_brand_primary)
-            })
-            .child(components::truncated(label))
-            .tooltip(move |_window, cx| {
-                cx.new(|_| crate::units::u158b::views::TextTooltip(detail.clone()))
-                    .into()
-            }),
-    )
+            .on_click(move |_, window, cx| click(Gesture::OpenDesktopUpdate, window, cx));
+    }
+    Some(control)
 }
 
 /// Non-interactive collapsed-sidebar update badge.
@@ -227,7 +236,10 @@ pub fn render_desktop_update_badge(
     Some(
         div()
             .id("desktop-update-badge")
-            .size(px(8.0))
+            .absolute()
+            .right(px(2.0))
+            .top(px(2.0))
+            .size(px(6.0))
             .rounded(px(radius::PILL))
             .bg(
                 if view.failed
@@ -271,15 +283,12 @@ pub fn render_desktop_channel_row(
         .id("desktop-channel-selector")
         .flex()
         .items_center()
-        .gap(px(6.0))
-        .min_w(px(112.0))
-        .h(px(32.0))
-        .px(px(10.0))
+        .gap(px(12.0))
+        .h(px(36.0))
+        .px(px(14.0))
         .rounded(px(radius::MD))
-        .border_1()
-        .border_color(p.alias_border_l1)
-        .bg(p.alias_bg_layer_2)
-        .text_size(px(13.0))
+        .bg(p.alias_bg_module_platform)
+        .text_size(px(14.0))
         .text_color(p.alias_label_primary)
         .when(busy || snapshot.state.is_none(), |style| {
             style.opacity(0.55)
@@ -352,7 +361,8 @@ pub fn render_desktop_channel_row(
         .flex_col()
         .flex_1()
         .min_w_0()
-        .gap(px(3.0))
+        .gap(px(4.0))
+        .pr(px(48.0))
         .child(
             div()
                 .text_size(px(14.0))
@@ -394,8 +404,8 @@ pub fn render_desktop_channel_row(
         .flex()
         .items_center()
         .justify_between()
-        .gap(px(12.0))
-        .py(px(14.0))
+        .gap(px(8.0))
+        .py(px(16.0))
         .border_b(px(0.5))
         .border_color(p.alias_border_l2)
         .child(text)
@@ -408,63 +418,57 @@ pub fn render_desktop_channel_toast(
     locale: Locale,
     dispatch: &Dispatch,
     cx: &App,
-) -> Option<Div> {
+) -> Option<Stateful<Div>> {
     let notice = snapshot.notice?;
     let p = cx.theme().palette;
-    let dismiss = dispatch.clone();
-    let mut actions = div().flex().items_center().gap(px(8.0));
-    if notice.outcome == super::desktop_channel_source::ChannelNoticeOutcome::Configuration {
+    let success = notice.outcome == super::desktop_channel_source::ChannelNoticeOutcome::Applied;
+    let configuration =
+        notice.outcome == super::desktop_channel_source::ChannelNoticeOutcome::Configuration;
+    let mut text = div()
+        .flex()
+        .items_center()
+        .min_w_0()
+        .child(copy(locale, notice.outcome.locale_key()));
+    if configuration {
         let open = dispatch.clone();
-        actions = actions.child(
+        text = text.child(
             div()
                 .id("desktop-channel-toast-details")
-                .px(px(8.0))
-                .py(px(3.0))
-                .rounded(px(radius::SM))
-                .bg(p.alias_interactive_bg_hover)
+                .mx(px(3.0))
                 .cursor_pointer()
-                .text_color(p.alias_label_primary)
+                .text_color(p.alias_toast_action)
                 .on_click(move |_, window, cx| open(Gesture::OpenDesktopUpdate, window, cx))
                 .child(copy(locale, "desktop.channel.details")),
         );
     }
-    actions = actions.child(
-        div()
-            .id("desktop-channel-toast-dismiss")
-            .px(px(6.0))
-            .cursor_pointer()
-            .text_color(p.alias_label_secondary)
-            .on_click(move |_, window, cx| {
-                dismiss(Gesture::DismissChannelNotice(notice.sequence), window, cx)
-            })
-            .child("×"),
-    );
     Some(
         div()
+            .id("desktop-channel-toast")
             .absolute()
-            .right(px(20.0))
-            .bottom(px(20.0))
+            .top(px(40.0))
+            .left_1_2()
             .flex()
             .items_center()
             .gap(px(10.0))
-            .max_w(px(420.0))
-            .px(px(12.0))
-            .py(px(9.0))
-            .rounded(px(radius::MD))
-            .bg(p.alias_bg_layer_2)
-            .border_1()
-            .border_color(
-                if notice.outcome == super::desktop_channel_source::ChannelNoticeOutcome::Applied {
-                    p.alias_brand_primary
-                } else {
-                    p.alias_state_warn_primary
-                },
-            )
-            .shadow(cx.theme().elevation_soft(p.alias_border_l1))
-            .text_size(px(13.0))
-            .text_color(p.alias_label_primary)
-            .child(copy(locale, notice.outcome.locale_key()))
-            .child(actions),
+            .max_w(px(640.0))
+            .px(px(16.0))
+            .py(px(12.0))
+            .rounded(px(radius::LG))
+            .bg(p.alias_toast_bg)
+            .text_color(p.alias_toast_label)
+            .text_size(px(14.0))
+            .line_height(px(22.0))
+            .shadow_lg()
+            .child(if success {
+                icon("check-circle-outline")
+                    .size(16.0)
+                    .color(p.alias_state_success_primary)
+            } else {
+                icon("warning-outline")
+                    .size(16.0)
+                    .color(p.alias_state_warn_label)
+            })
+            .child(text),
     )
 }
 

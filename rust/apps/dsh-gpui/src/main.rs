@@ -141,6 +141,10 @@ use dsh_client_ui_settings_account::units::u152c::links::{
     ContactConfig, ContactContext, authorize_url_with_theme, contact_url,
 };
 use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
+use dsh_client_ui_settings_general::units::u158a::types::{
+    BridgeReply, DesktopChannelBridge, DesktopChannelState, DesktopUpdateBridge,
+    DesktopUpdatePresentation, Unsubscribe,
+};
 use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState, SettingsShortcutPresentation,
@@ -157,6 +161,12 @@ use dsh_client_ui_settings_models::units::u155b::{
 use dsh_client_ui_settings_models::units::u155c::{
     self as models_join, ModelsSettingsStore, ModelsStatus,
 };
+use dsh_client_ui_settings_general::units::u158b::{
+    self as desktop_shell, ChannelNoticeOutcome, DesktopChannelFileBridge, DesktopChannelSource,
+    DesktopUpdateSource, client_build_version,
+};
+use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
+use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_shortcuts::units::u142c::gpui_key_identity;
 use dsh_client_ui_shortcuts::units::u142c::{
@@ -1865,6 +1875,105 @@ pub(crate) async fn host_rpc_typed(
     }
 }
 
+#[derive(Default)]
+struct DesktopCarrierSlots {
+    channel: Option<DesktopChannelState>,
+    update: Option<DesktopUpdatePresentation>,
+}
+
+type DesktopUpdateListener = Box<dyn Fn(DesktopUpdatePresentation) + 'static>;
+type DesktopOpenAction = Rc<dyn Fn() -> futures::future::LocalBoxFuture<'static, bool> + 'static>;
+
+/// Shell-owned carrier fanout. It stores only the newest fixed-size update
+/// presentation; listener ownership is bounded by live Desktop windows and
+/// released through the subscription disposer.
+struct ShellDesktopUpdateBridge {
+    channels: Option<Rc<dyn DesktopChannelBridge>>,
+    presentation: RefCell<DesktopUpdatePresentation>,
+    listeners: Rc<RefCell<Vec<(u64, DesktopUpdateListener)>>>,
+    next_listener: Cell<u64>,
+    open_action: DesktopOpenAction,
+}
+
+impl ShellDesktopUpdateBridge {
+    fn new(
+        channels: Option<Rc<dyn DesktopChannelBridge>>,
+        initial: DesktopUpdatePresentation,
+        open_action: DesktopOpenAction,
+    ) -> Self {
+        Self {
+            channels,
+            presentation: RefCell::new(initial),
+            listeners: Rc::new(RefCell::new(Vec::new())),
+            next_listener: Cell::new(0),
+            open_action,
+        }
+    }
+
+    fn publish(&self, presentation: DesktopUpdatePresentation) {
+        *self.presentation.borrow_mut() = presentation.clone();
+        for (_, listener) in self.listeners.borrow().iter() {
+            listener(presentation.clone());
+        }
+    }
+
+    fn publish_channel_configuration(&self, channel: &DesktopChannelState) {
+        let mut presentation = self.presentation.borrow().clone();
+        presentation.configuration_error = channel.error;
+        self.publish(presentation);
+    }
+
+    fn open_result(&self) -> futures::future::LocalBoxFuture<'static, bool> {
+        (self.open_action)()
+    }
+}
+
+impl DesktopUpdateBridge for ShellDesktopUpdateBridge {
+    fn channels(&self) -> Option<Rc<dyn DesktopChannelBridge>> {
+        self.channels.clone()
+    }
+
+    fn status(&self) -> BridgeReply<DesktopUpdatePresentation> {
+        let presentation = self.presentation.borrow().clone();
+        Box::pin(async move { presentation })
+    }
+
+    fn open(&self) -> BridgeReply<()> {
+        let open = self.open_result();
+        Box::pin(async move {
+            let _ = open.await;
+        })
+    }
+
+    fn subscribe(&self, listener: DesktopUpdateListener) -> Unsubscribe {
+        let id = self.next_listener.get().saturating_add(1);
+        self.next_listener.set(id);
+        self.listeners.borrow_mut().push((id, listener));
+        let listeners = self.listeners.clone();
+        Box::new(move || {
+            listeners
+                .borrow_mut()
+                .retain(|(candidate, _)| *candidate != id);
+        })
+    }
+}
+
+struct DesktopCarrierSubscriptions {
+    channel: Option<Unsubscribe>,
+    update: Option<Unsubscribe>,
+}
+
+impl Drop for DesktopCarrierSubscriptions {
+    fn drop(&mut self) {
+        if let Some(unsubscribe) = self.channel.take() {
+            unsubscribe();
+        }
+        if let Some(unsubscribe) = self.update.take() {
+            unsubscribe();
+        }
+    }
+}
+
 struct FileOperationState {
     kind: FileOperationKind,
     target: String,
@@ -2030,6 +2139,13 @@ struct HarnessShell {
     settings_state: SettingsShellState,
     settings_document: SettingsDocumentState,
     settings_desktop_update: DesktopUpdateView,
+    settings_desktop_channel: DesktopChannelSource,
+    desktop_channel_bridge: Rc<DesktopChannelFileBridge>,
+    desktop_update_bridge: Rc<ShellDesktopUpdateBridge>,
+    desktop_channel_menu_open: bool,
+    desktop_channel_notice_timer: Option<u64>,
+    desktop_update_source: DesktopUpdateSource,
+    desktop_carrier_subscriptions: DesktopCarrierSubscriptions,
     settings_nav_scroll: ScrollHandle,
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
@@ -2374,6 +2490,11 @@ fn remote_qr_element(value: &str, dark: gpui::Hsla, light: gpui::Hsla) -> gpui::
     .size(px(240.0))
     .flex_none()
     .into_any_element()
+impl Drop for HarnessShell {
+    fn drop(&mut self) {
+        self.settings_desktop_channel.dispose();
+        self.desktop_update_source.dispose();
+    }
 }
 
 impl HarnessShell {
@@ -3039,6 +3160,55 @@ impl HarnessShell {
         let permission_events = cx.subscribe(&permission_picker, |this, _, mutation, cx| {
             this.select_permission_preset(mutation.clone(), cx);
         });
+
+        let desktop_channel_path = launch::instance_directory().join("desktop/settings.json");
+        let desktop_channel_bridge = Rc::new(DesktopChannelFileBridge::new(
+            desktop_channel_path.clone(),
+            settings_shell::DesktopUpdateChannel::Nightly,
+        ));
+        let channel_carrier: Rc<dyn DesktopChannelBridge> = desktop_channel_bridge.clone();
+        let initial_channel = desktop_channel_bridge.state();
+        let mut initial_update = DesktopUpdatePresentation::idle();
+        initial_update.configuration_error = initial_channel.error;
+        let update_open_bridge = desktop_channel_bridge.clone();
+        let update_open_runtime = runtime_handle.clone();
+        let update_open_action = Rc::new(move || {
+            let bridge = update_open_bridge.clone();
+            let path = desktop_channel_path.to_string_lossy().into_owned();
+            let handle = update_open_runtime.clone();
+            Box::pin(async move {
+                // The packaged updater prompt is a separate coordinator seam. The
+                // implemented carrier open action must still expose configuration
+                // failures, so it reveals the durable settings document it reads.
+                if bridge.state().error.is_none() {
+                    return false;
+                }
+                let (tx, rx) = tokio::sync::oneshot::channel();
+                handle.spawn(async move {
+                    let outcome = open_target_path(&path, OpenTargetOperation::Reveal).await;
+                    let _ = tx.send(matches!(outcome, OpenInAppOutcome::Revealed));
+                });
+                matches!(rx.await, Ok(true))
+            }) as futures::future::LocalBoxFuture<'static, bool>
+        });
+        let desktop_update_bridge = Rc::new(ShellDesktopUpdateBridge::new(
+            Some(channel_carrier),
+            initial_update,
+            update_open_action,
+        ));
+        let desktop_carrier_slots = Rc::new(RefCell::new(DesktopCarrierSlots::default()));
+        let update_subscription = {
+            let slots = desktop_carrier_slots.clone();
+            desktop_update_bridge.subscribe(Box::new(move |presentation| {
+                slots.borrow_mut().update = Some(presentation);
+            }))
+        };
+        let channel_subscription = {
+            let slots = desktop_carrier_slots.clone();
+            desktop_channel_bridge.subscribe(Box::new(move |state| {
+                slots.borrow_mut().channel = Some(state);
+            }))
+        };
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -3049,6 +3219,16 @@ impl HarnessShell {
             settings_state: SettingsShellState::default(),
             settings_document: SettingsDocumentState::default(),
             settings_desktop_update: DesktopUpdateView::default(),
+            settings_desktop_channel: DesktopChannelSource::new(),
+            desktop_channel_bridge,
+            desktop_update_bridge,
+            desktop_channel_menu_open: false,
+            desktop_channel_notice_timer: None,
+            desktop_update_source: DesktopUpdateSource::new(),
+            desktop_carrier_subscriptions: DesktopCarrierSubscriptions {
+                channel: Some(channel_subscription),
+                update: Some(update_subscription),
+            },
             settings_nav_scroll: ScrollHandle::new(),
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
@@ -3232,6 +3412,26 @@ impl HarnessShell {
             ],
         };
         this.request_permission_catalog(cx);
+        this.start_desktop_carrier_listener(desktop_carrier_slots, cx);
+        let update_status_read = DesktopUpdateBridge::status(this.desktop_update_bridge.as_ref());
+        cx.spawn(async move |entity, cx| {
+            let presentation = update_status_read.await;
+            let _ = entity.update(cx, |this, cx| {
+                this.desktop_update_source.finish_status_read(presentation);
+                this.settings_desktop_update = this.desktop_update_source.view().clone();
+                cx.notify();
+            });
+        })
+        .detach();
+        let channel_read = DesktopChannelBridge::get(this.desktop_channel_bridge.as_ref());
+        cx.spawn(async move |entity, cx| {
+            let state = channel_read.await;
+            let _ = entity.update(cx, |this, cx| {
+                this.settings_desktop_channel.finish_initial_read(state);
+                cx.notify();
+            });
+        })
+        .detach();
         this.refresh_workspace(cx);
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
@@ -3257,6 +3457,38 @@ impl HarnessShell {
                         cx.notify();
                     }
                 });
+    fn start_desktop_carrier_listener(
+        &mut self,
+        slots: Rc<RefCell<DesktopCarrierSlots>>,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn(async move |entity, cx| {
+            loop {
+                if entity.update(cx, |_, _| ()).is_err() {
+                    break;
+                }
+                let (channel, update) = {
+                    let mut slots = slots.borrow_mut();
+                    (slots.channel.take(), slots.update.take())
+                };
+                if channel.is_some() || update.is_some() {
+                    let _ = entity.update(cx, |this, cx| {
+                        if let Some(state) = channel {
+                            this.settings_desktop_channel
+                                .receive_subscription_state(state.clone());
+                            this.desktop_update_bridge
+                                .publish_channel_configuration(&state);
+                        }
+                        if let Some(presentation) = update {
+                            this.desktop_update_source
+                                .receive_presentation(presentation);
+                            this.settings_desktop_update =
+                                this.desktop_update_source.view().clone();
+                        }
+                        cx.notify();
+                    });
+                }
+                Timer::after(Duration::from_millis(50)).await;
             }
         })
         .detach();
@@ -5261,6 +5493,7 @@ impl HarnessShell {
                 if self.settings_state.active_id.as_deref() == Some("remote-connection") {
                     self.leave_remote_connection_settings();
                 }
+                self.desktop_channel_menu_open = false;
                 self.settings_state.close()
             }
             G::SelectSection(id) => {
@@ -5316,6 +5549,47 @@ impl HarnessShell {
             G::Close => {
                 self.unmount_agent_preset_section(window, cx);
                 self.settings_state.close()
+            G::SelectDesktopChannel(channel) => {
+                self.desktop_channel_menu_open = false;
+                if let Some(revision) = self.settings_desktop_channel.begin_select(channel) {
+                    let bridge = self.desktop_channel_bridge.clone();
+                    cx.spawn(async move |entity, cx| {
+                        let result = DesktopChannelBridge::set(bridge.as_ref(), channel).await;
+                        let _ = entity.update(cx, |this, cx| {
+                            this.settings_desktop_channel
+                                .finish_select(revision, Some(result));
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
+            }
+            G::ToggleDesktopChannelMenu => {
+                self.desktop_channel_menu_open = !self.desktop_channel_menu_open;
+            }
+            G::DismissChannelNotice(sequence) => {
+                self.settings_desktop_channel.dismiss_notice(sequence);
+            }
+            G::OpenDesktopUpdate => {
+                if let Some(operation) = self.desktop_update_source.begin_open() {
+                    self.settings_desktop_update = self.desktop_update_source.view().clone();
+                    let bridge = self.desktop_update_bridge.clone();
+                    cx.spawn(async move |entity, cx| {
+                        let opened = bridge.open_result().await;
+                        let _ = entity.update(cx, |this, cx| {
+                            this.desktop_update_source.finish_open(operation, !opened);
+                            this.settings_desktop_update =
+                                this.desktop_update_source.view().clone();
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
+            }
+            G::DismissReleasePrompt | G::ReloadPage => {}
+            G::Reconnect => {
+                self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
+                self.request_settings_describe();
             }
             G::SelectSection(id) => {
                 if self.settings_state.active_id.as_deref() == Some("agent-presets")
@@ -7342,6 +7616,20 @@ impl HarnessShell {
                         .group_hover("rail-toggle", |s| s.visible())
                         .child(icon("panel-left-outline").size(18.0)),
                 )
+        };
+        let disconnected = matches!(
+            self.connection_indicator,
+            Some(ConnectionIndicatorState::Connecting | ConnectionIndicatorState::Disconnected)
+        );
+        let button = if let Some(badge) = desktop_shell::views::render_desktop_update_badge(
+            &self.settings_desktop_update,
+            disconnected,
+            cx.global::<Catalog>().locale(),
+            cx,
+        ) {
+            button.child(badge)
+        } else {
+            button
         };
         button
             .relative()
@@ -9771,6 +10059,21 @@ impl HarnessShell {
                 cx,
             ),
         )
+        let channel_snapshot = self.settings_desktop_channel.snapshot().clone();
+        col = col.child(desktop_shell::views::render_desktop_channel_row(
+            &channel_snapshot,
+            self.desktop_channel_menu_open,
+            locale,
+            &self.settings_dispatch,
+            cx,
+        ));
+
+        if let Some(version) = client_build_version() {
+            col = col.child(desktop_shell::views::render_current_version_row(
+                version, locale, cx,
+            ));
+        }
+        col
     }
 
     fn bounded_text(text: &str, max: usize) -> String {
@@ -11421,6 +11724,35 @@ impl Render for ShortcutTooltip {
                     .line_height(px(14.0))
                     .child(key.clone()),
             );
+        let channel_toast_snapshot = self.settings_desktop_channel.snapshot().clone();
+        if let Some(notice) = channel_toast_snapshot.notice {
+            if self.desktop_channel_notice_timer != Some(notice.sequence) {
+                self.desktop_channel_notice_timer = Some(notice.sequence);
+                let hold_ms = if notice.outcome == ChannelNoticeOutcome::Configuration {
+                    10_000
+                } else {
+                    3_000
+                } + 1_000;
+                cx.spawn(async move |entity, cx| {
+                    Timer::after(Duration::from_millis(hold_ms)).await;
+                    let _ = entity.update(cx, |this, cx| {
+                        this.settings_desktop_channel
+                            .dismiss_notice(notice.sequence);
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+        } else {
+            self.desktop_channel_notice_timer = None;
+        }
+        if let Some(toast) = desktop_shell::views::render_desktop_channel_toast(
+            &channel_toast_snapshot,
+            cx.global::<Catalog>().locale(),
+            &self.settings_dispatch,
+            cx,
+        ) {
+            root = root.child(toast);
         }
         root
     }

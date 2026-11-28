@@ -294,29 +294,20 @@ pub fn render_trigger(
             } else {
                 row = row.child(pill);
             }
-        } else if let Some(pres) = &desktop_update.presentation {
-            if matches!(
-                pres.phase,
-                DesktopUpdatePhase::Available
-                    | DesktopUpdatePhase::Downloading
-                    | DesktopUpdatePhase::Ready
-                    | DesktopUpdatePhase::Installing
-            ) {
-                row = row.child(interactive_row(
-                    "settings-desktop-update",
-                    div()
-                        .px(px(8.0))
-                        .py(px(3.0))
-                        .rounded(px(radius::PILL))
-                        .bg(p.alias_brand_primary)
-                        .text_size(px(12.0))
-                        .text_color(p.alias_label_on_color)
-                        .child(pres.version.clone().unwrap_or_else(|| "Update".into())),
-                    Gesture::OpenDesktopUpdate,
-                    dispatch,
-                    cx,
-                ));
-            }
+        }
+        let installing = desktop_update
+            .presentation
+            .as_ref()
+            .is_some_and(|pres| pres.phase == DesktopUpdatePhase::Installing);
+        if let Some(indicator) = crate::units::u158b::views::render_desktop_update_indicator(
+            wide,
+            connection_indicator.is_some() && !installing,
+            desktop_update,
+            locale,
+            dispatch,
+            cx,
+        ) {
+            row = row.child(indicator);
         }
     }
 
