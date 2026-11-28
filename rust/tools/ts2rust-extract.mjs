@@ -21,12 +21,22 @@ if (files.length === 0) {
 }
 
 const kind = node => ts.SyntaxKind[node.kind] ?? String(node.kind)
+const declarationKind = node => ts.isVariableStatement(node) ? 'VariableStatement' : kind(node)
 const text = (node, sf) => {
   try { return node.getText(sf) } catch { return '' }
 }
 const typeText = (node, sf) => node?.type ? text(node.type, sf) : null
 const nameText = (node, sf) => node?.name ? text(node.name, sf) : null
 const modifiers = node => (ts.canHaveModifiers(node) ? ts.getModifiers(node) ?? [] : []).map(x => kind(x))
+const decorators = (node, sf) => (typeof ts.getDecorators === 'function' ? ts.getDecorators(node) ?? [] : []).map(x => text(x, sf))
+
+function typeParameters(node, sf) {
+  return (node.typeParameters ?? []).map(param => ({
+    name: text(param.name, sf),
+    constraint: param.constraint ? text(param.constraint, sf) : null,
+    default: param.default ? text(param.default, sf) : null,
+  }))
+}
 
 function importClause(node, sf) {
   const clause = node.importClause
@@ -40,25 +50,74 @@ function importClause(node, sf) {
   }
 }
 
-function jsxAttributes(opening, sf) {
-  const result = {}
-  for (const attr of opening.attributes.properties) {
-    if (ts.isJsxAttribute(attr)) result[text(attr.name, sf)] = attr.initializer ? text(attr.initializer, sf) : 'true'
-    else if (ts.isJsxSpreadAttribute(attr)) result[`...${text(attr.expression, sf)}`] = 'spread'
+function collectNestedJsx(expression, sf) {
+  const found = []
+  if (!expression) return found
+  const visit = node => {
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node)) {
+      found.push(jsxTree(node, sf))
+      return
+    }
+    ts.forEachChild(node, visit)
   }
-  return result
+  visit(expression)
+  return found
+}
+
+function expressionInfo(expression, sf) {
+  if (!expression) return null
+  return {
+    kind: kind(expression),
+    text: text(expression, sf),
+    jsx: collectNestedJsx(expression, sf),
+  }
+}
+
+function jsxAttributes(opening, sf) {
+  const props = {}
+  const ordered = []
+  for (const attr of opening.attributes.properties) {
+    if (ts.isJsxAttribute(attr)) {
+      const name = text(attr.name, sf)
+      const initializer = attr.initializer ?? null
+      props[name] = initializer ? text(initializer, sf) : 'true'
+      ordered.push({
+        type: 'attribute',
+        name,
+        text: initializer ? text(initializer, sf) : 'true',
+        valueKind: initializer ? kind(initializer) : 'true',
+        expression: initializer && ts.isJsxExpression(initializer) ? expressionInfo(initializer.expression, sf) : null,
+      })
+    } else if (ts.isJsxSpreadAttribute(attr)) {
+      const name = `...${text(attr.expression, sf)}`
+      props[name] = 'spread'
+      ordered.push({ type: 'spread', name, expression: expressionInfo(attr.expression, sf) })
+    }
+  }
+  return { props, ordered }
 }
 
 function jsxTree(node, sf) {
   if (ts.isJsxElement(node)) {
+    const attributes = jsxAttributes(node.openingElement, sf)
     return {
-      type: 'element', tag: text(node.openingElement.tagName, sf), props: jsxAttributes(node.openingElement, sf),
+      type: 'element', tag: text(node.openingElement.tagName, sf), props: attributes.props, orderedProps: attributes.ordered,
       children: node.children.map(x => jsxTree(x, sf)).filter(Boolean),
     }
   }
-  if (ts.isJsxSelfClosingElement(node)) return { type: 'element', tag: text(node.tagName, sf), props: jsxAttributes(node, sf), children: [] }
+  if (ts.isJsxSelfClosingElement(node)) {
+    const attributes = jsxAttributes(node, sf)
+    return { type: 'element', tag: text(node.tagName, sf), props: attributes.props, orderedProps: attributes.ordered, children: [] }
+  }
   if (ts.isJsxFragment(node)) return { type: 'fragment', children: node.children.map(x => jsxTree(x, sf)).filter(Boolean) }
-  if (ts.isJsxExpression(node)) return { type: 'expression', text: node.expression ? text(node.expression, sf) : '' }
+  if (ts.isJsxExpression(node)) {
+    return {
+      type: 'expression',
+      kind: node.expression ? kind(node.expression) : null,
+      text: node.expression ? text(node.expression, sf) : '',
+      jsx: collectNestedJsx(node.expression, sf),
+    }
+  }
   if (ts.isJsxText(node)) {
     const value = node.getText(sf).replace(/\s+/g, ' ').trim()
     return value ? { type: 'text', text: value } : null
@@ -84,30 +143,134 @@ function params(node, sf) {
   }))
 }
 
-function members(node, sf) {
-  return node.members.map(member => {
-    const base = { kind: kind(member), name: nameText(member, sf), modifiers: modifiers(member), type: typeText(member, sf), optional: Boolean(member.questionToken), readonly: modifiers(member).includes('ReadonlyKeyword') }
-    if (ts.isMethodDeclaration(member) || ts.isFunctionDeclaration(member) || ts.isConstructorDeclaration(member) || ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) {
-      return { ...base, params: params(member, sf), returnType: typeText(member, sf), body: member.body ? text(member.body, sf) : null, async: modifiers(member).includes('AsyncKeyword') }
+function functionLikeInfo(node, sf) {
+  return {
+    params: params(node, sf),
+    returnType: typeText(node, sf),
+    body: node.body ? text(node.body, sf) : null,
+    async: modifiers(node).includes('AsyncKeyword'),
+    typeParameters: typeParameters(node, sf),
+  }
+}
+
+function callableInitializer(node, sf) {
+  if (!node || !(ts.isArrowFunction(node) || ts.isFunctionExpression(node))) return null
+  return { callableKind: kind(node), ...functionLikeInfo(node, sf) }
+}
+
+function objectLiteralInfo(node, sf) {
+  if (!node || !ts.isObjectLiteralExpression(node)) return null
+  return node.properties.map(property => {
+    const base = { kind: kind(property), name: nameText(property, sf), text: text(property, sf) }
+    if (ts.isMethodDeclaration(property)) return { ...base, callable: { callableKind: kind(property), ...functionLikeInfo(property, sf) } }
+    if (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) {
+      const initializer = ts.isPropertyAssignment(property) ? property.initializer : null
+      return {
+        ...base,
+        initializer: initializer ? text(initializer, sf) : null,
+        initializerKind: initializer ? kind(initializer) : null,
+        callable: callableInitializer(initializer, sf),
+      }
     }
-    if (ts.isPropertyDeclaration(member) && member.initializer) base.initializer = text(member.initializer, sf)
     return base
   })
+}
+
+function variableDeclarator(node, sf) {
+  const callable = callableInitializer(node.initializer, sf)
+  return {
+    name: text(node.name, sf),
+    type: typeText(node, sf),
+    initializer: node.initializer ? text(node.initializer, sf) : null,
+    initializerKind: node.initializer ? kind(node.initializer) : null,
+    callable,
+    objectLiteral: objectLiteralInfo(node.initializer, sf),
+  }
+}
+
+function members(node, sf) {
+  return node.members.map(member => {
+    const base = {
+      kind: kind(member),
+      name: nameText(member, sf),
+      modifiers: modifiers(member),
+      decorators: decorators(member, sf),
+      type: typeText(member, sf),
+      optional: Boolean(member.questionToken),
+      readonly: modifiers(member).includes('ReadonlyKeyword'),
+    }
+    if (
+      ts.isMethodDeclaration(member) || ts.isMethodSignature(member) || ts.isFunctionDeclaration(member) ||
+      ts.isConstructorDeclaration(member) || ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)
+    ) {
+      return { ...base, ...functionLikeInfo(member, sf) }
+    }
+    if (ts.isIndexSignatureDeclaration(member)) {
+      return { ...base, params: params(member, sf) }
+    }
+    if ((ts.isPropertyDeclaration(member) || ts.isPropertySignature(member)) && member.initializer) {
+      base.initializer = text(member.initializer, sf)
+      base.initializerKind = kind(member.initializer)
+      base.callable = callableInitializer(member.initializer, sf)
+    }
+    return base
+  })
+}
+
+function parseDiagnostics(sf) {
+  return (sf.parseDiagnostics ?? []).map(diagnostic => {
+    const position = sf.getLineAndCharacterOfPosition(diagnostic.start ?? 0)
+    return {
+      line: position.line + 1,
+      character: position.character + 1,
+      code: diagnostic.code,
+      message: ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '),
+    }
+  })
+}
+
+function exportDetails(statement, declaration, exported, sf) {
+  if (!exported) return []
+  if (declaration.variables) {
+    return declaration.variables.map(variable => ({ name: variable.name, kind: 'VariableDeclaration', default: false }))
+  }
+  if (ts.isExportAssignment(statement)) {
+    return [{ name: text(statement.expression, sf), kind: 'ExportAssignment', default: true }]
+  }
+  return [{ name: declaration.name ?? declaration.kind, kind: declaration.kind, default: modifiers(statement).includes('DefaultKeyword') }]
 }
 
 function extractFile(relative) {
   const absolute = path.resolve(root, relative)
   const source = fs.readFileSync(absolute, 'utf8')
-  const isTsx = relative.endsWith('.tsx') || source.includes('</') || source.includes('/>')
-  const sf = ts.createSourceFile(relative, source, ts.ScriptTarget.ES2022, true, isTsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
-  const file = { path: relative, bytes: Buffer.byteLength(source), lines: source.split('\n').length, imports: [], exports: [], declarations: [], jsxRoots: [] }
+  const scriptKind = relative.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  const sf = ts.createSourceFile(relative, source, ts.ScriptTarget.ES2022, true, scriptKind)
+  const file = {
+    path: relative,
+    bytes: Buffer.byteLength(source),
+    lines: source.split('\n').length,
+    parseDiagnostics: parseDiagnostics(sf),
+    imports: [],
+    exports: [],
+    exportDetails: [],
+    declarations: [],
+    jsxRoots: [],
+  }
   for (const statement of sf.statements) {
     if (ts.isImportDeclaration(statement)) {
       file.imports.push({ module: statement.moduleSpecifier.text, clause: importClause(statement, sf), typeOnly: Boolean(statement.importClause?.isTypeOnly) })
       continue
     }
     const exported = modifiers(statement).includes('ExportKeyword') || Boolean(statement.modifiers?.some?.(x => x.kind === ts.SyntaxKind.ExportKeyword))
-    const declaration = { kind: kind(statement), name: nameText(statement, sf), exported, modifiers: modifiers(statement), text: text(statement, sf) }
+    const declaration = {
+      kind: declarationKind(statement),
+      name: nameText(statement, sf),
+      exported,
+      modifiers: modifiers(statement),
+      decorators: decorators(statement, sf),
+      typeParameters: typeParameters(statement, sf),
+      text: text(statement, sf),
+    }
     if (ts.isInterfaceDeclaration(statement)) {
       Object.assign(declaration, { interfaceKind: 'interface', heritage: statement.heritageClauses?.map(x => text(x, sf)) ?? [], members: members(statement, sf) })
     } else if (ts.isTypeAliasDeclaration(statement)) {
@@ -115,29 +278,41 @@ function extractFile(relative) {
     } else if (ts.isEnumDeclaration(statement)) {
       Object.assign(declaration, { enumMembers: statement.members.map(x => ({ name: nameText(x, sf), value: x.initializer ? text(x.initializer, sf) : null })) })
     } else if (ts.isFunctionDeclaration(statement)) {
-      Object.assign(declaration, { params: params(statement, sf), returnType: typeText(statement, sf), body: statement.body ? text(statement.body, sf) : null, async: modifiers(statement).includes('AsyncKeyword') })
+      Object.assign(declaration, functionLikeInfo(statement, sf))
     } else if (ts.isClassDeclaration(statement)) {
       Object.assign(declaration, { heritage: statement.heritageClauses?.map(x => text(x, sf)) ?? [], members: members(statement, sf) })
     } else if (ts.isVariableStatement(statement)) {
-      Object.assign(declaration, { variables: statement.declarationList.declarations.map(x => ({ name: text(x.name, sf), type: typeText(x, sf), initializer: x.initializer ? text(x.initializer, sf) : null })) })
+      Object.assign(declaration, {
+        declarationType: (statement.declarationList.flags & ts.NodeFlags.Const) ? 'const' : (statement.declarationList.flags & ts.NodeFlags.Let) ? 'let' : 'var',
+        variables: statement.declarationList.declarations.map(x => variableDeclarator(x, sf)),
+      })
     } else if (ts.isModuleDeclaration(statement)) {
       Object.assign(declaration, { moduleBody: statement.body ? text(statement.body, sf) : null })
+    } else if (ts.isExportDeclaration(statement)) {
+      Object.assign(declaration, {
+        module: statement.moduleSpecifier ? statement.moduleSpecifier.text : null,
+        typeOnly: Boolean(statement.isTypeOnly),
+        exportClause: statement.exportClause ? text(statement.exportClause, sf) : null,
+      })
+    } else if (ts.isExportAssignment(statement)) {
+      Object.assign(declaration, { expression: text(statement.expression, sf) })
     }
     file.declarations.push(declaration)
-    if (exported) file.exports.push(declaration.name ?? declaration.kind)
+    const details = exportDetails(statement, declaration, exported, sf)
+    file.exportDetails.push(...details)
+    file.exports.push(...details.map(x => x.name))
   }
   findJsx(sf, sf, file.jsxRoots)
   return file
 }
 
 const ir = {
-  schema: 'dsh-ts2rust-ir-v1',
+  schema: 'dsh-ts2rust-ir-v2',
   root,
-  generatedAt: new Date().toISOString(),
   fileCount: files.length,
   files: files.map(extractFile),
 }
-const output = JSON.stringify(ir, null, 2)
+const output = JSON.stringify(ir, null, 2) + '\n'
 if (out === '-' || out === process.cwd() + '/-') process.stdout.write(output)
 else {
   fs.mkdirSync(path.dirname(out), { recursive: true })
