@@ -1,5 +1,6 @@
 //! GPUI file navigator body and search input chrome.
 
+use dsh_client_ui_primitives::units::u129a::FileTypeIcon;
 use dsh_ui_prelude::gpui::{
     Context, FocusHandle, KeyDownEvent, MouseButton, Render, SharedString, Window, div, prelude::*,
     px,
@@ -152,19 +153,6 @@ impl Render for FilesNavigatorView {
         } else {
             for row in rows {
                 let path = row.path.clone();
-                let icon_name = match row.kind {
-                    EntryKind::Directory => "folder",
-                    EntryKind::File => "file",
-                };
-                let disclosure = if row.kind == EntryKind::Directory {
-                    if row.expanded {
-                        "chevron-down"
-                    } else {
-                        "chevron-right"
-                    }
-                } else {
-                    ""
-                };
                 let selected = row.selected;
                 let mut item = div()
                     .id(SharedString::from(format!("file-row-{path}")))
@@ -202,12 +190,20 @@ impl Render for FilesNavigatorView {
                             cx.notify();
                         }),
                     );
-                if !disclosure.is_empty() {
-                    item = item.child(icon(disclosure).size(10.0));
+                item = match row.kind {
+                    EntryKind::Directory => item.child(
+                        icon(if row.expanded {
+                            "folder-open"
+                        } else {
+                            "folder-close"
+                        })
+                        .size(13.0),
+                    ),
+                    EntryKind::File => {
+                        item.child(FileTypeIcon::path(row.name.clone()).size(13.0).render(cx))
+                    }
                 }
-                item = item
-                    .child(icon(icon_name).size(13.0))
-                    .child(row.name.clone());
+                .child(row.name.clone());
                 list = list.child(item);
             }
         }

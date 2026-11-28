@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 dsh-client-store = { path = "../store" }
+dsh-client-ui-primitives = { path = "../ui-primitives" }
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-util-workspace-path = { path = "../../util/workspace-path" }

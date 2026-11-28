@@ -122,6 +122,10 @@ fn merge_repeated_slashes(input: &str) -> String {
     out
 }
 
+fn is_js_whitespace(ch: char) -> bool {
+    ch.is_whitespace() || ch == '\u{feff}'
+}
+
 fn strip_leading_rule_edges(input: &str) -> &str {
     let mut rest = input;
     loop {
@@ -130,7 +134,7 @@ fn strip_leading_rule_edges(input: &str) -> &str {
             continue;
         }
         let mut chars = rest.chars();
-        if chars.next().is_some_and(char::is_whitespace) {
+        if chars.next().is_some_and(is_js_whitespace) {
             rest = chars.as_str();
             continue;
         }
@@ -157,7 +161,7 @@ fn has_glob_character(path: &str) -> bool {
 /// drops leading `./` and whitespace chains, then drops trailing whitespace and
 /// `/`. Internal whitespace is preserved.
 pub fn normalize_rule_path(input: &str) -> RulePathResult {
-    let slashed = input.trim().replace('\\', "/");
+    let slashed = input.trim_matches(is_js_whitespace).replace('\\', "/");
     if slashed.is_empty() {
         return RulePathResult::invalid(RuleInvalidReason::Empty);
     }
@@ -169,7 +173,7 @@ pub fn normalize_rule_path(input: &str) -> RulePathResult {
     if slashed.starts_with('/') || is_absolute_normalized(relative) {
         return RulePathResult::invalid(RuleInvalidReason::Absolute);
     }
-    let path = relative.trim_end_matches(|ch: char| ch.is_whitespace() || ch == '/');
+    let path = relative.trim_end_matches(|ch: char| is_js_whitespace(ch) || ch == '/');
     if has_glob_character(path) {
         return RulePathResult::invalid(RuleInvalidReason::Glob);
     }
