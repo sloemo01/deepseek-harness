@@ -1,133 +1,211 @@
-//! Keyless LLM replay: exact request capture matching and deterministic chunks.
+//! Keyless snapshot-test LLM replay.
+//!
+//! Rust port of `packages/test-support/llm-replay/src/index.ts` (migration unit
+//! `u083b`). The module parses recorded Session fixtures, derives positional
+//! model-call scripts, applies explicit override sidecars, and exposes a native
+//! replay adapter/engine for the Rust LLM runtime.
 
-use std::collections::VecDeque;
+mod adapter;
+mod fixture;
+mod script;
 
-use dsh_prelude::serde_json::Value as JsonValue;
+pub use adapter::{
+    ReplayAdapter, ReplayEngine, ReplayHandle, apply, install_llm_replay, provider_accepted,
+    validate_configured_models,
+};
+pub use fixture::{
+    ParsedSessionFixture, SessionHeaderFacts, parse_session_header, parse_session_log,
+    prepare_session_snapshot_fixture_for_comparison,
+};
+pub use script::{
+    derive_replay_script, load_replay_script, load_session_scripts, resolve_scripted_entry,
+};
 
-/// One model exposed by a replay-only provider catalog.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReplayModelConfig {
-    pub id: String,
-    pub name: Option<String>,
-    pub description: Option<String>,
-    pub context_window: Option<u32>,
-    pub input_modalities: Vec<String>,
-    pub default_max_tokens: Option<u32>,
-    pub image_token_cost: Option<u32>,
+use dsh_llm_llm::units::u085a::{
+    LlmModelBadge, ModelModality, RetryPolicyOptions, StreamChunk, ToolUpdate,
+};
+use dsh_prelude::serde::{Deserialize, Serialize};
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+/// Error raised by fixture parsing, override validation, replay binding, and
+/// replay streaming. Its display text intentionally matches the TypeScript
+/// package's user-visible diagnostics wherever the Rust port implements the
+/// same path.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplayError {
+    message: String,
+    unsupported_migration: bool,
 }
 
-/// Recorded response belonging to one canonicalized request.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReplayTurn {
-    pub request: JsonValue,
-    pub chunks: Vec<JsonValue>,
+impl ReplayError {
+    pub fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            unsupported_migration: false,
+        }
+    }
+
+    pub fn unsupported_migration(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            unsupported_migration: true,
+        }
+    }
+
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    pub fn is_unsupported_migration(&self) -> bool {
+        self.unsupported_migration
+    }
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReplayMismatch {
-    pub message: String,
-}
-
-impl std::fmt::Display for ReplayMismatch {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for ReplayError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.message)
     }
 }
-impl std::error::Error for ReplayMismatch {}
 
-fn canonicalize(value: &JsonValue) -> String {
-    match value {
-        JsonValue::Object(map) => {
-            let mut keys: Vec<_> = map.keys().collect();
-            keys.sort();
-            let inner = keys
-                .into_iter()
-                .map(|key| {
-                    format!(
-                        "{}:{}",
-                        dsh_prelude::serde_json::to_string(key).unwrap(),
-                        canonicalize(&map[key])
-                    )
-                })
-                .collect::<Vec<_>>()
-                .join(",");
-            format!("{{{inner}}}")
-        }
-        JsonValue::Array(items) => format!(
-            "[{}]",
-            items.iter().map(canonicalize).collect::<Vec<_>>().join(",")
-        ),
-        other => dsh_prelude::serde_json::to_string(other).unwrap(),
+impl Error for ReplayError {}
+
+pub type ReplayResult<T> = Result<T, ReplayError>;
+
+pub(crate) fn err<T>(message: impl Into<String>) -> ReplayResult<T> {
+    Err(ReplayError::new(message))
+}
+
+/// One recorded model call. `throw` replays prefix chunks before failing;
+/// `hang` models cancellation. The serde representation is the exact sidecar
+/// JSON shape (`kind` plus the same camelCase fields as TypeScript).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(tag = "kind")]
+pub enum ReplayEntry {
+    #[serde(rename = "chunks")]
+    Chunks { chunks: Vec<StreamChunk> },
+    #[serde(rename = "throw")]
+    Throw {
+        chunks: Vec<StreamChunk>,
+        message: String,
+        code: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        accepted: Option<bool>,
+    },
+    #[serde(rename = "hang")]
+    Hang {
+        #[serde(skip_serializing_if = "Option::is_none", rename = "readyFile")]
+        ready_file: Option<String>,
+    },
+}
+
+impl ReplayEntry {
+    pub fn chunks(chunks: Vec<StreamChunk>) -> Self {
+        Self::Chunks { chunks }
     }
 }
 
-/// Canonical JSON form used to compare replay requests independently of object key order.
-pub fn canonical_replay_json(value: &JsonValue) -> String {
-    canonicalize(value)
+/// One model exposed by a replay-only provider catalog.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplayModelConfig {
+    pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context_window: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_modalities: Option<Vec<ModelModality>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_max_tokens: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_request_tokens: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_efforts: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_reasoning_effort: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub system_prompt_update: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tool_update: Option<ToolUpdate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub badge: Option<LlmModelBadge>,
 }
 
-/// Ordered keyless replay script. Every request must consume the next turn exactly.
-pub struct LlmReplay {
-    turns: VecDeque<ReplayTurn>,
-    pub consumed: usize,
+/// One provider route exposed by the replay adapter.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplayProviderConfig {
+    pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub models: Option<Vec<ReplayModelConfig>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_policy: Option<RetryPolicyOptions>,
 }
 
-impl LlmReplay {
-    pub fn new(turns: Vec<ReplayTurn>) -> Self {
-        Self {
-            turns: turns.into(),
-            consumed: 0,
-        }
-    }
-    pub fn replay(&mut self, request: &JsonValue) -> Result<Vec<JsonValue>, ReplayMismatch> {
-        let Some(turn) = self.turns.front().cloned() else {
-            return Err(ReplayMismatch {
-                message: "replay script is exhausted".into(),
-            });
-        };
-        if canonicalize(&turn.request) != canonicalize(request) {
-            return Err(ReplayMismatch {
-                message: format!(
-                    "replay request mismatch: expected {}, got {}",
-                    canonicalize(&turn.request),
-                    canonicalize(request)
-                ),
-            });
-        }
-        self.turns.pop_front();
-        self.consumed += 1;
-        Ok(turn.chunks)
-    }
-    pub fn finish(self) -> Result<(), ReplayMismatch> {
-        if self.turns.is_empty() {
-            Ok(())
-        } else {
-            Err(ReplayMismatch {
-                message: format!("replay script has {} unused turns", self.turns.len()),
-            })
-        }
-    }
+/// Resolved replay installation configuration.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplayConfig {
+    pub file: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub override_file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub child_files: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub providers: Option<Vec<ReplayProviderConfig>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pace_ms: Option<f64>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use dsh_prelude::serde_json::json;
-    #[test]
-    fn canonical_json_sorts_object_keys() {
-        assert_eq!(
-            canonical_replay_json(&json!({"b":1,"a":{"d":2,"c":3}})),
-            "{\"a\":{\"c\":3,\"d\":2},\"b\":1}"
-        );
-    }
-    #[test]
-    fn replay_requires_exact_order() {
-        let mut replay = LlmReplay::new(vec![ReplayTurn {
-            request: json!({"a":1}),
-            chunks: vec![json!("x")],
-        }]);
-        assert!(replay.replay(&json!({"a":2})).is_err());
-        assert_eq!(replay.replay(&json!({"a":1})).unwrap(), vec![json!("x")]);
-        assert!(replay.finish().is_ok());
-    }
+/// Recorded calls plus header facts used to order parent and child scripts.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SessionScript {
+    pub recorded_id: String,
+    pub created_at: u64,
+    pub entries: Vec<ReplayEntry>,
+    pub primary: bool,
+}
+
+/// One positional patch in an augmentation sidecar.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct ReplayOverridePatch {
+    pub at: usize,
+    pub entry: ReplayEntry,
+}
+
+/// Override sidecar document: either a whole-script replacement or `{ patches }`.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum ReplayOverrideDoc {
+    Entries(Vec<ReplayEntry>),
+    Patches { patches: Vec<ReplayOverridePatch> },
+}
+
+/// Plugin configuration: inputs default to their `DSH_SNAPSHOT_*` environment
+/// variables in [`apply`].
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Config {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub override_file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub child_files: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub providers: Option<Vec<ReplayProviderConfig>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pace_ms: Option<f64>,
+}
+
+pub const NAME: &str = "llm-replay";
+pub const INJECT: &[&str] = &["llm"];
+
+pub(crate) fn json_string(value: &dsh_prelude::serde_json::Value) -> String {
+    dsh_prelude::serde_json::to_string(value).unwrap_or_else(|_| "null".to_owned())
 }
