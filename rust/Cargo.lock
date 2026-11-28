@@ -4937,7 +4937,9 @@ dependencies = [
 name = "dsh-vendor-group"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
