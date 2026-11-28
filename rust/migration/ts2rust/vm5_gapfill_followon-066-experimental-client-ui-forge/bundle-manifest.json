@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-066-experimental-client-ui-forge",
+  "file_count": 3,
+  "files": [
+    "packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx",
+    "packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx",
+    "packages/experimental/client-ui-forge/src/client/DiffFile.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
