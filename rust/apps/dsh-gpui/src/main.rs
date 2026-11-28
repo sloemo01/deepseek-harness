@@ -13,7 +13,6 @@ use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use dsh_api_session_controller::units::u003::wire::SessionForkRequest;
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
 };
@@ -44,7 +43,7 @@ use dsh_client_ui_chat::browser::{
 };
 use dsh_client_ui_chat::units::u115a::settings::{CHAT_SETTINGS_NAMESPACE, ChatSettings};
 use dsh_client_ui_chat::units::u115a::stats_pills::{
-    ComposerStatsOpen, StatsPillDispatch, StatsPillGesture, WindowStats, activity_pill_model,
+    ComposerStatsOpen, StatsPillDispatch, WindowStats, activity_pill_model,
     apply_stats_pill_gesture, render_stats_pills, select_session_stats, select_token_usage,
     usage_pill_model,
 };
@@ -3537,17 +3536,19 @@ impl HarnessShell {
         let runtime_entity = self.runtime.clone();
         cx.spawn(async move |_, cx| {
             let result = sessions
-                .fork(SessionForkRequest {
-                    session_id: source_session_id,
-                    at_seq: Some(at_seq as i64),
-                    allow_migration: Some(true),
-                })
+                .fork(source_session_id, Some(at_seq as i64), true, None, None)
                 .await;
             match result {
-                Ok(value) => {
-                    let child_id = value.session_id;
+                Ok(child_id) => {
                     let _ = cx.update(|cx| {
-                        install_session_runtime(runtime_entity, sessions, terminals, child_id, cx);
+                        install_session_runtime(
+                            runtime_entity,
+                            sessions,
+                            terminals,
+                            None,
+                            child_id,
+                            cx,
+                        );
                     });
                 }
                 Err(error) => {
