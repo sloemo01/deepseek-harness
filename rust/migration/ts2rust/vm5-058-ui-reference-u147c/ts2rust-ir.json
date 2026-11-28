@@ -1,0 +1,1710 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:09.882Z",
+  "fileCount": 8,
+  "files": [
+    {
+      "path": "packages/client/ui-reference/src/client/FileReference.tsx",
+      "bytes": 3964,
+      "lines": 89,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextNodeProps",
+                "local": "UserTextNodeProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              },
+              {
+                "imported": "ReferenceChip",
+                "local": "ReferenceChip"
+              },
+              {
+                "imported": "UserTextRun",
+                "local": "UserTextRun"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./path-presence.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PathPresence",
+                "local": "PathPresence"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./user-text-rules.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PathPresenceInjected",
+        "FileReferenceInjected",
+        "FileReference",
+        "FolderReference"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PathPresenceInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PathPresenceInjected {\n  readonly keyedHooks: {\n    /** Presence of one decoded mention path; subscribing starts its Host stat. */\n    readonly pathPresence: (path: string) => HostObservable<PathPresence | undefined>\n  }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "keyedHooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{\n    /** Presence of one decoded mention path; subscribing starts its Host stat. */\n    readonly pathPresence: (path: string) => HostObservable<PathPresence | undefined>\n  }",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "FileReferenceInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface FileReferenceInjected extends PathPresenceInjected {\n  /**\n   * Open or reveal a file in the current Sidebar using the originating Session's authority.\n   * @param path - decoded path from the reference.\n   * @throws if navigation fails; the reference keeps a local retry/close dialog.\n   */\n  readonly openFile: (path: string) => void\n  /** Resolve a reference from the live workspace root. @param path - Reference path. @returns Host path. */\n  readonly resolveFilePath: (path: string) => string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends PathPresenceInjected"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "openFile",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(path: string) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "resolveFilePath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(path: string) => string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "FileReferenceProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type FileReferenceProps = UserTextNodeProps<'file'> & InjectFace<FileReferenceInjected> & PropsLocale<typeof NS>",
+          "aliasType": "UserTextNodeProps<'file'> & InjectFace<FileReferenceInjected> & PropsLocale<typeof NS>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "FolderReferenceProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type FolderReferenceProps = UserTextNodeProps<'folder'> & InjectFace<PathPresenceInjected>",
+          "aliasType": "UserTextNodeProps<'folder'> & InjectFace<PathPresenceInjected>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "FileReference",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function FileReference({\n  node, raw, interactive, openFile, resolveFilePath, sessionId, useContextMenu, usePathPresence, t,\n}: FileReferenceProps) {\n  const { getTriggerProps } = useContextMenu()\n  const [failedPath, setFailedPath] = useState<string | null>(null)\n  const { path, label } = node.data\n  const presence = usePathPresence(path)\n  if (presence !== 'present') return <UserTextRun text={raw} />\n  const close = () => { setFailedPath(null) }\n  const open = () => {\n    try {\n      openFile(path)\n    } catch {\n      setFailedPath(path)\n      return\n    }\n    setFailedPath(null)\n  }\n  return <>\n    <ReferenceChip\n      appearance=\"file\"\n      label={label}\n      title={raw}\n      contextMenuProps={getTriggerProps(interactive ? () => ({ kind: 'file', value: { sessionId, path: resolveFilePath(path) } }) : undefined)}\n      {...interactive ? { onActivate: open } : {}}\n    />\n    {interactive && failedPath === path && <Modal\n      open\n      onClose={close}\n      closeLabel={t('fileOpen.close')}\n      title={t('fileOpen.title')}\n      description={t('fileOpen.failed', { path })}\n      footer={<>\n        <Button variant=\"outline\" onClick={close}>{t('fileOpen.close')}</Button>\n        <Button variant=\"primary\" onClick={open}>{t('fileOpen.retry')}</Button>\n      </>}\n    />}\n  </>\n}",
+          "params": [
+            {
+              "name": "{\n  node, raw, interactive, openFile, resolveFilePath, sessionId, useContextMenu, usePathPresence, t,\n}",
+              "type": "FileReferenceProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { getTriggerProps } = useContextMenu()\n  const [failedPath, setFailedPath] = useState<string | null>(null)\n  const { path, label } = node.data\n  const presence = usePathPresence(path)\n  if (presence !== 'present') return <UserTextRun text={raw} />\n  const close = () => { setFailedPath(null) }\n  const open = () => {\n    try {\n      openFile(path)\n    } catch {\n      setFailedPath(path)\n      return\n    }\n    setFailedPath(null)\n  }\n  return <>\n    <ReferenceChip\n      appearance=\"file\"\n      label={label}\n      title={raw}\n      contextMenuProps={getTriggerProps(interactive ? () => ({ kind: 'file', value: { sessionId, path: resolveFilePath(path) } }) : undefined)}\n      {...interactive ? { onActivate: open } : {}}\n    />\n    {interactive && failedPath === path && <Modal\n      open\n      onClose={close}\n      closeLabel={t('fileOpen.close')}\n      title={t('fileOpen.title')}\n      description={t('fileOpen.failed', { path })}\n      footer={<>\n        <Button variant=\"outline\" onClick={close}>{t('fileOpen.close')}</Button>\n        <Button variant=\"primary\" onClick={open}>{t('fileOpen.retry')}</Button>\n      </>}\n    />}\n  </>\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "FolderReference",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function FolderReference({ node, raw, usePathPresence }: FolderReferenceProps) {\n  return usePathPresence(node.data.path) === 'present'\n    ? <ReferenceChip appearance=\"folder\" label={node.data.label} title={raw} />\n    : <UserTextRun text={raw} />\n}",
+          "params": [
+            {
+              "name": "{ node, raw, usePathPresence }",
+              "type": "FolderReferenceProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  return usePathPresence(node.data.path) === 'present'\n    ? <ReferenceChip appearance=\"folder\" label={node.data.label} title={raw} />\n    : <UserTextRun text={raw} />\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "UserTextRun",
+          "props": {
+            "text": "{raw}"
+          },
+          "children": []
+        },
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "ReferenceChip",
+              "props": {
+                "appearance": "\"file\"",
+                "label": "{label}",
+                "title": "{raw}",
+                "contextMenuProps": "{getTriggerProps(interactive ? () => ({ kind: 'file', value: { sessionId, path: resolveFilePath(path) } }) : undefined)}",
+                "...interactive ? { onActivate: open } : {}": "spread"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "interactive && failedPath === path && <Modal\n      open\n      onClose={close}\n      closeLabel={t('fileOpen.close')}\n      title={t('fileOpen.title')}\n      description={t('fileOpen.failed', { path })}\n      footer={<>\n        <Button variant=\"outline\" onClick={close}>{t('fileOpen.close')}</Button>\n        <Button variant=\"primary\" onClick={open}>{t('fileOpen.retry')}</Button>\n      </>}\n    />"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "ReferenceChip",
+          "props": {
+            "appearance": "\"folder\"",
+            "label": "{node.data.label}",
+            "title": "{raw}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "UserTextRun",
+          "props": {
+            "text": "{raw}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/context-menu.ts",
+      "bytes": 2811,
+      "lines": 52,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client/directories",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "sessionDirectory",
+                "local": "sessionDirectory"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-context-menu/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuTargetMap",
+                "local": "ContextMenuTargetMap"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconPlusOutlineRegular",
+                "local": "IconPlusOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-file-reference/grammar",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatFileMention",
+                "local": "formatFileMention"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-workspace-path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveWorkspacePath",
+                "local": "resolveWorkspacePath"
+              },
+              {
+                "imported": "workspaceTitleOf",
+                "local": "workspaceTitleOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ReferenceKey",
+                "local": "ReferenceKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "registerReferenceMenu"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerReferenceMenu",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function registerReferenceMenu(ctx: Context, t: (key: ReferenceKey) => string): void {\n  ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({\n    name: 'contextMenu.icon', key: 'reference.addToChat',\n  }, IconPlusOutlineRegular))\n  const targetInput = ({ sessionId }: ContextMenuTargetMap['file']) => {\n    const binding = ctx.sessions.binding(sessionId)\n    if (binding === undefined) return undefined\n    const input = ctx.conversation.input.for(binding.ctx)\n    // A released or replaced binding must not receive the reference captured for its predecessor.\n    const editable = (): boolean => ctx.sessions.binding(sessionId) === binding && input.canInsertReferences()\n    return { input, editable }\n  }\n  ctx.effect(() => ctx.contextMenus.register({\n    id: 'reference.file', target: 'file', order: 300,\n    // Draft editability is read when the menu opens; run rechecks it before inserting.\n    observe: () => [ctx.locale],\n    resolve: (target) => {\n      const current = targetInput(target)\n      const path = resolveWorkspacePath(sessionDirectory(ctx.sessions, target.sessionId), target.path)\n      const mention = formatFileMention({ path, kind: 'file' }, false)\n      return [{\n        id: 'addToChat', label: t('menu.addToChat'), icon: { key: 'reference.addToChat' }, separatorBefore: true,\n        disabled: mention === undefined || current === undefined || !current.editable(),\n        failureLabel: t('menu.addToChatFailed'),\n        run: () => {\n          if (mention === undefined || current === undefined || !current.editable()\n            || !current.input.addReferences([{\n              source: 'reference', ref: mention, label: workspaceTitleOf(path),\n              appearance: 'file', clipboardText: mention,\n            }])) throw new Error('File reference insertion unavailable')\n          current.input.focus()\n        },\n      }]\n    },\n  }), 'ui-reference: file context menu')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "(key: ReferenceKey) => string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({\n    name: 'contextMenu.icon', key: 'reference.addToChat',\n  }, IconPlusOutlineRegular))\n  const targetInput = ({ sessionId }: ContextMenuTargetMap['file']) => {\n    const binding = ctx.sessions.binding(sessionId)\n    if (binding === undefined) return undefined\n    const input = ctx.conversation.input.for(binding.ctx)\n    // A released or replaced binding must not receive the reference captured for its predecessor.\n    const editable = (): boolean => ctx.sessions.binding(sessionId) === binding && input.canInsertReferences()\n    return { input, editable }\n  }\n  ctx.effect(() => ctx.contextMenus.register({\n    id: 'reference.file', target: 'file', order: 300,\n    // Draft editability is read when the menu opens; run rechecks it before inserting.\n    observe: () => [ctx.locale],\n    resolve: (target) => {\n      const current = targetInput(target)\n      const path = resolveWorkspacePath(sessionDirectory(ctx.sessions, target.sessionId), target.path)\n      const mention = formatFileMention({ path, kind: 'file' }, false)\n      return [{\n        id: 'addToChat', label: t('menu.addToChat'), icon: { key: 'reference.addToChat' }, separatorBefore: true,\n        disabled: mention === undefined || current === undefined || !current.editable(),\n        failureLabel: t('menu.addToChatFailed'),\n        run: () => {\n          if (mention === undefined || current === undefined || !current.editable()\n            || !current.input.addReferences([{\n              source: 'reference', ref: mention, label: workspaceTitleOf(path),\n              appearance: 'file', clipboardText: mention,\n            }])) throw new Error('File reference insertion unavailable')\n          current.input.focus()\n        },\n      }]\n    },\n  }), 'ui-reference: file context menu')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/index.ts",
+      "bytes": 14847,
+      "lines": 333,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar-right/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ISessions",
+                "local": "ISessions"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client/directories",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "sessionDirectory",
+                "local": "sessionDirectory"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "relativeTime",
+                "local": "relativeTime"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextNodeProps",
+                "local": "UserTextNodeProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./FileReference.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileReference",
+                "local": "FileReference"
+              },
+              {
+                "imported": "FolderReference",
+                "local": "FolderReference"
+              },
+              {
+                "imported": "FileReferenceInjected",
+                "local": "FileReferenceInjected"
+              },
+              {
+                "imported": "PathPresenceInjected",
+                "local": "PathPresenceInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./path-presence.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createPathPresence",
+                "local": "createPathPresence"
+              },
+              {
+                "imported": "MentionSessionId",
+                "local": "MentionSessionId"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./user-text-rules.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileReferenceRule",
+                "local": "fileReferenceRule"
+              },
+              {
+                "imported": "folderReferenceRule",
+                "local": "folderReferenceRule"
+              },
+              {
+                "imported": "mentionPath",
+                "local": "mentionPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-input-trigger/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientSessionContext",
+                "local": "ClientSessionContext"
+              },
+              {
+                "imported": "InputTriggerCrumb",
+                "local": "InputTriggerCrumb"
+              },
+              {
+                "imported": "InputTriggerServiceContract",
+                "local": "InputTriggerServiceContract"
+              },
+              {
+                "imported": "InputTriggerSource",
+                "local": "InputTriggerSource"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-file-reference/grammar",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatFileMention",
+                "local": "formatFileMention"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-file-reference/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileReferenceCandidate",
+                "local": "FileReferenceCandidate"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-reference/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionReferenceMentionCandidate",
+                "local": "SessionReferenceMentionCandidate"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-workspace-path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "abbreviateHomePath",
+                "local": "abbreviateHomePath"
+              },
+              {
+                "imported": "fileAddressFor",
+                "local": "fileAddressFor"
+              },
+              {
+                "imported": "resolveWorkspacePath",
+                "local": "resolveWorkspacePath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "NS",
+                "local": "NS"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "ReferenceKey",
+                "local": "ReferenceKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./context-menu.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "registerReferenceMenu",
+                "local": "registerReferenceMenu"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {} from './user-text-rules.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-api-session-controller/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-api-session-controller/client' {\n  interface SessionReferenceSourceMap {\n    /** File and Session candidates waiting for initial history and their RPC results. */\n    referenceCandidates: unknown\n  }\n}",
+          "moduleBody": "{\n  interface SessionReferenceSourceMap {\n    /** File and Session candidates waiting for initial history and their RPC results. */\n    referenceCandidates: unknown\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = [\n  'inputTriggers', 'locale', 'sessions', 'remote', 'remote.fileReferences',\n  'remote.sessionReferenceResolver', 'remote.workspaceFiles', 'sidebarRight', 'slots', 'uiConversation',\n]",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "[\n  'inputTriggers', 'locale', 'sessions', 'remote', 'remote.fileReferences',\n  'remote.sessionReferenceResolver', 'remote.workspaceFiles', 'sidebarRight', 'slots', 'uiConversation',\n]"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: ClientContext): void {\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-reference: dictionaries')\n  const t = ctx.locale.bind(NS)\n  ctx.inject(['contextMenus', 'conversation'], (menuCtx) => { registerReferenceMenu(menuCtx, t) })\n  const sessions = ctx.get('sessions') as ISessions\n  const presence = createPathPresence((sessionId, path, signal) => ctx.remote.workspaceFiles.stat(sessionId, path, signal))\n  ctx.effect(() => () => { presence.dispose() }, 'ui-reference: mention path stats')\n  const presenceFor = (sessionId: MentionSessionId): PathPresenceInjected => ({\n    keyedHooks: { pathPresence: path => presence.source(sessionId, path) },\n  })\n  ctx.uiConversation.userText.register(fileReferenceRule)\n  ctx.uiConversation.userText.register(folderReferenceRule)\n  ctx.slots.inject('conversation.user.text.node', function* () {\n    yield ctx.slots.register({\n      name: 'conversation.user.text.node', key: 'file', priority: 100, locale: NS,\n      inject: (sessionId: UserTextNodeProps<'file'>['sessionId']): FileReferenceInjected => ({\n        ...presenceFor(sessionId),\n        resolveFilePath: path => resolveWorkspacePath(sessionDirectory(sessions, sessionId), path),\n        openFile: (path) => {\n          ctx.sidebarRight.openResource(fileAddressFor(sessionId, sessionDirectory(sessions, sessionId), path))\n        },\n      }),\n    }, FileReference)\n    yield ctx.slots.register({\n      name: 'conversation.user.text.node', key: 'folder', priority: 100, inject: presenceFor,\n    }, FolderReference)\n  })\n  const source: InputTriggerSource = {\n    trigger: '@',\n    name: 'reference',\n    showGroupTitle: false,\n    async candidates(session: ClientSessionContext, { query, quoted, drilled, signal }) {\n      if (sessions.binding(session.sessionId) === undefined) {\n        throw new Error(`reference candidates require a retained session \"${session.sessionId}\"`)\n      }\n      const [fileItems, sessionItems] = await sessions.using(\n        session.sessionId,\n        { source: 'referenceCandidates', signal },\n        async (reference) => {\n          signal.throwIfAborted()\n          const state = reference.binding.session.getSnapshot()\n          if (state.openState !== 'open') {\n            throw state.openError ?? new Error(`session \"${session.sessionId}\" is not open`)\n          }\n          const fileLookup = ctx.remote.fileReferences.list(session.sessionId, query, signal)\n            .then(result => result.ok ? result.value : [])\n          const sessionLookup = quoted === true\n            ? Promise.resolve([] as SessionReferenceMentionCandidate[])\n            : ctx.remote.sessionReferenceResolver.candidates(session.sessionId, query, signal)\n              .then(result => result.ok ? result.value : [])\n          return Promise.all([fileLookup, sessionLookup])\n        },\n      )\n      if (signal.aborted) return []\n      // The header already names the directory being listed; rows repeat it only\n      // when there is no header to carry it.\n      const withLocation = crumbsFor(query, quoted === true, drilled, t) === undefined\n      const now = Date.now()\n      const home = ctx.remote.$host.home\n      const listed = sessions.list.getSnapshot().byId\n      const sessionRows = sessionItems.map((candidate) => {\n        const summary = listed[candidate.sessionId]\n        const child = summary?.origin === 'subagent' && summary.parentId === session.sessionId\n        return {\n          child,\n          row: sessionCandidate(\n            candidate,\n            candidate.displayTitle ?? candidate.label,\n            summary?.updatedAt ?? candidate.createdAt,\n            now,\n            home,\n            t(child ? 'section.subagents' : 'section.sessions'),\n            t,\n          ),\n        }\n      })\n      return [\n        ...fileItems.flatMap(candidate => fileCandidate(candidate, quoted === true, withLocation, t)),\n        ...sessionRows.filter(item => item.child).map(item => item.row),\n        ...sessionRows.filter(item => !item.child).map(item => item.row),\n      ]\n    },\n    header(_session: ClientSessionContext, req) {\n      return crumbsFor(req.query, req.quoted === true, req.drilled, t)\n    },\n    onPick({ candidate, session, action }) {\n      const value = parseCandidate(candidate.value)\n      if (value?.kind === 'file') {\n        // A directory row carries two verbs: the settling pick resolves the\n        // folder itself as an atomic reference, while the drill action (Tab /\n        // row chevron / a header crumb) keeps the literal descent text and\n        // the open menu.\n        if (value.fileKind === 'directory' && action === 'drill') {\n          return { text: value.mention, continue: true }\n        }\n        const mention = absoluteMention(value.mention, sessionDirectory(sessions, session.sessionId))\n        // The Host has just listed this path, so its sent echo renders as a chip without a stat.\n        presence.confirm(session.sessionId, mentionPath(mention))\n        return {\n          insert: {\n            source: 'reference',\n            ref: mention,\n            label: value.fileKind === 'directory' ? `${value.label}/` : value.label,\n            appearance: value.fileKind === 'directory' ? 'folder' : 'file',\n            clipboardText: mention,\n          },\n        }\n      }\n      if (value?.kind === 'session') {\n        return {\n          insert: {\n            source: 'reference',\n            ref: value.mention,\n            label: value.label,\n            appearance: 'session',\n            clipboardText: value.mention,\n          },\n        }\n      }\n      return undefined\n    },\n    openReference(session, { ref, appearance }) {\n      if (appearance !== 'file') return false\n      const path = mentionPath(ref)\n      ctx.sidebarRight.openResource(fileAddressFor(session.sessionId, sessionDirectory(sessions, session.sessionId), path))\n      return true\n    },\n    codec: {\n      clipboardText: ref => ref,\n      serialize: ref => Promise.resolve(ref),\n    },\n  }\n  const inputTriggers = ctx.get('inputTriggers') as InputTriggerServiceContract\n  ctx.effect(() => inputTriggers.registerSource(source), 'ui-reference: @ source')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-reference: dictionaries')\n  const t = ctx.locale.bind(NS)\n  ctx.inject(['contextMenus', 'conversation'], (menuCtx) => { registerReferenceMenu(menuCtx, t) })\n  const sessions = ctx.get('sessions') as ISessions\n  const presence = createPathPresence((sessionId, path, signal) => ctx.remote.workspaceFiles.stat(sessionId, path, signal))\n  ctx.effect(() => () => { presence.dispose() }, 'ui-reference: mention path stats')\n  const presenceFor = (sessionId: MentionSessionId): PathPresenceInjected => ({\n    keyedHooks: { pathPresence: path => presence.source(sessionId, path) },\n  })\n  ctx.uiConversation.userText.register(fileReferenceRule)\n  ctx.uiConversation.userText.register(folderReferenceRule)\n  ctx.slots.inject('conversation.user.text.node', function* () {\n    yield ctx.slots.register({\n      name: 'conversation.user.text.node', key: 'file', priority: 100, locale: NS,\n      inject: (sessionId: UserTextNodeProps<'file'>['sessionId']): FileReferenceInjected => ({\n        ...presenceFor(sessionId),\n        resolveFilePath: path => resolveWorkspacePath(sessionDirectory(sessions, sessionId), path),\n        openFile: (path) => {\n          ctx.sidebarRight.openResource(fileAddressFor(sessionId, sessionDirectory(sessions, sessionId), path))\n        },\n      }),\n    }, FileReference)\n    yield ctx.slots.register({\n      name: 'conversation.user.text.node', key: 'folder', priority: 100, inject: presenceFor,\n    }, FolderReference)\n  })\n  const source: InputTriggerSource = {\n    trigger: '@',\n    name: 'reference',\n    showGroupTitle: false,\n    async candidates(session: ClientSessionContext, { query, quoted, drilled, signal }) {\n      if (sessions.binding(session.sessionId) === undefined) {\n        throw new Error(`reference candidates require a retained session \"${session.sessionId}\"`)\n      }\n      const [fileItems, sessionItems] = await sessions.using(\n        session.sessionId,\n        { source: 'referenceCandidates', signal },\n        async (reference) => {\n          signal.throwIfAborted()\n          const state = reference.binding.session.getSnapshot()\n          if (state.openState !== 'open') {\n            throw state.openError ?? new Error(`session \"${session.sessionId}\" is not open`)\n          }\n          const fileLookup = ctx.remote.fileReferences.list(session.sessionId, query, signal)\n            .then(result => result.ok ? result.value : [])\n          const sessionLookup = quoted === true\n            ? Promise.resolve([] as SessionReferenceMentionCandidate[])\n            : ctx.remote.sessionReferenceResolver.candidates(session.sessionId, query, signal)\n              .then(result => result.ok ? result.value : [])\n          return Promise.all([fileLookup, sessionLookup])\n        },\n      )\n      if (signal.aborted) return []\n      // The header already names the directory being listed; rows repeat it only\n      // when there is no header to carry it.\n      const withLocation = crumbsFor(query, quoted === true, drilled, t) === undefined\n      const now = Date.now()\n      const home = ctx.remote.$host.home\n      const listed = sessions.list.getSnapshot().byId\n      const sessionRows = sessionItems.map((candidate) => {\n        const summary = listed[candidate.sessionId]\n        const child = summary?.origin === 'subagent' && summary.parentId === session.sessionId\n        return {\n          child,\n          row: sessionCandidate(\n            candidate,\n            candidate.displayTitle ?? candidate.label,\n            summary?.updatedAt ?? candidate.createdAt,\n            now,\n            home,\n            t(child ? 'section.subagents' : 'section.sessions'),\n            t,\n          ),\n        }\n      })\n      return [\n        ...fileItems.flatMap(candidate => fileCandidate(candidate, quoted === true, withLocation, t)),\n        ...sessionRows.filter(item => item.child).map(item => item.row),\n        ...sessionRows.filter(item => !item.child).map(item => item.row),\n      ]\n    },\n    header(_session: ClientSessionContext, req) {\n      return crumbsFor(req.query, req.quoted === true, req.drilled, t)\n    },\n    onPick({ candidate, session, action }) {\n      const value = parseCandidate(candidate.value)\n      if (value?.kind === 'file') {\n        // A directory row carries two verbs: the settling pick resolves the\n        // folder itself as an atomic reference, while the drill action (Tab /\n        // row chevron / a header crumb) keeps the literal descent text and\n        // the open menu.\n        if (value.fileKind === 'directory' && action === 'drill') {\n          return { text: value.mention, continue: true }\n        }\n        const mention = absoluteMention(value.mention, sessionDirectory(sessions, session.sessionId))\n        // The Host has just listed this path, so its sent echo renders as a chip without a stat.\n        presence.confirm(session.sessionId, mentionPath(mention))\n        return {\n          insert: {\n            source: 'reference',\n            ref: mention,\n            label: value.fileKind === 'directory' ? `${value.label}/` : value.label,\n            appearance: value.fileKind === 'directory' ? 'folder' : 'file',\n            clipboardText: mention,\n          },\n        }\n      }\n      if (value?.kind === 'session') {\n        return {\n          insert: {\n            source: 'reference',\n            ref: value.mention,\n            label: value.label,\n            appearance: 'session',\n            clipboardText: value.mention,\n          },\n        }\n      }\n      return undefined\n    },\n    openReference(session, { ref, appearance }) {\n      if (appearance !== 'file') return false\n      const path = mentionPath(ref)\n      ctx.sidebarRight.openResource(fileAddressFor(session.sessionId, sessionDirectory(sessions, session.sessionId), path))\n      return true\n    },\n    codec: {\n      clipboardText: ref => ref,\n      serialize: ref => Promise.resolve(ref),\n    },\n  }\n  const inputTriggers = ctx.get('inputTriggers') as InputTriggerServiceContract\n  ctx.effect(() => inputTriggers.registerSource(source), 'ui-reference: @ source')\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Translate",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Translate = (key: ReferenceKey, params?: Record<string, unknown>) => string",
+          "aliasType": "(key: ReferenceKey, params?: Record<string, unknown>) => string"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "absoluteMention",
+          "exported": false,
+          "modifiers": [],
+          "text": "function absoluteMention(mention: string, directory: string | undefined): string {\n  const listed = mentionPath(mention)\n  const path = resolveWorkspacePath(directory, listed)\n  if (path === listed) return mention\n  return formatFileMention({ path, kind: 'file' }, mention.startsWith('@\"')) ?? mention\n}",
+          "params": [
+            {
+              "name": "mention",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "directory",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const listed = mentionPath(mention)\n  const path = resolveWorkspacePath(directory, listed)\n  if (path === listed) return mention\n  return formatFileMention({ path, kind: 'file' }, mention.startsWith('@\"')) ?? mention\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ReferenceCandidateValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "type ReferenceCandidateValue =\n  | { kind: 'file'; fileKind: FileReferenceCandidate['kind']; label: string; mention: string }\n  | { kind: 'session'; label: string; mention: string }",
+          "aliasType": "| { kind: 'file'; fileKind: FileReferenceCandidate['kind']; label: string; mention: string }\n  | { kind: 'session'; label: string; mention: string }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "crumbsFor",
+          "exported": false,
+          "modifiers": [],
+          "text": "function crumbsFor(\n  query: string,\n  quoted: boolean,\n  drilled: boolean,\n  t: Translate,\n): readonly InputTriggerCrumb[] | undefined {\n  if (!drilled) return undefined\n  const slash = query.lastIndexOf('/')\n  if (slash < 0) return undefined\n  const segments = query.slice(0, slash).split('/').filter(segment => segment !== '')\n  const crumbs: InputTriggerCrumb[] = [{\n    label: t('crumb.root'),\n    value: directoryValue(t('crumb.root'), quoted ? '@\"' : '@'),\n  }]\n  for (const [index, segment] of segments.entries()) {\n    const path = segments.slice(0, index + 1).join('/')\n    const mention = formatFileMention({ path, kind: 'directory' }, quoted)\n    // A trail whose steps cannot all be written back as mention text would\n    // send the user somewhere they did not click; show no header instead.\n    if (mention === undefined) return undefined\n    crumbs.push({\n      label: segment,\n      value: directoryValue(segment, mention),\n      ...(index === segments.length - 1 ? { current: true } : {}),\n    })\n  }\n  return crumbs\n}",
+          "params": [
+            {
+              "name": "query",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "quoted",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "drilled",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly InputTriggerCrumb[] | undefined",
+          "body": "{\n  if (!drilled) return undefined\n  const slash = query.lastIndexOf('/')\n  if (slash < 0) return undefined\n  const segments = query.slice(0, slash).split('/').filter(segment => segment !== '')\n  const crumbs: InputTriggerCrumb[] = [{\n    label: t('crumb.root'),\n    value: directoryValue(t('crumb.root'), quoted ? '@\"' : '@'),\n  }]\n  for (const [index, segment] of segments.entries()) {\n    const path = segments.slice(0, index + 1).join('/')\n    const mention = formatFileMention({ path, kind: 'directory' }, quoted)\n    // A trail whose steps cannot all be written back as mention text would\n    // send the user somewhere they did not click; show no header instead.\n    if (mention === undefined) return undefined\n    crumbs.push({\n      label: segment,\n      value: directoryValue(segment, mention),\n      ...(index === segments.length - 1 ? { current: true } : {}),\n    })\n  }\n  return crumbs\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "directoryValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function directoryValue(label: string, mention: string): string {\n  const value: ReferenceCandidateValue = { kind: 'file', fileKind: 'directory', label, mention }\n  return JSON.stringify(value)\n}",
+          "params": [
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "mention",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const value: ReferenceCandidateValue = { kind: 'file', fileKind: 'directory', label, mention }\n  return JSON.stringify(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fileCandidate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function fileCandidate(\n  candidate: FileReferenceCandidate,\n  preserveQuote: boolean,\n  withLocation: boolean,\n  t: Translate,\n) {\n  const mention = formatFileMention(candidate, preserveQuote)\n  if (mention === undefined) return []\n  const slash = candidate.path.lastIndexOf('/')\n  const name = candidate.path.slice(slash + 1)\n  const parent = slash < 0 ? '' : candidate.path.slice(0, slash)\n  const directory = candidate.kind === 'directory'\n  const value: ReferenceCandidateValue = {\n    kind: 'file',\n    fileKind: candidate.kind,\n    label: name,\n    mention,\n  }\n  return [{\n    name: `${name}${directory ? '/' : ''}`,\n    // The location is the parent alone: repeating the name the row already\n    // shows says nothing, and a workspace-root entry has no parent to name.\n    ...(withLocation && parent !== '' ? { description: parent } : {}),\n    icon: directory ? 'folder' as const : 'file' as const,\n    section: t('section.files'),\n    value: JSON.stringify(value),\n    ...(directory ? { drill: true } : {}),\n  }]\n}",
+          "params": [
+            {
+              "name": "candidate",
+              "type": "FileReferenceCandidate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "preserveQuote",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "withLocation",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const mention = formatFileMention(candidate, preserveQuote)\n  if (mention === undefined) return []\n  const slash = candidate.path.lastIndexOf('/')\n  const name = candidate.path.slice(slash + 1)\n  const parent = slash < 0 ? '' : candidate.path.slice(0, slash)\n  const directory = candidate.kind === 'directory'\n  const value: ReferenceCandidateValue = {\n    kind: 'file',\n    fileKind: candidate.kind,\n    label: name,\n    mention,\n  }\n  return [{\n    name: `${name}${directory ? '/' : ''}`,\n    // The location is the parent alone: repeating the name the row already\n    // shows says nothing, and a workspace-root entry has no parent to name.\n    ...(withLocation && parent !== '' ? { description: parent } : {}),\n    icon: directory ? 'folder' as const : 'file' as const,\n    section: t('section.files'),\n    value: JSON.stringify(value),\n    ...(directory ? { drill: true } : {}),\n  }]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sessionCandidate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sessionCandidate(\n  candidate: SessionReferenceMentionCandidate,\n  label: string,\n  updatedAt: number,\n  now: number,\n  home: string | undefined,\n  section: string,\n  t: Translate,\n) {\n  const { unit, n } = relativeTime(updatedAt, now)\n  const age = unit === 'now' ? t('time.now') : t(`time.${unit}`, { n })\n  // Candidates are ranked by workspace affinity, so the location only tells\n  // the user something when it is not the workspace they are already in.\n  const location = candidate.sameWorkspace\n    ? undefined\n    : candidate.cwd === undefined ? t('candidate.noCwd') : abbreviateHomePath(candidate.cwd, home)\n  const value: ReferenceCandidateValue = {\n    kind: 'session',\n    label,\n    mention: candidate.mention,\n  }\n  return {\n    name: label,\n    description: location === undefined ? age : `${location} · ${age}`,\n    icon: 'session' as const,\n    section,\n    value: JSON.stringify(value),\n  }\n}",
+          "params": [
+            {
+              "name": "candidate",
+              "type": "SessionReferenceMentionCandidate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "updatedAt",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "now",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "home",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "section",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { unit, n } = relativeTime(updatedAt, now)\n  const age = unit === 'now' ? t('time.now') : t(`time.${unit}`, { n })\n  // Candidates are ranked by workspace affinity, so the location only tells\n  // the user something when it is not the workspace they are already in.\n  const location = candidate.sameWorkspace\n    ? undefined\n    : candidate.cwd === undefined ? t('candidate.noCwd') : abbreviateHomePath(candidate.cwd, home)\n  const value: ReferenceCandidateValue = {\n    kind: 'session',\n    label,\n    mention: candidate.mention,\n  }\n  return {\n    name: label,\n    description: location === undefined ? age : `${location} · ${age}`,\n    icon: 'session' as const,\n    section,\n    value: JSON.stringify(value),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseCandidate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseCandidate(value: string | undefined): ReferenceCandidateValue | undefined {\n  if (value === undefined) return undefined\n  return JSON.parse(value) as ReferenceCandidateValue\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReferenceCandidateValue | undefined",
+          "body": "{\n  if (value === undefined) return undefined\n  return JSON.parse(value) as ReferenceCandidateValue\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/locales.ts",
+      "bytes": 7534,
+      "lines": 191,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "ReferenceKey",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const NS = 'reference'",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'reference'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh = {\n  'menu.addToChat': '添加到对话',\n  'menu.addToChatFailed': '无法添加文件，请返回对话后重试',\n  'section.files': '文件与文件夹',\n  'section.subagents': '子智能体',\n  'section.sessions': '对话',\n  'candidate.noCwd': '（无工作目录）',\n  'crumb.root': '工作区',\n  'fileOpen.title': '无法打开文件',\n  'fileOpen.failed': '无法打开“{path}”，请重试或关闭此提示',\n  'fileOpen.close': '关闭',\n  'fileOpen.retry': '重试',\n  'time.now': '刚刚',\n  'time.minutes': '{n}分钟',\n  'time.hours': '{n}小时',\n  'time.days': '{n}天',\n  'time.months': '{n}个月',\n  'time.years': '{n}年',\n} satisfies Record<string, string>",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  'menu.addToChat': '添加到对话',\n  'menu.addToChatFailed': '无法添加文件，请返回对话后重试',\n  'section.files': '文件与文件夹',\n  'section.subagents': '子智能体',\n  'section.sessions': '对话',\n  'candidate.noCwd': '（无工作目录）',\n  'crumb.root': '工作区',\n  'fileOpen.title': '无法打开文件',\n  'fileOpen.failed': '无法打开“{path}”，请重试或关闭此提示',\n  'fileOpen.close': '关闭',\n  'fileOpen.retry': '重试',\n  'time.now': '刚刚',\n  'time.minutes': '{n}分钟',\n  'time.hours': '{n}小时',\n  'time.days': '{n}天',\n  'time.months': '{n}个月',\n  'time.years': '{n}年',\n} satisfies Record<string, string>"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ReferenceKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ReferenceKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Reference menu and per-file navigation feedback. */\n    reference: ReferenceKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Reference menu and per-file navigation feedback. */\n    reference: ReferenceKey\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en = {\n  'menu.addToChat': 'Add to chat',\n  'menu.addToChatFailed': 'Couldn’t add file. Return to the chat and try again.',\n  'section.files': 'Files & folders',\n  'section.subagents': 'Subagents',\n  'section.sessions': 'Sessions',\n  'candidate.noCwd': '(no cwd)',\n  'crumb.root': 'Workspace',\n  'fileOpen.title': 'Couldn’t open file',\n  'fileOpen.failed': 'Couldn’t open “{path}”. Try again or close this message.',\n  'fileOpen.close': 'Close',\n  'fileOpen.retry': 'Retry',\n  'time.now': 'now',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<ReferenceKey, string>",
+          "variables": [
+            {
+              "name": "en",
+              "type": null,
+              "initializer": "{\n  'menu.addToChat': 'Add to chat',\n  'menu.addToChatFailed': 'Couldn’t add file. Return to the chat and try again.',\n  'section.files': 'Files & folders',\n  'section.subagents': 'Subagents',\n  'section.sessions': 'Sessions',\n  'candidate.noCwd': '(no cwd)',\n  'crumb.root': 'Workspace',\n  'fileOpen.title': 'Couldn’t open file',\n  'fileOpen.failed': 'Couldn’t open “{path}”. Try again or close this message.',\n  'fileOpen.close': 'Close',\n  'fileOpen.retry': 'Retry',\n  'time.now': 'now',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<ReferenceKey, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja = {\n  'menu.addToChat': 'チャットに追加',\n  'menu.addToChatFailed': 'ファイルを追加できませんでした。チャットに戻って再試行してください。',\n  'section.files': 'ファイルとフォルダ',\n  'section.subagents': 'サブエージェント',\n  'section.sessions': 'セッション',\n  'candidate.noCwd': '（cwdなし）',\n  'crumb.root': 'ワークスペース',\n  'fileOpen.title': 'ファイルを開けませんでした',\n  'fileOpen.failed': '「{path}」を開けませんでした。再試行するか、このメッセージを閉じてください。',\n  'fileOpen.close': '閉じる',\n  'fileOpen.retry': '再試行',\n  'time.now': '今',\n  'time.minutes': '{n}分',\n  'time.hours': '{n}時間',\n  'time.days': '{n}日',\n  'time.months': '{n}か月',\n  'time.years': '{n}年',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "ja",
+              "type": null,
+              "initializer": "{\n  'menu.addToChat': 'チャットに追加',\n  'menu.addToChatFailed': 'ファイルを追加できませんでした。チャットに戻って再試行してください。',\n  'section.files': 'ファイルとフォルダ',\n  'section.subagents': 'サブエージェント',\n  'section.sessions': 'セッション',\n  'candidate.noCwd': '（cwdなし）',\n  'crumb.root': 'ワークスペース',\n  'fileOpen.title': 'ファイルを開けませんでした',\n  'fileOpen.failed': '「{path}」を開けませんでした。再試行するか、このメッセージを閉じてください。',\n  'fileOpen.close': '閉じる',\n  'fileOpen.retry': '再試行',\n  'time.now': '今',\n  'time.minutes': '{n}分',\n  'time.hours': '{n}時間',\n  'time.days': '{n}日',\n  'time.months': '{n}か月',\n  'time.years': '{n}年',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es = {\n  'menu.addToChat': 'Añadir al chat',\n  'menu.addToChatFailed': 'No se pudo añadir el archivo. Vuelve al chat e inténtalo de nuevo.',\n  'section.files': 'Archivos y carpetas',\n  'section.subagents': 'Subagentes',\n  'section.sessions': 'Sesiones',\n  'candidate.noCwd': '(sin cwd)',\n  'crumb.root': 'Espacio de trabajo',\n  'fileOpen.title': 'No se pudo abrir el archivo',\n  'fileOpen.failed': 'No se pudo abrir \"{path}\". Inténtalo de nuevo o cierra este mensaje.',\n  'fileOpen.close': 'Cerrar',\n  'fileOpen.retry': 'Reintentar',\n  'time.now': 'ahora',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "es",
+              "type": null,
+              "initializer": "{\n  'menu.addToChat': 'Añadir al chat',\n  'menu.addToChatFailed': 'No se pudo añadir el archivo. Vuelve al chat e inténtalo de nuevo.',\n  'section.files': 'Archivos y carpetas',\n  'section.subagents': 'Subagentes',\n  'section.sessions': 'Sesiones',\n  'candidate.noCwd': '(sin cwd)',\n  'crumb.root': 'Espacio de trabajo',\n  'fileOpen.title': 'No se pudo abrir el archivo',\n  'fileOpen.failed': 'No se pudo abrir \"{path}\". Inténtalo de nuevo o cierra este mensaje.',\n  'fileOpen.close': 'Cerrar',\n  'fileOpen.retry': 'Reintentar',\n  'time.now': 'ahora',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr = {\n  'menu.addToChat': 'Ajouter au chat',\n  'menu.addToChatFailed': 'Impossible d’ajouter le fichier. Revenez au chat et réessayez.',\n  'section.files': 'Fichiers et dossiers',\n  'section.subagents': 'Sous-agents',\n  'section.sessions': 'Séances',\n  'candidate.noCwd': '(pas de cwd)',\n  'crumb.root': 'Espace de travail',\n  'fileOpen.title': \"Impossible d'ouvrir le fichier\",\n  'fileOpen.failed': \"Impossible d'ouvrir \\\"{path}\\\". Réessayez ou fermez ce message.\",\n  'fileOpen.close': 'Fermer',\n  'fileOpen.retry': 'Réessayer',\n  'time.now': 'maintenant',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "fr",
+              "type": null,
+              "initializer": "{\n  'menu.addToChat': 'Ajouter au chat',\n  'menu.addToChatFailed': 'Impossible d’ajouter le fichier. Revenez au chat et réessayez.',\n  'section.files': 'Fichiers et dossiers',\n  'section.subagents': 'Sous-agents',\n  'section.sessions': 'Séances',\n  'candidate.noCwd': '(pas de cwd)',\n  'crumb.root': 'Espace de travail',\n  'fileOpen.title': \"Impossible d'ouvrir le fichier\",\n  'fileOpen.failed': \"Impossible d'ouvrir \\\"{path}\\\". Réessayez ou fermez ce message.\",\n  'fileOpen.close': 'Fermer',\n  'fileOpen.retry': 'Réessayer',\n  'time.now': 'maintenant',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de = {\n  'menu.addToChat': 'Zum Chat hinzufügen',\n  'menu.addToChatFailed': 'Datei konnte nicht hinzugefügt werden. Kehren Sie zum Chat zurück und versuchen Sie es erneut.',\n  'section.files': 'Dateien und Ordner',\n  'section.subagents': 'Subagenten',\n  'section.sessions': 'Sitzungen',\n  'candidate.noCwd': '(kein CWD)',\n  'crumb.root': 'Arbeitsbereich',\n  'fileOpen.title': 'Datei konnte nicht geöffnet werden',\n  'fileOpen.failed': '„{path}“ konnte nicht geöffnet werden. Versuchen Sie es erneut oder schließen Sie diese Nachricht.',\n  'fileOpen.close': 'Schließen',\n  'fileOpen.retry': 'Erneut versuchen',\n  'time.now': 'jetzt',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "de",
+              "type": null,
+              "initializer": "{\n  'menu.addToChat': 'Zum Chat hinzufügen',\n  'menu.addToChatFailed': 'Datei konnte nicht hinzugefügt werden. Kehren Sie zum Chat zurück und versuchen Sie es erneut.',\n  'section.files': 'Dateien und Ordner',\n  'section.subagents': 'Subagenten',\n  'section.sessions': 'Sitzungen',\n  'candidate.noCwd': '(kein CWD)',\n  'crumb.root': 'Arbeitsbereich',\n  'fileOpen.title': 'Datei konnte nicht geöffnet werden',\n  'fileOpen.failed': '„{path}“ konnte nicht geöffnet werden. Versuchen Sie es erneut oder schließen Sie diese Nachricht.',\n  'fileOpen.close': 'Schließen',\n  'fileOpen.retry': 'Erneut versuchen',\n  'time.now': 'jetzt',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru = {\n  'menu.addToChat': 'Добавить в чат',\n  'menu.addToChatFailed': 'Не удалось добавить файл. Вернитесь в чат и повторите попытку.',\n  'section.files': 'Файлы и папки',\n  'section.subagents': 'Субагенты',\n  'section.sessions': 'Сессии',\n  'candidate.noCwd': '(без КДВ)',\n  'crumb.root': 'Рабочая область',\n  'fileOpen.title': 'Не удалось открыть файл',\n  'fileOpen.failed': 'Не удалось открыть «{path}». Попробуйте еще раз или закройте это сообщение.',\n  'fileOpen.close': 'Закрыть',\n  'fileOpen.retry': 'Повторить',\n  'time.now': 'сейчас',\n  'time.minutes': '{n}мин',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "ru",
+              "type": null,
+              "initializer": "{\n  'menu.addToChat': 'Добавить в чат',\n  'menu.addToChatFailed': 'Не удалось добавить файл. Вернитесь в чат и повторите попытку.',\n  'section.files': 'Файлы и папки',\n  'section.subagents': 'Субагенты',\n  'section.sessions': 'Сессии',\n  'candidate.noCwd': '(без КДВ)',\n  'crumb.root': 'Рабочая область',\n  'fileOpen.title': 'Не удалось открыть файл',\n  'fileOpen.failed': 'Не удалось открыть «{path}». Попробуйте еще раз или закройте это сообщение.',\n  'fileOpen.close': 'Закрыть',\n  'fileOpen.retry': 'Повторить',\n  'time.now': 'сейчас',\n  'time.minutes': '{n}мин',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n}mo',\n  'time.years': '{n}y',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt = {\n  'menu.addToChat': 'Adicionar ao chat',\n  'menu.addToChatFailed': 'Não foi possível adicionar o arquivo. Volte ao chat e tente novamente.',\n  'section.files': 'Arquivos e pastas',\n  'section.subagents': 'Subagentes',\n  'section.sessions': 'Sessões',\n  'candidate.noCwd': '(sem cwd)',\n  'crumb.root': 'Espaço de trabalho',\n  'fileOpen.title': 'Não foi possível abrir o arquivo',\n  'fileOpen.failed': 'Não foi possível abrir “{path}”. Tente novamente ou feche esta mensagem.',\n  'fileOpen.close': 'Fechar',\n  'fileOpen.retry': 'Tentar novamente',\n  'time.now': 'agora',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n} mês',\n  'time.years': '{n}s',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "pt",
+              "type": null,
+              "initializer": "{\n  'menu.addToChat': 'Adicionar ao chat',\n  'menu.addToChatFailed': 'Não foi possível adicionar o arquivo. Volte ao chat e tente novamente.',\n  'section.files': 'Arquivos e pastas',\n  'section.subagents': 'Subagentes',\n  'section.sessions': 'Sessões',\n  'candidate.noCwd': '(sem cwd)',\n  'crumb.root': 'Espaço de trabalho',\n  'fileOpen.title': 'Não foi possível abrir o arquivo',\n  'fileOpen.failed': 'Não foi possível abrir “{path}”. Tente novamente ou feche esta mensagem.',\n  'fileOpen.close': 'Fechar',\n  'fileOpen.retry': 'Tentar novamente',\n  'time.now': 'agora',\n  'time.minutes': '{n}min',\n  'time.hours': '{n}h',\n  'time.days': '{n}d',\n  'time.months': '{n} mês',\n  'time.years': '{n}s',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/path-presence.ts",
+      "bytes": 5421,
+      "lines": 141,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextNodeProps",
+                "local": "UserTextNodeProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceFileStat",
+                "local": "WorkspaceFileStat"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteResult",
+                "local": "RemoteResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "MentionSessionId",
+        "PathPresence",
+        "PathStat",
+        "PathPresenceSources",
+        "createPathPresence"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MentionSessionId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MentionSessionId = UserTextNodeProps<'file'>['sessionId']",
+          "aliasType": "UserTextNodeProps<'file'>['sessionId']"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PathPresence",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PathPresence = 'present' | 'absent'",
+          "aliasType": "'present' | 'absent'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PathStat",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PathStat = (\n  sessionId: MentionSessionId,\n  path: string,\n  signal: AbortSignal,\n) => Promise<RemoteResult<WorkspaceFileStat>>",
+          "aliasType": "(\n  sessionId: MentionSessionId,\n  path: string,\n  signal: AbortSignal,\n) => Promise<RemoteResult<WorkspaceFileStat>>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PathPresenceSources",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PathPresenceSources {\n  /**\n   * Observe one path; the first subscription to an unconfirmed path starts its Host stat.\n   * @param sessionId - Session whose filesystem resolves the path.\n   * @param path - decoded mention path.\n   * @returns the same source for the same pair until disposal.\n   */\n  source(sessionId: MentionSessionId, path: string): HostObservable<PathPresence | undefined>\n  /**\n   * Record a path the Host has just listed, such as a picked completion candidate.\n   * @param sessionId - Session whose filesystem listed the path.\n   * @param path - decoded mention path.\n   */\n  confirm(sessionId: MentionSessionId, path: string): void\n  /** Abort outstanding stats; later subscriptions start none. */\n  dispose(): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "source",
+              "modifiers": [],
+              "type": "HostObservable<PathPresence | undefined>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "confirm",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Entry",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Entry {\n  presence: PathPresence | undefined\n  probing: boolean\n  readonly listeners: Set<() => void>\n  readonly source: HostObservable<PathPresence | undefined>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "presence",
+              "modifiers": [],
+              "type": "PathPresence | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "probing",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "listeners",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Set<() => void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "HostObservable<PathPresence | undefined>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "presenceOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function presenceOf(result: RemoteResult<WorkspaceFileStat>): PathPresence | undefined {\n  if (result.ok) return 'present'\n  switch (result.error.code) {\n    case 'workspace-file/not-regular-file':\n      return 'present'\n    case 'workspace-file/not-found':\n      return 'absent'\n    default:\n      return undefined\n  }\n}",
+          "params": [
+            {
+              "name": "result",
+              "type": "RemoteResult<WorkspaceFileStat>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PathPresence | undefined",
+          "body": "{\n  if (result.ok) return 'present'\n  switch (result.error.code) {\n    case 'workspace-file/not-regular-file':\n      return 'present'\n    case 'workspace-file/not-found':\n      return 'absent'\n    default:\n      return undefined\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createPathPresence",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createPathPresence(stat: PathStat): PathPresenceSources {\n  const lifetime = new AbortController()\n  const entries = new Map<string, Entry>()\n\n  const publish = (entry: Entry, presence: PathPresence) => {\n    entry.presence = presence\n    for (const listener of [...entry.listeners]) listener()\n  }\n\n  const probe = (entry: Entry, sessionId: MentionSessionId, path: string) => {\n    if (entry.probing || entry.presence !== undefined || lifetime.signal.aborted) return\n    entry.probing = true\n    // Cancellation and carrier faults resolve as failures. Only a Remote\n    // assembly fault rejects: it stays an unhandled rejection so the fault is\n    // reported, and the pair stays unconfirmed for the next subscriber.\n    void stat(sessionId, path, lifetime.signal).then((result) => {\n      const presence = presenceOf(result)\n      // A confirmation recorded while this stat was outstanding is newer.\n      if (presence === undefined || entry.presence !== undefined || lifetime.signal.aborted) return\n      publish(entry, presence)\n    }).finally(() => { entry.probing = false })\n  }\n\n  const entryFor = (sessionId: MentionSessionId, path: string): Entry => {\n    const key = JSON.stringify([sessionId, path])\n    const existing = entries.get(key)\n    if (existing !== undefined) return existing\n    const entry: Entry = {\n      presence: undefined,\n      probing: false,\n      listeners: new Set(),\n      source: {\n        getSnapshot: () => entry.presence,\n        subscribe: (listener) => {\n          entry.listeners.add(listener)\n          probe(entry, sessionId, path)\n          return () => { entry.listeners.delete(listener) }\n        },\n      },\n    }\n    entries.set(key, entry)\n    return entry\n  }\n\n  return {\n    source: (sessionId, path) => entryFor(sessionId, path).source,\n    confirm(sessionId, path) {\n      const entry = entryFor(sessionId, path)\n      if (entry.presence !== 'present') publish(entry, 'present')\n    },\n    dispose() {\n      lifetime.abort()\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "stat",
+              "type": "PathStat",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PathPresenceSources",
+          "body": "{\n  const lifetime = new AbortController()\n  const entries = new Map<string, Entry>()\n\n  const publish = (entry: Entry, presence: PathPresence) => {\n    entry.presence = presence\n    for (const listener of [...entry.listeners]) listener()\n  }\n\n  const probe = (entry: Entry, sessionId: MentionSessionId, path: string) => {\n    if (entry.probing || entry.presence !== undefined || lifetime.signal.aborted) return\n    entry.probing = true\n    // Cancellation and carrier faults resolve as failures. Only a Remote\n    // assembly fault rejects: it stays an unhandled rejection so the fault is\n    // reported, and the pair stays unconfirmed for the next subscriber.\n    void stat(sessionId, path, lifetime.signal).then((result) => {\n      const presence = presenceOf(result)\n      // A confirmation recorded while this stat was outstanding is newer.\n      if (presence === undefined || entry.presence !== undefined || lifetime.signal.aborted) return\n      publish(entry, presence)\n    }).finally(() => { entry.probing = false })\n  }\n\n  const entryFor = (sessionId: MentionSessionId, path: string): Entry => {\n    const key = JSON.stringify([sessionId, path])\n    const existing = entries.get(key)\n    if (existing !== undefined) return existing\n    const entry: Entry = {\n      presence: undefined,\n      probing: false,\n      listeners: new Set(),\n      source: {\n        getSnapshot: () => entry.presence,\n        subscribe: (listener) => {\n          entry.listeners.add(listener)\n          probe(entry, sessionId, path)\n          return () => { entry.listeners.delete(listener) }\n        },\n      },\n    }\n    entries.set(key, entry)\n    return entry\n  }\n\n  return {\n    source: (sessionId, path) => entryFor(sessionId, path).source,\n    confirm(sessionId, path) {\n      const entry = entryFor(sessionId, path)\n      if (entry.presence !== 'present') publish(entry, 'present')\n    },\n    dispose() {\n      lifetime.abort()\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/user-text-rules.ts",
+      "bytes": 2160,
+      "lines": 62,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextRule",
+                "local": "UserTextRule"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "mentionPath",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PathReferenceData",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface PathReferenceData {\n  readonly path: string\n  readonly label: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-conversation/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-conversation/client' {\n  interface UserTextDataMap {\n    file: PathReferenceData\n    folder: PathReferenceData\n  }\n}",
+          "moduleBody": "{\n  interface UserTextDataMap {\n    file: PathReferenceData\n    folder: PathReferenceData\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mentionPath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function mentionPath(mention: string): string {\n  return mention.slice(1).replace(/^\"|\"$/gu, '')\n}",
+          "params": [
+            {
+              "name": "mention",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return mention.slice(1).replace(/^\"|\"$/gu, '')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nextPath",
+          "exported": false,
+          "modifiers": [],
+          "text": "function nextPath(text: string, from: number, folder: boolean) {\n  const tokens = /(?<!\\S)(@\"[^\"\\n]+\"|@[^\\s]+)/gu\n  tokens.lastIndex = from\n  for (let match = tokens.exec(text); match !== null; match = tokens.exec(text)) {\n    const token = match[0]\n    const raw = token.startsWith('@\"') ? token : token.replace(/[.,;:!?，。；：！？]+$/u, '')\n    if (raw.length <= 1) continue\n    const path = mentionPath(raw)\n    if (path.endsWith('/') !== folder) continue\n    const label = path.split(/[\\\\/]/u).filter(Boolean).at(-1) ?? raw.slice(1)\n    return { start: match.index, end: match.index + raw.length, data: { path, label } }\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "from",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "folder",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const tokens = /(?<!\\S)(@\"[^\"\\n]+\"|@[^\\s]+)/gu\n  tokens.lastIndex = from\n  for (let match = tokens.exec(text); match !== null; match = tokens.exec(text)) {\n    const token = match[0]\n    const raw = token.startsWith('@\"') ? token : token.replace(/[.,;:!?，。；：！？]+$/u, '')\n    if (raw.length <= 1) continue\n    const path = mentionPath(raw)\n    if (path.endsWith('/') !== folder) continue\n    const label = path.split(/[\\\\/]/u).filter(Boolean).at(-1) ?? raw.slice(1)\n    return { start: match.index, end: match.index + raw.length, data: { path, label } }\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fileReferenceRule: UserTextRule<'file'> = {\n  id: 'file',\n  order: 30,\n  match(text, from) {\n    const candidate = nextPath(text, from, false)\n    return candidate === undefined ? undefined : { id: 'file', ...candidate }\n  },\n}",
+          "variables": [
+            {
+              "name": "fileReferenceRule",
+              "type": "UserTextRule<'file'>",
+              "initializer": "{\n  id: 'file',\n  order: 30,\n  match(text, from) {\n    const candidate = nextPath(text, from, false)\n    return candidate === undefined ? undefined : { id: 'file', ...candidate }\n  },\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const folderReferenceRule: UserTextRule<'folder'> = {\n  id: 'folder',\n  order: 30,\n  match(text, from) {\n    const candidate = nextPath(text, from, true)\n    return candidate === undefined ? undefined : { id: 'folder', ...candidate }\n  },\n}",
+          "variables": [
+            {
+              "name": "folderReferenceRule",
+              "type": "UserTextRule<'folder'>",
+              "initializer": "{\n  id: 'folder',\n  order: 30,\n  match(text, from) {\n    const candidate = nextPath(text, from, true)\n    return candidate === undefined ? undefined : { id: 'folder', ...candidate }\n  },\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-reference/src/index.ts",
+      "bytes": 374,
+      "lines": 10,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-reference/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

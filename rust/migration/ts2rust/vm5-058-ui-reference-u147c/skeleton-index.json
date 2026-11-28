@@ -1,0 +1,81 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-reference/src/client/FileReference.tsx",
+      "lines": 89,
+      "bytes": 3964
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/context-menu.ts",
+      "lines": 52,
+      "bytes": 2811
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/index.ts",
+      "lines": 333,
+      "bytes": 14847
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/locales.ts",
+      "lines": 191,
+      "bytes": 7534
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/path-presence.ts",
+      "lines": 141,
+      "bytes": 5421
+    },
+    {
+      "path": "packages/client/ui-reference/src/client/user-text-rules.ts",
+      "lines": 62,
+      "bytes": 2160
+    },
+    {
+      "path": "packages/client/ui-reference/src/index.ts",
+      "lines": 10,
+      "bytes": 374
+    },
+    {
+      "path": "packages/client/ui-reference/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "PathPresenceInjected",
+    "FileReferenceInjected",
+    "PathPresenceSources",
+    "Entry",
+    "PathReferenceData"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "FileReferenceProps",
+    "FolderReferenceProps",
+    "Translate",
+    "ReferenceCandidateValue",
+    "ReferenceKey",
+    "MentionSessionId",
+    "PathPresence",
+    "PathStat"
+  ],
+  "functions": [
+    "FileReference",
+    "FolderReference",
+    "registerReferenceMenu",
+    "apply",
+    "absoluteMention",
+    "crumbsFor",
+    "directoryValue",
+    "fileCandidate",
+    "sessionCandidate",
+    "parseCandidate",
+    "presenceOf",
+    "createPathPresence",
+    "mentionPath",
+    "nextPath",
+    "apply"
+  ],
+  "jsxRoots": 4
+}
