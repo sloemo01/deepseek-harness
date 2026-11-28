@@ -4,6 +4,9 @@ use std::{collections::BTreeMap, rc::Rc};
 
 use dsh_prelude::serde_json::Value;
 
+mod live;
+pub use live::{ConfigEntry, ConfigField, FieldSubscription, LiveConfig};
+
 pub type SyncedConfigValues = BTreeMap<String, Value>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
