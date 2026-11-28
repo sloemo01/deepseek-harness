@@ -8,6 +8,11 @@ use std::sync::Arc;
 
 /// Bounded shell HTML input consumed once during launcher validation.
 const MAX_INDEX_HTML_BYTES: u64 = 1024 * 1024;
+const REQUIRED_STYLESHEET_RUNTIME_FILES: &[&str] = &[
+    "montserrat-regular.woff2",
+    "montserrat-light.woff2",
+    "montserrat-medium.woff2",
+];
 
 use dsh_api_gateway::units::u001::host_api::TypertGatewayRuntime;
 use dsh_api_gateway::units::u001::host_events::RemoteEventBroker;
@@ -186,7 +191,11 @@ async fn run(options: LauncherOptions) -> Result<(), String> {
     let web_assets = load_web_assets(&dist)
         .await
         .map_err(|error| error.to_string())?;
-    for required in web_assets.required_dist_files() {
+    for required in web_assets.required_dist_files().into_iter().chain(
+        REQUIRED_STYLESHEET_RUNTIME_FILES
+            .iter()
+            .map(|name| (*name).to_owned()),
+    ) {
         if !dist.join(&required).is_file() {
             return Err(format!(
                 "dist directory {} is missing required install asset {required}",

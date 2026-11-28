@@ -188,7 +188,12 @@ fn clear_generated_outputs(dist: &Path) -> Result<(), String> {
 }
 
 fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
+    // The first two entries are exact copies of the oracle compile-time
+    // imports (`client/web/base.css` and `ui-theme/brand-font.css`); the
+    // Leptos class-token sheets follow in dependency order.
     let inputs = [
+        "apps/web/assets/base.css",
+        "apps/web/assets/brand-font.css",
         "crates/client/ui-leptos/src/primitives/foundation.css",
         "crates/client/ui-leptos/src/shell/shell.css",
     ];
@@ -203,6 +208,13 @@ fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
     Ok(output)
 }
 
+const STYLESHEET_RUNTIME_FILES: &[&str] = &[
+    "montserrat-regular.woff2",
+    "montserrat-light.woff2",
+    "montserrat-medium.woff2",
+    "Montserrat-OFL.txt",
+];
+
 const INSTALL_ASSET_FILES: &[&str] = &[
     "manifest.webmanifest",
     "apple-touch-icon.png",
@@ -215,7 +227,10 @@ const INSTALL_ASSET_FILES: &[&str] = &[
 
 fn copy_install_assets(root: &Path, dist: &Path) -> Result<(), String> {
     let source = root.join("apps/web/assets");
-    for name in INSTALL_ASSET_FILES {
+    for name in INSTALL_ASSET_FILES
+        .iter()
+        .chain(STYLESHEET_RUNTIME_FILES.iter())
+    {
         fs::copy(source.join(name), dist.join(name)).map_err(|error| {
             format!(
                 "cannot copy install asset {} from {}: {error}",
