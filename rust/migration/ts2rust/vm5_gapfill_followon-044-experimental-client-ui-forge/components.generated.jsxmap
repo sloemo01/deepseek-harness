@@ -1,0 +1,1222 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewChat.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "props.renderSlot('conversation.session', { view: 'chat' })"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewChat.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.conversation}",
+    "data-forge-review-conversation": "{sessionId}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "renderFactorySlot('conversation.content', { variant: 'embedded', phase, hero, headline, onWorkspaceSelected }, {\n        slots: { views: ReviewChatView },\n      })"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewChat.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.centered}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.emptyTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewPage.chat.unavailable')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewChat.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.centered}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewChat.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.chat}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.chatBar}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.chatPrompts}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "PROMPTS.map(prompt => (\n            <Button key={prompt.key} size=\"sm\" variant=\"outline\" onClick={() => {\n              if (prompt.worktree) chat.requestWorktree(sessionId)\n              void chat.fill(reference, { kind: 'prompt', frame, text: t(prompt.key) })\n            }}>{t(prompt.key)}</Button>\n          ))"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.chatActions}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "Button",
+              "props": {
+                "size": "\"sm\"",
+                "variant": "\"ghost\"",
+                "onClick": "{() => {\n            chat.stage(sessionId, null)\n            onConversation(null)\n          }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('reviewPage.chat.new')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Button",
+              "props": {
+                "size": "\"sm\"",
+                "variant": "\"ghost\"",
+                "onClick": "{() => { chat.openInMain(sessionId) }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('reviewPage.chat.openMain')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "SessionProvider",
+      "props": {
+        "session": "{reference}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "renderSlot('forge.review.conversation', {\n          headline: t('reviewPage.chat.headline', { name: `${repository.name} ${name}` }),\n          onWorkspaceSelected: selectWorkspace,\n        })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.primary}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "variant": "\"outline\"",
+        "className": "{css.readyAction}",
+        "disabled": "{busy}",
+        "onClick": "{() => {\n        setBusy(true)\n        void markReady(frame).finally(() => { setBusy(false) })\n      }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('change.markReady')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{() => { setOpen(false) }}",
+    "portal": "true",
+    "align": "\"end\"",
+    "anchor": "{(\n        <Tooltip label={t('reviewPage.more')} side=\"bottom\">\n          <button type=\"button\" className={css.iconButton} aria-label={t('reviewPage.more')} aria-haspopup=\"menu\" aria-expanded={open}\n            onClick={() => { setOpen(!open) }}>\n            <IconEllipsisOutlineRegular size={16} />\n          </button>\n        </Tooltip>\n      )}",
+    "items": "{items}",
+    "onSelect": "{(id) => {\n        setOpen(false)\n        if (id === 'open') actions.openLink(url)\n        else if (id === 'copy') actions.copyLink(url)\n        else actions.retry()\n      }}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.summary}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "section",
+      "props": {
+        "className": "{css.document}",
+        "aria-label": "{t('reviewPage.description')}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "h3",
+          "props": {
+            "className": "{css.caption}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('reviewPage.description')"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "markdown === null\n          ? description.failure === null\n            ? <StateDot state=\"ongoing\" />\n            : (\n              <div className={css.notice} role=\"status\">\n                <span>{t('reviewPage.descriptionFailed', { message: description.failure })}</span>\n                <Button size=\"sm\" variant=\"outline\" onClick={description.retry}>{t('retry')}</Button>\n              </div>\n            )\n          : markdown.trim() === ''\n            ? <p className={css.muted}>{t('reviewPage.descriptionEmpty')}</p>\n            : <MarkdownText text={markdown} labels={labels} omitHtml />"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "aside",
+      "props": {
+        "className": "{css.facts}",
+        "aria-label": "{t('reviewPage.status')}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "ReviewStatus",
+          "props": {
+            "frame": "{frame}",
+            "snapshot": "{snapshot}",
+            "name": "{name}",
+            "now": "{now}",
+            "actions": "{actions}",
+            "locale": "{locale}",
+            "t": "{t}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{clsx(css.iconButton, css.backButton)}",
+        "aria-label": "{t('reviewPage.back')}",
+        "onClick": "{onBack}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconChevronLeftOutlineRegular",
+          "props": {
+            "size": "{16}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{t(listHidden ? 'reviewPage.showList' : 'reviewPage.hideList')}",
+        "side": "\"bottom\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{clsx(css.iconButton, css.listToggle)}",
+            "aria-pressed": "{!listHidden}",
+            "aria-label": "{t(listHidden ? 'reviewPage.showList' : 'reviewPage.hideList')}",
+            "onClick": "{onToggleList}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconPanelLeftOutlineRegular",
+              "props": {
+                "size": "{16}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "element",
+  "tag": "StateDot",
+  "props": {
+    "state": "\"ongoing\""
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.emptyTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewPage.unrecognized')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.emptyHint}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewPage.unrecognizedHint')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.emptyTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "failure === undefined ? t('reviewPage.loadFailed') : t(FAILURE[failure.code])"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "failure !== undefined && failure.message !== '' && <p className={css.emptyHint}>{failure.message}</p>"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.actions}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "size": "\"sm\"",
+            "variant": "\"outline\"",
+            "onClick": "{read.stopped === null ? actions.retry : read.retry}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('retry')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "size": "\"sm\"",
+            "variant": "\"outline\"",
+            "onClick": "{() => { actions.openLink(url) }}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('change.view')"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.detail}",
+    "data-forge-review-detail": "{url}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.detailBar}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "listToggle"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.centered}",
+        "role": "\"status\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "body"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('reviewPage.tab.changes')"
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.added}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "`+${snapshot.additions.toLocaleString(locale)}`"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.deleted}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "`−${snapshot.deletions.toLocaleString(locale)}`"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('reviewPage.tab.chat')"
+    },
+    {
+      "type": "expression",
+      "text": "unseenQuotes > 0 && (\n        <span className={css.tabBadge} aria-label={t('reviewPage.chatQuotes', { count: unseenQuotes })}>{unseenQuotes}</span>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.detail}",
+    "data-forge-review-detail": "{url}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "header",
+      "props": {
+        "className": "{css.detailHeader}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.detailBar}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "listToggle"
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.stateChip}",
+                "data-tone": "{tone}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "ChangeRequestGlyph",
+                  "props": {
+                    "tone": "{tone}",
+                    "size": "{14}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "expression",
+                  "text": "t(TONE_LABEL[tone])"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "a",
+              "props": {
+                "className": "{css.repository}",
+                "href": "{snapshot.url}",
+                "target": "\"_blank\"",
+                "rel": "\"noreferrer\"",
+                "onClick": "{(event) => { event.preventDefault(); actions.openLink(snapshot.url) }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "`${repository.owner}/${repository.name}`"
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.number}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "name"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.labelsSlot}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "description.description !== null && (\n              <ReviewLabels labels={description.description.labels} truncated={description.description.labelsTruncated} t={t} />\n            )"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.headerActions}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "snapshot.state === 'open' && snapshot.draft\n              ? <MarkReady frame={frame} actions={actions} t={t} />\n              : <ChangeRequestPrimary entry={frame} snapshot={snapshot} name={name} actions={actions} className={css.primary} t={t} />"
+                },
+                {
+                  "type": "element",
+                  "tag": "MoreMenu",
+                  "props": {
+                    "url": "{snapshot.url}",
+                    "actions": "{actions}",
+                    "t": "{t}"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "h1",
+          "props": {
+            "className": "{css.detailTitle}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "snapshot.title"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.detailMeta}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "snapshot.author !== null && <span>{snapshot.author}</span>"
+            },
+            {
+              "type": "expression",
+              "text": "created !== undefined && <><span aria-hidden=\"true\">·</span><span>{t('reviewPage.created', { time: created })}</span></>"
+            },
+            {
+              "type": "expression",
+              "text": "updated !== undefined && <><span aria-hidden=\"true\">·</span><span>{t('reviewPage.updated', { time: updated })}</span></>"
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "aria-hidden": "\"true\""
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "text": "·"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.branches}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "`${snapshot.headBranch} → ${snapshot.baseBranch}`"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.tabs}",
+            "role": "\"tablist\"",
+            "aria-label": "{t('reviewPage.tabs')}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "TAB_ORDER.map(value => (\n            <button key={value} type=\"button\" role=\"tab\" className={css.tab} aria-selected={tab === value} id={`forge-review-tab-${value}`}\n              aria-controls=\"forge-review-panel\" onClick={() => { onTab(value) }}>\n              {tabLabel(value)}\n            </button>\n          ))"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{clsx(css.panel, tab !== 'summary' && css.panelFill)}",
+        "role": "\"tabpanel\"",
+        "id": "\"forge-review-panel\"",
+        "aria-labelledby": "{`forge-review-tab-${tab}`}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "tab === 'summary' && (\n          <Summary frame={frame} snapshot={snapshot} description={description} now={now} locale={locale} actions={actions} t={t} />\n        )"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.changes}",
+            "hidden": "{tab !== 'changes'}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "renderChanges(frame)"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "tab === 'chat' && renderChat(frame)"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewPage.tsx
+{
+  "type": "element",
+  "tag": "ChangesView",
+  "props": {
+    "...changes": "spread",
+    "tab": "{tab}",
+    "source": "{source}",
+    "target": "{null}",
+    "snapshot": "{snapshot}",
+    "annotations": "{undefined}",
+    "openFile": "{undefined}",
+    "quoteCopy": "{CHAT_QUOTE_COPY}",
+    "reconnect": "{NO_BINDING}",
+    "useLenses": "{NO_LENSES}",
+    "useExtensions": "{NO_EXTENSIONS}",
+    "renderSlot": "{NO_SLOT}",
+    "useStore": "{useStore}",
+    "actions": "{actions}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewPage.tsx
+{
+  "type": "element",
+  "tag": "ReviewDetail",
+  "props": {
+    "url": "{url}",
+    "read": "{read}",
+    "tab": "{tab}",
+    "onTab": "{(value: ReviewTab) => { actions.tabbed(value) }}",
+    "listHidden": "{listHidden}",
+    "onToggleList": "{() => { actions.toggledList() }}",
+    "onBack": "{() => { actions.select(null) }}",
+    "now": "{now}",
+    "locale": "{locale}",
+    "actions": "{cardActions}",
+    "readDescription": "{readDescription}",
+    "renderChanges": "{frame => (\n        <ReviewChanges frame={frame} visible={tab === 'changes'} changes={quoteChanges} useStore={useStore} actions={actions} t={t} />\n      )}",
+    "renderChat": "{frame => (\n        <ReviewChat frame={frame} sessionId={conversationId} conversation={conversation} onConversation={onConversation} chat={chat}\n          renderSlot={renderSlot} SessionProvider={SessionProvider} t={t} />\n      )}",
+    "unseenQuotes": "{unseenQuotes}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewPage.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-forge-review-page": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{clsx(css.page, listHidden && css.pageListHidden, selected !== null && css.pageDetail)}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "ReviewList",
+          "props": {
+            "frame": "{lists.frame}",
+            "stopped": "{lists.stopped}",
+            "selected": "{selected}",
+            "query": "{query}",
+            "repository": "{repository}",
+            "repositories": "{repositories}",
+            "directOnly": "{directOnly}",
+            "folded": "{folded}",
+            "refreshing": "{refreshing}",
+            "now": "{now}",
+            "onSelect": "{(url) => { actions.select(url) }}",
+            "onSearch": "{(value) => { actions.searched(value) }}",
+            "onScope": "{(value) => { actions.scopedTo(value) }}",
+            "onToggleDirect": "{() => { actions.toggledDirect() }}",
+            "view": "{view}",
+            "onView": "{(value) => { actions.viewed(value) }}",
+            "onFold": "{(filter) => { actions.folded(filter) }}",
+            "onRefresh": "{startRefresh}",
+            "onRetry": "{lists.retry}",
+            "copyText": "{copyText}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "selected === null || cardActions === null || onConversation === null\n          ? (\n            <div className={clsx(css.detail, css.placeholder)}>\n              <div className={css.centered}>\n                <p className={css.emptyTitle}>{t('reviewPage.select')}</p>\n                <p className={css.emptyHint}>{t('reviewPage.selectHint')}</p>\n              </div>\n            </div>\n          )\n          : (\n            <DetailPane\n              key={selected}\n              url={selected}\n              read={detail}\n              tab={tab}\n              listHidden={listHidden}\n              now={now}\n              locale={locale}\n              cardActions={cardActions}\n              conversationId={conversation}\n              onConversation={onConversation}\n              unseenQuotes={unseenQuotes}\n              page={props}\n            />\n          )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{clsx(css.statusLine, css.statusLineButton, css.statusFold)}",
+    "aria-expanded": "{expanded}",
+    "onClick": "{onToggle}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.statusIcon}",
+        "data-forge-review-fold": "{expanded ? 'less' : 'more'}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "expanded ? <IconChevronUpOutlineRegular size={12} /> : <IconChevronDownOutlineRegular size={12} />"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "expanded ? t('fold.less') : t('reviewPage.showAll', { count: total })"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.statusIcon}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "CheckGlyph",
+          "props": {
+            "state": "{check.state}",
+            "size": "{14}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{forge.ellipsis}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "check.name"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{overview.checkTime}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "checkTime(check, t)"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.statusLine}",
+    "data-forge-check-item": "{check.state}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "parts"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{clsx(css.statusLine, css.statusLineButton)}",
+    "data-forge-check-item": "{check.state}",
+    "onClick": "{() => { openLink(link) }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "parts"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "element",
+  "tag": "CheckLine",
+  "props": {
+    "key": "{index}",
+    "check": "{check}",
+    "openLink": "{actions.openLink}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.statusSection}",
+    "aria-label": "{label}",
+    "data-forge-review-checks": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "h3",
+      "props": {
+        "className": "{css.statusHead}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {},
+          "children": [
+            {
+              "type": "expression",
+              "text": "label"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.statusSummary}",
+            "data-tone": "{failed ? 'error' : undefined}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "none ? t('change.ci.none') : checksValue(displayed, t)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "!none && (\n        <div className={css.statusList}>\n          {all\n            ? [...attention, ...checkGroups(displayed.checks, 'quiet')].map(group => (\n              <div key={group.group} role=\"group\" aria-label={t(group.label)} data-forge-check-group={group.group}>\n                <div className={overview.menuLabel} role=\"presentation\">{`${t(group.label)} · ${group.checks.length}`}</div>\n                {lines(group.checks)}\n              </div>\n            ))\n            : lines(listed)}\n          <ChecksReadStatus read={read} retry={retry} t={t} />\n          {displayed.checks.length > listed.length && (\n            <Fold expanded={all} total={displayed.checks.length} onToggle={() => { setAll(!all) }} t={t} />\n          )}\n          {rerun !== undefined && (\n            <button type=\"button\" className={clsx(css.statusLine, css.statusLineButton, css.statusAction)} disabled={busy}\n              data-forge-review-rerun=\"\" onClick={() => { run(() => rerun(frame, { headSha: snapshot.headSha })) }}>\n              <span className={css.statusIcon}><IconRefreshOutlineRegular size={14} /></span>\n              {t('checks.rerunFailed')}\n            </button>\n          )}\n        </div>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.statusSection}",
+    "aria-label": "{label}",
+    "data-forge-review-reviewers": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "h3",
+      "props": {
+        "className": "{css.statusHead}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {},
+          "children": [
+            {
+              "type": "expression",
+              "text": "label"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "ongoing && <span className={css.statusSummary} data-tone={outcome.tone}>{outcome.value}</span>"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "lined && (\n        <div className={css.statusList}>\n          {(all ? reviewers : reviewers.slice(0, LISTED)).map(reviewer => (\n            <ReviewerLine key={`${reviewer.kind}:${reviewer.login}`} reviewer={reviewer} headSha={snapshot.headSha} t={t} />\n          ))}\n          {reviewers.length > LISTED && <Fold expanded={all} total={reviewers.length} onToggle={() => { setAll(!all) }} t={t} />}\n          {snapshot.reviewersTruncated && (\n            <button type=\"button\" className={clsx(css.statusLine, css.statusLineButton, css.statusFold)}\n              onClick={() => { actions.openLink(snapshot.url) }}>\n              {t('reviewers.truncated')}\n            </button>\n          )}\n          {requesting !== undefined && (\n            <Menu open={open} onClose={close} portal dense align=\"start\" listClassName={overview.menu}\n              anchor={(\n                <button type=\"button\" className={clsx(css.statusLine, css.statusLineButton, css.statusAction)} aria-haspopup=\"menu\"\n                  aria-expanded={open} disabled={busy} data-forge-review-request=\"\" onClick={() => { if (open) close(); else setOpen(true) }}>\n                  <span className={css.statusIcon}><IconPlusOutlineRegular size={14} /></span>\n                  {t('reviewPage.requestReview')}\n                </button>\n              )}>\n              {searching || again.length === 0\n                ? (\n                  <ReviewerSearch url={snapshot.url} list={requesting.list} t={t} choose={(login) => {\n                    close()\n                    run(() => requesting.ask(frame, [{ kind: 'user', login }]))\n                  }} />\n                )\n                : (\n                  <ReviewRequestItems again={again} separated={false} onSearch={() => { setSearching(true) }} t={t}\n                    onRequest={(reviewer: Pick<ChangeRequestReviewer, 'kind' | 'login'>) => {\n                      close()\n                      run(() => requesting.ask(frame, [reviewer]))\n                    }} />\n                )}\n            </Menu>\n          )}\n        </div>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "element",
+  "tag": "ChangesRow",
+  "props": {
+    "entry": "{frame}",
+    "snapshot": "{snapshot}",
+    "name": "{name}",
+    "actions": "{actions}",
+    "locale": "{locale}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.statusCard}",
+        "data-forge-review-finished": "\"\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.statusRows}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "FinishedRow",
+              "props": {
+                "snapshot": "{snapshot}",
+                "now": "{now}",
+                "t": "{t}"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "changes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "snapshot.reviewers.length > 0 && <Reviewers frame={frame} snapshot={snapshot} actions={actions} t={t} />"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.statusCard}",
+        "data-tone": "{snapshot.mergeability === 'conflicting' ? 'error' : undefined}",
+        "data-forge-review-merge": "\"\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.statusRows}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "MergeStateRow",
+              "props": {
+                "entry": "{frame}",
+                "snapshot": "{snapshot}",
+                "updateBranch": "{actions.updateBranch}",
+                "t": "{t}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "element",
+      "tag": "Checks",
+      "props": {
+        "key": "{`checks:${snapshot.headSha}`}",
+        "frame": "{frame}",
+        "snapshot": "{snapshot}",
+        "actions": "{actions}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "Reviewers",
+      "props": {
+        "key": "{`reviewers:${snapshot.headSha}`}",
+        "frame": "{frame}",
+        "snapshot": "{snapshot}",
+        "actions": "{actions}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.statusCard}",
+        "data-forge-review-changes": "\"\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.statusRows}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "changes"
+            },
+            {
+              "type": "element",
+              "tag": "IssuesRow",
+              "props": {
+                "snapshot": "{snapshot}",
+                "openLink": "{actions.openLink}",
+                "t": "{t}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
