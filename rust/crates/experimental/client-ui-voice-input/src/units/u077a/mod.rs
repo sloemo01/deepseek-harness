@@ -15,6 +15,7 @@ pub mod picker;
 pub mod preparation;
 pub mod readiness;
 pub mod remote;
+pub mod runtime;
 pub mod style;
 pub mod types;
 pub mod view;
@@ -50,6 +51,9 @@ pub use preparation::{
 };
 pub use readiness::{SpeechReadinessMirror, SpeechReadinessStreamItem, drive_readiness_stream};
 pub use remote::{SpeechRemoteTransport, VoiceRemoteActions};
+pub use runtime::{
+    RuntimeConversionOutcome, VoiceCaptureDevice, VoiceDraftActions, VoiceInputRuntime,
+};
 pub use style::{VOICE_INPUT_CSS, VoiceCssRule};
 pub use types::{
     RemoteResult, SpeechCatalog, SpeechDownloadFailure, SpeechDownloadFailureReason,
