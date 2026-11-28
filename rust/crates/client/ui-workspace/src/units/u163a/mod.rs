@@ -14,6 +14,7 @@ pub mod shortcuts;
 pub mod stores;
 pub mod text_search;
 pub mod tree;
+pub mod view;
 
 pub use locales::{WorkspaceCopy, workspace_copy};
 pub use model::*;
@@ -23,3 +24,4 @@ pub use recent_views::RecentSessionViews;
 pub use shortcuts::*;
 pub use stores::*;
 pub use tree::*;
+pub use view::*;
