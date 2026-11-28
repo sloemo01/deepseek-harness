@@ -3843,6 +3843,16 @@ name = "dsh-gpui"
 version = "0.0.0"
 dependencies = [
  "cocoa 0.26.0",
+ "dsh-client-ui-agent-preset",
+ "dsh-client-ui-permission-presets",
+ "dsh-client-ui-plugin-manager",
+ "dsh-client-ui-schedule",
+ "dsh-client-ui-settings-account",
+ "dsh-client-ui-settings-general",
+ "dsh-client-ui-settings-models",
+ "dsh-client-ui-settings-session-log",
+ "dsh-client-ui-sidebar",
+ "dsh-client-ui-theme",
  "dsh-host",
  "dsh-ui-prelude",
  "gpui",

@@ -2,9 +2,26 @@
 
 mod launch;
 
+use std::rc::Rc;
+
+use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
+use dsh_client_ui_permission_presets::units::u147b::copy as permission_copy;
+use dsh_client_ui_plugin_manager::units::u153b::presentation::translate as plugin_copy;
+use dsh_client_ui_schedule::units::u148a::copy::ScheduleCopy;
+use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
+use dsh_client_ui_settings_general::units::u158a::{
+    self as settings_shell, DesktopUpdateView, SettingsDocumentState, SettingsSectionRow,
+    SettingsShellState,
+};
+use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
+use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
+use dsh_client_ui_sidebar::units::u168a::{
+    self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
+};
+use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
-    self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
+    self, App, Application, Context, Div, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
     MouseButton, ScrollHandle, SharedString, Subscription, Window, actions, div, linear_color_stop,
     linear_gradient, prelude::*, px, relative,
 };
@@ -16,8 +33,8 @@ use dsh_ui_prelude::window::{
     leading_chrome_clearance, main_window_options, windows_caption_controls,
 };
 use dsh_ui_prelude::{
-    ActiveTheme, Appearance, DshAssets, Elevation, FishLogo, FocusRing, InputModality, Locale,
-    Localize, Platform, Theme, WindowDragRegion, icon,
+    ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
+    Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
 
 actions!(
@@ -29,6 +46,7 @@ actions!(
         FocusNext,
         FocusPrevious,
         CloseDrawer,
+        OpenSettings,
         Quit
     ]
 );
@@ -40,6 +58,17 @@ struct Message {
 
 struct HarnessShell {
     sidebar_open: bool,
+    sidebar_state: SidebarState,
+    sidebar_panels: Vec<SidebarPanelMetadata>,
+    sidebar_dispatch: sidebar_shell::Dispatch,
+    settings_state: SettingsShellState,
+    settings_document: SettingsDocumentState,
+    settings_desktop_update: DesktopUpdateView,
+    settings_nav_scroll: ScrollHandle,
+    settings_options_scroll: ScrollHandle,
+    settings_dispatch: settings_shell::Dispatch,
+    developer_tools: bool,
+    session_log_upload: bool,
     sidebar_width: f32,
     last_viewport: f32,
     composer_focus: FocusHandle,
@@ -61,8 +90,51 @@ impl HarnessShell {
         });
         let composer_focus = cx.focus_handle().tab_index(3).tab_stop(true);
         window.focus(&composer_focus);
+        let entity = cx.entity();
+        let sidebar_entity = entity.clone();
+        let sidebar_dispatch: sidebar_shell::Dispatch = Rc::new(move |action, _window, cx| {
+            let _ = sidebar_entity.update(cx, |this, cx| this.handle_sidebar_action(action, cx));
+        });
+        let settings_entity = entity;
+        let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, _window, cx| {
+            let _ =
+                settings_entity.update(cx, |this, cx| this.handle_settings_gesture(gesture, cx));
+        });
+        let locale = cx.global::<Catalog>().locale();
+        let language = locale.code();
+        let sidebar_panels = vec![
+            SidebarPanelMetadata {
+                id: "plugins".into(),
+                order: 0,
+                label: plugin_copy(language, "panel", &[]),
+                icon_glyph: "personalization-outline",
+                trailing_badge: None,
+            },
+            SidebarPanelMetadata {
+                id: "schedule".into(),
+                order: 10,
+                label: ScheduleCopy::manager(language).template("panel").to_owned(),
+                icon_glyph: "clock-outline",
+                trailing_badge: None,
+            },
+        ];
+        let sidebar_open = f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE;
+        let mut sidebar_state = SidebarState::default();
+        sidebar_state.collapsed = !sidebar_open;
+        sidebar_state.width = layout::SIDEBAR_DEFAULT;
         Self {
-            sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
+            sidebar_open,
+            sidebar_state,
+            sidebar_panels,
+            sidebar_dispatch,
+            settings_state: SettingsShellState::default(),
+            settings_document: SettingsDocumentState::default(),
+            settings_desktop_update: DesktopUpdateView::default(),
+            settings_nav_scroll: ScrollHandle::new(),
+            settings_options_scroll: ScrollHandle::new(),
+            settings_dispatch,
+            developer_tools: false,
+            session_log_upload: false,
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
             composer_focus,
@@ -76,16 +148,85 @@ impl HarnessShell {
         }
     }
 
+    fn handle_sidebar_action(&mut self, action: SidebarAction, cx: &mut Context<Self>) {
+        match action {
+            SidebarAction::ToggleSidebar => {
+                self.sidebar_open = !self.sidebar_open;
+                self.sidebar_state.toggle_collapsed();
+            }
+            SidebarAction::StartSession(_) => {
+                self.messages.clear();
+                self.draft.clear();
+            }
+            SidebarAction::SelectPanel(id) => {
+                self.sidebar_state.select_panel(id.clone());
+                if id == "plugins" {
+                    self.settings_state.open_section("plugins");
+                }
+            }
+            SidebarAction::SetPinned { id, pinned } => {
+                self.sidebar_state.pins.set_pinned(&id, pinned);
+            }
+            SidebarAction::ToggleMoreMenu => {
+                self.sidebar_state.more_open = !self.sidebar_state.more_open;
+            }
+            SidebarAction::DismissMoreMenu => {
+                self.sidebar_state.more_open = false;
+            }
+            SidebarAction::CopyBuildVersion(_) => {}
+        }
+        cx.notify();
+    }
+
+    fn handle_settings_gesture(
+        &mut self,
+        gesture: settings_shell::Gesture,
+        cx: &mut Context<Self>,
+    ) {
+        use settings_shell::Gesture as G;
+        match gesture {
+            G::Open => self.settings_state.open(),
+            G::Close => self.settings_state.close(),
+            G::SelectSection(id) | G::OpenSection(id) => self.settings_state.select(id),
+            G::ToggleDeveloperTools(enabled) => self.developer_tools = enabled,
+            G::OpenSettingsDocument
+            | G::SelectDesktopChannel(_)
+            | G::DismissChannelNotice(_)
+            | G::OpenDesktopUpdate
+            | G::Reconnect
+            | G::DismissReleasePrompt
+            | G::ReloadPage => {}
+        }
+        cx.notify();
+    }
+
+    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
+        self.settings_state.open();
+        cx.notify();
+    }
+
     fn toggle_sidebar(&mut self, _: &ToggleSidebar, _: &mut Window, cx: &mut Context<Self>) {
         self.sidebar_open = !self.sidebar_open;
+        self.sidebar_state.collapsed = !self.sidebar_open;
         cx.notify();
     }
 
     fn close_drawer(&mut self, _: &CloseDrawer, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_state.open {
+            self.settings_state.close();
+            cx.notify();
+            return;
+        }
+        if self.sidebar_state.more_open {
+            self.sidebar_state.more_open = false;
+            cx.notify();
+            return;
+        }
         if SidebarPresentation::for_viewport(f32::from(window.viewport_size().width))
             == SidebarPresentation::Drawer
         {
             self.sidebar_open = false;
+            self.sidebar_state.collapsed = true;
             cx.notify();
         }
     }
@@ -269,6 +410,197 @@ impl HarnessShell {
             )
     }
 
+    fn panel_navigation(&self, wide: bool, cx: &App) -> Div {
+        let p = cx.theme().palette;
+        let mut list = div().flex().flex_col().gap(px(2.0)).mb(px(6.0));
+        if !wide {
+            list = list.items_center();
+        }
+        for panel in self
+            .sidebar_state
+            .visible_pinned_panels(&self.sidebar_panels)
+        {
+            let active = self.sidebar_state.active_panel_id.as_deref() == Some(panel.id.as_str());
+            let dispatch = self.sidebar_dispatch.clone();
+            let id = panel.id.clone();
+            let glyph = panel.icon_glyph;
+            let label = panel.label.clone();
+            let row = div()
+                .id(SharedString::from(format!("sidebar-panel-{}", panel.id)))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(radius::MD))
+                .cursor_pointer()
+                .when(active, |d| d.bg(p.alias_interactive_bg_hover))
+                .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    dispatch(SidebarAction::SelectPanel(id.clone()), window, cx);
+                })
+                .child(
+                    icon(glyph)
+                        .size(if wide { 16.0 } else { 18.0 })
+                        .color(if active {
+                            p.alias_label_primary
+                        } else {
+                            p.alias_label_secondary
+                        }),
+                );
+            if wide {
+                list = list.child(
+                    row.h(px(34.0))
+                        .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
+                        .justify_start()
+                        .gap(px(sb::LABEL_GAP))
+                        .child(truncated(label).text_size(px(sb::FONT_SIZE)).text_color(
+                            if active {
+                                p.alias_label_primary
+                            } else {
+                                p.alias_label_secondary
+                            },
+                        )),
+                );
+            } else {
+                list = list.child(row.size(px(sb::RAIL_BUTTON)));
+            }
+        }
+        if self.sidebar_state.has_entry_actions {
+            let dispatch = self.sidebar_dispatch.clone();
+            let more = div()
+                .id(if wide {
+                    "sidebar-more"
+                } else {
+                    "sidebar-rail-more"
+                })
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(radius::MD))
+                .cursor_pointer()
+                .when(self.sidebar_state.more_open, |d| {
+                    d.bg(p.alias_interactive_bg_hover)
+                })
+                .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    dispatch(SidebarAction::ToggleMoreMenu, window, cx);
+                })
+                .child(
+                    icon("apps-add-outline")
+                        .size(if wide { 16.0 } else { 18.0 })
+                        .color(p.alias_label_secondary),
+                );
+            list = list.child(if wide {
+                more.h(px(34.0))
+                    .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
+                    .justify_start()
+                    .gap(px(sb::LABEL_GAP))
+                    .child(
+                        truncated(sidebar_shell::t(cx.global::<Catalog>().locale(), "more"))
+                            .text_size(px(sb::FONT_SIZE))
+                            .text_color(p.alias_label_secondary),
+                    )
+            } else {
+                more.size(px(sb::RAIL_BUTTON))
+            });
+            if self.sidebar_state.more_open {
+                let mut menu = div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.0))
+                    .p(px(4.0))
+                    .mt(px(2.0))
+                    .rounded(px(radius::MD))
+                    .bg(p.alias_bg_layer_2)
+                    .border(px(0.5))
+                    .border_color(p.alias_border_l2);
+                for panel in &self.sidebar_panels {
+                    let pinned = self.sidebar_state.pins.is_pinned(&panel.id);
+                    let open_dispatch = self.sidebar_dispatch.clone();
+                    let pin_dispatch = self.sidebar_dispatch.clone();
+                    let open_id = panel.id.clone();
+                    let pin_id = panel.id.clone();
+                    let mut item = div()
+                        .id(SharedString::from(format!(
+                            "sidebar-more-item-{}",
+                            panel.id
+                        )))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.0))
+                        .h(px(32.0))
+                        .px(px(8.0))
+                        .rounded(px(radius::SM))
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                            open_dispatch(SidebarAction::SelectPanel(open_id.clone()), window, cx);
+                        })
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(8.0))
+                                .min_w_0()
+                                .child(
+                                    icon(panel.icon_glyph)
+                                        .size(15.0)
+                                        .color(p.alias_label_secondary),
+                                )
+                                .child(truncated(panel.label.clone()).text_size(px(13.0))),
+                        );
+                    if panel.id != sidebar_shell::FIXED_PANEL_ID {
+                        item = item.child(
+                            div()
+                                .id(SharedString::from(format!("sidebar-more-pin-{}", panel.id)))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .size(px(22.0))
+                                .rounded(px(radius::XS))
+                                .hover(move |s| s.bg(p.alias_interactive_bg_active))
+                                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                                    cx.stop_propagation();
+                                    pin_dispatch(
+                                        SidebarAction::SetPinned {
+                                            id: pin_id.clone(),
+                                            pinned: !pinned,
+                                        },
+                                        window,
+                                        cx,
+                                    );
+                                })
+                                .child(
+                                    icon(if pinned { "pin-fill" } else { "pin-outline" })
+                                        .size(12.0)
+                                        .color(if pinned {
+                                            p.alias_brand_primary
+                                        } else {
+                                            p.alias_label_tertiary
+                                        }),
+                                ),
+                        );
+                    }
+                    menu = menu.child(item);
+                }
+                list = list.child(menu);
+            }
+        }
+        list
+    }
+
+    fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
+        settings_shell::render_trigger(
+            wide,
+            self.settings_state.open,
+            None,
+            &self.settings_desktop_update,
+            cx.global::<Catalog>().locale(),
+            &self.settings_dispatch,
+            cx,
+        )
+    }
+
     fn sidebar(&self, width: f32, drawer: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let p = theme.palette;
@@ -350,21 +682,29 @@ impl HarnessShell {
                         .mb(px(6.0))
                         .child(self.new_session_button(true, cx)),
                 )
-                .child(scroll_area(
-                    "sidebar-scroll",
-                    &self.sidebar_scroll,
-                    Elevation::L2,
-                    div().flex().flex_col().px(px(sb::PAINT_INSET)).child(
+                .child(
+                    div().flex_1().min_h_0().child(scroll_area(
+                        "sidebar-scroll",
+                        &self.sidebar_scroll,
+                        Elevation::L2,
                         div()
-                            .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
-                            .pt(px(12.0))
-                            .text_size(px(12.0))
-                            .line_height(px(20.0))
-                            .text_color(p.alias_label_tertiary)
-                            .child(truncated(navigation)),
-                    ),
-                    cx,
-                ))
+                            .flex()
+                            .flex_col()
+                            .px(px(sb::PAINT_INSET))
+                            .child(self.panel_navigation(true, cx))
+                            .child(
+                                div()
+                                    .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
+                                    .pt(px(12.0))
+                                    .text_size(px(12.0))
+                                    .line_height(px(20.0))
+                                    .text_color(p.alias_label_tertiary)
+                                    .child(truncated(navigation)),
+                            ),
+                        cx,
+                    )),
+                )
+                .child(self.settings_trigger(true, cx))
         } else {
             div()
                 .flex()
@@ -383,8 +723,375 @@ impl HarnessShell {
                 .window_drag_region()
                 .child(self.sidebar_toggle(false, cx))
                 .child(self.new_session_button(false, cx))
+                .child(self.panel_navigation(false, cx))
+                .child(div().flex_1())
+                .child(self.settings_trigger(false, cx))
         };
         root.child(content)
+    }
+
+    fn cycle_locale(&mut self, cx: &mut Context<Self>) {
+        let current = cx.global::<Catalog>().locale();
+        let index = Locale::ALL.iter().position(|l| *l == current).unwrap_or(0);
+        let next = Locale::ALL[(index + 1) % Locale::ALL.len()];
+        cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(next));
+        cx.notify();
+    }
+
+    fn cycle_appearance(&mut self, cx: &mut Context<Self>) {
+        cx.update_global::<Theme, _>(|theme, _| {
+            theme.set_preference(theme.preference.next());
+        });
+        cx.notify();
+    }
+
+    fn settings_rows(&self, cx: &App) -> Vec<SettingsSectionRow> {
+        let locale = cx.global::<Catalog>().locale();
+        let language = locale.code();
+        let models = ModelsCopy::current(cx);
+        vec![
+            SettingsSectionRow {
+                id: "account".into(),
+                order: -10,
+                label: account_copy(locale, "nav").unwrap_or("Account").into(),
+            },
+            SettingsSectionRow {
+                id: "general".into(),
+                order: 0,
+                label: settings_shell::copy(locale, "general.nav").into(),
+            },
+            SettingsSectionRow {
+                id: "models".into(),
+                order: 10,
+                label: models.text("nav"),
+            },
+            SettingsSectionRow {
+                id: "agent-presets".into(),
+                order: 20,
+                label: AgentPresetCopy::new(locale).t("nav").to_string(),
+            },
+            SettingsSectionRow {
+                id: "plugins".into(),
+                order: 30,
+                label: plugin_copy(language, "settingsEntry", &[]),
+            },
+        ]
+    }
+
+    fn settings_row(
+        &self,
+        title: impl Into<SharedString>,
+        description: Option<SharedString>,
+        control: Option<gpui::AnyElement>,
+        cx: &App,
+    ) -> Div {
+        let p = cx.theme().palette;
+        let mut text = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .gap(px(3.0))
+            .pr(px(24.0))
+            .child(
+                truncated(title.into())
+                    .text_size(px(14.0))
+                    .line_height(px(22.0))
+                    .text_color(p.alias_label_primary),
+            );
+        if let Some(description) = description {
+            text = text.child(
+                div()
+                    .text_size(px(12.0))
+                    .line_height(px(18.0))
+                    .text_color(p.alias_label_tertiary)
+                    .child(description),
+            );
+        }
+        let mut row = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(12.0))
+            .py(px(14.0))
+            .border_b(px(0.5))
+            .border_color(p.alias_border_l2)
+            .child(text);
+        if let Some(control) = control {
+            row = row.child(control);
+        }
+        row
+    }
+
+    fn settings_button(
+        &self,
+        id: &'static str,
+        label: SharedString,
+        on_click: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let p = cx.theme().palette;
+        div()
+            .id(id)
+            .flex()
+            .items_center()
+            .justify_center()
+            .min_w(px(88.0))
+            .h(px(34.0))
+            .px(px(12.0))
+            .rounded(px(radius::MD))
+            .bg(p.alias_bg_module_platform)
+            .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+            .cursor_pointer()
+            .text_size(px(13.0))
+            .text_color(p.alias_label_primary)
+            .child(label)
+            .on_click(cx.listener(move |this, _, window, cx| on_click(this, window, cx)))
+            .into_any_element()
+    }
+
+    fn general_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
+        let locale = cx.global::<Catalog>().locale();
+        let language = locale.code();
+        let p = cx.theme().palette;
+        let mut col = div().flex().flex_col().w_full();
+
+        let language_label = match locale {
+            Locale::Zh => "中文",
+            Locale::En => "English",
+            Locale::Ja => "日本語",
+            Locale::Es => "Español",
+            Locale::Fr => "Français",
+            Locale::De => "Deutsch",
+            Locale::Ru => "Русский",
+            Locale::Pt => "Português",
+        };
+        let language_title = match locale {
+            Locale::Zh => "语言",
+            Locale::Ja => "言語",
+            Locale::Es => "Idioma",
+            Locale::Fr => "Langue",
+            Locale::De => "Sprache",
+            Locale::Ru => "Язык",
+            Locale::Pt => "Idioma",
+            Locale::En => "Language",
+        };
+        col = col.child(self.settings_row(
+            language_title,
+            None,
+            Some(self.settings_button(
+                "settings-language",
+                language_label.into(),
+                |this, _, cx| this.cycle_locale(cx),
+                cx,
+            )),
+            cx,
+        ));
+
+        let appearance = match cx.theme().preference {
+            dsh_ui_prelude::ThemePreference::System => theme_copy(language, "appearance.system"),
+            dsh_ui_prelude::ThemePreference::Light => theme_copy(language, "appearance.light"),
+            dsh_ui_prelude::ThemePreference::Dark => theme_copy(language, "appearance.dark"),
+        };
+        col = col.child(self.settings_row(
+            theme_copy(language, "appearance.title"),
+            None,
+            Some(self.settings_button(
+                "settings-appearance",
+                appearance.into(),
+                |this, _, cx| this.cycle_appearance(cx),
+                cx,
+            )),
+            cx,
+        ));
+
+        let dev_title = settings_shell::copy(locale, "developerTools.title");
+        let dev_description = settings_shell::copy(locale, "developerTools.description");
+        let toggle_label = if self.developer_tools {
+            cx.t(ns::COMMON, "close")
+        } else {
+            cx.t(ns::COMMON, "ok")
+        };
+        let enabled = self.developer_tools;
+        col = col.child(
+            self.settings_row(
+                dev_title,
+                Some(dev_description.into()),
+                Some(
+                    div()
+                        .id("settings-developer-tools")
+                        .flex()
+                        .items_center()
+                        .w(px(36.0))
+                        .h(px(20.0))
+                        .p(px(2.0))
+                        .rounded(px(radius::PILL))
+                        .cursor_pointer()
+                        .bg(if enabled {
+                            p.alias_brand_primary
+                        } else {
+                            p.alias_border_l1
+                        })
+                        .when(enabled, |d| d.justify_end())
+                        .when(!enabled, |d| d.justify_start())
+                        .child(
+                            div()
+                                .size(px(16.0))
+                                .rounded(px(radius::PILL))
+                                .bg(p.alias_label_on_color),
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.developer_tools = !this.developer_tools;
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                ),
+                cx,
+            ),
+        );
+        let _ = toggle_label;
+
+        col = col.child(
+            self.settings_row(
+                permission_copy::settings(locale, "title"),
+                Some(permission_copy::settings(locale, "description").into()),
+                Some(
+                    div()
+                        .text_size(px(13.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(permission_copy::settings(locale, "preset.workspaceWrite"))
+                        .into_any_element(),
+                ),
+                cx,
+            ),
+        );
+
+        col = col.child(
+            self.settings_row(
+                session_log_copy(locale, "title").unwrap_or("Session log"),
+                Some(session_log_copy(locale, "description").unwrap_or("").into()),
+                Some(
+                    div()
+                        .id("settings-session-log-upload")
+                        .flex()
+                        .items_center()
+                        .w(px(36.0))
+                        .h(px(20.0))
+                        .p(px(2.0))
+                        .rounded(px(radius::PILL))
+                        .cursor_pointer()
+                        .bg(if self.session_log_upload {
+                            p.alias_brand_primary
+                        } else {
+                            p.alias_border_l1
+                        })
+                        .when(self.session_log_upload, |d| d.justify_end())
+                        .when(!self.session_log_upload, |d| d.justify_start())
+                        .child(
+                            div()
+                                .size(px(16.0))
+                                .rounded(px(radius::PILL))
+                                .bg(p.alias_label_on_color),
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.session_log_upload = !this.session_log_upload;
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                ),
+                cx,
+            ),
+        );
+
+        col.child(
+            self.settings_row(
+                settings_shell::copy(locale, "version.label"),
+                None,
+                Some(
+                    div()
+                        .text_size(px(13.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(env!("CARGO_PKG_VERSION"))
+                        .into_any_element(),
+                ),
+                cx,
+            ),
+        )
+    }
+
+    fn simple_settings_body(&self, active: &str, cx: &mut Context<Self>) -> Div {
+        let locale = cx.global::<Catalog>().locale();
+        let p = cx.theme().palette;
+        let title: SharedString = match active {
+            "account" => account_copy(locale, "signedOut")
+                .unwrap_or("Not signed in")
+                .into(),
+            "models" => ModelsCopy::current(cx).text("addCustomUnavailable").into(),
+            "agent-presets" => AgentPresetCopy::new(locale).t("sectionIntro"),
+            "plugins" => plugin_copy(locale.code(), "manager.title", &[]).into(),
+            _ => active.to_string().into(),
+        };
+        let detail: SharedString = match active {
+            "account" => account_copy(locale, "profileUnavailable")
+                .unwrap_or("Account details are not available yet.")
+                .into(),
+            "models" => dsh_client_ui_settings_models::units::u155a::onboarding_copy(locale)
+                .onboarding_description
+                .into(),
+            "agent-presets" => AgentPresetCopy::new(locale).t("sectionIntro"),
+            "plugins" => plugin_copy(locale.code(), "manager.search.placeholder", &[]).into(),
+            _ => "".into(),
+        };
+        let mut body = div().flex().flex_col().gap(px(12.0)).w_full().child(
+            div()
+                .text_size(px(15.0))
+                .line_height(px(22.0))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(p.alias_label_primary)
+                .child(title),
+        );
+        if !detail.is_empty() {
+            body = body.child(
+                div()
+                    .text_size(px(13.0))
+                    .line_height(px(20.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(detail),
+            );
+        }
+        if active == "plugins" {
+            body = body.child(
+                div()
+                    .id("settings-open-plugins-panel")
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .w(px(180.0))
+                    .h(px(34.0))
+                    .rounded(px(radius::MD))
+                    .bg(p.alias_bg_module_platform)
+                    .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                    .cursor_pointer()
+                    .child(plugin_copy(locale.code(), "panel", &[]))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.sidebar_state.select_panel("plugins");
+                        this.settings_state.close();
+                        cx.notify();
+                    })),
+            );
+        }
+        body
+    }
+
+    fn settings_section_body(
+        &mut self,
+        active: Option<&str>,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        match active.unwrap_or("general") {
+            "general" => self.general_settings_body(cx).into_any_element(),
+            other => self.simple_settings_body(other, cx).into_any_element(),
+        }
     }
 
     fn composer(
@@ -724,6 +1431,7 @@ impl Render for HarnessShell {
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::new_session))
             .on_action(cx.listener(Self::close_drawer))
+            .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(|_, _: &FocusNext, window, _| window.focus_next()))
             .on_action(cx.listener(|_, _: &FocusPrevious, window, _| window.focus_prev()))
             .capture_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| {
@@ -741,6 +1449,25 @@ impl Render for HarnessShell {
             root = root.child(self.sidebar(columns.sidebar, false, cx));
         }
         root = root.child(self.conversation(columns.center, window, cx));
+        if self.settings_state.open {
+            let rows = self.settings_rows(cx);
+            let active = self
+                .settings_state
+                .resolved_active(&rows)
+                .map(str::to_owned);
+            let body = self.settings_section_body(active.as_deref(), cx);
+            root = root.child(settings_shell::render_settings_modal(
+                &rows,
+                active.as_deref(),
+                Some(&self.settings_document),
+                &self.settings_nav_scroll,
+                &self.settings_options_scroll,
+                body,
+                cx.global::<Catalog>().locale(),
+                &self.settings_dispatch,
+                cx,
+            ));
+        }
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
             root = root
@@ -876,6 +1603,7 @@ fn main() {
             KeyBinding::new("tab", FocusNext, None),
             KeyBinding::new("shift-tab", FocusPrevious, None),
             KeyBinding::new("escape", CloseDrawer, None),
+            KeyBinding::new("secondary-comma", OpenSettings, None),
             KeyBinding::new("cmd-q", Quit, None),
         ]);
         {
