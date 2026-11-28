@@ -3679,6 +3679,7 @@ name = "dsh-extensions-tool-cordis"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-cordis",
  "dsh-prelude",
  "serde",
  "serde_json",
