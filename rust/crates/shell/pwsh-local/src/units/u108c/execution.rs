@@ -1276,7 +1276,7 @@ mod tests {
                 spawn.args[4],
                 OsString::from(format!("{ENCODING_PREAMBLE}Write-Output hi"))
             );
-            assert_eq!(spawn.stdin.as_deref(), Some(b"piped\n".as_slice()));
+            assert_eq!(spawn.stdin.as_deref(), Some(&b"piped\n"[..]));
             assert_eq!(
                 spawn
                     .env
