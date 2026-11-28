@@ -1,0 +1,10 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write rust/crates/client/ui-layout/src/units/u147a/README.md
+/native-frame-layout:
+  en: c98a072e53ed13e1
+  zh: 1b5a6d0f0ce5bf74
+/native-frame-layout/ui-foundation-integration:
+  en: 6ef04960dd845b86
+  zh: a84626f097fd34cf

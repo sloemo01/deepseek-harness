@@ -1,5 +1,7 @@
 # Native frame layout
 
+English | [中文](README.zh.md)
+
 Mount `Shell` with a window-local `Layout` and a `ShellSlots` renderer. Panel additions and removals supply branded `PanelId` values. Select no panel to show Conversation without changing the current Session. The rightbar occupant reports its presentation independently of whether a column track is reserved. The shell responds to viewport changes, drawer dismissal and track resizing; the window owner persists `LayoutChange` widths and binds `ToggleSidebar`. Project the Windows caption inset and the motion/transparency preferences through `ShellChrome`. Window chrome controls, conversation, sidebar contents and overlays remain window-owner contributions.
 
 ## UI foundation integration
