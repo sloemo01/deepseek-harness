@@ -165,6 +165,34 @@ actions!(
     ]
 );
 
+/// Owns one installed main-session generation. Dropping the owner cancels the
+/// foreground task before releasing the session reference, so a replaced poller
+/// cannot outlive its reference or publish into a newer selection.
+struct SessionRuntimeOwner {
+    generation: u64,
+    reference: Arc<SessionReference>,
+    task: Option<gpui::Task<()>>,
+}
+
+impl SessionRuntimeOwner {
+    fn new(generation: u64, reference: Arc<SessionReference>) -> Self {
+        Self {
+            generation,
+            reference,
+            task: None,
+        }
+    }
+}
+
+impl Drop for SessionRuntimeOwner {
+    fn drop(&mut self) {
+        if let Some(task) = self.task.take() {
+            drop(task);
+        }
+        self.reference.release();
+    }
+}
+
 #[derive(Default)]
 struct ChatRuntime {
     assembler: BrowserTranscriptAssembler,
@@ -174,7 +202,8 @@ struct ChatRuntime {
     workspaces: Option<Arc<ClientWorkspaceModel>>,
     workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
     active_session_id: Option<api::SessionId>,
-    reference: Option<SessionReference>,
+    session_runtime: Option<SessionRuntimeOwner>,
+    session_generation: u64,
     terminals: Option<Arc<ClientTerminals>>,
     error: Option<String>,
     revision: u64,
@@ -226,6 +255,12 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
 }
 
 impl ChatRuntime {
+    fn owns_session_generation(&self, generation: u64) -> bool {
+        self.session_runtime
+            .as_ref()
+            .is_some_and(|owner| owner.generation == generation)
+    }
+
     fn snapshot(&self) -> BrowserTranscriptSnapshot {
         self.assembler.snapshot()
     }
@@ -280,55 +315,99 @@ fn install_session_runtime(
         });
         return;
     };
+    let reference = Arc::new(reference);
     let entity = runtime_entity.clone();
-    let _ = entity.update(cx, |runtime, cx| {
+    let Ok(generation) = entity.update(cx, |runtime, cx| {
+        let generation = runtime.session_generation.wrapping_add(1);
+        runtime.session_generation = generation;
+        if let Some(previous) = runtime.session_runtime.take() {
+            drop(previous);
+        }
+        runtime.session_runtime =
+            Some(SessionRuntimeOwner::new(generation, Arc::clone(&reference)));
         runtime.active_session_id = Some(session_id.clone());
+        runtime.session = None;
+        runtime.sessions = Some(sessions.clone());
+        runtime.terminals = Some(terminals.clone());
+        runtime.error = None;
+        runtime.replace_entries(Vec::new());
         cx.notify();
-    });
-    cx.spawn(async move |cx| match reference.ready().await {
+        generation
+    }) else {
+        return;
+    };
+
+    let weak = entity.downgrade();
+    let ready_reference = Arc::clone(&reference);
+    let task = cx.spawn(async move |cx| match ready_reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
-            let initial = source.snapshot().entries.clone();
-            let _ = entity.update(cx, |runtime, cx| {
-                runtime.reference = Some(reference);
-                runtime.session = Some(binding.session.clone());
-                runtime.sessions = Some(sessions.clone());
-                runtime.terminals = Some(terminals.clone());
-                runtime.replace_entries(initial);
-                cx.notify();
-            });
-            let source = binding.event_source.clone();
-            cx.spawn(async move |cx| {
-                let mut revision = 0;
-                loop {
-                    gpui::Timer::after(std::time::Duration::from_millis(100)).await;
-                    let window = source.snapshot();
-                    if window.revision == revision {
-                        continue;
+            let initial = source.snapshot();
+            let mut revision = initial.revision;
+            let entries = initial.entries;
+            let Some(entity) = weak.upgrade() else {
+                return;
+            };
+            let published = entity
+                .update(cx, |runtime, cx| {
+                    if !runtime.owns_session_generation(generation) {
+                        return false;
                     }
-                    revision = window.revision;
-                    let entries = window.entries.clone();
-                    if entity
-                        .update(cx, |runtime, cx| {
-                            runtime.replace_entries(entries);
-                            cx.notify();
-                        })
-                        .is_err()
-                    {
-                        break;
-                    }
+                    runtime.session = Some(binding.session.clone());
+                    runtime.replace_entries(entries);
+                    cx.notify();
+                    true
+                })
+                .unwrap_or(false);
+            if !published {
+                return;
+            }
+            drop(entity);
+            loop {
+                gpui::Timer::after(std::time::Duration::from_millis(100)).await;
+                let window = source.snapshot();
+                if window.revision == revision {
+                    continue;
                 }
-            })
-            .detach();
+                revision = window.revision;
+                let entries = window.entries;
+                let Some(entity) = weak.upgrade() else {
+                    break;
+                };
+                let published = entity
+                    .update(cx, |runtime, cx| {
+                        if !runtime.owns_session_generation(generation) {
+                            return false;
+                        }
+                        runtime.replace_entries(entries);
+                        cx.notify();
+                        true
+                    })
+                    .unwrap_or(false);
+                if !published {
+                    break;
+                }
+            }
         }
         Err(error) => {
+            let Some(entity) = weak.upgrade() else {
+                return;
+            };
             let _ = entity.update(cx, |runtime, cx| {
-                runtime.error = Some(error);
-                cx.notify();
+                if runtime.owns_session_generation(generation) {
+                    runtime.error = Some(error);
+                    cx.notify();
+                }
             });
         }
-    })
-    .detach();
+    });
+    let _ = entity.update(cx, |runtime, _cx| {
+        if let Some(owner) = runtime.session_runtime.as_mut()
+            && owner.generation == generation
+        {
+            owner.task = Some(task);
+        }
+    });
 }
 
 fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionListState {
@@ -3075,7 +3154,7 @@ impl HarnessShell {
             self.terminals = self.runtime.read(cx).terminals.clone();
         }
         let service = self.terminals.clone()?;
-        if self.runtime.read(cx).reference.is_none() {
+        if self.runtime.read(cx).session_runtime.is_none() {
             return self.terminals.clone();
         }
         if !self.terminal_shells_requested {
@@ -4770,16 +4849,9 @@ impl HarnessShell {
         );
 
         col.child(
-            self.settings_row(
-                settings_shell::copy(locale, "version.label"),
-                None,
-                Some(
-                    div()
-                        .text_size(px(13.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(env!("CARGO_PKG_VERSION"))
-                        .into_any_element(),
-                ),
+            dsh_client_ui_settings_general::units::u158b::views::render_current_version_row(
+                env!("CARGO_PKG_VERSION"),
+                locale,
                 cx,
             ),
         )
@@ -5741,9 +5813,9 @@ impl Render for HarnessShell {
                 runtime.revision,
                 runtime.central_events(),
                 runtime
-                    .reference
+                    .session_runtime
                     .as_ref()
-                    .map(|reference| reference.session_id().clone()),
+                    .map(|owner| owner.reference.session_id().clone()),
             )
         };
         if let Some(session_id) = remote_session_id {
