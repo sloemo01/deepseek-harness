@@ -7,4 +7,5 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-client-ui-input-trigger = { path = "../ui-input-trigger" }
 dsh-ui-prelude = { path = "../../ui-prelude" }

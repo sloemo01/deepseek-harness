@@ -1945,6 +1945,7 @@ dependencies = [
 name = "dsh-client-ui-commands"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-input-trigger",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
