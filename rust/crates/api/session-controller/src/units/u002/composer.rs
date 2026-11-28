@@ -502,9 +502,14 @@ impl TurnSession for LiveAgentTurnSession {
     }
 
     async fn claim_step_input(&self, position: StepPosition) -> Result<Vec<LoopMessage>, Failure> {
+        let target = if position.step == 1 {
+            InboxTarget::NextTurn
+        } else {
+            InboxTarget::NextStep
+        };
         let claimed = self
             .agent
-            .claim_inbox(InboxTarget::NextStep, position.turn)
+            .claim_inbox(target, position.turn)
             .map_err(session_failure)?;
         claimed
             .iter()
@@ -1171,48 +1176,6 @@ impl AgentTurnComposer {
                     return;
                 }
             };
-            let mut claimed = match self.agent.claim_inbox(InboxTarget::NextStep, turn) {
-                Ok(messages) => messages,
-                Err(error) => {
-                    self.agent.end_driver_turn(boundary.last_turn);
-                    *self
-                        .last_error
-                        .lock()
-                        .expect("composer error lock poisoned") = Some(error.to_string());
-                    return;
-                }
-            };
-            match self.agent.claim_inbox(InboxTarget::NextTurn, turn) {
-                Ok(messages) => claimed.extend(messages),
-                Err(error) => {
-                    self.agent.end_driver_turn(boundary.last_turn);
-                    *self
-                        .last_error
-                        .lock()
-                        .expect("composer error lock poisoned") = Some(error.to_string());
-                    return;
-                }
-            }
-            if claimed.is_empty() {
-                self.agent.end_driver_turn(boundary.last_turn);
-                return;
-            }
-            let mut messages = Vec::new();
-            let mut invalid = None;
-            for message in &claimed {
-                match loop_message_from_user(message.as_value()) {
-                    Ok(message) => messages.push(message),
-                    Err(error) => invalid = Some(error),
-                }
-            }
-            if let Some(error) = invalid {
-                self.agent.end_driver_turn(boundary.last_turn);
-                *self
-                    .last_error
-                    .lock()
-                    .expect("composer error lock poisoned") = Some(error.to_string());
-                return;
-            }
             let Some(selection) = self.agent.model_current() else {
                 self.agent.end_driver_turn(boundary.last_turn);
                 *self
@@ -1230,7 +1193,13 @@ impl AgentTurnComposer {
             };
             let result = self
                 .driver
-                .run_turn_with_cancellation(TurnInput { route, messages }, Some(signal))
+                .run_turn_with_cancellation(
+                    TurnInput {
+                        route,
+                        messages: Vec::new(),
+                    },
+                    Some(signal),
+                )
                 .await;
             let committed_turn = self.agent.turn_boundary().last_turn;
             self.agent.end_driver_turn(committed_turn);
