@@ -40,6 +40,86 @@ pub mod ids {
         }
     }
 
+    /// A non-negative safe integer identifying a log prefix length / event count.
+    #[derive(
+        Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+    )]
+    #[serde(try_from = "u64", into = "u64")]
+    pub struct SessionLogOffset(u64);
+
+    impl SessionLogOffset {
+        pub const ZERO: Self = Self(0);
+
+        pub fn get(self) -> u64 {
+            self.0
+        }
+    }
+
+    impl TryFrom<u64> for SessionLogOffset {
+        type Error = &'static str;
+
+        fn try_from(value: u64) -> Result<Self, Self::Error> {
+            if value > MAX_SAFE_INTEGER {
+                return Err("SessionLogOffset must be a non-negative safe integer");
+            }
+            Ok(Self(value))
+        }
+    }
+
+    impl From<SessionLogOffset> for u64 {
+        fn from(value: SessionLogOffset) -> Self {
+            value.get()
+        }
+    }
+
+    /// Cursor over a Session log: `-1` when empty, or a valid `SessionSeq`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+    #[serde(try_from = "i64", into = "i64")]
+    pub struct SessionSeqCursor(i64);
+
+    impl SessionSeqCursor {
+        pub const EMPTY: Self = Self(-1);
+
+        pub fn get(self) -> i64 {
+            self.0
+        }
+
+        pub fn from_seq(seq: SessionSeq) -> Self {
+            Self(seq.get() as i64)
+        }
+
+        pub fn as_seq(self) -> Option<SessionSeq> {
+            if self.0 < 0 {
+                None
+            } else {
+                SessionSeq::try_from(self.0 as u64).ok()
+            }
+        }
+    }
+
+    impl Default for SessionSeqCursor {
+        fn default() -> Self {
+            Self::EMPTY
+        }
+    }
+
+    impl TryFrom<i64> for SessionSeqCursor {
+        type Error = &'static str;
+
+        fn try_from(value: i64) -> Result<Self, Self::Error> {
+            if value < -1 || (value >= 0 && (value as u64) > MAX_SAFE_INTEGER) {
+                return Err("SessionSeqCursor must be -1 or a non-negative safe integer");
+            }
+            Ok(Self(value))
+        }
+    }
+
+    impl From<SessionSeqCursor> for i64 {
+        fn from(value: SessionSeqCursor) -> Self {
+            value.get()
+        }
+    }
+
     // Branding preserves raw strings (packages/util/brand/src/index.ts).
     macro_rules! branded_id {
         ($name:ident) => {
@@ -74,6 +154,12 @@ pub mod ids {
                     Self(value.to_owned())
                 }
             }
+
+            impl std::fmt::Display for $name {
+                fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                    f.write_str(&self.0)
+                }
+            }
         };
     }
 
@@ -88,6 +174,8 @@ pub mod ids {
 }
 
 pub mod events;
+pub mod seq_ranges;
+pub mod session_header;
 
 pub mod agent {
     use super::{Deserialize, Serialize, Value, events::Message, ids::AgentId};

@@ -126,7 +126,7 @@ pub enum SurfaceOp {
     },
 }
 
-#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum EventError {
     #[error("session event seq {actual} does not match log position {expected}")]
     Position { actual: u64, expected: u64 },
@@ -140,6 +140,228 @@ pub enum EventError {
     Surface(String),
     #[error("invalid sourceEventSeqs on session event {0}")]
     Sources(String),
+    #[error("session event {kind} at seq {seq} uses retired syntax: {detail}")]
+    RetiredSyntax {
+        kind: String,
+        seq: u64,
+        detail: String,
+    },
+    #[error("session request/header at seq {seq} uses retired legacy reason \"fallback\"")]
+    LegacyFallbackHeader { seq: u64 },
+}
+
+/// Whether `kind` is one of the built-in known Session event types.
+pub fn is_known_session_event_type(kind: &str) -> bool {
+    KNOWN_SESSION_EVENT_TYPES.binary_search(&kind).is_ok()
+}
+
+/// Whether `kind` is one of the five surface-carrying message event types.
+pub fn is_surface_event_type(kind: &str) -> bool {
+    matches!(
+        kind,
+        "system/message"
+            | "developer/message"
+            | "user/message"
+            | "assistant/message"
+            | "tool/result"
+    )
+}
+
+/// Whether `kind` matches the experimental plugin event pattern `plugin:<seg>(/<seg>)*`.
+pub fn is_experimental_plugin_event_type(kind: &str) -> bool {
+    let Some(rest) = kind.strip_prefix("plugin:") else {
+        return false;
+    };
+    if rest.is_empty() {
+        return false;
+    }
+    rest.split('/').all(|seg| {
+        let mut chars = seg.chars();
+        let Some(first) = chars.next() else {
+            return false;
+        };
+        (first.is_ascii_lowercase() || first.is_ascii_digit())
+            && chars.all(|c| {
+                c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-')
+            })
+    })
+}
+
+/// Validate V4 row admission rules for retired syntax and legacy shapes on a raw JSON row.
+///
+/// Mirrors `packages/session/session-format-v3-to-v4/src/retired-syntax.ts` and
+/// `message-sources.ts` so scanners and codecs refuse retired rows before recoverable-tail
+/// suppression.
+pub fn validate_v4_row_admission(row: &Value) -> Result<(), EventError> {
+    let Some(map) = row.as_object() else {
+        return Ok(());
+    };
+    let Some(kind) = map.get("type").and_then(Value::as_str) else {
+        return Ok(());
+    };
+    let seq = map.get("seq").and_then(Value::as_u64).unwrap_or(0);
+    let ignorable = map.get("ignorable").and_then(Value::as_bool) == Some(true);
+
+    if matches!(kind, "tool/code-dispatch-start" | "tool/code-dispatch") && !ignorable {
+        return Err(EventError::UnknownRequired(kind.to_owned()));
+    }
+
+    let Some(data) = map.get("data").and_then(Value::as_object) else {
+        return Ok(());
+    };
+
+    if kind == "request/header" {
+        if data.get("reason").and_then(Value::as_str) == Some("fallback") {
+            return Err(EventError::LegacyFallbackHeader { seq });
+        }
+        if let Some(header) = data.get("header").and_then(Value::as_object)
+            && header.contains_key("system")
+        {
+            return Err(EventError::RetiredSyntax {
+                kind: kind.to_owned(),
+                seq,
+                detail: "request/header rejects retired header.system".into(),
+            });
+        }
+        return Ok(());
+    }
+
+    let check_source = |msg: &Value| -> Result<(), EventError> {
+        if let Some(src) = msg.get("source").and_then(Value::as_object)
+            && src.get("kind").and_then(Value::as_str) == Some("plugin")
+        {
+            return Err(EventError::RetiredSyntax {
+                kind: kind.to_owned(),
+                seq,
+                detail: "message source kind \"plugin\" is retired in v4".into(),
+            });
+        }
+        Ok(())
+    };
+
+    let check_content = |content: Option<&Value>| -> Result<(), EventError> {
+        if let Some(blocks) = content.and_then(Value::as_array) {
+            for block in blocks {
+                if block.get("type").and_then(Value::as_str) == Some("tool-result") {
+                    return Err(EventError::RetiredSyntax {
+                        kind: kind.to_owned(),
+                        seq,
+                        detail: "content must not contain a released tool-result wrapper".into(),
+                    });
+                }
+            }
+        }
+        Ok(())
+    };
+
+    match kind {
+        "user/message" => {
+            check_source(&Value::Object(data.clone()))?;
+            check_content(data.get("content"))?;
+        }
+        "system/message" | "tool/result" => {
+            if let Some(msg) = data.get("message") {
+                check_source(msg)?;
+            }
+        }
+        "developer/message" | "assistant/message" => {
+            if let Some(msg) = data.get("message") {
+                if kind == "assistant/message" {
+                    check_source(msg)?;
+                }
+                check_content(msg.get("content"))?;
+            }
+        }
+        "team/message/queued" => {
+            if let Some(msg) = data.get("message") {
+                check_content(msg.get("content"))?;
+            }
+        }
+        "agent/inbox/spliced" => {
+            if let Some(inserted) = data.get("inserted").and_then(Value::as_array) {
+                for msg in inserted {
+                    check_source(msg)?;
+                    check_content(msg.get("content"))?;
+                }
+            }
+        }
+        "session/title-llm-request" => {
+            if let Some(messages) = data.get("messages").and_then(Value::as_array) {
+                for msg in messages {
+                    check_source(msg)?;
+                    check_content(msg.get("content"))?;
+                }
+            }
+        }
+        "compaction/summary" => {
+            check_content(data.get("summary"))?;
+            check_content(data.get("rawOutput"))?;
+        }
+        "tool/ptc-dispatch" => {
+            check_content(data.get("content"))?;
+        }
+        _ => {}
+    }
+
+    if matches!(kind, "assistant/message" | "assistant/attempt")
+        && let Some(stream) = data.get("stream").and_then(Value::as_array)
+    {
+        for entry in stream {
+            if entry.get("type").and_then(Value::as_str) != Some("chunk") {
+                continue;
+            }
+            let Some(chunk) = entry.get("chunk").and_then(Value::as_object) else {
+                continue;
+            };
+            if chunk.get("type").and_then(Value::as_str) == Some("block-start")
+                && chunk.get("blockType").and_then(Value::as_str) == Some("tool-result")
+            {
+                return Err(EventError::RetiredSyntax {
+                    kind: kind.to_owned(),
+                    seq,
+                    detail: "stream must not contain a released tool-result wrapper".into(),
+                });
+            }
+            if chunk.get("type").and_then(Value::as_str) == Some("block-end")
+                && chunk
+                    .get("block")
+                    .and_then(|b| b.get("type"))
+                    .and_then(Value::as_str)
+                    == Some("tool-result")
+            {
+                return Err(EventError::RetiredSyntax {
+                    kind: kind.to_owned(),
+                    seq,
+                    detail: "stream must not contain a released tool-result wrapper".into(),
+                });
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Validate a contiguous sequence of event envelopes starting at `start_seq`.
+pub fn validate_event_sequence(
+    events: &[EventEnvelope],
+    start_seq: SessionSeq,
+) -> Result<Vec<Option<SurfaceOp>>, EventError> {
+    let mut ops = Vec::with_capacity(events.len());
+    for (idx, event) in events.iter().enumerate() {
+        let expected_u64 = start_seq
+            .get()
+            .checked_add(idx as u64)
+            .ok_or(EventError::Position {
+                actual: event.seq.get(),
+                expected: u64::MAX,
+            })?;
+        let expected = SessionSeq::try_from(expected_u64).map_err(|_| EventError::Position {
+            actual: event.seq.get(),
+            expected: expected_u64,
+        })?;
+        ops.push(event.validate_at(expected)?);
+    }
+    Ok(ops)
 }
 
 impl EventEnvelope {
@@ -161,25 +383,26 @@ impl EventEnvelope {
         if self.ignorable == Some(false) {
             return Err(EventError::Ignorable);
         }
-        if KNOWN_SESSION_EVENT_TYPES
-            .binary_search(&self.kind.as_str())
-            .is_err()
-        {
+        if !is_known_session_event_type(&self.kind) {
             return if self.ignorable == Some(true) {
                 Ok(None)
             } else {
                 Err(EventError::UnknownRequired(self.kind.clone()))
             };
         }
-        let surface = matches!(
-            self.kind.as_str(),
-            "system/message"
-                | "developer/message"
-                | "user/message"
-                | "assistant/message"
-                | "tool/result"
-        );
-        if !surface {
+        if self.kind == "request/header"
+            && self
+                .data
+                .as_object()
+                .and_then(|d| d.get("reason"))
+                .and_then(Value::as_str)
+                == Some("fallback")
+        {
+            return Err(EventError::LegacyFallbackHeader {
+                seq: self.seq.get(),
+            });
+        }
+        if !is_surface_event_type(&self.kind) {
             if self.surface_op.is_some() {
                 return Err(EventError::Surface(self.kind.clone()));
             }
@@ -199,10 +422,12 @@ impl EventEnvelope {
                         .and_then(|seq| SessionSeq::try_from(seq).ok())
                         .ok_or_else(|| EventError::Surface(self.kind.clone()))
                 };
-                SurfaceOp::Replace {
-                    start_seq: seq("startSeq")?,
-                    end_seq: seq("endSeq")?,
+                let start_seq = seq("startSeq")?;
+                let end_seq = seq("endSeq")?;
+                if start_seq >= self.seq || end_seq >= self.seq {
+                    return Err(EventError::Surface(self.kind.clone()));
                 }
+                SurfaceOp::Replace { start_seq, end_seq }
             }
             _ => return Err(EventError::Surface(self.kind.clone())),
         };
