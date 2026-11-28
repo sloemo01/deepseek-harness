@@ -92,6 +92,11 @@ fn write_theme_class(
         ColorScheme::Light => "dsh-theme-light",
         ColorScheme::Dark => "dsh-theme-dark",
     };
+    let platform_class = match detect_shortcut_platform() {
+        ShortcutPlatform::MacOs => "dsh-platform-macos",
+        ShortcutPlatform::Windows => "dsh-platform-windows",
+        ShortcutPlatform::Linux => "dsh-platform-linux",
+    };
     let mut classes = element
         .get_attribute("class")
         .unwrap_or_default()
@@ -99,12 +104,18 @@ fn write_theme_class(
         .filter(|class| {
             !matches!(
                 *class,
-                "dsh-theme-light" | "dsh-theme-dark" | "dsh-reduced-motion"
+                "dsh-theme-light"
+                    | "dsh-theme-dark"
+                    | "dsh-platform-macos"
+                    | "dsh-platform-windows"
+                    | "dsh-platform-linux"
+                    | "dsh-reduced-motion"
             ) && !class.starts_with("dsh-font-text-")
         })
         .map(str::to_owned)
         .collect::<Vec<_>>();
     classes.push(theme_class.to_owned());
+    classes.push(platform_class.to_owned());
     if reduced_motion {
         classes.push("dsh-reduced-motion".to_owned());
     }
