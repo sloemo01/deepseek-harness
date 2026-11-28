@@ -909,6 +909,7 @@ struct FileOperationState {
 }
 
 const MANUAL_FILE_WORKSPACE_KEY: &str = "manual";
+const UNRESOLVED_FILE_WORKSPACE_KEY: &str = "unresolved";
 
 struct HarnessShell {
     sidebar_open: bool,
@@ -3127,35 +3128,37 @@ impl HarnessShell {
             sessions,
             active_session_id,
         );
-        if target == FileWorkspaceTarget::Unresolved {
-            return;
-        }
         let key = match &target {
             FileWorkspaceTarget::Manual => MANUAL_FILE_WORKSPACE_KEY.to_owned(),
             FileWorkspaceTarget::Rooted { key, .. } => key.clone(),
-            FileWorkspaceTarget::Unresolved => unreachable!(),
+            FileWorkspaceTarget::Unresolved => UNRESOLVED_FILE_WORKSPACE_KEY.to_owned(),
         };
         if self.file_workspace_key.as_deref() == Some(key.as_str()) {
             return;
         }
         let binding = match target {
-            FileWorkspaceTarget::Manual => self.manual_workspace.clone(),
-            FileWorkspaceTarget::Rooted { path, .. } => WorkspaceBackend::for_root(&path),
-            FileWorkspaceTarget::Unresolved => unreachable!(),
+            FileWorkspaceTarget::Manual => Some(self.manual_workspace.clone()),
+            FileWorkspaceTarget::Rooted { path, .. } => Some(WorkspaceBackend::for_root(&path)),
+            FileWorkspaceTarget::Unresolved => None,
         };
 
         self.invalidate_file_workspace(cx);
         self.file_workspace_key = Some(key);
         match binding {
-            Ok(backend) => {
+            Some(Ok(backend)) => {
                 *self.open_path_cell.borrow_mut() = Some(backend.root().display().to_string());
                 self.workspace = Some(backend);
                 self.workspace_error = None;
             }
-            Err(error) => {
+            Some(Err(error)) => {
                 *self.open_path_cell.borrow_mut() = None;
                 self.workspace = None;
                 self.workspace_error = Some(error);
+            }
+            None => {
+                *self.open_path_cell.borrow_mut() = None;
+                self.workspace = None;
+                self.workspace_error = None;
             }
         }
         self.update_open_target(cx);
@@ -6593,7 +6596,7 @@ mod tests {
     }
 
     #[test]
-    fn file_workspace_target_hint_yields_to_projected_session_cwd() {
+    fn file_workspace_target_hint_yields_to_session_cwd() {
         let session_id = api::SessionId::new("session-a");
         let sessions = session_list(vec![session_summary("session-a", Some("/current-cwd"))]);
         let snapshot = workspace_snapshot(Vec::new());
