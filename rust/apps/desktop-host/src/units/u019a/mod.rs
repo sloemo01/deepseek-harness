@@ -1,5 +1,8 @@
 //! Desktop Host control requests and update-time admission.
 
+mod control_loop;
+pub use control_loop::{read_message, serve_control};
+
 use dsh_host::{
     control::{DragResource, HostEvent, RequestId, UpdateTaskAction},
     supervisor::QuitInspection,

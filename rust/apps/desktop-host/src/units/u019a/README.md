@@ -4,4 +4,4 @@ Use one `RequestAdmission` for an authenticated Desktop Host generation. The HTT
 
 Implement `DesktopServices` against the running engine. Count running agents, queued inbox work, and jobs that are running or stopping as active work. Count armed reminders for loaded sessions separately for quit inspection. Resolve drag addresses through the owning resource provider.
 
-The control loop retains ownership of each drag future by request ID and cancels it on a matching shell cancellation or process shutdown. At shutdown, close admission, cancel drag requests, and await the Host lifecycle before sending the protocol acknowledgement.
+`read_message` decodes the initial authentication frame. Once the Host publishes readiness, `serve_control` drives correlated requests on the authenticated socket. It retains each drag future by request ID and cancels it on a matching shell cancellation or shutdown. It closes admission before returning. The caller awaits the Host lifecycle and then sends the protocol acknowledgement.
