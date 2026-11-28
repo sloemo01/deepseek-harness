@@ -1,0 +1,1240 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/CompactionItem.tsx",
+      "bytes": 4201,
+      "lines": 107,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              },
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconApiOutlineRegular",
+                "local": "IconApiOutlineRegular"
+              },
+              {
+                "imported": "IconChevronRightOutlineRegular",
+                "local": "IconChevronRightOutlineRegular"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatViewSlotProps",
+                "local": "ChatViewSlotProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/snapshot.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CompactionSummaryNode",
+                "local": "CompactionSummaryNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./accessibility.module.css",
+          "clause": {
+            "default": "a11yCss",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./MessageItem.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "CompactionRowInjected",
+        "CompactionItem"
+      ],
+      "exportDetails": [
+        {
+          "name": "CompactionRowInjected",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "CompactionItem",
+          "kind": "VariableDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CompactionRowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface CompactionRowInjected {\n  hooks: { compactionPreview: ObservableSnapshot<boolean> }\n  openCompaction: (seq: number, signal: AbortSignal) => Promise<string | null>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{ compactionPreview: ObservableSnapshot<boolean> }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openCompaction",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(seq: number, signal: AbortSignal) => Promise<string | null>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CompactionItemProps",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface CompactionItemProps {\n  openCompaction: CompactionRowInjected['openCompaction'] | undefined\n  node: CompactionSummaryNode\n  /** Optional command title for a manual compaction folded into this marker. */\n  title?: string\n  /** Command settlement text used when structured compaction counts are unavailable. */\n  fallbackSummary?: string | null\n  /** The owning view's locale seat. */\n  t: ChatViewSlotProps['t']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "openCompaction",
+              "modifiers": [],
+              "decorators": [],
+              "type": "CompactionRowInjected['openCompaction'] | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "node",
+              "modifiers": [],
+              "decorators": [],
+              "type": "CompactionSummaryNode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fallbackSummary",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string | null",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const CompactionItem = memo(function CompactionItem({\n  node,\n  openCompaction,\n  title,\n  fallbackSummary,\n  t,\n}: CompactionItemProps) {\n  const summarySeq = node.summaryEventSeq\n  const available = openCompaction !== undefined && summarySeq !== null\n  const pending = useRef<AbortController | null>(null)\n  const [opening, setOpening] = useState(false)\n  const [failure, setFailure] = useState<string | null>(null)\n  useEffect(() => {\n    pending.current = null\n    setOpening(false)\n    setFailure(null)\n    return () => { pending.current?.abort() }\n  }, [node.seq, summarySeq, openCompaction])\n  const open = async (): Promise<void> => {\n    if (!available || pending.current !== null) return\n    const controller = new AbortController()\n    pending.current = controller\n    setOpening(true)\n    setFailure(null)\n    try {\n      const result = await openCompaction(summarySeq, controller.signal)\n      if (!controller.signal.aborted) setFailure(result)\n    } catch (error) {\n      if (!controller.signal.aborted) setFailure(error instanceof Error ? error.message : String(error))\n    } finally {\n      if (pending.current === controller) pending.current = null\n      if (!controller.signal.aborted) setOpening(false)\n    }\n  }\n  const summary = node.shadowedItemCount !== null && node.shadowedTokenCount !== null\n    ? t('message.compaction.completed', {\n      items: node.shadowedItemCount,\n      tokens: node.shadowedTokenCount,\n    })\n    : fallbackSummary ?? t('message.compaction.landed')\n  const action = t('message.compaction.open')\n  return (\n    <div className={css.compactionRow}>\n      <Tooltip label={action} side=\"top\" portal delayMs={200} disabled={!available}>\n        <button\n          type=\"button\"\n          className={css.compactionButton}\n          disabled={!available || opening}\n          aria-busy={opening}\n          data-compaction-seq={node.seq}\n          onClick={() => { void open() }}\n        >\n          <span className={css.compactionLeading} aria-hidden>\n            <span className={css.compactionContextIcon} data-compaction-icon=\"context\">\n              <IconApiOutlineRegular />\n            </span>\n            <span className={css.compactionOpenIcon} data-compaction-icon=\"open\">\n              <IconChevronRightOutlineRegular />\n            </span>\n          </span>\n          <span className={css.compactionTitle}>{title ?? t('message.compaction')}</span>\n          <span className={css.compactionSep} aria-hidden />\n          <span className={css.compactionSummary}>{summary}</span>\n          {available && <span className={a11yCss.visuallyHidden}>{action}</span>}\n        </button>\n      </Tooltip>\n      {failure !== null && <p role=\"alert\">{failure}</p>}\n    </div>\n  )\n})",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CompactionItem",
+              "type": null,
+              "initializer": "memo(function CompactionItem({\n  node,\n  openCompaction,\n  title,\n  fallbackSummary,\n  t,\n}: CompactionItemProps) {\n  const summarySeq = node.summaryEventSeq\n  const available = openCompaction !== undefined && summarySeq !== null\n  const pending = useRef<AbortController | null>(null)\n  const [opening, setOpening] = useState(false)\n  const [failure, setFailure] = useState<string | null>(null)\n  useEffect(() => {\n    pending.current = null\n    setOpening(false)\n    setFailure(null)\n    return () => { pending.current?.abort() }\n  }, [node.seq, summarySeq, openCompaction])\n  const open = async (): Promise<void> => {\n    if (!available || pending.current !== null) return\n    const controller = new AbortController()\n    pending.current = controller\n    setOpening(true)\n    setFailure(null)\n    try {\n      const result = await openCompaction(summarySeq, controller.signal)\n      if (!controller.signal.aborted) setFailure(result)\n    } catch (error) {\n      if (!controller.signal.aborted) setFailure(error instanceof Error ? error.message : String(error))\n    } finally {\n      if (pending.current === controller) pending.current = null\n      if (!controller.signal.aborted) setOpening(false)\n    }\n  }\n  const summary = node.shadowedItemCount !== null && node.shadowedTokenCount !== null\n    ? t('message.compaction.completed', {\n      items: node.shadowedItemCount,\n      tokens: node.shadowedTokenCount,\n    })\n    : fallbackSummary ?? t('message.compaction.landed')\n  const action = t('message.compaction.open')\n  return (\n    <div className={css.compactionRow}>\n      <Tooltip label={action} side=\"top\" portal delayMs={200} disabled={!available}>\n        <button\n          type=\"button\"\n          className={css.compactionButton}\n          disabled={!available || opening}\n          aria-busy={opening}\n          data-compaction-seq={node.seq}\n          onClick={() => { void open() }}\n        >\n          <span className={css.compactionLeading} aria-hidden>\n            <span className={css.compactionContextIcon} data-compaction-icon=\"context\">\n              <IconApiOutlineRegular />\n            </span>\n            <span className={css.compactionOpenIcon} data-compaction-icon=\"open\">\n              <IconChevronRightOutlineRegular />\n            </span>\n          </span>\n          <span className={css.compactionTitle}>{title ?? t('message.compaction')}</span>\n          <span className={css.compactionSep} aria-hidden />\n          <span className={css.compactionSummary}>{summary}</span>\n          {available && <span className={a11yCss.visuallyHidden}>{action}</span>}\n        </button>\n      </Tooltip>\n      {failure !== null && <p role=\"alert\">{failure}</p>}\n    </div>\n  )\n})",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.compactionRow}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.compactionRow}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.compactionRow",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{action}",
+                "side": "\"top\"",
+                "portal": "true",
+                "delayMs": "{200}",
+                "disabled": "{!available}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "label",
+                  "text": "{action}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "action",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "side",
+                  "text": "\"top\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "portal",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "delayMs",
+                  "text": "{200}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "FirstLiteralToken",
+                    "text": "200",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "disabled",
+                  "text": "{!available}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PrefixUnaryExpression",
+                    "text": "!available",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.compactionButton}",
+                    "disabled": "{!available || opening}",
+                    "aria-busy": "{opening}",
+                    "data-compaction-seq": "{node.seq}",
+                    "onClick": "{() => { void open() }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "type",
+                      "text": "\"button\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.compactionButton}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.compactionButton",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "disabled",
+                      "text": "{!available || opening}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "BinaryExpression",
+                        "text": "!available || opening",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-busy",
+                      "text": "{opening}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "opening",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "data-compaction-seq",
+                      "text": "{node.seq}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "node.seq",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{() => { void open() }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { void open() }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.compactionLeading}",
+                        "aria-hidden": "true"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.compactionLeading}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.compactionLeading",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-hidden",
+                          "text": "true",
+                          "valueKind": "true",
+                          "expression": null
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.compactionContextIcon}",
+                            "data-compaction-icon": "\"context\""
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.compactionContextIcon}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.compactionContextIcon",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "data-compaction-icon",
+                              "text": "\"context\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconApiOutlineRegular",
+                              "props": {},
+                              "orderedProps": [],
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.compactionOpenIcon}",
+                            "data-compaction-icon": "\"open\""
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.compactionOpenIcon}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.compactionOpenIcon",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "data-compaction-icon",
+                              "text": "\"open\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconChevronRightOutlineRegular",
+                              "props": {},
+                              "orderedProps": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.compactionTitle}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.compactionTitle}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.compactionTitle",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "title ?? t('message.compaction')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.compactionSep}",
+                        "aria-hidden": "true"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.compactionSep}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.compactionSep",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-hidden",
+                          "text": "true",
+                          "valueKind": "true",
+                          "expression": null
+                        }
+                      ],
+                      "children": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.compactionSummary}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.compactionSummary}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.compactionSummary",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "Identifier",
+                          "text": "summary",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "kind": "BinaryExpression",
+                      "text": "available && <span className={a11yCss.visuallyHidden}>{action}</span>",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{a11yCss.visuallyHidden}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{a11yCss.visuallyHidden}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "a11yCss.visuallyHidden",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "Identifier",
+                              "text": "action",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "failure !== null && <p role=\"alert\">{failure}</p>",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "p",
+                  "props": {
+                    "role": "\"alert\""
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "role",
+                      "text": "\"alert\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "Identifier",
+                      "text": "failure",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/compaction.ts",
+      "bytes": 3821,
+      "lines": 90,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CompactionSummaryNode",
+                "local": "CompactionSummaryNode"
+              },
+              {
+                "imported": "ConversationMatch",
+                "local": "ConversationMatch"
+              },
+              {
+                "imported": "ConversationNodeContext",
+                "local": "ConversationNodeContext"
+              },
+              {
+                "imported": "ConversationNodeDefinition",
+                "local": "ConversationNodeDefinition"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-compaction/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./common.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "chatNode",
+                "local": "chatNode"
+              },
+              {
+                "imported": "contextLocation",
+                "local": "contextLocation"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./command.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "compactSource",
+                "local": "compactSource"
+              },
+              {
+                "imported": "compactSummary",
+                "local": "compactSummary"
+              },
+              {
+                "imported": "updateCompactionState",
+                "local": "updateCompactionState"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "CompactionProgress",
+        "compactionDefinition",
+        "registerCompactionConversationNode"
+      ],
+      "exportDetails": [
+        {
+          "name": "CompactionProgress",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "compactionDefinition",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "registerCompactionConversationNode",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'../contract/chat-nodes.ts'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '../contract/chat-nodes.ts' {\n  interface ChatNodeDataMap {\n    /** Automatic compaction progress or committed checkpoint. */\n    compaction: CompactionSummaryNode | CompactionProgress\n  }\n}",
+          "moduleBody": "{\n  interface ChatNodeDataMap {\n    /** Automatic compaction progress or committed checkpoint. */\n    compaction: CompactionSummaryNode | CompactionProgress\n  }\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CompactionProgress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type CompactionProgress = {\n  readonly kind: 'compaction-progress'\n} & (\n  | { readonly status: 'running' }\n  | { readonly status: 'interrupted' }\n  | { readonly status: 'ended'; readonly error?: string }\n)",
+          "aliasType": "{\n  readonly kind: 'compaction-progress'\n} & (\n  | { readonly status: 'running' }\n  | { readonly status: 'interrupted' }\n  | { readonly status: 'ended'; readonly error?: string }\n)"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CompactionState",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface CompactionState {\n  readonly ended?: ConversationMatch\n  readonly summary?: ConversationMatch\n  readonly checkpoint?: ConversationMatch\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "ended",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "ConversationMatch",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "summary",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "ConversationMatch",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "checkpoint",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "ConversationMatch",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fallbackState",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function fallbackState(context: ConversationNodeContext<CompactionState>): CompactionState {\n  const ended = context.matches.find(match => match.event.type === 'compaction/end')\n  const summary = context.matches.find(match => match.event.type === 'compaction/summary')\n  const checkpoint = context.matches.find(match => compactSource(match.event) !== undefined)\n  return {\n    ...ended === undefined ? {} : { ended },\n    ...summary === undefined ? {} : { summary },\n    ...checkpoint === undefined ? {} : { checkpoint },\n  }\n}",
+          "params": [
+            {
+              "name": "context",
+              "type": "ConversationNodeContext<CompactionState>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CompactionState",
+          "body": "{\n  const ended = context.matches.find(match => match.event.type === 'compaction/end')\n  const summary = context.matches.find(match => match.event.type === 'compaction/summary')\n  const checkpoint = context.matches.find(match => compactSource(match.event) !== undefined)\n  return {\n    ...ended === undefined ? {} : { ended },\n    ...summary === undefined ? {} : { summary },\n    ...checkpoint === undefined ? {} : { checkpoint },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const compactionDefinition: ConversationNodeDefinition<CompactionState> = {\n  kind: 'compaction',\n  target: 'chat',\n  match: (event) => {\n    const checkpoint = compactSource(event)\n    if (checkpoint !== undefined && checkpoint.sourceCommandId === undefined) {\n      return { id: checkpoint.compactionId, role: 'update' }\n    }\n    if (event.type === 'compaction/start'\n      || event.type === 'compaction/summary'\n      || event.type === 'compaction/end') {\n      if (event.data.sourceCommandId !== undefined) return null\n      const compactionId: unknown = event.data.compactionId\n      if (typeof compactionId !== 'string' || compactionId === '') return null\n      return { id: compactionId, role: event.type === 'compaction/start' ? 'start' : 'update' }\n    }\n    return null\n  },\n  start: () => ({}),\n  update: (context, match) => match.event.type === 'compaction/end'\n    ? { ...context.state, ended: match }\n    : updateCompactionState(context.state, match),\n  buildViewNode: (context) => {\n    const state = context.state ?? fallbackState(context)\n    if (state.checkpoint === undefined) {\n      const anchor = context.start ?? state.ended\n      if (anchor === undefined) return null\n      const location = contextLocation(context)\n      const closed = (location.kind === 'turn' || location.kind === 'step') && location.turn.status === 'closed'\n      const ended = state.ended?.event\n      const progress: CompactionProgress = ended?.type === 'compaction/end'\n        ? { kind: 'compaction-progress', status: 'ended', ...ended.data.error === undefined ? {} : { error: ended.data.error } }\n        : { kind: 'compaction-progress', status: closed ? 'interrupted' : 'running' }\n      return chatNode(context, 'compaction', anchor.event.seq, progress)\n    }\n    const marker = compactSummary(state.summary, state.checkpoint)\n    return chatNode(context, 'compaction', marker.seq, marker)\n  },\n}",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "compactionDefinition",
+              "type": "ConversationNodeDefinition<CompactionState>",
+              "initializer": "{\n  kind: 'compaction',\n  target: 'chat',\n  match: (event) => {\n    const checkpoint = compactSource(event)\n    if (checkpoint !== undefined && checkpoint.sourceCommandId === undefined) {\n      return { id: checkpoint.compactionId, role: 'update' }\n    }\n    if (event.type === 'compaction/start'\n      || event.type === 'compaction/summary'\n      || event.type === 'compaction/end') {\n      if (event.data.sourceCommandId !== undefined) return null\n      const compactionId: unknown = event.data.compactionId\n      if (typeof compactionId !== 'string' || compactionId === '') return null\n      return { id: compactionId, role: event.type === 'compaction/start' ? 'start' : 'update' }\n    }\n    return null\n  },\n  start: () => ({}),\n  update: (context, match) => match.event.type === 'compaction/end'\n    ? { ...context.state, ended: match }\n    : updateCompactionState(context.state, match),\n  buildViewNode: (context) => {\n    const state = context.state ?? fallbackState(context)\n    if (state.checkpoint === undefined) {\n      const anchor = context.start ?? state.ended\n      if (anchor === undefined) return null\n      const location = contextLocation(context)\n      const closed = (location.kind === 'turn' || location.kind === 'step') && location.turn.status === 'closed'\n      const ended = state.ended?.event\n      const progress: CompactionProgress = ended?.type === 'compaction/end'\n        ? { kind: 'compaction-progress', status: 'ended', ...ended.data.error === undefined ? {} : { error: ended.data.error } }\n        : { kind: 'compaction-progress', status: closed ? 'interrupted' : 'running' }\n      return chatNode(context, 'compaction', anchor.event.seq, progress)\n    }\n    const marker = compactSummary(state.summary, state.checkpoint)\n    return chatNode(context, 'compaction', marker.seq, marker)\n  },\n}",
+              "initializerKind": "ObjectLiteralExpression",
+              "callable": null,
+              "objectLiteral": [
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "kind",
+                  "text": "kind: 'compaction'",
+                  "initializer": "'compaction'",
+                  "initializerKind": "StringLiteral",
+                  "callable": null
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "target",
+                  "text": "target: 'chat'",
+                  "initializer": "'chat'",
+                  "initializerKind": "StringLiteral",
+                  "callable": null
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "match",
+                  "text": "match: (event) => {\n    const checkpoint = compactSource(event)\n    if (checkpoint !== undefined && checkpoint.sourceCommandId === undefined) {\n      return { id: checkpoint.compactionId, role: 'update' }\n    }\n    if (event.type === 'compaction/start'\n      || event.type === 'compaction/summary'\n      || event.type === 'compaction/end') {\n      if (event.data.sourceCommandId !== undefined) return null\n      const compactionId: unknown = event.data.compactionId\n      if (typeof compactionId !== 'string' || compactionId === '') return null\n      return { id: compactionId, role: event.type === 'compaction/start' ? 'start' : 'update' }\n    }\n    return null\n  }",
+                  "initializer": "(event) => {\n    const checkpoint = compactSource(event)\n    if (checkpoint !== undefined && checkpoint.sourceCommandId === undefined) {\n      return { id: checkpoint.compactionId, role: 'update' }\n    }\n    if (event.type === 'compaction/start'\n      || event.type === 'compaction/summary'\n      || event.type === 'compaction/end') {\n      if (event.data.sourceCommandId !== undefined) return null\n      const compactionId: unknown = event.data.compactionId\n      if (typeof compactionId !== 'string' || compactionId === '') return null\n      return { id: compactionId, role: event.type === 'compaction/start' ? 'start' : 'update' }\n    }\n    return null\n  }",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "event",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "{\n    const checkpoint = compactSource(event)\n    if (checkpoint !== undefined && checkpoint.sourceCommandId === undefined) {\n      return { id: checkpoint.compactionId, role: 'update' }\n    }\n    if (event.type === 'compaction/start'\n      || event.type === 'compaction/summary'\n      || event.type === 'compaction/end') {\n      if (event.data.sourceCommandId !== undefined) return null\n      const compactionId: unknown = event.data.compactionId\n      if (typeof compactionId !== 'string' || compactionId === '') return null\n      return { id: compactionId, role: event.type === 'compaction/start' ? 'start' : 'update' }\n    }\n    return null\n  }",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "start",
+                  "text": "start: () => ({})",
+                  "initializer": "() => ({})",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [],
+                    "returnType": null,
+                    "body": "({})",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "update",
+                  "text": "update: (context, match) => match.event.type === 'compaction/end'\n    ? { ...context.state, ended: match }\n    : updateCompactionState(context.state, match)",
+                  "initializer": "(context, match) => match.event.type === 'compaction/end'\n    ? { ...context.state, ended: match }\n    : updateCompactionState(context.state, match)",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "context",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      },
+                      {
+                        "name": "match",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "match.event.type === 'compaction/end'\n    ? { ...context.state, ended: match }\n    : updateCompactionState(context.state, match)",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "buildViewNode",
+                  "text": "buildViewNode: (context) => {\n    const state = context.state ?? fallbackState(context)\n    if (state.checkpoint === undefined) {\n      const anchor = context.start ?? state.ended\n      if (anchor === undefined) return null\n      const location = contextLocation(context)\n      const closed = (location.kind === 'turn' || location.kind === 'step') && location.turn.status === 'closed'\n      const ended = state.ended?.event\n      const progress: CompactionProgress = ended?.type === 'compaction/end'\n        ? { kind: 'compaction-progress', status: 'ended', ...ended.data.error === undefined ? {} : { error: ended.data.error } }\n        : { kind: 'compaction-progress', status: closed ? 'interrupted' : 'running' }\n      return chatNode(context, 'compaction', anchor.event.seq, progress)\n    }\n    const marker = compactSummary(state.summary, state.checkpoint)\n    return chatNode(context, 'compaction', marker.seq, marker)\n  }",
+                  "initializer": "(context) => {\n    const state = context.state ?? fallbackState(context)\n    if (state.checkpoint === undefined) {\n      const anchor = context.start ?? state.ended\n      if (anchor === undefined) return null\n      const location = contextLocation(context)\n      const closed = (location.kind === 'turn' || location.kind === 'step') && location.turn.status === 'closed'\n      const ended = state.ended?.event\n      const progress: CompactionProgress = ended?.type === 'compaction/end'\n        ? { kind: 'compaction-progress', status: 'ended', ...ended.data.error === undefined ? {} : { error: ended.data.error } }\n        : { kind: 'compaction-progress', status: closed ? 'interrupted' : 'running' }\n      return chatNode(context, 'compaction', anchor.event.seq, progress)\n    }\n    const marker = compactSummary(state.summary, state.checkpoint)\n    return chatNode(context, 'compaction', marker.seq, marker)\n  }",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "context",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "{\n    const state = context.state ?? fallbackState(context)\n    if (state.checkpoint === undefined) {\n      const anchor = context.start ?? state.ended\n      if (anchor === undefined) return null\n      const location = contextLocation(context)\n      const closed = (location.kind === 'turn' || location.kind === 'step') && location.turn.status === 'closed'\n      const ended = state.ended?.event\n      const progress: CompactionProgress = ended?.type === 'compaction/end'\n        ? { kind: 'compaction-progress', status: 'ended', ...ended.data.error === undefined ? {} : { error: ended.data.error } }\n        : { kind: 'compaction-progress', status: closed ? 'interrupted' : 'running' }\n      return chatNode(context, 'compaction', anchor.event.seq, progress)\n    }\n    const marker = compactSummary(state.summary, state.checkpoint)\n    return chatNode(context, 'compaction', marker.seq, marker)\n  }",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerCompactionConversationNode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function registerCompactionConversationNode(ctx: Context): void {\n  ctx.uiConversation.events.register(compactionDefinition)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.uiConversation.events.register(compactionDefinition)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/compaction/compaction/src/types.ts",
+      "bytes": 5783,
+      "lines": 121,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              },
+              {
+                "imported": "TokenUsage",
+                "local": "TokenUsage"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-commands/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CommandId",
+                "local": "CommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionSeq",
+                "local": "SessionSeq"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./brand.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CompactionId",
+                "local": "CompactionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "CompactionResult"
+      ],
+      "exportDetails": [
+        {
+          "name": "CompactionResult",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { CompactionId }",
+          "module": null,
+          "typeOnly": true,
+          "exportClause": "{ CompactionId }"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-session/types'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-session/types' {\n  interface SessionEventMap {\n    /**\n     * Marks the start of a compaction — log-only, holds the lock until\n     * `compaction/end`. A numbered owner is strictly enclosed by that open turn;\n     * `null` identifies a standalone manual transaction between turns.\n     */\n    'compaction/start': { compactionId: CompactionId; sourceCommandId?: CommandId; turn: number | null }\n    /**\n     * Completed summary, its inputs, and its model call facts — log-only, no surfaceOp.\n     * The summary content is in `data.summary`; the actual surface replacement\n     * is performed by the immediately following `user/message` event that\n     * shadows the compacted range. That adjacency is contractual — the\n     * shadowed pricing fields are the replacement's shadow price, so a\n     * consumer may pair a replacement with the metering event directly\n     * before it (`compaction/prune` documents the shared protocol).\n     */\n    'compaction/summary': {\n      compactionId: CompactionId\n      sourceCommandId?: CommandId\n      summary: ContentBlock[]\n      shadowedRange: { start: SessionSeq; end: SessionSeq }\n      shadowedSeqs: SessionSeq[]\n      shadowedTokenCount: number\n      /** The provider route that wrote the summary. */\n      provider: string\n      /**\n       * The model that wrote the summary — the summarize call's envelope,\n       * reported by the backend that made the call, logged so the one-shot\n       * request is reconstructable from log + code and \"which model wrote\n       * this summary\" has a durable answer (the reconstructability Agent Note).\n       */\n      model: string\n      /** The generation cap the summarize call sent, when one applied. */\n      maxTokens?: number\n      /** Provider-reported token usage for the summarization request, when emitted. */\n      usage?: TokenUsage\n    } & (\n      | {\n        /** Complete provider output before the backend's safe summary projection. */\n        rawOutput: ContentBlock[]\n        /** Identifies exactly one call through this context's `ctx.llm.stream()`. */\n        llmStreamCall: true\n      }\n      | {\n        /** Optional complete output from an unmarked template, remote, or other summarizer. */\n        rawOutput?: ContentBlock[]\n        /** An unmarked summary does not identify a call through this context's LLM seam. */\n        llmStreamCall?: never\n      }\n    )\n    /**\n     * Marks the end of a compaction — log-only, releases the lock. Its owner\n     * matches `compaction/start`; `error` records an unsuccessful attempt.\n     */\n    'compaction/end': { compactionId: CompactionId; sourceCommandId?: CommandId; turn: number | null; error?: string }\n    /**\n     * Shadow price of one model-free prune replacement — log-only, no\n     * surfaceOp. The shared shadow-price protocol: a surface `replace` event\n     * is priced by the metering event immediately before it (`compaction/summary`\n     * for a summarizing compaction, this event for a prune), which states the\n     * heuristic token price of the exact replaced range so a pure consumer\n     * can subtract it without retaining per-node prices. The replacement MUST\n     * be appended synchronously right after this event.\n     */\n    'compaction/prune': {\n      /** The replaced range's first and last surface-node seqs (a surface-position span, like {@link CompactionResult.shadowedRange}). */\n      shadowedRange: { start: SessionSeq; end: SessionSeq }\n      /** The seqs of all shadowed surface nodes, in surface order. */\n      shadowedSeqs: SessionSeq[]\n      /** Heuristic price of the shadowed content under the token-meter's fixed estimator. */\n      shadowedTokenCount: number\n    }\n  }\n}",
+          "moduleBody": "{\n  interface SessionEventMap {\n    /**\n     * Marks the start of a compaction — log-only, holds the lock until\n     * `compaction/end`. A numbered owner is strictly enclosed by that open turn;\n     * `null` identifies a standalone manual transaction between turns.\n     */\n    'compaction/start': { compactionId: CompactionId; sourceCommandId?: CommandId; turn: number | null }\n    /**\n     * Completed summary, its inputs, and its model call facts — log-only, no surfaceOp.\n     * The summary content is in `data.summary`; the actual surface replacement\n     * is performed by the immediately following `user/message` event that\n     * shadows the compacted range. That adjacency is contractual — the\n     * shadowed pricing fields are the replacement's shadow price, so a\n     * consumer may pair a replacement with the metering event directly\n     * before it (`compaction/prune` documents the shared protocol).\n     */\n    'compaction/summary': {\n      compactionId: CompactionId\n      sourceCommandId?: CommandId\n      summary: ContentBlock[]\n      shadowedRange: { start: SessionSeq; end: SessionSeq }\n      shadowedSeqs: SessionSeq[]\n      shadowedTokenCount: number\n      /** The provider route that wrote the summary. */\n      provider: string\n      /**\n       * The model that wrote the summary — the summarize call's envelope,\n       * reported by the backend that made the call, logged so the one-shot\n       * request is reconstructable from log + code and \"which model wrote\n       * this summary\" has a durable answer (the reconstructability Agent Note).\n       */\n      model: string\n      /** The generation cap the summarize call sent, when one applied. */\n      maxTokens?: number\n      /** Provider-reported token usage for the summarization request, when emitted. */\n      usage?: TokenUsage\n    } & (\n      | {\n        /** Complete provider output before the backend's safe summary projection. */\n        rawOutput: ContentBlock[]\n        /** Identifies exactly one call through this context's `ctx.llm.stream()`. */\n        llmStreamCall: true\n      }\n      | {\n        /** Optional complete output from an unmarked template, remote, or other summarizer. */\n        rawOutput?: ContentBlock[]\n        /** An unmarked summary does not identify a call through this context's LLM seam. */\n        llmStreamCall?: never\n      }\n    )\n    /**\n     * Marks the end of a compaction — log-only, releases the lock. Its owner\n     * matches `compaction/start`; `error` records an unsuccessful attempt.\n     */\n    'compaction/end': { compactionId: CompactionId; sourceCommandId?: CommandId; turn: number | null; error?: string }\n    /**\n     * Shadow price of one model-free prune replacement — log-only, no\n     * surfaceOp. The shared shadow-price protocol: a surface `replace` event\n     * is priced by the metering event immediately before it (`compaction/summary`\n     * for a summarizing compaction, this event for a prune), which states the\n     * heuristic token price of the exact replaced range so a pure consumer\n     * can subtract it without retaining per-node prices. The replacement MUST\n     * be appended synchronously right after this event.\n     */\n    'compaction/prune': {\n      /** The replaced range's first and last surface-node seqs (a surface-position span, like {@link CompactionResult.shadowedRange}). */\n      shadowedRange: { start: SessionSeq; end: SessionSeq }\n      /** The seqs of all shadowed surface nodes, in surface order. */\n      shadowedSeqs: SessionSeq[]\n      /** Heuristic price of the shadowed content under the token-meter's fixed estimator. */\n      shadowedTokenCount: number\n    }\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CompactionResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface CompactionResult {\n  /** Stable identity shared by this compaction's complete durable lifecycle. */\n  compactionId: CompactionId\n  /** Human command that initiated this compaction, when it was manual. */\n  sourceCommandId?: CommandId\n  /** The seq of the appended `compaction/start` event. */\n  startSeq: SessionSeq\n  /** The seq of the appended `compaction/summary` event. */\n  summarySeq: SessionSeq\n  /** The seq of the appended `compaction/end` event. */\n  endSeq: SessionSeq\n  /** The summary content blocks produced by the backend. */\n  summary: ContentBlock[]\n  /**\n   * The surface-boundary pair that was shadowed: the seqs of the first\n   * (`start`) and last (`end`) surface nodes of the replaced range. A\n   * surface-POSITION span, not a numeric seq interval — after a prior replace\n   * lands a fresh high-seq summary node at an older range's position, `start`\n   * can be GREATER than `end`. {@link CompactionResult.shadowedSeqs} is the\n   * authoritative set of shadowed nodes, in surface order.\n   */\n  shadowedRange: { start: SessionSeq; end: SessionSeq }\n  /** The seqs of all shadowed surface nodes, in surface order. */\n  shadowedSeqs: SessionSeq[]\n  /** Estimated token count of the shadowed content. */\n  shadowedTokenCount: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "compactionId",
+              "modifiers": [],
+              "decorators": [],
+              "type": "CompactionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceCommandId",
+              "modifiers": [],
+              "decorators": [],
+              "type": "CommandId",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startSeq",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "summarySeq",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "endSeq",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "summary",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ContentBlock[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shadowedRange",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{ start: SessionSeq; end: SessionSeq }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shadowedSeqs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SessionSeq[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shadowedTokenCount",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

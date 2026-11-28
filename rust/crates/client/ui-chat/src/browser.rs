@@ -12,7 +12,8 @@ use std::collections::{BTreeMap, HashMap};
 
 use dsh_client_ui_conversation::units::u117a::assembler::{ConversationAssembler, Event};
 use dsh_client_ui_conversation::units::u117a::records::{
-    AssistantBlock as SurfaceAssistantBlock, ConversationNode, ToolPhase as SurfaceToolPhase,
+    AssistantBlock as SurfaceAssistantBlock, CompactionProgress, ConversationNode,
+    ToolPhase as SurfaceToolPhase,
 };
 use dsh_client_ui_conversation::units::u119b::{
     ConversationLocation as IndexedConversationLocation, ConversationLocationIndex,
@@ -95,6 +96,7 @@ impl BrowserEvent {
             seq: (self.seq * SEQ_SCALE).round().max(0.0) as u64,
             time: self.time.round() as i64,
             data: self.data.clone(),
+            surface_op: self.surface_op.clone(),
         }
     }
 
@@ -1232,9 +1234,14 @@ impl BrowserTranscriptAssembler {
                     name,
                     args,
                     outcome,
+                    compaction,
                 } => rows.push(BrowserTranscriptRow::Surface(BrowserSurfaceRow {
                     key: format!("command:{command_id}"),
-                    kind: "command".into(),
+                    kind: if name.as_deref() == Some("compact") {
+                        "manual-compaction".into()
+                    } else {
+                        "command".into()
+                    },
                     seq: *seq as f64 / SEQ_SCALE,
                     time: *time as f64,
                     message_id: Some(command_id.clone()),
@@ -1249,6 +1256,15 @@ impl BrowserTranscriptAssembler {
                             "text": outcome.text,
                             "sourceEventSeq": outcome.source_event_seq,
                         })),
+                        "compaction": compaction.as_ref().map(|compaction| serde_json::json!({
+                            "seq": compaction.seq,
+                            "time": compaction.time,
+                            "summaryEventSeq": compaction
+                                .summary_event_seq
+                                .map(|seq| (seq as f64 / SEQ_SCALE).round() as u64),
+                            "shadowedItemCount": compaction.shadowed_item_count,
+                            "shadowedTokenCount": compaction.shadowed_token_count,
+                        })),
                     })),
                 })),
                 ConversationNode::Compaction {
@@ -1257,6 +1273,7 @@ impl BrowserTranscriptAssembler {
                     summary_event_seq,
                     shadowed_item_count,
                     shadowed_token_count,
+                    progress,
                 } => rows.push(BrowserTranscriptRow::Surface(BrowserSurfaceRow {
                     key: format!("compaction:{seq}"),
                     kind: "compaction".into(),
@@ -1267,9 +1284,18 @@ impl BrowserTranscriptAssembler {
                     attachments: Vec::new(),
                     source: None,
                     data: Some(serde_json::json!({
-                        "summaryEventSeq": summary_event_seq,
+                        // The reusable assembler scales fractional browser positions;
+                        // summaryEventSeq is a durable Session sequence and is
+                        // published at the unscaled boundary for preview reads.
+                        "summaryEventSeq": summary_event_seq
+                            .map(|seq| (seq as f64 / SEQ_SCALE).round() as u64),
                         "shadowedItemCount": shadowed_item_count,
                         "shadowedTokenCount": shadowed_token_count,
+                        "progress": progress.as_ref().map(|progress| match progress {
+                            CompactionProgress::Running => serde_json::json!({"status":"running"}),
+                            CompactionProgress::Interrupted => serde_json::json!({"status":"interrupted"}),
+                            CompactionProgress::Ended { error } => serde_json::json!({"status":"ended","error":error}),
+                        }),
                     })),
                 })),
                 ConversationNode::Unknown {
@@ -1497,6 +1523,46 @@ mod tests {
             tool_row.call.sub_calls[0].meta,
             Some(json!({"card":"read"}))
         );
+    }
+
+    #[test]
+    fn automatic_compaction_checkpoint_surface_preserves_counts_and_summary_seq() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::durable(
+            "compaction/start",
+            1.0,
+            10.0,
+            json!({"compactionId":"c1","turn":1}),
+        ));
+        assembler.apply(BrowserEvent::durable(
+            "compaction/summary",
+            2.0,
+            20.0,
+            json!({"compactionId":"c1","shadowedSeqs":[1,2],"shadowedTokenCount":42}),
+        ));
+        let mut checkpoint = BrowserEvent::durable(
+            "user/message",
+            4.0,
+            40.0,
+            json!({"source":{"kind":"compact-checkpoint","compactionId":"c1"},"content":[]}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":2}));
+        assembler.apply(checkpoint);
+        let snapshot = assembler.snapshot();
+        let row = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::Surface(row) if row.kind == "compaction" => Some(row),
+                _ => None,
+            })
+            .expect("compaction row");
+        assert_eq!(row.seq, 4.0);
+        let data = row.data.as_ref().expect("compaction data");
+        assert_eq!(data["summaryEventSeq"], 2);
+        assert_eq!(data["shadowedItemCount"], 2);
+        assert_eq!(data["shadowedTokenCount"], 42);
+        assert!(data["progress"].is_null());
     }
 
     #[test]
