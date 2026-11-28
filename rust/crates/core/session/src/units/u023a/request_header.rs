@@ -95,7 +95,7 @@ mod tests {
             config: config(),
             adapter_defaults: Some(crate::units::u023b::types::LlmCallConfigAdapterDefaults {
                 reasoning_effort: None,
-                max_tokens: Some(false),
+                max_tokens: None,
             }),
             tools: Some(Vec::new()),
         };
@@ -122,7 +122,10 @@ mod tests {
         }];
         let folded = fold_request_header(&events, None).unwrap().unwrap();
         assert_eq!(folded.config.provider, "deepseek");
-        assert_eq!(folded.adapter_defaults.unwrap().max_tokens, Some(true));
+        assert_eq!(
+            folded.adapter_defaults.unwrap().max_tokens,
+            Some(crate::units::u023b::types::JsonTrue)
+        );
         assert_eq!(folded.tools, None);
     }
 

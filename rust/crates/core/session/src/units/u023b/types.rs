@@ -9,6 +9,7 @@ use dsh_core::events::{EventEnvelope, SESSION_FORMAT_VERSION as CORE_SESSION_FOR
 pub use dsh_core::ids::{
     MAX_SAFE_INTEGER, SessionId, SessionLogOffset, SessionSeq, SessionSeqCursor,
 };
+pub use dsh_core::session_header::SessionOrigin;
 use dsh_llm_llm::units::u085a::{
     AssistantStreamRecord, ContentBlock, LlmCallConfig, LlmFailure, Message as LlmMessage,
     MessageSource, TokenUsage, ToolSchema,
@@ -197,7 +198,7 @@ pub struct SessionHeader {
     pub parent_session: Option<SessionId>,
     pub is_seeded: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub origin: Option<String>,
+    pub origin: Option<SessionOrigin>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegation_depth: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -244,7 +245,7 @@ pub struct SessionHeaderMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_seeded: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub origin: Option<String>,
+    pub origin: Option<SessionOrigin>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegation_depth: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -313,13 +314,13 @@ pub enum TurnEndCancelCause {
 /// union below carries the exact wire representation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TurnEndReasonMap {
-    pub completed: Value,
-    pub aborted: Value,
-    pub blocked: Value,
-    pub error: Value,
-    pub max_tokens: Value,
-    pub interrupted: Value,
-    pub forked: Value,
+    pub completed: TurnEndReason,
+    pub aborted: TurnEndReason,
+    pub blocked: TurnEndReason,
+    pub error: TurnEndReason,
+    pub max_tokens: TurnEndReason,
+    pub interrupted: TurnEndReason,
+    pub forked: TurnEndReason,
 }
 
 /// Why a turn ended. Provider/plugin failure facts remain lossless JSON.
@@ -335,6 +336,34 @@ pub enum TurnEndReason {
     Forked,
 }
 
+/// JSON literal `true` for oracle fields typed as optional `true` rather than boolean.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct JsonTrue;
+
+impl Serialize for JsonTrue {
+    fn serialize<S: dsh_prelude::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bool(true)
+    }
+}
+
+impl<'de> Deserialize<'de> for JsonTrue {
+    fn deserialize<D: dsh_prelude::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        let value = bool::deserialize(deserializer)?;
+        if value {
+            Ok(Self)
+        } else {
+            Err(dsh_prelude::serde::de::Error::custom(
+                "expected literal true",
+            ))
+        }
+    }
+}
+
 /// Effective config fields materialized from the exact adapter rather than proposed by a caller.
 ///
 /// The oracle type admits only `true` for each marker. Deserialization is
@@ -344,15 +373,15 @@ pub enum TurnEndReason {
 #[serde(rename_all = "camelCase")]
 pub struct LlmCallConfigAdapterDefaults {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reasoning_effort: Option<bool>,
+    pub reasoning_effort: Option<JsonTrue>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_tokens: Option<bool>,
+    pub max_tokens: Option<JsonTrue>,
 }
 
 impl LlmCallConfigAdapterDefaults {
     /// Whether at least one adapter-owned default is effective.
     pub fn is_effective(self) -> bool {
-        self.reasoning_effort == Some(true) || self.max_tokens == Some(true)
+        self.reasoning_effort.is_some() || self.max_tokens.is_some()
     }
 }
 
@@ -583,7 +612,7 @@ pub struct AssistantMessageData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<TokenUsage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub interrupted: Option<bool>,
+    pub interrupted: Option<JsonTrue>,
 }
 
 /// One model attempt that committed no surface message.
@@ -633,14 +662,14 @@ pub struct RequestHeaderData {
     pub header: EpochHeader,
     pub reason: RequestHeaderReason,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub starts_series: Option<bool>,
+    pub starts_series: Option<JsonTrue>,
 }
 
 /// Separator between inherited or restored history and later lifecycle-owned work.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SessionEndSeedData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub inherited: Option<bool>,
+    pub inherited: Option<JsonTrue>,
 }
 
 /// Precise payload for every core session event, plus the oracle's
@@ -829,20 +858,20 @@ impl PreciseSessionEvent {
 /// keys explicit while each payload remains lossless JSON for its owning lane.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SessionEventMap {
-    pub turn_start: Value,
-    pub turn_end: Value,
-    pub step_start: Value,
-    pub step_end: Value,
-    pub user_message: Value,
-    pub developer_message: Value,
-    pub system_message: Value,
-    pub assistant_message: Value,
-    pub assistant_attempt: Value,
-    pub tool_call: Value,
-    pub tool_result: Value,
-    pub request_header: Value,
+    pub turn_start: TurnStartData,
+    pub turn_end: TurnEndData,
+    pub step_start: StepBoundaryData,
+    pub step_end: StepBoundaryData,
+    pub user_message: UserMessage,
+    pub developer_message: DeveloperMessageData,
+    pub system_message: SystemMessageData,
+    pub assistant_message: AssistantMessageData,
+    pub assistant_attempt: AssistantAttemptData,
+    pub tool_call: ToolCallData,
+    pub tool_result: ToolResultData,
+    pub request_header: RequestHeaderData,
     pub request_context: RequestContext,
-    pub session_end_seed: Value,
+    pub session_end_seed: SessionEndSeedData,
 }
 
 /// Event-type keys are merge-extensible in TypeScript. In the native port the
@@ -947,9 +976,9 @@ pub struct SurfaceIntent {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SessionEventInput {
     pub kind: String,
-    pub data: Value,
-    pub surface_op: Option<Value>,
-    pub source_event_seqs: Option<Value>,
+    pub data: SessionEventPayload,
+    pub surface_op: Option<SurfaceOp>,
+    pub source_event_seqs: Option<Vec<SessionSeq>>,
 }
 
 /// Event type of an experimental plugin record.

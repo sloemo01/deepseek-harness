@@ -17,7 +17,7 @@ use crate::units::u023b::surface::{
     shared_session_log, validate_session_event_data,
 };
 use crate::units::u023b::types::{
-    SESSION_FORMAT_VERSION, SessionHeader, SessionHeaderMeta, SessionSeedEventState,
+    SESSION_FORMAT_VERSION, SessionHeader, SessionHeaderMeta, SessionOrigin, SessionSeedEventState,
     canonical_json_string,
 };
 
@@ -195,7 +195,10 @@ fn validate_session_header(id: &SessionId, input: &Value) -> Result<SessionHeade
         origin: record
             .get("origin")
             .and_then(Value::as_str)
-            .map(str::to_owned),
+            .map(|origin| match origin {
+                "subagent" => SessionOrigin::Subagent,
+                _ => unreachable!("origin validated above"),
+            }),
         delegation_depth: record.get("delegationDepth").and_then(json_u64),
         agent_preset: record
             .get("agentPreset")
@@ -231,7 +234,10 @@ pub fn session_header_to_value(header: &SessionHeader) -> Value {
     }
     object.insert("isSeeded".into(), json!(header.is_seeded));
     if let Some(origin) = &header.origin {
-        object.insert("origin".into(), json!(origin));
+        object.insert(
+            "origin".into(),
+            dsh_prelude::serde_json::to_value(origin).unwrap_or(Value::Null),
+        );
     }
     if let Some(depth) = header.delegation_depth {
         object.insert("delegationDepth".into(), json!(depth));
