@@ -21,7 +21,8 @@ pub use locale::{BrowserCopyKey, BrowserLocalizer};
 pub use memory::{BrowserShellMemoryProfile, MemoryBudgetViolation, validate_memory_budget};
 pub use styling::{
     BASE_STYLESHEET, BRAND_FONT_STYLESHEET, InlineStyleViolation, REQUIRED_STYLESHEETS,
-    StylesheetAsset, validate_no_inline_styles, validate_stylesheet_inputs,
+    StylesheetAsset, native_stylesheet_inputs, validate_no_inline_styles,
+    validate_stylesheet_inputs,
 };
 pub use theme::{BrowserThemeClasses, ThemeClass};
 

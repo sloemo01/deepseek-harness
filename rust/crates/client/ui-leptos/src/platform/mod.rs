@@ -12,7 +12,7 @@ use dsh_client_ui_core::{
         BindingIssue, NormalizedBinding, ShortcutBinding, ShortcutModifier, ShortcutPlatform,
         ShortcutRuntime, binding_issue, normalize_binding,
     },
-    theme::{ColorScheme, FontSettings, ThemeMode, ThemeTokens},
+    theme::{ColorScheme, FontSettings, ThemeMode},
 };
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
@@ -96,7 +96,24 @@ fn set_root_property(name: &str, value: &str) {
     }
 }
 
+fn remove_body_property(name: &str) {
+    if let Some(body) = document().body() {
+        let _ = body.style().remove_property(name);
+    }
+}
+
+fn set_or_remove_body_property(name: &str, value: Option<&str>) {
+    if let Some(value) = value {
+        set_body_property(name, value);
+    } else {
+        remove_body_property(name);
+    }
+}
+
 /// Install one resolved theme on document and body attributes/properties.
+/// The built-in light/dark palettes themselves live in the compiled external
+/// design-platform stylesheet; runtime writes are limited to native UA chrome
+/// and user-configured font overrides, matching the oracle theme presenter.
 pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
     if let Some(root) = document().document_element() {
         let mode = match mode {
@@ -115,23 +132,18 @@ pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings)
             let _ = body.remove_attribute("data-ds-dark-theme");
         }
     }
-    for variable in ThemeTokens::for_scheme(scheme).variables {
-        set_body_property(variable.name, variable.value);
-    }
-    if let Some(text) = &fonts.text_family {
-        set_body_property("--dsh-font-family-text", text);
-    }
-    if let Some(code) = &fonts.code_family {
-        set_body_property("--dsh-font-family-code", code);
-    }
+    set_or_remove_body_property("--dsh-font-family-text", fonts.text_family.as_deref());
+    set_or_remove_body_property("--dsh-font-family-code", fonts.code_family.as_deref());
     if let Some(size) = fonts.size_px {
-        set_body_property("--dsw-font-size", &format!("{size}px"));
+        set_body_property("--dsh-content-font-size", &format!("{size}px"));
+    } else {
+        remove_body_property("--dsh-content-font-size");
     }
 }
 
 /// Reactive browser theme binding. It follows system color-scheme changes,
-/// installs token CSS variables, and publishes the same dark-theme selector
-/// used by the oracle stylesheets.
+/// selects the compiled external palette through the same dark-theme selector
+/// used by the oracle stylesheets, and publishes user font overrides.
 #[component]
 pub fn ThemeBinding(
     #[prop(into)] mode: Signal<ThemeMode>,
@@ -479,10 +491,7 @@ fn fallback_clipboard_write(text: &str) -> bool {
     let textarea: web_sys::HtmlTextAreaElement = element.unchecked_into();
     textarea.set_value(text);
     textarea.set_read_only(true);
-    let textarea_html: &web_sys::HtmlElement = textarea.unchecked_ref();
-    let style = textarea_html.style();
-    let _ = style.set_property("position", "fixed");
-    let _ = style.set_property("left", "-9999px");
+    let _ = textarea.set_attribute("class", "dsh-offscreen");
     let Some(body) = document().body() else {
         return false;
     };

@@ -394,15 +394,3 @@ pub fn Icon(
         </svg>
     }
 }
-
-/// CSS custom-property installation for the foundation primitives.
-///
-/// The host may alternatively serve this exact stylesheet as an external file
-/// to avoid an inline-style CSP exception.
-pub const FOUNDATION_CSS: &str = include_str!("foundation.css");
-
-/// Inline fallback style installer for development fixtures.
-#[component]
-pub fn FoundationStyle() -> impl IntoView {
-    view! { <style>{FOUNDATION_CSS}</style> }
-}
