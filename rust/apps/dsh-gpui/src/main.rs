@@ -7,7 +7,7 @@ mod settings_integrations;
 mod terminal;
 mod workspace_files;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
@@ -47,6 +47,7 @@ use dsh_client_ui_chat::units::u115a::{
     activity_pill_model, apply_stats_pill_gesture, derive_stats_from_conversation_nodes,
     render_stats_pills, session_stats_projection, token_usage_projection, usage_pill_model,
 };
+use dsh_client_ui_chat::units::u126a::{LIVE_RUN_CLOCK_INTERVAL_MS, render_running_status};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -176,6 +177,9 @@ struct ChatRuntime {
     /// Window-scoped composer statistics fallback, refolded with the window so
     /// it never outlives the entries it was derived from; 8 fixed counters.
     window_stats: WindowStats,
+    /// Start time of the latest in-window `turn/start`; the running-turn clock
+    /// shows bare status text while no start is loaded, exactly like the oracle.
+    turn_start_ms: Option<i64>,
     entries: Vec<api::SessionEventLikeEntry>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
@@ -254,6 +258,15 @@ impl ChatRuntime {
             }
         }));
         self.window_stats = derive_stats_from_conversation_nodes(conversation.nodes());
+        self.turn_start_ms = self.entries.iter().rev().find_map(|entry| {
+            if let api::SessionEventLikeEntry::Event(event) = entry
+                && event.event_type == "turn/start"
+            {
+                Some(event.time)
+            } else {
+                None
+            }
+        });
     }
 
     fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
@@ -864,6 +877,7 @@ struct HarnessShell {
     composer: Entity<ComposerInput>,
     composer_stats_open: ComposerStatsOpen,
     composer_stats_dispatch: StatsPillDispatch,
+    running_clock_active: Cell<bool>,
     workspace_browser: Entity<WorkspaceBrowser>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: WorkspaceBrowserSnapshot,
@@ -1233,6 +1247,7 @@ impl HarnessShell {
             composer,
             composer_stats_open: ComposerStatsOpen::default(),
             composer_stats_dispatch,
+            running_clock_active: Cell::new(false),
             workspace_browser,
             right_sidebar,
             workspace_snapshot,
@@ -5596,6 +5611,30 @@ impl HarnessShell {
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank =
             snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
+        // Whole-second running clock: one latched task per running stretch,
+        // so ticks never announce themselves or multiply across renders.
+        if snapshot.running && !self.running_clock_active.get() {
+            self.running_clock_active.set(true);
+            let runtime = self.runtime.clone();
+            cx.spawn(async move |this, cx| {
+                loop {
+                    gpui::Timer::after(Duration::from_millis(LIVE_RUN_CLOCK_INTERVAL_MS)).await;
+                    let still_running = runtime
+                        .update(cx, |runtime, _| runtime.snapshot().running)
+                        .unwrap_or(false);
+                    if !still_running {
+                        break;
+                    }
+                    if this.update(cx, |_, cx| cx.notify()).is_err() {
+                        return;
+                    }
+                }
+                let _ = this.update(cx, |this, _| {
+                    this.running_clock_active.set(false);
+                });
+            })
+            .detach();
+        }
         let chat_language = cx
             .try_global::<Catalog>()
             .map_or(Locale::En, |catalog| catalog.locale())
@@ -5754,20 +5793,38 @@ impl HarnessShell {
                 .filter_map(|node| self.workflow_panels.get(&node.key).cloned())
                 .collect();
             let chat_row_count = transcript_rows.len();
-            let row_count = chat_row_count + workflow_rows.len();
+            let workflow_row_count = workflow_rows.len();
+            // Session-level running indicator at the running Turn's tail: it
+            // follows the transcript rows while the Session runs. The hidden
+            // holding slot after a stop belongs to the Turn actions row, whose
+            // data path is not yet assembled in this shell.
+            let running_tail = usize::from(snapshot.running);
+            let turn_start_ms = runtime_state.turn_start_ms;
+            let row_count = chat_row_count + workflow_row_count + running_tail;
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
                     render_row(&transcript_rows[index], cx)
-                } else {
+                } else if index - chat_row_count < workflow_row_count {
                     div()
                         .flex()
                         .flex_col()
                         .w_full()
                         .child(workflow_rows[index - chat_row_count].clone())
                         .into_any_element()
+                } else {
+                    let locale = cx
+                        .try_global::<Catalog>()
+                        .map_or(Locale::En, |catalog| catalog.locale());
+                    render_running_status(
+                        turn_start_ms,
+                        chrono::Local::now().timestamp_millis(),
+                        false,
+                        locale,
+                        cx,
+                    )
                 };
                 div()
                     .flex()
