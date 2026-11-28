@@ -3546,7 +3546,12 @@ dependencies = [
 name = "dsh-guard-timeout-policy"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
