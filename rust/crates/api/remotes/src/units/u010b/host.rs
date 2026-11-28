@@ -337,11 +337,7 @@ mod tests {
         let plugin = ApiRemotesPlugin::with_home(gateway, "/tmp/dsh-test");
         let mut runtime = Runtime::new();
         let error = runtime.mount(&plugin).await.unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .contains("cordis event plane service is unavailable")
-        );
+        assert!(format!("{error:?}").contains("cordis event plane service is unavailable"));
     }
 
     #[derive(Default)]
