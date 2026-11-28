@@ -3667,6 +3667,9 @@ name = "dsh-plan-plan-mode"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
