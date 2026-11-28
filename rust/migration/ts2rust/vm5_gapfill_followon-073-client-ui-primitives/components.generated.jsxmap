@@ -1,0 +1,1255 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-primitives/src/AnimatedRows.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{this.list}",
+        "className": "{this.props.className}",
+        "role": "{this.props.role}",
+        "aria-label": "{this.props.label}",
+        "onPointerDownCapture": "{() => { this.armed = true }}",
+        "onKeyDownCapture": "{() => { this.armed = true }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "this.props.children"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{this.overlay}",
+        "className": "{css.exits}",
+        "aria-hidden": "\"true\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/DetailDocument.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.document}",
+    "role": "\"region\"",
+    "aria-label": "{labels.title}",
+    "tabIndex": "{0}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "MarkdownText",
+      "props": {
+        "text": "{state.markdown}",
+        "labels": "{labels.markdown}",
+        "pathImages": "{images}",
+        "omitHtml": "true"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/DetailDocument.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.failure}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.error}",
+        "role": "\"alert\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "StateDot",
+          "props": {
+            "state": "\"error\""
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "state.message"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "variant": "\"outline\"",
+        "size": "\"sm\"",
+        "onClick": "{onRetry}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "labels.retry"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/DetailDocument.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.skeleton}",
+    "role": "\"status\"",
+    "aria-label": "{labels.loading}",
+    "aria-busy": "\"true\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{`${css.bar} ${css.long}`}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{`${css.bar} ${css.long}`}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{`${css.bar} ${css.short}`}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/DetailDocument.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.section}",
+    "data-detail-document": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "body"
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/DiffBlock.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(cardCss.card, css.block, className)}",
+    "data-diff": "\"\"",
+    "data-code-wrap": "{wrapped}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "CodeToolbar",
+      "props": {
+        "lang": "{language}",
+        "labels": "{labels}",
+        "copyLabel": "{labels.copy}",
+        "copiedLabel": "{labels.copied}",
+        "copied": "{copied}",
+        "wrapped": "{wrapped}",
+        "onCopy": "{onCopy}",
+        "onWrap": "{() => { setWrapped(value => !value) }}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.body}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "head.map((row, index) => (\n          <div key={index} className={clsx(css.line, ROW_CLASS[row.kind])}>{row.text}</div>\n        ))"
+        },
+        {
+          "type": "expression",
+          "text": "hidden > 0 && (\n          <FoldToggle\n            className={css.expand}\n            expanded={expanded}\n            hidden={hidden}\n            labels={labels}\n            onToggle={onToggle}\n          />\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "tail.map((row, index) => (\n          <div key={index} className={clsx(css.line, ROW_CLASS[row.kind])}>{row.text}</div>\n        ))"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/DisclosureRow.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.iconIdle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "icon"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "IconChevronDownOutlineRegular",
+      "props": {
+        "className": "{clsx(chevronClassName, css.chevronHover)}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/DisclosureRow.tsx
+{
+  "type": "element",
+  "tag": "IconChevronUpOutlineRegular",
+  "props": {
+    "className": "{chevronClassName}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/DisclosureRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.root, className)}",
+    "data-open": "{open || undefined}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.header}",
+        "data-disclosure-header": "true",
+        "data-has-accessory": "{!!headerAccessory || undefined}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{clsx(css.row, rowClassName)}",
+            "data-disclosure-row": "true",
+            "data-expandable": "{rowExpands || undefined}",
+            "role": "{rowExpands ? 'button' : undefined}",
+            "tabIndex": "{rowExpands ? 0 : undefined}",
+            "aria-expanded": "{rowExpands ? open : undefined}",
+            "onClick": "{rowExpands ? onToggle : undefined}",
+            "onKeyDown": "{rowExpands ? toggleFromKeyboard : undefined}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "expandable && !rowExpands ? (\n            <button\n              type=\"button\"\n              className={clsx(css.leading, leadingClassName)}\n              aria-label={title}\n              aria-expanded={open}\n              onClick={toggleFromLeading}\n            >\n              {leading}\n            </button>\n          ) : (\n            <span className={clsx(css.leading, leadingClassName)}>\n              {leading}\n            </span>\n          )"
+            },
+            {
+              "type": "element",
+              "tag": "TextShimmer",
+              "props": {
+                "active": "{running}",
+                "className": "{contentClassName}",
+                "contentClassName": "{contentLayoutClassName}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "TextShimmer",
+                  "props": {
+                    "className": "{clsx(css.title, titleClassName)}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "title"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "(keepContentWhenOpen || !open) && collapsedContent"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "headerAccessory"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "open && children"
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "className": "{className}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "aria-hidden": "\"true\"",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M12.4326 2.38086H3.56763C2.46306 2.38086 1.56763 3.27629 1.56763 4.38086V11.6192C1.56763 12.7237 2.46306 13.6192 3.56763 13.6192H12.4326C13.5372 13.6192 14.4326 12.7237 14.4326 11.6192V4.38086C14.4326 3.27629 13.5372 2.38086 12.4326 2.38086Z\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M10.536 7.03286C11.1948 7.03286 11.7288 6.49884 11.7288 5.8401C11.7288 5.18136 11.1948 4.64734 10.536 4.64734C9.87728 4.64734 9.34326 5.18136 9.34326 5.8401C9.34326 6.49884 9.87728 7.03286 10.536 7.03286Z\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M1.5979 9.28409L4.17738 7.37514C4.57462 7.08117 5.12701 7.12145 5.47741 7.46992L8.3322 10.309C8.6572 10.6323 9.1605 10.6931 9.5532 10.4566L10.8859 9.65399C11.2531 9.43289 11.7205 9.47039 12.0477 9.74729L14.2823 11.6379\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "className": "{className}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "aria-hidden": "\"true\"",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M3.51919 14.5069H12.4807C13.0679 14.5069 13.5438 14.031 13.5438 13.4438V5.97499C13.5438 5.68818 13.428 5.41352 13.2226 5.21341L9.71251 1.79459C9.51402 1.60124 9.24781 1.49304 8.97075 1.49304H3.51919C2.93204 1.49304 2.45605 1.96902 2.45605 2.55618V13.4438C2.45605 14.031 2.93203 14.5069 3.51919 14.5069Z\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M8.90454 1.6095V4.87091C8.90454 5.45806 9.38051 5.93405 9.96768 5.93405H13.4953\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M4.31152 8.7561H7.83046\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M4.31152 11.3651H9.36598\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "className": "{className}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "aria-hidden": "\"true\"",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M3.75275 14.271H12.2473C12.7749 14.271 13.2027 13.8433 13.2027 13.3156V5.91732C13.2027 5.65958 13.0985 5.41276 12.9139 5.23293L9.59477 2.00011C9.4164 1.82636 9.17717 1.72913 8.9282 1.72913H3.75275C3.22511 1.72913 2.79736 2.15686 2.79736 2.68451V13.3156C2.79736 13.8433 3.22511 14.271 3.75275 14.271Z\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M8.84888 1.83838V4.94133C8.84888 5.46896 9.2766 5.89671 9.80426 5.89671H13.157\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "GlobeOutlineArtwork",
+  "props": {
+    "size": "{size}",
+    "className": "{className}",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "FolderCloseArtwork",
+  "props": {
+    "size": "{size}",
+    "className": "{className}",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "CodeBracketsArtwork",
+  "props": {
+    "size": "{size}",
+    "className": "{className}",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "PhotoGlyph",
+  "props": {
+    "size": "{size}",
+    "className": "{className}",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "PaperDocGlyph",
+  "props": {
+    "size": "{size}",
+    "className": "{className}",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "PaperGlyph",
+  "props": {
+    "size": "{size}",
+    "className": "{className}",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "LinkIconArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_REGULAR_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/LinkIcon.tsx
+{
+  "type": "element",
+  "tag": "LinkIconArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_MEDIUM_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "className": "{className}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "aria-hidden": "\"true\"",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M5.08545 8.13775L7.18455 10.2368C7.26636 10.3187 7.4003 10.3142 7.47649 10.2271L11.5148 5.61194\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M6.59624 2.14853C7.50155 1.80917 8.49914 1.80919 9.40444 2.14859L14 4V7.11961C14 11.6089 10.5565 13.5975 8.00035 14.5779C5.44423 13.5975 2 11.6089 2 7.11961V4L6.59624 2.14853Z\"",
+        "stroke": "\"currentColor\"",
+        "strokeLinejoin": "\"round\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "className": "{className}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "aria-hidden": "\"true\"",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M14 6.68994V4L9.40444 2.14859C8.49914 1.80919 7.50155 1.80917 6.59624 2.14853L2 4V7.11961C2 11.6089 5.44423 13.5975 8.00035 14.5779C8.404 14.4231 8.8303 14.2432 9.264 14.035\"",
+        "stroke": "\"currentColor\"",
+        "strokeLinejoin": "\"round\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M5.5 6.5H10.5M5.5 10H8.5\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M10.37865 13.47795L14.23015 8.23882M12.5 13H15.5\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "className": "{className}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "aria-hidden": "\"true\"",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M6.59624 2.14853C7.50155 1.80917 8.49914 1.80919 9.40444 2.14859L14 4V7.11961C14 11.6089 10.5565 13.5975 8.00035 14.5779C5.44423 13.5975 2 11.6089 2 7.11961V4L6.59624 2.14853Z\"",
+        "stroke": "\"currentColor\"",
+        "strokeLinejoin": "\"round\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M8 4.5V10\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M8 11V12\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "className": "{className}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "aria-hidden": "\"true\"",
+    "strokeWidth": "{strokeWidth}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M6.59624 2.14853C7.50155 1.80917 8.49914 1.80919 9.40444 2.14859L14 4V7.11961C14 11.6089 10.5565 13.5975 8.00035 14.5779C5.44423 13.5975 2 11.6089 2 7.11961V4L6.59624 2.14853Z\"",
+        "stroke": "\"currentColor\"",
+        "strokeLinejoin": "\"round\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "vectorEffect": "\"non-scaling-stroke\"",
+        "d": "\"M5.75 10.15L8 4.95L10.25 10.15M6.5 8.5H9.5\"",
+        "stroke": "\"currentColor\"",
+        "strokeLinecap": "\"round\"",
+        "strokeLinejoin": "\"round\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "ReadOnlyArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_REGULAR_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "ReadOnlyArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_MEDIUM_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "WorkspaceWriteArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_REGULAR_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "WorkspaceWriteArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_MEDIUM_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "FullAccessArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_REGULAR_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "FullAccessArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_MEDIUM_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "AutoReviewArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_REGULAR_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/PermissionIcon.tsx
+{
+  "type": "element",
+  "tag": "AutoReviewArtwork",
+  "props": {
+    "...props": "spread",
+    "strokeWidth": "{ICON_MEDIUM_STROKE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/QuotePreview.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{16}",
+    "height": "{16}",
+    "className": "{className}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "aria-hidden": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "g",
+      "props": {
+        "transform": "\"translate(6.8 2.4)\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "path",
+          "props": {
+            "d": "\"M2.8125 0.583008L3.2002 1.16602C2.43912 1.6713 1.88491 2.41238 1.60547 3.25684H2.98926V6.70605H0V4.52148C1.96593e-05 2.70313 0.9109 1.00575 2.42578 0L2.8125 0.583008Z\"",
+            "fill": "\"currentColor\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "path",
+          "props": {
+            "d": "\"M7.50781 0.583008L7.89551 1.16602C7.13443 1.6713 6.58022 2.41238 6.30078 3.25684H7.68457V6.70605H4.69531V4.52148C4.69533 2.70313 5.60621 1.00575 7.12109 0L7.50781 0.583008Z\"",
+            "fill": "\"currentColor\""
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/QuotePreview.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.quote}",
+    "data-quote-preview": "\"\"",
+    "data-removable": "{removal === undefined ? undefined : ''}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "removal === undefined\n        ? (\n          <span className={css.marker} aria-hidden>\n            <QuoteMarkIcon className={css.quoteMark} />\n          </span>\n        )\n        : (\n          <button\n            type=\"button\"\n            className={css.remove}\n            aria-label={removal.label}\n            onPointerDown={(event) => { event.preventDefault(); event.stopPropagation() }}\n            onKeyDown={(event) => { event.stopPropagation() }}\n            onClick={remove}\n          >\n            <QuoteMarkIcon className={css.quoteMark} />\n            <IconCloseOutlineRegular size={12} className={css.closeMark} />\n          </button>\n        )"
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "ref": "{sourceRef}",
+        "className": "{css.source}",
+        "data-quote-preview-text": "\"\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "summary === undefined ? text : (\n          <>\n            <span aria-hidden=\"true\">{summary.label}</span>\n            <span className={css.visuallyHidden}>{summary.detail === undefined ? summary.title : `${summary.title} ${summary.detail}`}</span>\n            {' '}<span className={css.inlineBody}>{summary.body}</span>\n          </>\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/QuotePreview.tsx
+{
+  "type": "element",
+  "tag": "HoverCard",
+  "props": {
+    "inline": "true",
+    "grouped": "true",
+    "fitContent": "true",
+    "openDelayMs": "{0}",
+    "disabled": "{summary === undefined && !truncated}",
+    "anchor": "{preview}",
+    "content": "{summary === undefined\n        ? <span className={css.popoverText} data-quote-popover=\"\" aria-hidden=\"true\">{text}</span>\n        : (\n          <span className={css.summary} data-quote-popover=\"\" aria-hidden=\"true\">\n            <span className={css.summaryTitle}>{summary.title}</span>\n            {summary.detail !== undefined && <span className={css.summaryDetail}>{summary.detail}</span>}\n            <span className={css.summaryBody}>{summary.body}</span>\n          </span>\n        )}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/ReadBlock.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "key": "{index}",
+    "style": "{span.style}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "span.text"
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/ReadBlock.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{line.number}",
+    "className": "{css.line}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.gutter}",
+        "aria-hidden": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "line.number"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.content}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "spans === undefined ? line.text : renderSpans(spans)"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/ReadBlock.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{rootRef}",
+    "className": "{clsx(cardCss.card, css.block, className)}",
+    "data-read": "\"\"",
+    "data-code-wrap": "{wrapped}",
+    "style": "{gutterStyle}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "CodeToolbar",
+      "props": {
+        "lang": "{lang}",
+        "title": "{label}",
+        "status": "{windowed ? labels.window(lines.length, totalLines) : undefined}",
+        "labels": "{labels}",
+        "copyLabel": "{labels.copy}",
+        "copiedLabel": "{labels.copied}",
+        "copied": "{copied}",
+        "wrapped": "{wrapped}",
+        "onCopy": "{lines.length > 0 ? onCopy : undefined}",
+        "onWrap": "{() => { setWrapped(value => !value) }}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{cardCss.body}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "rows(capped ? paired.slice(0, headLines) : paired)"
+        },
+        {
+          "type": "expression",
+          "text": "hidden > 0 && (\n          <FoldToggle\n            className={css.expand}\n            expanded={expanded}\n            hidden={hidden}\n            labels={labels}\n            onToggle={onToggle}\n          />\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "capped && rows(paired.slice(paired.length - tailLines))"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/SegmentedControl.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{list}",
+    "role": "\"tablist\"",
+    "aria-label": "{label}",
+    "className": "{clsx(css.control, className)}",
+    "style": "{indicator}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "aria-hidden": "\"true\"",
+        "className": "{css.indicator}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "options.map((option) => {\n        const active = option.value === value\n        return (\n          <button\n            key={option.value}\n            id={`${id}-${option.value}`}\n            type=\"button\"\n            role=\"tab\"\n            aria-selected={active}\n            aria-controls={`${id}-${option.value}-panel`}\n            tabIndex={active ? 0 : -1}\n            disabled={disabled || option.disabled === true}\n            title={option.title}\n            className={css.tab}\n            onClick={() => { if (!active) onChange(option.value) }}\n            onKeyDown={onKeyDown}\n          >\n            {option.label}\n          </button>\n        )\n      })"
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/SiteGlyph.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "className": "{className}",
+    "viewBox": "\"-2 -2 28 28\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "aria-hidden": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "{icon.path}",
+        "fill": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/WebBlock.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{className}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "label"
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/WebBlock.tsx
+{
+  "type": "element",
+  "tag": "a",
+  "props": {
+    "className": "{className}",
+    "href": "{href}",
+    "target": "\"_blank\"",
+    "rel": "\"noopener noreferrer\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "LinkIconMedium",
+      "props": {
+        "kind": "\"url\"",
+        "href": "{href}",
+        "className": "{css.linkIcon}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "label"
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/WebBlock.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "className": "{css.source}",
+    "value": "{ordinal}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "SafeLink",
+      "props": {
+        "url": "{source.url}",
+        "label": "{linkLabel(source.url, source.title)}",
+        "className": "{css.sourceLink}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "source.snippet !== undefined && source.snippet !== '' && (\n        <div className={css.snippet}>{source.snippet}</div>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "source.publishedAt !== undefined && source.publishedAt !== '' && (\n        <div className={css.published}>{source.publishedAt}</div>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/WebBlock.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.block, className)}",
+    "data-web": "\"search\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "answer !== undefined && answer !== '' && (\n        <div className={css.answer}><MarkdownText text={answer} labels={labels.markdown} /></div>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "empty ? (\n        <div className={css.empty}>{labels.noResults}</div>\n      ) : (\n        <ol className={css.sources}>\n          {sources.map((source, index) => <SourceItem key={index} source={source} ordinal={index + 1} />)}\n        </ol>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "truncated && <div className={css.truncated}>{labels.sourcesTruncated}</div>"
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/WebBlock.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.block, css.fetch, className)}",
+    "data-web": "\"fetch\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "SafeLink",
+      "props": {
+        "url": "{url}",
+        "label": "{url}",
+        "className": "{css.fetchUrl}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.fetchMeta}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.status}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "labels.http"
+            },
+            {
+              "type": "expression",
+              "text": "statusCode"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "truncated && <span className={css.truncated}>{labels.contentTruncated}</span>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-primitives/src/WebBlock.tsx
+{
+  "type": "element",
+  "tag": "WebSearchBlock",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-primitives/src/WebBlock.tsx
+{
+  "type": "element",
+  "tag": "WebFetchBlock",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
