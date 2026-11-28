@@ -21,11 +21,11 @@ pub use tool::{
     SystemPromptSectionContribution, TOOL_GOAL_SECTION_NAME, TOOL_GOAL_SECTION_ORDER,
     TOOL_GOAL_SECTION_RETIREMENT, UPDATE_GOAL_TOOL_NAME, UpdateAction, UpdateGoalArgs, apply,
     create_goal_parameters, get_goal_parameters, goal_output_schema, goal_ref, goal_tool_specs,
-    goal_value, guidance, has_round_cap, has_text, parse_create_goal_args, parse_get_goal_args,
-    parse_update_goal_args, present, present_create_goal_call, present_get_goal_call,
-    present_update_goal_call, render_goal_output, resolve_config, system_prompt_section,
-    tool_goal_notice_source, update_goal_parameters, validate_create_goal_args,
-    validate_get_goal_args, validate_update_goal_args,
+    goal_value, guidance, has_round_cap, has_text, normalize_loader_config, parse_create_goal_args,
+    parse_get_goal_args, parse_update_goal_args, present, present_create_goal_call,
+    present_get_goal_call, present_update_goal_call, render_goal_output, resolve_config,
+    system_prompt_section, tool_goal_notice_source, update_goal_parameters,
+    validate_create_goal_args, validate_get_goal_args, validate_update_goal_args,
 };
 pub use types::{
     AgentHandle, AgentStatus, Config, ContentBlock, CreateGoalRequest, EditGoalRequest,

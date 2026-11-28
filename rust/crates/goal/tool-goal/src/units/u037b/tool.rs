@@ -139,6 +139,76 @@ or useful remaining work is not blocked."
     )
 }
 
+fn js_display(value: &Value) -> String {
+    match value {
+        Value::Null => "null".into(),
+        Value::Bool(value) => value.to_string(),
+        Value::Number(value) => value.to_string(),
+        Value::String(value) => value.clone(),
+        Value::Array(values) => values.iter().map(js_display).collect::<Vec<_>>().join(","),
+        Value::Object(_) => "[object Object]".into(),
+    }
+}
+
+fn js_number_display(value: f64) -> String {
+    if value == 0.0 && value.is_sign_negative() {
+        return "0".into();
+    }
+    value.to_string()
+}
+
+/// Normalize the loader-facing Schemastery `Config` object for this package.
+///
+/// This models the exported `z.object({ blockedAfterConsecutiveRounds:
+/// z.number().step(1).min(1).default(3) })` normalization: a missing or null
+/// field receives the default, unknown object fields do not affect the plugin,
+/// and number/min/step validation happens before `apply` performs its direct-call
+/// safe-integer validation.
+pub fn normalize_loader_config(value: &Value) -> Result<Config, super::types::GoalToolConfigError> {
+    if value.is_null() {
+        return Ok(Config {
+            blocked_after_consecutive_rounds: Some(3.0),
+        });
+    }
+    let Some(object) = value.as_object() else {
+        return Err(super::types::GoalToolConfigError(format!(
+            "expected object but got {}",
+            js_display(value)
+        )));
+    };
+    let Some(raw) = object.get("blockedAfterConsecutiveRounds") else {
+        return Ok(Config {
+            blocked_after_consecutive_rounds: Some(3.0),
+        });
+    };
+    if raw.is_null() {
+        return Ok(Config {
+            blocked_after_consecutive_rounds: Some(3.0),
+        });
+    }
+    let Some(number) = raw.as_f64() else {
+        return Err(super::types::GoalToolConfigError(format!(
+            "$.blockedAfterConsecutiveRounds expected number but got {}",
+            js_display(raw)
+        )));
+    };
+    if number < 1.0 {
+        return Err(super::types::GoalToolConfigError(format!(
+            "$.blockedAfterConsecutiveRounds expected number >= 1 but got {}",
+            js_number_display(number)
+        )));
+    }
+    if !number.is_finite() || number.fract() != 0.0 {
+        return Err(super::types::GoalToolConfigError(format!(
+            "$.blockedAfterConsecutiveRounds expected number multiple of 1 but got {}",
+            js_number_display(number)
+        )));
+    }
+    Ok(Config {
+        blocked_after_consecutive_rounds: Some(number),
+    })
+}
+
 /// Validate config even when apply is called directly outside Loader normalization.
 pub fn resolve_config(config: Config) -> Result<ResolvedConfig, super::types::GoalToolConfigError> {
     let blocked_after = config.blocked_after_consecutive_rounds.unwrap_or(3.0);
@@ -179,13 +249,10 @@ pub fn goal_ref(goal_id: &str, revision: f64) -> Result<GoalRef, HarnessError> {
 /// Stable compact model result; activation is an observation, not replay state.
 pub fn goal_value(goal: Option<&GoalView>) -> GoalToolValue {
     let Some(goal) = goal else {
-        return GoalToolValue {
-            goal: None,
-            activation: None,
-        };
+        return GoalToolValue::NoGoal;
     };
-    GoalToolValue {
-        goal: Some(GoalValue {
+    GoalToolValue::Current {
+        goal: GoalValue {
             id: goal.id.clone(),
             revision: goal.revision,
             objective: goal.objective.clone(),
@@ -193,8 +260,8 @@ pub fn goal_value(goal: Option<&GoalView>) -> GoalToolValue {
             rounds_started: goal.rounds_started,
             max_goal_rounds: goal.max_goal_rounds,
             blocked_reason: goal.blocked_reason.clone(),
-        }),
-        activation: Some(goal.activation),
+        },
+        activation: goal.activation,
     }
 }
 

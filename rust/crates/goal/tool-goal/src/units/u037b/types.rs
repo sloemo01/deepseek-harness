@@ -138,12 +138,77 @@ pub struct GoalValue {
 }
 
 /// Canonical compact value returned by all three goal tools.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct GoalToolValue {
-    pub goal: Option<GoalValue>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub activation: Option<GoalActivation>,
+///
+/// This is the exact two-branch source union: either `goal` is null with no
+/// activation, or a current goal and its live activation observation are both present.
+#[derive(Debug, Clone, PartialEq)]
+pub enum GoalToolValue {
+    NoGoal,
+    Current {
+        goal: GoalValue,
+        activation: GoalActivation,
+    },
+}
+
+impl GoalToolValue {
+    pub fn goal(&self) -> Option<&GoalValue> {
+        match self {
+            Self::NoGoal => None,
+            Self::Current { goal, .. } => Some(goal),
+        }
+    }
+
+    pub fn activation(&self) -> Option<GoalActivation> {
+        match self {
+            Self::NoGoal => None,
+            Self::Current { activation, .. } => Some(*activation),
+        }
+    }
+}
+
+impl Serialize for GoalToolValue {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        use dsh_prelude::serde::ser::SerializeMap;
+        let mut map = serializer.serialize_map(Some(match self {
+            Self::NoGoal => 1,
+            Self::Current { .. } => 2,
+        }))?;
+        match self {
+            Self::NoGoal => map.serialize_entry("goal", &Option::<GoalValue>::None)?,
+            Self::Current { goal, activation } => {
+                map.serialize_entry("goal", goal)?;
+                map.serialize_entry("activation", activation)?;
+            }
+        }
+        map.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for GoalToolValue {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+        struct Repr {
+            goal: Option<GoalValue>,
+            #[serde(default)]
+            activation: Option<GoalActivation>,
+        }
+
+        let repr = Repr::deserialize(deserializer)?;
+        match (repr.goal, repr.activation) {
+            (None, None) => Ok(Self::NoGoal),
+            (Some(goal), Some(activation)) => Ok(Self::Current { goal, activation }),
+            _ => Err(dsh_prelude::serde::de::Error::custom(
+                "goal tool value must contain either null goal or goal plus activation",
+            )),
+        }
+    }
 }
 
 /// Creation request forwarded to the goal domain after tool validation.

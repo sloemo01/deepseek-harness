@@ -328,6 +328,44 @@ fn config_guidance_and_system_prompt_are_exact() {
     );
     assert_eq!(PLUGIN_NAME, "tool-goal");
     assert_eq!(PLUGIN_INJECT, ["agents", "goals", "tools", "systemPrompt"]);
+
+    for input in [
+        Value::Null,
+        json!({}),
+        json!({ "blockedAfterConsecutiveRounds": null }),
+    ] {
+        assert_eq!(
+            normalize_loader_config(&input).unwrap(),
+            Config {
+                blocked_after_consecutive_rounds: Some(3.0),
+            }
+        );
+    }
+    assert_eq!(
+        normalize_loader_config(&json!({ "blockedAfterConsecutiveRounds": 5, "extra": true }))
+            .unwrap(),
+        Config {
+            blocked_after_consecutive_rounds: Some(5.0),
+        }
+    );
+    assert_eq!(
+        normalize_loader_config(&json!({ "blockedAfterConsecutiveRounds": 1.5 }))
+            .unwrap_err()
+            .to_string(),
+        "$.blockedAfterConsecutiveRounds expected number multiple of 1 but got 1.5"
+    );
+    assert_eq!(
+        normalize_loader_config(&json!({ "blockedAfterConsecutiveRounds": 0 }))
+            .unwrap_err()
+            .to_string(),
+        "$.blockedAfterConsecutiveRounds expected number >= 1 but got 0"
+    );
+    assert_eq!(
+        normalize_loader_config(&json!({ "blockedAfterConsecutiveRounds": "x" }))
+            .unwrap_err()
+            .to_string(),
+        "$.blockedAfterConsecutiveRounds expected number but got x"
+    );
 }
 
 #[test]
@@ -499,6 +537,16 @@ fn generic_presentations_validate_softly_and_choose_exact_raw_input() {
 }
 
 #[test]
+fn notice_summary_is_bounded_to_javascript_utf16_budget() {
+    let input = "x".repeat(121);
+    let bounded = bound_context_summary(&input);
+    assert_eq!(bounded.encode_utf16().count(), 120);
+    assert!(bounded.ends_with('…'));
+    assert_eq!(&bounded[..119], &"x".repeat(119));
+    assert_eq!(bound_context_summary("short"), "short");
+}
+
+#[test]
 fn goal_ref_accepts_only_exact_positive_safe_integer_references() {
     assert_eq!(
         goal_ref("goal-1", 1.0).unwrap(),
@@ -625,17 +673,17 @@ fn dispatcher_creates_reads_edits_and_pauses_under_direct_human_authority() {
             )
             .await
             .unwrap();
-        let created_goal = created.value.goal.unwrap();
+        let created_goal = created.value.goal().unwrap();
         assert_eq!(created_goal.objective, "old");
         assert_eq!(created_goal.max_goal_rounds, 9);
-        assert_eq!(created.value.activation, Some(GoalActivation::Armed));
+        assert_eq!(created.value.activation(), Some(GoalActivation::Armed));
 
         let current = host.goal.lock().unwrap().clone().unwrap();
         let mut edit = update_args(&current, UpdateAction::Edit);
         edit.objective = Some("new".into());
         edit.max_goal_rounds = Some(8.0);
         let edited = dispatcher.execute_update(&edit, &mut exec).await.unwrap();
-        let edited_goal = edited.value.goal.unwrap();
+        let edited_goal = edited.value.goal().unwrap();
         assert_eq!(edited_goal.objective, "new");
         assert_eq!(edited_goal.revision, 2);
         assert_eq!(edited_goal.max_goal_rounds, 8);
@@ -645,7 +693,7 @@ fn dispatcher_creates_reads_edits_and_pauses_under_direct_human_authority() {
             .execute_update(&update_args(&current, UpdateAction::Pause), &mut exec)
             .await
             .unwrap();
-        assert_eq!(paused.value.goal.unwrap().phase, GoalPhase::Paused);
+        assert_eq!(paused.value.goal().unwrap().phase, GoalPhase::Paused);
         assert!(paused.additional_contexts.is_empty());
 
         let current = host.goal.lock().unwrap().clone().unwrap();
@@ -765,7 +813,7 @@ fn autonomous_completion_defers_exact_wrapup_context_after_success() {
             .execute_update(&update_args(&existing, UpdateAction::Complete), &mut exec)
             .await
             .unwrap();
-        assert_eq!(result.value.goal.unwrap().phase, GoalPhase::Complete);
+        assert_eq!(result.value.goal().unwrap().phase, GoalPhase::Complete);
         assert_eq!(result.additional_contexts.len(), 1);
         let context = &result.additional_contexts[0];
         assert_eq!(context.role, "user");
@@ -843,7 +891,7 @@ fn autonomous_block_threshold_is_hard_and_success_defers_blocked_context() {
         let mut exec = ToolRunContext::new(Some(goal_round_agent(&third)));
         args.revision = third.revision as f64;
         let result = dispatcher.execute_update(&args, &mut exec).await.unwrap();
-        let blocked_goal = result.value.goal.unwrap();
+        let blocked_goal = result.value.goal().unwrap();
         assert_eq!(blocked_goal.phase, GoalPhase::Blocked);
         assert_eq!(
             blocked_goal.blocked_reason,
