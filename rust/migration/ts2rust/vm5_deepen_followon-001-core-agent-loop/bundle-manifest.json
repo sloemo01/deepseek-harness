@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "vm5_deepen_followon-001-core-agent-loop",
+  "file_count": 7,
+  "files": [
+    "packages/core/agent-loop/src/agent.ts",
+    "packages/core/agent-loop/src/assistant-stream.ts",
+    "packages/core/agent-loop/src/constants.ts",
+    "packages/core/agent-loop/src/inbox.ts",
+    "packages/core/agent-loop/src/index.ts",
+    "packages/core/agent-loop/src/runtime-context.ts",
+    "packages/core/agent-loop/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

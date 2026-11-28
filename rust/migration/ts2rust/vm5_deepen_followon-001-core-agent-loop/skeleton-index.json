@@ -1,0 +1,84 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/core/agent-loop/src/agent.ts",
+      "lines": 736,
+      "bytes": 30391,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent-loop/src/assistant-stream.ts",
+      "lines": 142,
+      "bytes": 4334,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent-loop/src/constants.ts",
+      "lines": 7,
+      "bytes": 202,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent-loop/src/inbox.ts",
+      "lines": 233,
+      "bytes": 8873,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent-loop/src/index.ts",
+      "lines": 845,
+      "bytes": 37167,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent-loop/src/runtime-context.ts",
+      "lines": 94,
+      "bytes": 4305,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent-loop/tsdown.config.ts",
+      "lines": 16,
+      "bytes": 319,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "LoopProjections",
+    "StoredSession",
+    "AgentInitializationOptions",
+    "LauncherAgentIdentity",
+    "ConfiguredAgentIdentities",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Phase",
+    "StepEndReason",
+    "PreparedStep"
+  ],
+  "classes": [
+    "ReactLoopAgent",
+    "AssistantStreamAttempt",
+    "ReactLoopInbox",
+    "FactoryOwnership",
+    "AgentLoop",
+    "RuntimeContextProjection"
+  ],
+  "functions": [
+    "requestProposal",
+    "abortedCancelCause",
+    "throwCollectedFailures",
+    "raceAbort",
+    "raceAbortCall",
+    "assertAgentOptions",
+    "applyLauncherIdentities",
+    "validateConfiguredAgents",
+    "isOwned",
+    "sectionsOf",
+    "eventsNewestFirst"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 32
+}
