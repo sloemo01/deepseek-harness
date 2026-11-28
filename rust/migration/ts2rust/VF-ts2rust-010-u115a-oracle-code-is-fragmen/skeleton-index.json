@@ -1,0 +1,68 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx",
+      "lines": 171,
+      "bytes": 7523,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/ChatView.tsx",
+      "lines": 357,
+      "bytes": 17077,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "lines": 349,
+      "bytes": 13993,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnNavigator.tsx",
+      "lines": 296,
+      "bytes": 12380,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "AssistantMarkdownProps",
+    "WindowStats",
+    "StatPillProps",
+    "PillContent",
+    "TurnNavigatorProps",
+    "TurnNavigatorHandle",
+    "TurnMarkProps"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PendingInput",
+    "Translate",
+    "StatId"
+  ],
+  "classes": [],
+  "functions": [
+    "localPathMediaUrl",
+    "ProcessReasoning",
+    "NOOP",
+    "openFailureMessage",
+    "observedInputs",
+    "ChatView",
+    "FileOpenErrorDialog",
+    "deriveStats",
+    "formatDuration",
+    "cacheHitPercent",
+    "billedInputTokens",
+    "exactCount",
+    "reading",
+    "useSessionStats",
+    "decodeSpeed",
+    "PlainPill",
+    "DialogPill",
+    "preferredScrollBehavior",
+    "TurnNavigatorRail"
+  ],
+  "jsxRoots": 21,
+  "typeConversionNotes": 25
+}
