@@ -10,8 +10,8 @@ pub mod service;
 pub mod types;
 
 pub use model::{
-    ClientWorkspaceModel, WorkspaceFollowSink, WorkspaceListPhase, WorkspaceLoadState,
-    WorkspaceRemote, WorkspaceSnapshot, insert_id_before,
+    CancellationToken, ClientWorkspaceModel, WorkspaceFollowSink, WorkspaceListPhase,
+    WorkspaceLoadState, WorkspaceRemote, WorkspaceSnapshot, insert_id_before,
 };
 pub use service::*;
 pub use types::*;

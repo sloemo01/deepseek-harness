@@ -1,0 +1,104 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/workspace-controller/src/client/index.ts",
+      "lines": 130,
+      "bytes": 4779,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/search-workspace.ts",
+      "lines": 68,
+      "bytes": 2885,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/index.ts",
+      "lines": 454,
+      "bytes": 24453,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/navigation.ts",
+      "lines": 611,
+      "bytes": 26478,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/tree.ts",
+      "lines": 671,
+      "bytes": 26746,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "WorkspaceStateStreamOptions",
+    "WorkspaceSearchRequest",
+    "WorkspaceSearchAnswer",
+    "ArchiveNotice",
+    "MainSelection",
+    "StartSessionOptions",
+    "UiWorkspace",
+    "SessionNode",
+    "GroupNode",
+    "SearchResultNode",
+    "SearchResultSet",
+    "TreeView",
+    "Group",
+    "SessionRowState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WorkspaceBaselineFrame",
+    "WorkspaceStateStream",
+    "SearchWorkspace",
+    "WorkspaceFilesSearchRemote",
+    "SessionPendingInteractionStatus",
+    "SessionStatuses",
+    "SessionOrderBy",
+    "ArchivedFilter"
+  ],
+  "classes": [
+    "DirectoryBrowseError",
+    "UiWorkspaceService"
+  ],
+  "functions": [
+    "apply",
+    "createWorkspaceStateStream",
+    "acceptIncrement",
+    "assertNever",
+    "createSearch",
+    "apply",
+    "activeSessionRefusal",
+    "sessionCreateErrorOf",
+    "creationFailureMessage",
+    "recentWorkspace",
+    "owningGroupKey",
+    "mainSessionId",
+    "workspaceLabel",
+    "orderByRecency",
+    "reconcileManualOrder",
+    "pinCurrentBlank",
+    "sessionVisible",
+    "sectionMembers",
+    "sessionTitle",
+    "buildGroup",
+    "orderedUngrouped",
+    "groupByWorkspace",
+    "visiblePendingKind",
+    "runningChildCount",
+    "sessionNode",
+    "deriveGroups",
+    "sessionMemberIds",
+    "visibleSessionIds",
+    "deriveFlat",
+    "workspaceLabels",
+    "sessionSearchIndex",
+    "deriveSearchResults",
+    "folderPath",
+    "owningParentFolder"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 26
+}
