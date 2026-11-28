@@ -654,6 +654,82 @@ pub fn notarization_secret_values(options: &HashMap<String, String>) -> Vec<Stri
         .collect()
 }
 
+/// electron-builder's package-manifest cleanup. The return is `None` when no byte
+/// replacement is needed, matching `createTransformer`; pretty output has no trailing newline.
+pub fn cleanup_runtime_package_json(
+    raw: &str,
+    is_main: bool,
+    remove_package_scripts: bool,
+    remove_package_keywords: bool,
+) -> Result<Option<String>> {
+    let mut data: Value = match dsh_prelude::serde_json::from_str(raw) {
+        Ok(data) => data,
+        Err(error) => {
+            dsh_prelude::tracing::warn!(error = %error, "desktop runtime manifest: invalid package metadata");
+            return Ok(None);
+        }
+    };
+    let Some(object) = data.as_object_mut() else {
+        return Ok(None);
+    };
+    const IGNORED: &[&str] = &[
+        "dist",
+        "gitHead",
+        "build",
+        "jspm",
+        "ava",
+        "xo",
+        "nyc",
+        "eslintConfig",
+        "contributors",
+        "bundleDependencies",
+        "tags",
+    ];
+    let remove_babel = object
+        .get("dependencies")
+        .and_then(Value::as_object)
+        .is_some_and(|dependencies| !dependencies.keys().any(|name| name.starts_with("babel")));
+    let mut changed = false;
+    let names: Vec<String> = object.keys().cloned().collect();
+    for name in names {
+        if name.starts_with('_')
+            || IGNORED.contains(&name.as_str())
+            || (remove_package_scripts && name == "scripts")
+            || (remove_package_keywords && name == "keywords")
+            || (is_main && name == "devDependencies")
+            || (!is_main && name == "bugs")
+            || (remove_babel && name == "babel")
+        {
+            object.remove(&name);
+            changed = true;
+        }
+    }
+    if changed {
+        Ok(Some(dsh_prelude::serde_json::to_string_pretty(&data)?))
+    } else {
+        Ok(None)
+    }
+}
+
+/// Default electron-builder-equivalent transform for dependency manifests below
+/// `node_modules`; main metadata and unrelated files are left unchanged.
+pub fn runtime_package_manifest_transform(path: &Path) -> Result<Option<String>> {
+    if path.file_name() != Some(std::ffi::OsStr::new("package.json"))
+        || !path
+            .components()
+            .any(|component| component.as_os_str() == std::ffi::OsStr::new("node_modules"))
+    {
+        return Ok(None);
+    }
+    let raw = fs::read_to_string(path)?;
+    cleanup_runtime_package_json(&raw, false, true, true)
+}
+
+/// Materialize the same dependency manifest bytes electron-builder puts in the archive.
+pub async fn prepare_runtime_manifests(root: impl AsRef<Path>) -> Result<()> {
+    prepare_runtime_manifests_with(root, |path| runtime_package_manifest_transform(&path)).await
+}
+
 /// Materialize dependency manifests through a supplied electron-builder-equivalent transformer.
 pub async fn prepare_runtime_manifests_with(
     root: impl AsRef<Path>,
@@ -911,6 +987,25 @@ mod tests {
         changed["versions"] = json!(["0.1.6-nightly.20260914.2", "0.1.6-nightly.20260914.1"]);
         assert!(validate_run_manifest(&changed, &path).is_err());
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn runtime_manifest_cleanup_matches_electron_builder_bytes() {
+        let raw = r#"{"name":"nested","version":"1.0.0","scripts":{"test":"vitest"},"keywords":["example"],"bugs":"https://example.com","main":"index.js","dependencies":{"runtime":"1.0.0"},"_where":"x","dist":{}}"#;
+        let cleaned = cleanup_runtime_package_json(raw, false, true, true)
+            .unwrap()
+            .unwrap();
+        let value: Value = dsh_prelude::serde_json::from_str(&cleaned).unwrap();
+        assert_eq!(
+            value,
+            json!({"name":"nested","version":"1.0.0","main":"index.js","dependencies":{"runtime":"1.0.0"}})
+        );
+        assert!(!cleaned.ends_with('\n'));
+        assert!(
+            cleanup_runtime_package_json(&cleaned, false, true, true)
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
