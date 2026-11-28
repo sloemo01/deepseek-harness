@@ -5533,9 +5533,15 @@ dependencies = [
 name = "dsh-settings-settings"
 version = "0.0.0"
 dependencies = [
+ "dsh-boot-config-editor",
+ "dsh-cordis",
  "dsh-prelude",
+ "dsh-vendor-schemastery",
+ "indexmap",
  "serde",
  "serde_json",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

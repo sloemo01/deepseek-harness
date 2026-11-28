@@ -6,6 +6,14 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-boot-config-editor = { path = "../../boot/config-editor" }
+dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+dsh-vendor-schemastery = { path = "../../vendor/schemastery" }
+indexmap = "2"
 serde = { workspace = true }
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { workspace = true }
