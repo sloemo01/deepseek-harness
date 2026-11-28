@@ -1,0 +1,3013 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:07.895Z",
+  "fileCount": 9,
+  "files": [
+    {
+      "path": "packages/client/ui-connector-account/src/client/components.tsx",
+      "bytes": 10966,
+      "lines": 224,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconWarningOutlineRegular",
+                "local": "IconWarningOutlineRegular"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              },
+              {
+                "imported": "StateDot",
+                "local": "StateDot"
+              },
+              {
+                "imported": "Tag",
+                "local": "Tag"
+              },
+              {
+                "imported": "Toast",
+                "local": "Toast"
+              },
+              {
+                "imported": "StateDotState",
+                "local": "StateDotState"
+              },
+              {
+                "imported": "TagTone",
+                "local": "TagTone"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              },
+              {
+                "imported": "Translate",
+                "local": "Translate"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-plugin-manager/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountButton",
+                "local": "ConnectorAccountButton"
+              },
+              {
+                "imported": "ConnectorAccountCommand",
+                "local": "ConnectorAccountCommand"
+              },
+              {
+                "imported": "ConnectorAccountEntry",
+                "local": "ConnectorAccountEntry"
+              },
+              {
+                "imported": "ConnectorAccountPhase",
+                "local": "ConnectorAccountPhase"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ConnectorAccount.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountKey",
+                "local": "ConnectorAccountKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./state.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "openAuthorizationPage",
+                "local": "openAuthorizationPage"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountFace",
+                "local": "ConnectorAccountFace"
+              },
+              {
+                "imported": "ConnectorAccountsState",
+                "local": "ConnectorAccountsState"
+              },
+              {
+                "imported": "ConnectorBundleAccountFace",
+                "local": "ConnectorBundleAccountFace"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ConnectorAccountSectionEntry",
+        "ConnectorAccountBadgeEntry",
+        "ConnectorAccountActivationEntry",
+        "ConnectorAccountToastEntry"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "FaceProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type FaceProps = InjectFace<ConnectorAccountFace> & { t: Translate<ConnectorAccountKey> }",
+          "aliasType": "InjectFace<ConnectorAccountFace> & { t: Translate<ConnectorAccountKey> }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "BundleFaceProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type BundleFaceProps = InjectFace<ConnectorBundleAccountFace> & { t: Translate<ConnectorAccountKey> }",
+          "aliasType": "InjectFace<ConnectorBundleAccountFace> & { t: Translate<ConnectorAccountKey> }"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TONE: Record<ConnectorAccountPhase, StateDotState> = {\n  checking: 'ongoing', connecting: 'ongoing', connected: 'done', disconnected: 'idle', unavailable: 'warning',\n}",
+          "variables": [
+            {
+              "name": "TONE",
+              "type": "Record<ConnectorAccountPhase, StateDotState>",
+              "initializer": "{\n  checking: 'ongoing', connecting: 'ongoing', connected: 'done', disconnected: 'idle', unavailable: 'warning',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BADGE_TONE: Record<ConnectorAccountPhase, TagTone> = {\n  checking: 'outline', connecting: 'info', connected: 'success', disconnected: 'outline', unavailable: 'warning',\n}",
+          "variables": [
+            {
+              "name": "BADGE_TONE",
+              "type": "Record<ConnectorAccountPhase, TagTone>",
+              "initializer": "{\n  checking: 'outline', connecting: 'info', connected: 'success', disconnected: 'outline', unavailable: 'warning',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "useAccountCommand",
+          "exported": false,
+          "modifiers": [],
+          "text": "function useAccountCommand(\n  face: Pick<FaceProps, 'useConnectorAccounts' | 'start' | 'cancel' | 'follow' | 'failed'>,\n): {\n  readonly busy: boolean\n  readonly linked: boolean\n  readonly run: (entry: ConnectorAccountEntry, command: ConnectorAccountCommand) => void\n} {\n  const linked = face.useConnectorAccounts(state => state.linked)\n  const [busy, setBusy] = useState(false)\n  // A second click before the re-render still finds the first call pending.\n  const pending = useRef(false)\n  // `operation` resolves to whether the Host accepted the call.\n  const call = (operation: () => Promise<boolean>): void => {\n    if (pending.current) return\n    pending.current = true\n    setBusy(true)\n    // The Host keeps the diagnostic; the page reports one retryable outcome.\n    void operation()\n      .then((accepted) => { if (!accepted) face.failed() })\n      .catch(() => { face.failed() })\n      .finally(() => { pending.current = false; setBusy(false) })\n  }\n  const run = (entry: ConnectorAccountEntry, command: ConnectorAccountCommand): void => {\n    const { key } = entry\n    switch (command.kind) {\n      case 'start':\n        call(async () => {\n          const started = await face.start(key, command.operation)\n          if (started.ok) face.follow(key, started.value)\n          return started.ok\n        })\n        return\n      case 'cancel': {\n        const operation = entry.operation\n        if (operation !== undefined) call(async () => (await face.cancel(key, operation.id)).ok)\n        return\n      }\n      case 'open':\n        openAuthorizationPage(entry.operation?.authorizationUrl)\n        return\n      /* v8 ignore next -- closed command union */\n      default: assertNever(command)\n    }\n  }\n  return { busy, linked, run }\n}",
+          "params": [
+            {
+              "name": "face",
+              "type": "Pick<FaceProps, 'useConnectorAccounts' | 'start' | 'cancel' | 'follow' | 'failed'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{\n  readonly busy: boolean\n  readonly linked: boolean\n  readonly run: (entry: ConnectorAccountEntry, command: ConnectorAccountCommand) => void\n}",
+          "body": "{\n  const linked = face.useConnectorAccounts(state => state.linked)\n  const [busy, setBusy] = useState(false)\n  // A second click before the re-render still finds the first call pending.\n  const pending = useRef(false)\n  // `operation` resolves to whether the Host accepted the call.\n  const call = (operation: () => Promise<boolean>): void => {\n    if (pending.current) return\n    pending.current = true\n    setBusy(true)\n    // The Host keeps the diagnostic; the page reports one retryable outcome.\n    void operation()\n      .then((accepted) => { if (!accepted) face.failed() })\n      .catch(() => { face.failed() })\n      .finally(() => { pending.current = false; setBusy(false) })\n  }\n  const run = (entry: ConnectorAccountEntry, command: ConnectorAccountCommand): void => {\n    const { key } = entry\n    switch (command.kind) {\n      case 'start':\n        call(async () => {\n          const started = await face.start(key, command.operation)\n          if (started.ok) face.follow(key, started.value)\n          return started.ok\n        })\n        return\n      case 'cancel': {\n        const operation = entry.operation\n        if (operation !== undefined) call(async () => (await face.cancel(key, operation.id)).ok)\n        return\n      }\n      case 'open':\n        openAuthorizationPage(entry.operation?.authorizationUrl)\n        return\n      /* v8 ignore next -- closed command union */\n      default: assertNever(command)\n    }\n  }\n  return { busy, linked, run }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "Confirm",
+          "exported": false,
+          "modifiers": [],
+          "text": "function Confirm(props: {\n  readonly t: Translate<ConnectorAccountKey>\n  readonly title: string\n  readonly body: string\n  readonly label: string\n  readonly disabled: boolean\n  readonly onClose: () => void\n  readonly onConfirm: () => void\n}): ReactNode {\n  const { t, title, body, label, disabled, onClose, onConfirm } = props\n  return (\n    <Modal open title={title} closeLabel={t('close')} onClose={onClose}\n      footer={<>\n        <Button variant=\"ghost\" onClick={onClose}>{t('action.cancel')}</Button>\n        <Button variant=\"primary\" data-modal-autofocus disabled={disabled} onClick={() => { onClose(); onConfirm() }}>{label}</Button>\n      </>}>\n      <p>{body}</p>\n    </Modal>\n  )\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "{\n  readonly t: Translate<ConnectorAccountKey>\n  readonly title: string\n  readonly body: string\n  readonly label: string\n  readonly disabled: boolean\n  readonly onClose: () => void\n  readonly onConfirm: () => void\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const { t, title, body, label, disabled, onClose, onConfirm } = props\n  return (\n    <Modal open title={title} closeLabel={t('close')} onClose={onClose}\n      footer={<>\n        <Button variant=\"ghost\" onClick={onClose}>{t('action.cancel')}</Button>\n        <Button variant=\"primary\" data-modal-autofocus disabled={disabled} onClick={() => { onClose(); onConfirm() }}>{label}</Button>\n      </>}>\n      <p>{body}</p>\n    </Modal>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ConnectorAccountSectionEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ConnectorAccountSectionEntry(props: BundleFaceProps): ReactNode {\n  const { useConnectorAccounts, account, resolveText, t } = props\n  const entry = useConnectorAccounts(state => state.accounts.get(account))\n  const { busy, linked, run } = useAccountCommand(props)\n  const disabled = busy || !linked\n  const [confirming, setConfirming] = useState<ConnectorAccountButton>()\n  if (entry === undefined) return null\n  const { display } = entry\n  const button = (item: ConnectorAccountButton): ReactNode => {\n    const label = resolveText(item.label)\n    const onClick = item.confirm === undefined ? () => { run(entry, item.command) } : () => { setConfirming(item) }\n    return <Button key={label} variant={item.variant ?? 'outline'} size=\"sm\" disabled={disabled} onClick={onClick}>{label}</Button>\n  }\n  const details = display.failure?.details ?? []\n  const confirm = confirming?.confirm\n  return (\n    <div className={css.section} data-connector-account={display.phase} data-connector-account-key={entry.key}>\n      <h4 className={css.title}>{resolveText(entry.copy.title)}</h4>\n      <div className={css.status}>\n        <StateDot state={TONE[display.phase]} />\n        <span className={css.label}>{resolveText(display.status)}</span>\n        <div className={css.actions}>{display.buttons.map(button)}</div>\n      </div>\n      {display.detail === undefined ? null : <p className={css.detail}>{resolveText(display.detail)}</p>}\n      {display.notes.map((note) => {\n        const text = resolveText(note.text)\n        return (\n          <div key={text} className={css.status}>\n            <span className={css.detail}>{text}</span>\n            {note.button === undefined ? null : <div className={css.actions}>{button(note.button)}</div>}\n          </div>\n        )\n      })}\n      {display.failure === undefined ? null : (\n        <p className={css.failure} role=\"alert\">\n          {resolveText(display.failure.text)}\n          {details.length === 0 ? null : <> {t('failure.details', { details: details.join(' · ') })}</>}\n        </p>\n      )}\n      <p className={css.hint}>{resolveText(entry.copy.hint)}</p>\n      {confirming === undefined || confirm === undefined ? null : (\n        <Confirm t={t} title={resolveText(confirm.title)} body={resolveText(confirm.body)} label={resolveText(confirm.label)}\n          disabled={disabled} onClose={() => { setConfirming(undefined) }} onConfirm={() => { run(entry, confirming.command) }} />\n      )}\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "BundleFaceProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const { useConnectorAccounts, account, resolveText, t } = props\n  const entry = useConnectorAccounts(state => state.accounts.get(account))\n  const { busy, linked, run } = useAccountCommand(props)\n  const disabled = busy || !linked\n  const [confirming, setConfirming] = useState<ConnectorAccountButton>()\n  if (entry === undefined) return null\n  const { display } = entry\n  const button = (item: ConnectorAccountButton): ReactNode => {\n    const label = resolveText(item.label)\n    const onClick = item.confirm === undefined ? () => { run(entry, item.command) } : () => { setConfirming(item) }\n    return <Button key={label} variant={item.variant ?? 'outline'} size=\"sm\" disabled={disabled} onClick={onClick}>{label}</Button>\n  }\n  const details = display.failure?.details ?? []\n  const confirm = confirming?.confirm\n  return (\n    <div className={css.section} data-connector-account={display.phase} data-connector-account-key={entry.key}>\n      <h4 className={css.title}>{resolveText(entry.copy.title)}</h4>\n      <div className={css.status}>\n        <StateDot state={TONE[display.phase]} />\n        <span className={css.label}>{resolveText(display.status)}</span>\n        <div className={css.actions}>{display.buttons.map(button)}</div>\n      </div>\n      {display.detail === undefined ? null : <p className={css.detail}>{resolveText(display.detail)}</p>}\n      {display.notes.map((note) => {\n        const text = resolveText(note.text)\n        return (\n          <div key={text} className={css.status}>\n            <span className={css.detail}>{text}</span>\n            {note.button === undefined ? null : <div className={css.actions}>{button(note.button)}</div>}\n          </div>\n        )\n      })}\n      {display.failure === undefined ? null : (\n        <p className={css.failure} role=\"alert\">\n          {resolveText(display.failure.text)}\n          {details.length === 0 ? null : <> {t('failure.details', { details: details.join(' · ') })}</>}\n        </p>\n      )}\n      <p className={css.hint}>{resolveText(entry.copy.hint)}</p>\n      {confirming === undefined || confirm === undefined ? null : (\n        <Confirm t={t} title={resolveText(confirm.title)} body={resolveText(confirm.body)} label={resolveText(confirm.label)}\n          disabled={disabled} onClose={() => { setConfirming(undefined) }} onConfirm={() => { run(entry, confirming.command) }} />\n      )}\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "accountOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function accountOf(state: ConnectorAccountsState, packageName: string): ConnectorAccountEntry | undefined {\n  for (const entry of state.accounts.values()) if (entry.packageName === packageName) return entry\n  return undefined\n}",
+          "params": [
+            {
+              "name": "state",
+              "type": "ConnectorAccountsState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "packageName",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountEntry | undefined",
+          "body": "{\n  for (const entry of state.accounts.values()) if (entry.packageName === packageName) return entry\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ConnectorAccountBadgeEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ConnectorAccountBadgeEntry(props: FaceProps & Pick<PropsRuntime<'plugins.detail.badge'>, 'subject'>): ReactNode {\n  const { useConnectorAccounts, resolveText, subject } = props\n  const packageName = subject.kind === 'item' || !subject.pkg.enabled ? undefined : subject.pkg.name\n  const entry = useConnectorAccounts(state => packageName === undefined ? undefined : accountOf(state, packageName))\n  const badge = entry?.display.badge\n  return entry === undefined || badge === undefined ? null : <Tag tone={BADGE_TONE[entry.display.phase]}>{resolveText(badge)}</Tag>\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "FaceProps & Pick<PropsRuntime<'plugins.detail.badge'>, 'subject'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const { useConnectorAccounts, resolveText, subject } = props\n  const packageName = subject.kind === 'item' || !subject.pkg.enabled ? undefined : subject.pkg.name\n  const entry = useConnectorAccounts(state => packageName === undefined ? undefined : accountOf(state, packageName))\n  const badge = entry?.display.badge\n  return entry === undefined || badge === undefined ? null : <Tag tone={BADGE_TONE[entry.display.phase]}>{resolveText(badge)}</Tag>\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ConnectorAccountActivationEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ConnectorAccountActivationEntry(\n  props: BundleFaceProps & Pick<PropsRuntime<'plugins.bundle.activation'>, 'onDismiss' | 'onOpenDetails'>,\n): ReactNode {\n  const { useConnectorAccounts, account, resolveText, onDismiss, onOpenDetails, t } = props\n  const entry = useConnectorAccounts(state => state.accounts.get(account))\n  const { linked, run } = useAccountCommand(props)\n  const phase = entry?.display.phase\n  useEffect(() => {\n    if (phase === 'connected' || phase === 'unavailable') onDismiss()\n  }, [phase, onDismiss])\n  if (entry === undefined) return null\n  const { activation } = entry.copy\n  const { connect } = entry.display\n  const onConnect = (): void => {\n    onOpenDetails()\n    if (connect !== undefined) run(entry, connect)\n  }\n  return (\n    <Modal open={phase === 'disconnected'} title={resolveText(activation.title)} closeLabel={t('close')} onClose={onDismiss}\n      footer={<>\n        <Button variant=\"ghost\" onClick={onDismiss}>{t('activation.later')}</Button>\n        <Button variant=\"primary\" data-modal-autofocus disabled={!linked} onClick={onConnect}>{resolveText(activation.connect)}</Button>\n      </>}>\n      <p>{resolveText(activation.body)}</p>\n    </Modal>\n  )\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "BundleFaceProps & Pick<PropsRuntime<'plugins.bundle.activation'>, 'onDismiss' | 'onOpenDetails'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const { useConnectorAccounts, account, resolveText, onDismiss, onOpenDetails, t } = props\n  const entry = useConnectorAccounts(state => state.accounts.get(account))\n  const { linked, run } = useAccountCommand(props)\n  const phase = entry?.display.phase\n  useEffect(() => {\n    if (phase === 'connected' || phase === 'unavailable') onDismiss()\n  }, [phase, onDismiss])\n  if (entry === undefined) return null\n  const { activation } = entry.copy\n  const { connect } = entry.display\n  const onConnect = (): void => {\n    onOpenDetails()\n    if (connect !== undefined) run(entry, connect)\n  }\n  return (\n    <Modal open={phase === 'disconnected'} title={resolveText(activation.title)} closeLabel={t('close')} onClose={onDismiss}\n      footer={<>\n        <Button variant=\"ghost\" onClick={onDismiss}>{t('activation.later')}</Button>\n        <Button variant=\"primary\" data-modal-autofocus disabled={!linked} onClick={onConnect}>{resolveText(activation.connect)}</Button>\n      </>}>\n      <p>{resolveText(activation.body)}</p>\n    </Modal>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ConnectorAccountToastEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ConnectorAccountToastEntry({ useConnectorAccounts, resolveText, dismissNotice, t }: FaceProps): ReactNode {\n  const notice = useConnectorAccounts(state => state.notice)\n  if (notice === undefined) return null\n  return notice.kind === 'action-failed'\n    ? <Toast key={notice.seq} text={t('notice.action-failed')} icon={<IconWarningOutlineRegular />} onDone={dismissNotice} />\n    : <Toast key={notice.seq} text={resolveText(notice.text)} tone=\"success\" onDone={dismissNotice} />\n}",
+          "params": [
+            {
+              "name": "{ useConnectorAccounts, resolveText, dismissNotice, t }",
+              "type": "FaceProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const notice = useConnectorAccounts(state => state.notice)\n  if (notice === undefined) return null\n  return notice.kind === 'action-failed'\n    ? <Toast key={notice.seq} text={t('notice.action-failed')} icon={<IconWarningOutlineRegular />} onDone={dismissNotice} />\n    : <Toast key={notice.seq} text={resolveText(notice.text)} tone=\"success\" onDone={dismissNotice} />\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "Modal",
+          "props": {
+            "open": "true",
+            "title": "{title}",
+            "closeLabel": "{t('close')}",
+            "onClose": "{onClose}",
+            "footer": "{<>\n        <Button variant=\"ghost\" onClick={onClose}>{t('action.cancel')}</Button>\n        <Button variant=\"primary\" data-modal-autofocus disabled={disabled} onClick={() => { onClose(); onConfirm() }}>{label}</Button>\n      </>}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "p",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "body"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "key": "{label}",
+            "variant": "{item.variant ?? 'outline'}",
+            "size": "\"sm\"",
+            "disabled": "{disabled}",
+            "onClick": "{onClick}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "label"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.section}",
+            "data-connector-account": "{display.phase}",
+            "data-connector-account-key": "{entry.key}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h4",
+              "props": {
+                "className": "{css.title}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "resolveText(entry.copy.title)"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.status}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "StateDot",
+                  "props": {
+                    "state": "{TONE[display.phase]}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.label}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "resolveText(display.status)"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.actions}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "display.buttons.map(button)"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "display.detail === undefined ? null : <p className={css.detail}>{resolveText(display.detail)}</p>"
+            },
+            {
+              "type": "expression",
+              "text": "display.notes.map((note) => {\n        const text = resolveText(note.text)\n        return (\n          <div key={text} className={css.status}>\n            <span className={css.detail}>{text}</span>\n            {note.button === undefined ? null : <div className={css.actions}>{button(note.button)}</div>}\n          </div>\n        )\n      })"
+            },
+            {
+              "type": "expression",
+              "text": "display.failure === undefined ? null : (\n        <p className={css.failure} role=\"alert\">\n          {resolveText(display.failure.text)}\n          {details.length === 0 ? null : <> {t('failure.details', { details: details.join(' · ') })}</>}\n        </p>\n      )"
+            },
+            {
+              "type": "element",
+              "tag": "p",
+              "props": {
+                "className": "{css.hint}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "resolveText(entry.copy.hint)"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "confirming === undefined || confirm === undefined ? null : (\n        <Confirm t={t} title={resolveText(confirm.title)} body={resolveText(confirm.body)} label={resolveText(confirm.label)}\n          disabled={disabled} onClose={() => { setConfirming(undefined) }} onConfirm={() => { run(entry, confirming.command) }} />\n      )"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Tag",
+          "props": {
+            "tone": "{BADGE_TONE[entry.display.phase]}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "resolveText(badge)"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Modal",
+          "props": {
+            "open": "{phase === 'disconnected'}",
+            "title": "{resolveText(activation.title)}",
+            "closeLabel": "{t('close')}",
+            "onClose": "{onDismiss}",
+            "footer": "{<>\n        <Button variant=\"ghost\" onClick={onDismiss}>{t('activation.later')}</Button>\n        <Button variant=\"primary\" data-modal-autofocus disabled={!linked} onClick={onConnect}>{resolveText(activation.connect)}</Button>\n      </>}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "p",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "resolveText(activation.body)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Toast",
+          "props": {
+            "key": "{notice.seq}",
+            "text": "{t('notice.action-failed')}",
+            "icon": "{<IconWarningOutlineRegular />}",
+            "onDone": "{dismissNotice}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "Toast",
+          "props": {
+            "key": "{notice.seq}",
+            "text": "{resolveText(notice.text)}",
+            "tone": "\"success\"",
+            "onDone": "{dismissNotice}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/client/index.ts",
+      "bytes": 4594,
+      "lines": 92,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-plugin-manager/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./components.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountActivationEntry",
+                "local": "ConnectorAccountActivationEntry"
+              },
+              {
+                "imported": "ConnectorAccountBadgeEntry",
+                "local": "ConnectorAccountBadgeEntry"
+              },
+              {
+                "imported": "ConnectorAccountSectionEntry",
+                "local": "ConnectorAccountSectionEntry"
+              },
+              {
+                "imported": "ConnectorAccountToastEntry",
+                "local": "ConnectorAccountToastEntry"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "NS",
+                "local": "NS"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./state.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BrowserAccounts",
+                "local": "BrowserAccounts"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountFace",
+                "local": "ConnectorAccountFace"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ConnectorAccountKey } from './locales.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  ConnectorAccountFace, ConnectorAccountNotice, ConnectorAccountsState, ConnectorBundleAccountFace,\n} from './types.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['remote', 'remote.connectorAccounts', 'slots', 'locale']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['remote', 'remote.connectorAccounts', 'slots', 'locale']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerBundle",
+          "exported": false,
+          "modifiers": [],
+          "text": "function registerBundle(ctx: Context, face: ConnectorAccountFace, packageName: string, account: string): () => void {\n  const bundle = { ...face, account }\n  const dispose = ctx.effect(function* () {\n    yield ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({\n      name: 'plugins.bundle.config', key: packageName, locale: NS, inject: () => bundle,\n    }, ConnectorAccountSectionEntry))\n    yield ctx.slots.inject('plugins.bundle.activation', () => ctx.slots.register({\n      name: 'plugins.bundle.activation', key: packageName, locale: NS, inject: () => bundle,\n    }, ConnectorAccountActivationEntry))\n  }, `connector-account: ${packageName}`)\n  return () => void dispose()\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "face",
+              "type": "ConnectorAccountFace",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "packageName",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "account",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => void",
+          "body": "{\n  const bundle = { ...face, account }\n  const dispose = ctx.effect(function* () {\n    yield ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({\n      name: 'plugins.bundle.config', key: packageName, locale: NS, inject: () => bundle,\n    }, ConnectorAccountSectionEntry))\n    yield ctx.slots.inject('plugins.bundle.activation', () => ctx.slots.register({\n      name: 'plugins.bundle.activation', key: packageName, locale: NS, inject: () => bundle,\n    }, ConnectorAccountActivationEntry))\n  }, `connector-account: ${packageName}`)\n  return () => void dispose()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context): void {\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'connector-account: dictionaries')\n  const remote = ctx.remote.connectorAccounts\n  const browser = new BrowserAccounts(ctx, remote)\n  ctx.effect(() => async () => { await browser.dispose() }, 'connector-account: stream')\n  const face: ConnectorAccountFace = {\n    hooks: { connectorAccounts: browser.state },\n    start: (key, operation) => remote.start(key, operation),\n    cancel: (key, id) => remote.cancel(key, id),\n    resolveText: text => ctx.locale.resolveText(text),\n    follow: (key, id) => { browser.follow(key, id) },\n    failed: () => { browser.failed() },\n    dismissNotice: () => { browser.dismissNotice() },\n  }\n  ctx.effect(function* () {\n    yield ctx.slots.inject('plugins.detail.badge', () => ctx.slots.register({\n      name: 'plugins.detail.badge', id: 'connector-account.badge', locale: NS, inject: () => face,\n    }, ConnectorAccountBadgeEntry))\n    yield ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'connector-account.notice', locale: NS, inject: () => face,\n    }, ConnectorAccountToastEntry))\n  }, 'connector-account: page surfaces')\n  ctx.effect(() => {\n    const shown = new Map<string, { readonly account: string; readonly withdraw: () => void }>()\n    const sync = (): void => {\n      const owned = new Map<string, string>()\n      for (const entry of browser.state.getSnapshot().accounts.values()) {\n        if (entry.packageName !== undefined) owned.set(entry.packageName, entry.key)\n      }\n      for (const [packageName, surfaces] of shown) {\n        if (owned.get(packageName) === surfaces.account) continue\n        surfaces.withdraw()\n        shown.delete(packageName)\n      }\n      for (const [packageName, account] of owned) {\n        if (!shown.has(packageName)) shown.set(packageName, { account, withdraw: registerBundle(ctx, face, packageName, account) })\n      }\n    }\n    sync()\n    const stop = browser.state.subscribe(sync)\n    return () => {\n      stop()\n      for (const surfaces of shown.values()) surfaces.withdraw()\n    }\n  }, 'connector-account: bundle surfaces')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'connector-account: dictionaries')\n  const remote = ctx.remote.connectorAccounts\n  const browser = new BrowserAccounts(ctx, remote)\n  ctx.effect(() => async () => { await browser.dispose() }, 'connector-account: stream')\n  const face: ConnectorAccountFace = {\n    hooks: { connectorAccounts: browser.state },\n    start: (key, operation) => remote.start(key, operation),\n    cancel: (key, id) => remote.cancel(key, id),\n    resolveText: text => ctx.locale.resolveText(text),\n    follow: (key, id) => { browser.follow(key, id) },\n    failed: () => { browser.failed() },\n    dismissNotice: () => { browser.dismissNotice() },\n  }\n  ctx.effect(function* () {\n    yield ctx.slots.inject('plugins.detail.badge', () => ctx.slots.register({\n      name: 'plugins.detail.badge', id: 'connector-account.badge', locale: NS, inject: () => face,\n    }, ConnectorAccountBadgeEntry))\n    yield ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'connector-account.notice', locale: NS, inject: () => face,\n    }, ConnectorAccountToastEntry))\n  }, 'connector-account: page surfaces')\n  ctx.effect(() => {\n    const shown = new Map<string, { readonly account: string; readonly withdraw: () => void }>()\n    const sync = (): void => {\n      const owned = new Map<string, string>()\n      for (const entry of browser.state.getSnapshot().accounts.values()) {\n        if (entry.packageName !== undefined) owned.set(entry.packageName, entry.key)\n      }\n      for (const [packageName, surfaces] of shown) {\n        if (owned.get(packageName) === surfaces.account) continue\n        surfaces.withdraw()\n        shown.delete(packageName)\n      }\n      for (const [packageName, account] of owned) {\n        if (!shown.has(packageName)) shown.set(packageName, { account, withdraw: registerBundle(ctx, face, packageName, account) })\n      }\n    }\n    sync()\n    const stop = browser.state.subscribe(sync)\n    return () => {\n      stop()\n      for (const surfaces of shown.values()) surfaces.withdraw()\n    }\n  }, 'connector-account: bundle surfaces')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/client/locales.ts",
+      "bytes": 2912,
+      "lines": 87,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "ConnectorAccountKey",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const NS = 'connectorAccount'",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'connectorAccount'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh = {\n  close: '关闭',\n  'action.cancel': '取消',\n  'activation.later': '稍后',\n  'failure.details': '排障信息：{details}',\n  'notice.action-failed': '操作未完成，请重试',\n}",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  close: '关闭',\n  'action.cancel': '取消',\n  'activation.later': '稍后',\n  'failure.details': '排障信息：{details}',\n  'notice.action-failed': '操作未完成，请重试',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConnectorAccountKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ConnectorAccountKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en: Record<ConnectorAccountKey, string> = {\n  close: 'Close',\n  'action.cancel': 'Cancel',\n  'activation.later': 'Later',\n  'failure.details': 'Diagnostic: {details}',\n  'notice.action-failed': 'The action did not finish. Try again.',\n}",
+          "variables": [
+            {
+              "name": "en",
+              "type": "Record<ConnectorAccountKey, string>",
+              "initializer": "{\n  close: 'Close',\n  'action.cancel': 'Cancel',\n  'activation.later': 'Later',\n  'failure.details': 'Diagnostic: {details}',\n  'notice.action-failed': 'The action did not finish. Try again.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja: Record<ConnectorAccountKey, string> = {\n  close: '閉じる',\n  'action.cancel': 'キャンセル',\n  'activation.later': '後で',\n  'failure.details': '診断情報：{details}',\n  'notice.action-failed': '操作が完了しませんでした。もう一度お試しください。',\n}",
+          "variables": [
+            {
+              "name": "ja",
+              "type": "Record<ConnectorAccountKey, string>",
+              "initializer": "{\n  close: '閉じる',\n  'action.cancel': 'キャンセル',\n  'activation.later': '後で',\n  'failure.details': '診断情報：{details}',\n  'notice.action-failed': '操作が完了しませんでした。もう一度お試しください。',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es: Record<ConnectorAccountKey, string> = {\n  close: 'Cerrar',\n  'action.cancel': 'Cancelar',\n  'activation.later': 'Más tarde',\n  'failure.details': 'Diagnóstico: {details}',\n  'notice.action-failed': 'La acción no se completó. Inténtelo de nuevo.',\n}",
+          "variables": [
+            {
+              "name": "es",
+              "type": "Record<ConnectorAccountKey, string>",
+              "initializer": "{\n  close: 'Cerrar',\n  'action.cancel': 'Cancelar',\n  'activation.later': 'Más tarde',\n  'failure.details': 'Diagnóstico: {details}',\n  'notice.action-failed': 'La acción no se completó. Inténtelo de nuevo.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr: Record<ConnectorAccountKey, string> = {\n  close: 'Fermer',\n  'action.cancel': 'Annuler',\n  'activation.later': 'Plus tard',\n  'failure.details': 'Diagnostic : {details}',\n  'notice.action-failed': 'L’action n’a pas abouti. Réessayez.',\n}",
+          "variables": [
+            {
+              "name": "fr",
+              "type": "Record<ConnectorAccountKey, string>",
+              "initializer": "{\n  close: 'Fermer',\n  'action.cancel': 'Annuler',\n  'activation.later': 'Plus tard',\n  'failure.details': 'Diagnostic : {details}',\n  'notice.action-failed': 'L’action n’a pas abouti. Réessayez.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de: Record<ConnectorAccountKey, string> = {\n  close: 'Schließen',\n  'action.cancel': 'Abbrechen',\n  'activation.later': 'Später',\n  'failure.details': 'Diagnose: {details}',\n  'notice.action-failed': 'Die Aktion wurde nicht abgeschlossen. Versuchen Sie es erneut.',\n}",
+          "variables": [
+            {
+              "name": "de",
+              "type": "Record<ConnectorAccountKey, string>",
+              "initializer": "{\n  close: 'Schließen',\n  'action.cancel': 'Abbrechen',\n  'activation.later': 'Später',\n  'failure.details': 'Diagnose: {details}',\n  'notice.action-failed': 'Die Aktion wurde nicht abgeschlossen. Versuchen Sie es erneut.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru: Record<ConnectorAccountKey, string> = {\n  close: 'Закрыть',\n  'action.cancel': 'Отмена',\n  'activation.later': 'Позже',\n  'failure.details': 'Диагностика: {details}',\n  'notice.action-failed': 'Действие не завершено. Повторите попытку.',\n}",
+          "variables": [
+            {
+              "name": "ru",
+              "type": "Record<ConnectorAccountKey, string>",
+              "initializer": "{\n  close: 'Закрыть',\n  'action.cancel': 'Отмена',\n  'activation.later': 'Позже',\n  'failure.details': 'Диагностика: {details}',\n  'notice.action-failed': 'Действие не завершено. Повторите попытку.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt: Record<ConnectorAccountKey, string> = {\n  close: 'Fechar',\n  'action.cancel': 'Cancelar',\n  'activation.later': 'Mais tarde',\n  'failure.details': 'Diagnóstico: {details}',\n  'notice.action-failed': 'A ação não foi concluída. Tente novamente.',\n}",
+          "variables": [
+            {
+              "name": "pt",
+              "type": "Record<ConnectorAccountKey, string>",
+              "initializer": "{\n  close: 'Fechar',\n  'action.cancel': 'Cancelar',\n  'activation.later': 'Mais tarde',\n  'failure.details': 'Diagnóstico: {details}',\n  'notice.action-failed': 'A ação não foi concluída. Tente novamente.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    connectorAccount: ConnectorAccountKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    connectorAccount: ConnectorAccountKey\n  }\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/client/state.ts",
+      "bytes": 5918,
+      "lines": 143,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-gateway/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteStream",
+                "local": "RemoteStream"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientRemote",
+                "local": "ClientRemote"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              },
+              {
+                "imported": "SnapshotStore",
+                "local": "SnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountEntry",
+                "local": "ConnectorAccountEntry"
+              },
+              {
+                "imported": "ConnectorAccountsView",
+                "local": "ConnectorAccountsView"
+              },
+              {
+                "imported": "ConnectorOperationId",
+                "local": "ConnectorOperationId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountNotice",
+                "local": "ConnectorAccountNotice"
+              },
+              {
+                "imported": "ConnectorAccountsState",
+                "local": "ConnectorAccountsState"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "openAuthorizationPage",
+        "BrowserAccounts"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])",
+          "variables": [
+            {
+              "name": "LOOPBACK_HOSTS",
+              "type": null,
+              "initializer": "new Set(['127.0.0.1', 'localhost', '[::1]'])"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openAuthorizationPage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function openAuthorizationPage(url: string | undefined): void {\n  if (url === undefined || !URL.canParse(url)) return\n  const parsed = new URL(url)\n  if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname))) {\n    window.open(url, '_blank', 'noopener,noreferrer')\n  }\n}",
+          "params": [
+            {
+              "name": "url",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (url === undefined || !URL.canParse(url)) return\n  const parsed = new URL(url)\n  if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname))) {\n    window.open(url, '_blank', 'noopener,noreferrer')\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "BrowserAccounts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class BrowserAccounts {\n  /** The accounts, stream state, and notice every surface on the page reads. */\n  readonly state: SnapshotStore<ConnectorAccountsState> = createSnapshotStore<ConnectorAccountsState>({\n    accounts: new Map(), linked: true, notice: undefined,\n  })\n\n  /**\n   * The operation each account's latest start in this browser returned, with the pages already opened for it. It lasts\n   * until the stream delivers its result or the account leaves.\n   */\n  private readonly followed = new Map<string, { readonly id: ConnectorOperationId; readonly opened: Set<string> }>()\n  private seq = 0\n  private disposed = false\n  private readonly stream: RemoteStream<ConnectorAccountsView>\n  private readonly observing: Promise<void>\n\n  /**\n   * @param ctx - the browser context carrying the Remote client.\n   * @param remote - the `connectorAccounts` Remote.\n   */\n  constructor(private readonly ctx: Context, remote: Pick<ClientRemote['connectorAccounts'], 'watch'>) {\n    this.stream = ctx.remote.$stream<ConnectorAccountsView>({\n      name: 'Connector accounts', open: signal => remote.watch(signal),\n      ended: () => new Error('Connector accounts stream ended'),\n      carrierFailed: () => { this.patch({ linked: false }) },\n    })\n    this.observing = this.observe()\n  }\n\n  /**\n   * Follow an operation this browser started, replacing the account's previous one.\n   * @param key - the account key.\n   * @param id - the operation the Host started.\n   */\n  follow(key: string, id: ConnectorOperationId): void {\n    if (this.disposed) return\n    this.followed.set(key, { id, opened: new Set() })\n    // The stream may have delivered the operation before the start call answered.\n    const entry = this.state.getSnapshot().accounts.get(key)\n    if (entry !== undefined) this.track(entry)\n  }\n\n  /** Report that a Remote call this browser made did not finish; the Host keeps the diagnostic. */\n  failed(): void {\n    this.notify({ kind: 'action-failed' })\n  }\n\n  /** Clear the notice once it has been shown. */\n  dismissNotice(): void {\n    this.patch({ notice: undefined })\n  }\n\n  /**\n   * Stop observing the Host; afterwards the page opens no page and reports nothing more. Host-owned operations keep\n   * running.\n   * @returns after the stream closes.\n   */\n  async dispose(): Promise<void> {\n    this.disposed = true\n    await this.stream.dispose()\n    await this.observing\n  }\n\n  private async observe(): Promise<void> {\n    try {\n      for await (const item of this.stream) {\n        // An item the stream yielded just before disposal must not reach the disposed page.\n        if (this.disposed) return\n        this.show(item.value.accounts)\n        item.accept()\n      }\n    } catch (error) {\n      // A terminal failure, such as a Host without the registry, leaves the buttons disabled until the page reloads.\n      if (this.disposed) return\n      this.patch({ linked: false })\n      this.ctx.logger.warn('connector accounts stream failed; reload the page to reconnect: %s', error)\n    }\n  }\n\n  private show(entries: readonly ConnectorAccountEntry[]): void {\n    const accounts = new Map(entries.map(entry => [entry.key, entry]))\n    for (const key of [...this.followed.keys()]) if (!accounts.has(key)) this.followed.delete(key)\n    this.patch({ accounts, linked: true })\n    for (const entry of entries) this.track(entry)\n  }\n\n  /** Open each new page of the account's followed operation once, and report its success once its result arrives. */\n  private track(entry: ConnectorAccountEntry): void {\n    const followed = this.followed.get(entry.key)\n    if (followed === undefined) return\n    const url = entry.operation?.id === followed.id ? entry.operation.authorizationUrl : undefined\n    if (url !== undefined && !followed.opened.has(url)) {\n      followed.opened.add(url)\n      openAuthorizationPage(url)\n    }\n    const result = entry.result\n    if (result?.id !== followed.id) return\n    this.followed.delete(entry.key)\n    if (result.notice !== undefined) this.notify({ kind: 'succeeded', text: result.notice })\n  }\n\n  private notify(\n    notice: { readonly kind: 'succeeded'; readonly text: LocalizedText } | { readonly kind: 'action-failed' },\n  ): void {\n    if (this.disposed) return\n    this.seq += 1\n    const next: ConnectorAccountNotice = { ...notice, seq: this.seq }\n    this.patch({ notice: next })\n  }\n\n  private patch(change: Partial<ConnectorAccountsState>): void {\n    this.state.set({ ...this.state.getSnapshot(), ...change })\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "state",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SnapshotStore<ConnectorAccountsState>",
+              "optional": false,
+              "readonly": true,
+              "initializer": "createSnapshotStore<ConnectorAccountsState>({\n    accounts: new Map(), linked: true, notice: undefined,\n  })"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "followed",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, { readonly id: ConnectorOperationId; readonly opened: Set<string> }>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "seq",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stream",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "RemoteStream<ConnectorAccountsView>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "observing",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "remote",
+                  "type": "Pick<ClientRemote['connectorAccounts'], 'watch'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.stream = ctx.remote.$stream<ConnectorAccountsView>({\n      name: 'Connector accounts', open: signal => remote.watch(signal),\n      ended: () => new Error('Connector accounts stream ended'),\n      carrierFailed: () => { this.patch({ linked: false }) },\n    })\n    this.observing = this.observe()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "follow",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "key",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "ConnectorOperationId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.disposed) return\n    this.followed.set(key, { id, opened: new Set() })\n    // The stream may have delivered the operation before the start call answered.\n    const entry = this.state.getSnapshot().accounts.get(key)\n    if (entry !== undefined) this.track(entry)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "failed",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.notify({ kind: 'action-failed' })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dismissNotice",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.patch({ notice: undefined })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.disposed = true\n    await this.stream.dispose()\n    await this.observing\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observe",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    try {\n      for await (const item of this.stream) {\n        // An item the stream yielded just before disposal must not reach the disposed page.\n        if (this.disposed) return\n        this.show(item.value.accounts)\n        item.accept()\n      }\n    } catch (error) {\n      // A terminal failure, such as a Host without the registry, leaves the buttons disabled until the page reloads.\n      if (this.disposed) return\n      this.patch({ linked: false })\n      this.ctx.logger.warn('connector accounts stream failed; reload the page to reconnect: %s', error)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "show",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "entries",
+                  "type": "readonly ConnectorAccountEntry[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const accounts = new Map(entries.map(entry => [entry.key, entry]))\n    for (const key of [...this.followed.keys()]) if (!accounts.has(key)) this.followed.delete(key)\n    this.patch({ accounts, linked: true })\n    for (const entry of entries) this.track(entry)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "track",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "entry",
+                  "type": "ConnectorAccountEntry",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const followed = this.followed.get(entry.key)\n    if (followed === undefined) return\n    const url = entry.operation?.id === followed.id ? entry.operation.authorizationUrl : undefined\n    if (url !== undefined && !followed.opened.has(url)) {\n      followed.opened.add(url)\n      openAuthorizationPage(url)\n    }\n    const result = entry.result\n    if (result?.id !== followed.id) return\n    this.followed.delete(entry.key)\n    if (result.notice !== undefined) this.notify({ kind: 'succeeded', text: result.notice })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "notify",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "notice",
+                  "type": "{ readonly kind: 'succeeded'; readonly text: LocalizedText } | { readonly kind: 'action-failed' }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.disposed) return\n    this.seq += 1\n    const next: ConnectorAccountNotice = { ...notice, seq: this.seq }\n    this.patch({ notice: next })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "patch",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "change",
+                  "type": "Partial<ConnectorAccountsState>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.state.set({ ...this.state.getSnapshot(), ...change })\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/client/types.ts",
+      "bytes": 2310,
+      "lines": 45,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientRemote",
+                "local": "ClientRemote"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountEntry",
+                "local": "ConnectorAccountEntry"
+              },
+              {
+                "imported": "ConnectorOperationId",
+                "local": "ConnectorOperationId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ConnectorAccountNotice",
+        "ConnectorAccountsState",
+        "ConnectorAccountFace",
+        "ConnectorBundleAccountFace"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConnectorAccountNotice",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ConnectorAccountNotice =\n  | { readonly seq: number; readonly kind: 'succeeded'; readonly text: LocalizedText }\n  | { readonly seq: number; readonly kind: 'action-failed' }",
+          "aliasType": "| { readonly seq: number; readonly kind: 'succeeded'; readonly text: LocalizedText }\n  | { readonly seq: number; readonly kind: 'action-failed' }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountsState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountsState {\n  /** Registered accounts by key, as the Host last published them. */\n  readonly accounts: ReadonlyMap<string, ConnectorAccountEntry>\n  /** Whether the Host stream is delivering. */\n  readonly linked: boolean\n  readonly notice: ConnectorAccountNotice | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "accounts",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReadonlyMap<string, ConnectorAccountEntry>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "linked",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "notice",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountNotice | undefined",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountFace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountFace {\n  hooks: { connectorAccounts: HostObservable<ConnectorAccountsState> }\n  /**\n   * Start an operation of an account on the Host. The Remote result carries the operation the Host started, or the\n   * failure when the Host refuses or the call does not answer.\n   */\n  readonly start: ClientRemote['connectorAccounts']['start']\n  /** Cancel an account's operation on the Host; the Remote result carries a failure like `start`. */\n  readonly cancel: ClientRemote['connectorAccounts']['cancel']\n  /** Pick the active language's entry of a registrant's text. */\n  readonly resolveText: (text: LocalizedText) => string\n  /** Remember an operation this browser started: its authorization page opens here, and its success is reported here. */\n  readonly follow: (key: string, id: ConnectorOperationId) => void\n  /** Report that a Remote call this browser made did not finish. */\n  readonly failed: () => void\n  readonly dismissNotice: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{ connectorAccounts: HostObservable<ConnectorAccountsState> }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "start",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ClientRemote['connectorAccounts']['start']",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cancel",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ClientRemote['connectorAccounts']['cancel']",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "resolveText",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(text: LocalizedText) => string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "follow",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(key: string, id: ConnectorOperationId) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "failed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dismissNotice",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorBundleAccountFace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorBundleAccountFace extends ConnectorAccountFace {\n  /** The key of the account the bundle owns. */\n  readonly account: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends ConnectorAccountFace"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "account",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/css-modules.d.ts",
+      "bytes": 123,
+      "lines": 7,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.module.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.module.css' {\n  const classes: Record<string, string>\n  export default classes\n}",
+          "moduleBody": "{\n  const classes: Record<string, string>\n  export default classes\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.css'",
+          "moduleBody": null
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/index.ts",
+      "bytes": 6871,
+      "lines": 164,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Remote",
+                "local": "Remote"
+              },
+              {
+                "imported": "TypertRemoteService",
+                "local": "TypertRemoteService"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AnyConnectorAccountView",
+                "local": "AnyConnectorAccountView"
+              },
+              {
+                "imported": "ConnectorAccountEntry",
+                "local": "ConnectorAccountEntry"
+              },
+              {
+                "imported": "ConnectorAccountRegistration",
+                "local": "ConnectorAccountRegistration"
+              },
+              {
+                "imported": "ConnectorAccountsView",
+                "local": "ConnectorAccountsView"
+              },
+              {
+                "imported": "ConnectorOperationId",
+                "local": "ConnectorOperationId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ConnectorAccounts"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type * from './types.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Connector accounts on the Plugins page. */\n    connectorAccounts: ConnectorAccounts\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Connector accounts on the Plugins page. */\n    connectorAccounts: ConnectorAccounts\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Registered",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Registered {\n  readonly packageName: string | undefined\n  readonly entry: () => ConnectorAccountEntry\n  readonly refresh: () => void\n  readonly start: (operation: string) => ConnectorOperationId | Promise<ConnectorOperationId>\n  readonly cancel: (id: ConnectorOperationId) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "packageName",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "entry",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => ConnectorAccountEntry",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "refresh",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "start",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(operation: string) => ConnectorOperationId | Promise<ConnectorOperationId>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cancel",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(id: ConnectorOperationId) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registeredOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function registeredOf<View extends AnyConnectorAccountView>(registration: ConnectorAccountRegistration<View>): Registered {\n  const { key, packageName, source, operations, copy, present } = registration\n  return {\n    packageName,\n    entry: () => {\n      const view = source.snapshot()\n      const { operation, result } = view\n      const notice = result?.outcome === 'succeeded' ? operations.find(candidate => candidate.kind === result.kind)?.notice : undefined\n      return {\n        key, ...packageName === undefined ? {} : { packageName }, copy, display: present(view),\n        ...operation === undefined ? {} : {\n          operation: {\n            id: operation.id, ...operation.authorizationUrl === undefined ? {} : { authorizationUrl: operation.authorizationUrl },\n          },\n        },\n        ...result === undefined ? {} : { result: { id: result.id, ...notice === undefined ? {} : { notice } } },\n      }\n    },\n    refresh: () => { source.refresh() },\n    start: (operation) => {\n      const kind = operations.find(candidate => candidate.kind === operation)?.kind\n      if (kind === undefined) throw new Error(`connectorAccounts: ${key} has no page operation ${operation}`)\n      return source.start(kind)\n    },\n    cancel: id => source.cancel(id),\n  }\n}",
+          "params": [
+            {
+              "name": "registration",
+              "type": "ConnectorAccountRegistration<View>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Registered",
+          "body": "{\n  const { key, packageName, source, operations, copy, present } = registration\n  return {\n    packageName,\n    entry: () => {\n      const view = source.snapshot()\n      const { operation, result } = view\n      const notice = result?.outcome === 'succeeded' ? operations.find(candidate => candidate.kind === result.kind)?.notice : undefined\n      return {\n        key, ...packageName === undefined ? {} : { packageName }, copy, display: present(view),\n        ...operation === undefined ? {} : {\n          operation: {\n            id: operation.id, ...operation.authorizationUrl === undefined ? {} : { authorizationUrl: operation.authorizationUrl },\n          },\n        },\n        ...result === undefined ? {} : { result: { id: result.id, ...notice === undefined ? {} : { notice } } },\n      }\n    },\n    refresh: () => { source.refresh() },\n    start: (operation) => {\n      const kind = operations.find(candidate => candidate.kind === operation)?.kind\n      if (kind === undefined) throw new Error(`connectorAccounts: ${key} has no page operation ${operation}`)\n      return source.start(kind)\n    },\n    cancel: id => source.cancel(id),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ConnectorAccounts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "DefaultKeyword"
+          ],
+          "text": "export default class ConnectorAccounts extends TypertRemoteService {\n  private readonly accounts = new Map<string, Registered>()\n  private readonly listeners = new Set<() => void>()\n  private readonly lifetime = new AbortController()\n  private subscribers = 0\n\n  /** @param ctx - the Host context the registry serves the page from. */\n  constructor(ctx: Context) {\n    super(ctx, 'connectorAccounts')\n    ctx.effect(() => () => { this.lifetime.abort(new Error('connectorAccounts: registry disposed')) })\n  }\n\n  /**\n   * Show one account on the Plugins page for as long as the returned disposer has not run.\n   * @param registration - the account key, its bundle package, the account source, the page operations, and the\n   *   presentation.\n   * @returns an idempotent disposer that withdraws the account.\n   * @throws when another account already uses the key or the package.\n   */\n  register<View extends AnyConnectorAccountView>(registration: ConnectorAccountRegistration<View>): () => void {\n    const { key, packageName } = registration\n    if (this.accounts.has(key)) throw new Error(`connectorAccounts: ${key} is already registered`)\n    if (packageName !== undefined && [...this.accounts.values()].some(account => account.packageName === packageName)) {\n      throw new Error(`connectorAccounts: ${packageName} already has an account`)\n    }\n    this.accounts.set(key, registeredOf(registration))\n    const stop = registration.source.observe(() => { this.changed() })\n    // A page that already follows the accounts checks a newly registered one, as it checks each account it subscribes to.\n    if (this.subscribers > 0) registration.source.refresh()\n    this.changed()\n    let active = true\n    return () => {\n      if (!active) return\n      active = false\n      stop()\n      this.accounts.delete(key)\n      this.changed()\n    }\n  }\n\n  /**\n   * Follow every registered account; each new subscriber starts a check of each account that runs no operation.\n   * @param signal - the Client's observation lifetime; disposal also ends the stream.\n   * @returns the current accounts, then each changed set, coalescing changes that arrive before the next read.\n   */\n  @Remote({ mode: 'stream' })\n  async *watch(signal: AbortSignal): AsyncIterable<ConnectorAccountsView> {\n    const combined = AbortSignal.any([signal, this.lifetime.signal])\n    let wake = Promise.withResolvers<void>()\n    let changed = true\n    const notify = (): void => { changed = true; wake.resolve() }\n    this.listeners.add(notify)\n    combined.addEventListener('abort', notify, { once: true })\n    this.subscribers += 1\n    try {\n      for (const account of this.accounts.values()) account.refresh()\n      for (;;) {\n        if (!changed) await wake.promise\n        if (combined.aborted) break\n        wake = Promise.withResolvers<void>()\n        changed = false\n        yield { accounts: [...this.accounts.values()].map(account => account.entry()) }\n      }\n    } finally {\n      this.subscribers -= 1\n      this.listeners.delete(notify)\n      combined.removeEventListener('abort', notify)\n    }\n  }\n\n  /**\n   * Start one of the operations the account registered as page actions.\n   * @param key - the account key.\n   * @param operation - the operation kind.\n   * @returns the operation identity once the account's source has started it.\n   * @throws for an unknown account or operation, or whatever the account's source refuses, such as a second operation.\n   */\n  @Remote\n  async start(key: string, operation: string): Promise<ConnectorOperationId> {\n    return await this.account(key).start(operation)\n  }\n\n  /**\n   * Cancel one operation while its phase is cancellable, and wait for it to settle.\n   * @param key - the account key.\n   * @param id - the operation to cancel; a finished one or a phase that is not cancellable is ignored.\n   * @returns after the operation settles, or at once when nothing is cancelled.\n   * @throws for an unknown account.\n   */\n  @Remote\n  cancel(key: string, id: ConnectorOperationId): Promise<void> {\n    return this.account(key).cancel(id)\n  }\n\n  private account(key: string): Registered {\n    const account = this.accounts.get(key)\n    if (account === undefined) throw new Error(`connectorAccounts: ${key} is not registered`)\n    return account\n  }\n\n  private changed(): void {\n    for (const notify of this.listeners) notify()\n  }\n}",
+          "heritage": [
+            "extends TypertRemoteService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "accounts",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, Registered>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "listeners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<() => void>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "lifetime",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "subscribers",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'connectorAccounts')\n    ctx.effect(() => () => { this.lifetime.abort(new Error('connectorAccounts: registry disposed')) })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "registration",
+                  "type": "ConnectorAccountRegistration<View>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const { key, packageName } = registration\n    if (this.accounts.has(key)) throw new Error(`connectorAccounts: ${key} is already registered`)\n    if (packageName !== undefined && [...this.accounts.values()].some(account => account.packageName === packageName)) {\n      throw new Error(`connectorAccounts: ${packageName} already has an account`)\n    }\n    this.accounts.set(key, registeredOf(registration))\n    const stop = registration.source.observe(() => { this.changed() })\n    // A page that already follows the accounts checks a newly registered one, as it checks each account it subscribes to.\n    if (this.subscribers > 0) registration.source.refresh()\n    this.changed()\n    let active = true\n    return () => {\n      if (!active) return\n      active = false\n      stop()\n      this.accounts.delete(key)\n      this.changed()\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "watch",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "AsyncIterable<ConnectorAccountsView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<ConnectorAccountsView>",
+              "body": "{\n    const combined = AbortSignal.any([signal, this.lifetime.signal])\n    let wake = Promise.withResolvers<void>()\n    let changed = true\n    const notify = (): void => { changed = true; wake.resolve() }\n    this.listeners.add(notify)\n    combined.addEventListener('abort', notify, { once: true })\n    this.subscribers += 1\n    try {\n      for (const account of this.accounts.values()) account.refresh()\n      for (;;) {\n        if (!changed) await wake.promise\n        if (combined.aborted) break\n        wake = Promise.withResolvers<void>()\n        changed = false\n        yield { accounts: [...this.accounts.values()].map(account => account.entry()) }\n      }\n    } finally {\n      this.subscribers -= 1\n      this.listeners.delete(notify)\n      combined.removeEventListener('abort', notify)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "start",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ConnectorOperationId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "key",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "operation",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ConnectorOperationId>",
+              "body": "{\n    return await this.account(key).start(operation)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cancel",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "key",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "ConnectorOperationId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.account(key).cancel(id)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "account",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Registered",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "key",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Registered",
+              "body": "{\n    const account = this.accounts.get(key)\n    if (account === undefined) throw new Error(`connectorAccounts: ${key} is not registered`)\n    return account\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "changed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    for (const notify of this.listeners) notify()\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/types.ts",
+      "bytes": 7935,
+      "lines": 165,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ConnectorOperationId",
+        "ConnectorOperation",
+        "ConnectorOperationResult",
+        "ConnectorAccountView",
+        "AnyConnectorAccountView",
+        "ConnectorOperationKindOf",
+        "ConnectorAccountPhase",
+        "ConnectorAccountCommand",
+        "ConnectorAccountConfirmation",
+        "ConnectorAccountButton",
+        "ConnectorAccountNote",
+        "ConnectorAccountFailure",
+        "ConnectorAccountDisplay",
+        "ConnectorAccountCopy",
+        "ConnectorAccountEntry",
+        "ConnectorAccountsView",
+        "ConnectorAccountSource",
+        "ConnectorAccountOperation",
+        "ConnectorAccountRegistration"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConnectorOperationId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ConnectorOperationId = Branded<'ConnectorOperationId'>",
+          "aliasType": "Branded<'ConnectorOperationId'>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorOperation",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorOperation<Kind extends string, Phase extends string> {\n  readonly id: ConnectorOperationId\n  readonly kind: Kind\n  readonly phase: Phase\n  /** Whether the source cancels the operation in its current phase. */\n  readonly cancellable: boolean\n  /** The page the user authorizes in, while the operation waits for one; only the browser that started it opens it. */\n  readonly authorizationUrl?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorOperationId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Kind",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "phase",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Phase",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cancellable",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "authorizationUrl",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorOperationResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorOperationResult<Kind extends string, Failure = unknown> {\n  readonly id: ConnectorOperationId\n  readonly kind: Kind\n  readonly outcome: 'succeeded' | 'cancelled' | 'failed'\n  /** The registrant's classified failure, for its own presentation; does not imply rollback or a safe retry. */\n  readonly failure?: Failure\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorOperationId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Kind",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outcome",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'succeeded' | 'cancelled' | 'failed'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "failure",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Failure",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountView<Account, Kind extends string, Phase extends string, Failure = unknown> {\n  /** The account as the source last published it. */\n  readonly account: Account\n  readonly operation?: ConnectorOperation<Kind, Phase>\n  readonly result?: ConnectorOperationResult<Kind, Failure>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "account",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Account",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "operation",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorOperation<Kind, Phase>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "result",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorOperationResult<Kind, Failure>",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AnyConnectorAccountView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type AnyConnectorAccountView = ConnectorAccountView<unknown, string, string>",
+          "aliasType": "ConnectorAccountView<unknown, string, string>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConnectorOperationKindOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ConnectorOperationKindOf<View extends AnyConnectorAccountView> = NonNullable<View['result']>['kind']",
+          "aliasType": "NonNullable<View['result']>['kind']"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConnectorAccountPhase",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ConnectorAccountPhase = 'checking' | 'connecting' | 'connected' | 'disconnected' | 'unavailable'",
+          "aliasType": "'checking' | 'connecting' | 'connected' | 'disconnected' | 'unavailable'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConnectorAccountCommand",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ConnectorAccountCommand =\n  /** Start one of the operations the account registered as page actions. */\n  | { readonly kind: 'start'; readonly operation: string }\n  /** Cancel the operation in progress when it is cancellable. */\n  | { readonly kind: 'cancel' }\n  /** Open the current operation's authorization page again in this browser. */\n  | { readonly kind: 'open' }",
+          "aliasType": "| { readonly kind: 'start'; readonly operation: string }\n  /** Cancel the operation in progress when it is cancellable. */\n  | { readonly kind: 'cancel' }\n  /** Open the current operation's authorization page again in this browser. */\n  | { readonly kind: 'open' }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountConfirmation",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountConfirmation {\n  readonly title: LocalizedText\n  readonly body: LocalizedText\n  /** The confirm button's label. */\n  readonly label: LocalizedText\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "body",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountButton",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountButton {\n  readonly label: LocalizedText\n  readonly command: ConnectorAccountCommand\n  /** Defaults to an outline button. */\n  readonly variant?: 'primary' | 'ghost'\n  /** Ask first, for an action that changes the account outside DSH, such as signing out. */\n  readonly confirm?: ConnectorAccountConfirmation\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "command",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountCommand",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "variant",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'primary' | 'ghost'",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "confirm",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountConfirmation",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountNote",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountNote {\n  readonly text: LocalizedText\n  readonly button?: ConnectorAccountButton\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "button",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountButton",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountFailure {\n  /** The registrant's recovery guidance. */\n  readonly text: LocalizedText\n  /** Untranslated diagnostic items shown after the guidance in order. */\n  readonly details?: readonly string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "details",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountDisplay",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountDisplay {\n  readonly phase: ConnectorAccountPhase\n  readonly status: LocalizedText\n  /** The tag beside the bundle title; absent while nothing is settled. */\n  readonly badge?: LocalizedText\n  readonly buttons: readonly ConnectorAccountButton[]\n  /** What Connect in the activation prompt starts after opening the bundle page; absent, Connect only opens the page. */\n  readonly connect?: Extract<ConnectorAccountCommand, { readonly kind: 'start' }>\n  readonly detail?: LocalizedText\n  readonly notes: readonly ConnectorAccountNote[]\n  readonly failure?: ConnectorAccountFailure\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "phase",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountPhase",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "badge",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "buttons",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly ConnectorAccountButton[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "connect",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Extract<ConnectorAccountCommand, { readonly kind: 'start' }>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "notes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly ConnectorAccountNote[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "failure",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountFailure",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountCopy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountCopy {\n  readonly title: LocalizedText\n  /** The line under the section, such as where the account is shared or authorized. */\n  readonly hint: LocalizedText\n  /** The prompt after the bundle is switched on while the account is disconnected. */\n  readonly activation: { readonly title: LocalizedText; readonly body: LocalizedText; readonly connect: LocalizedText }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hint",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "activation",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly title: LocalizedText; readonly body: LocalizedText; readonly connect: LocalizedText }",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountEntry {\n  /** The registrant's stable account key, which the page passes back to start and cancel operations. */\n  readonly key: string\n  /** npm package whose bundle page carries the section and tag; absent for an account no bundle owns. */\n  readonly packageName?: string\n  readonly copy: ConnectorAccountCopy\n  readonly display: ConnectorAccountDisplay\n  /** The operation in progress, which a browser follows when it started it. */\n  readonly operation?: { readonly id: ConnectorOperationId; readonly authorizationUrl?: string }\n  /** The most recent finished operation, with the registrant's text when it succeeded. */\n  readonly result?: { readonly id: ConnectorOperationId; readonly notice?: LocalizedText }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "key",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "packageName",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "copy",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountCopy",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "display",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountDisplay",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "operation",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly id: ConnectorOperationId; readonly authorizationUrl?: string }",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "result",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly id: ConnectorOperationId; readonly notice?: LocalizedText }",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountsView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountsView {\n  readonly accounts: readonly ConnectorAccountEntry[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "accounts",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly ConnectorAccountEntry[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountSource<View extends AnyConnectorAccountView> {\n  snapshot(): View\n  /** @returns a disposer; the listener runs after each change without starting a check. */\n  observe(listener: () => void): () => void\n  /** Start a check unless an operation runs; a source whose view is always current does nothing. */\n  refresh(): void\n  /** @returns the started operation's identity, at once or after the source has started the operation. */\n  start(kind: ConnectorOperationKindOf<View>): ConnectorOperationId | Promise<ConnectorOperationId>\n  /** @returns after the named operation settles, or at once when it is not cancellable. */\n  cancel(id: ConnectorOperationId): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "snapshot",
+              "modifiers": [],
+              "type": "View",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "observe",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "refresh",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "start",
+              "modifiers": [],
+              "type": "ConnectorOperationId | Promise<ConnectorOperationId>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "cancel",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountOperation",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountOperation<Kind extends string> {\n  readonly kind: Kind\n  readonly notice?: LocalizedText\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Kind",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "notice",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectorAccountRegistration",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectorAccountRegistration<View extends AnyConnectorAccountView> {\n  /** Stable key, unique among registered accounts, such as the bundle's package name. */\n  readonly key: string\n  /** npm package whose bundle page carries the section and tag; at most one account per package. */\n  readonly packageName?: string\n  readonly source: ConnectorAccountSource<View>\n  /** The operations a page button may start; the registry rejects any other. */\n  readonly operations: readonly ConnectorAccountOperation<ConnectorOperationKindOf<View>>[]\n  readonly copy: ConnectorAccountCopy\n  /** Map the current view to what the section shows; called on each change for each subscriber. */\n  readonly present: (view: View) => ConnectorAccountDisplay\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "key",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "packageName",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountSource<View>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "operations",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly ConnectorAccountOperation<ConnectorOperationKindOf<View>>[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "copy",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConnectorAccountCopy",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "present",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(view: View) => ConnectorAccountDisplay",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-connector-account/tsdown.config.ts",
+      "bytes": 146,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'], { hostPhase: true })"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
