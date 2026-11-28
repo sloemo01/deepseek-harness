@@ -1,0 +1,16 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-039-loader-smoke-u079b",
+  "file_count": 2,
+  "files": [
+    "packages/test-support/loader-smoke/src/agent-turn.ts",
+    "packages/test-support/loader-smoke/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

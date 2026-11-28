@@ -1,0 +1,839 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:10.876Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/test-support/loader-smoke/src/agent-turn.ts",
+      "bytes": 4482,
+      "lines": 117,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createUserMessage",
+                "local": "createUserMessage"
+              },
+              {
+                "imported": "expandAssistantStream",
+                "local": "expandAssistantStream"
+              },
+              {
+                "imported": "TokenUsage",
+                "local": "TokenUsage"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FixtureTurnResult",
+        "FixtureTurnOptions",
+        "runFixtureTurn"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "FixtureTurnResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface FixtureTurnResult {\n  readonly type: 'result'\n  readonly sessionId: string\n  readonly output: string\n  readonly usage?: TokenUsage\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'result'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "output",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "usage",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "TokenUsage",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "FixtureTurnOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface FixtureTurnOptions {\n  readonly task: string\n  readonly onEvent?: (sessionId: string, event: SessionEvent) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "task",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onEvent",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(sessionId: string, event: SessionEvent) => void",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "addUsage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function addUsage(total: TokenUsage | undefined, step: TokenUsage): TokenUsage {\n  const next: TokenUsage = {\n    inputTokens: (total?.inputTokens ?? 0) + step.inputTokens,\n    outputTokens: (total?.outputTokens ?? 0) + step.outputTokens,\n  }\n  for (const key of ['cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens'] as const) {\n    if (total?.[key] !== undefined || step[key] !== undefined) next[key] = (total?.[key] ?? 0) + (step[key] ?? 0)\n  }\n  return next\n}",
+          "params": [
+            {
+              "name": "total",
+              "type": "TokenUsage | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "step",
+              "type": "TokenUsage",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TokenUsage",
+          "body": "{\n  const next: TokenUsage = {\n    inputTokens: (total?.inputTokens ?? 0) + step.inputTokens,\n    outputTokens: (total?.outputTokens ?? 0) + step.outputTokens,\n  }\n  for (const key of ['cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens'] as const) {\n    if (total?.[key] !== undefined || step[key] !== undefined) next[key] = (total?.[key] ?? 0) + (step[key] ?? 0)\n  }\n  return next\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assistantText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function assistantText(event: Extract<SessionEvent, { type: 'assistant/message' }>): string | undefined {\n  const blocks = event.data.message.content.filter(block => block.type === 'text')\n  return blocks.length === 0 ? undefined : blocks.map(block => block.text).join('')\n}",
+          "params": [
+            {
+              "name": "event",
+              "type": "Extract<SessionEvent, { type: 'assistant/message' }>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const blocks = event.data.message.content.filter(block => block.type === 'text')\n  return blocks.length === 0 ? undefined : blocks.map(block => block.text).join('')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "onlyRootAgent",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function onlyRootAgent(ctx: Context): Promise<Agent> {\n  const registry = ctx.get('agents')\n  if (registry === undefined) throw new Error('fixture turn requires exactly one top-level agent, found 0')\n  // Configured agents publish asynchronously (persistence create/resume runs\n  // before publication), so a settled Loader does not imply a registered\n  // agent yet; wait for the first publication instead of requiring it.\n  if (registry.list().filter(agent => agent.session.header.origin !== 'subagent').length === 0) {\n    await new Promise<void>((resolve) => {\n      const dispose = ctx.on('agent/created', () => {\n        dispose()\n        resolve()\n      })\n    })\n  }\n  const agents = registry.list().filter(agent => agent.session.header.origin !== 'subagent')\n  const [agent] = agents\n  if (agent === undefined || agents.length !== 1) {\n    throw new Error(`fixture turn requires exactly one top-level agent, found ${agents.length}`)\n  }\n  return agent\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Agent>",
+          "body": "{\n  const registry = ctx.get('agents')\n  if (registry === undefined) throw new Error('fixture turn requires exactly one top-level agent, found 0')\n  // Configured agents publish asynchronously (persistence create/resume runs\n  // before publication), so a settled Loader does not imply a registered\n  // agent yet; wait for the first publication instead of requiring it.\n  if (registry.list().filter(agent => agent.session.header.origin !== 'subagent').length === 0) {\n    await new Promise<void>((resolve) => {\n      const dispose = ctx.on('agent/created', () => {\n        dispose()\n        resolve()\n      })\n    })\n  }\n  const agents = registry.list().filter(agent => agent.session.header.origin !== 'subagent')\n  const [agent] = agents\n  if (agent === undefined || agents.length !== 1) {\n    throw new Error(`fixture turn requires exactly one top-level agent, found ${agents.length}`)\n  }\n  return agent\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runFixtureTurn",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function runFixtureTurn(ctx: Context, options: FixtureTurnOptions): Promise<FixtureTurnResult> {\n  const agent = await onlyRootAgent(ctx)\n  await agent.whenIdle()\n\n  const message = createUserMessage({\n    content: [{ type: 'text', text: options.task }],\n    source: { kind: 'user' },\n  })\n  let received = false\n  let output = ''\n  const usageByStep = new Map<string, TokenUsage>()\n  const disposeListener = ctx.on('session/event', (session, event) => {\n    if (session !== agent.session) return\n    if (!received) {\n      if (event.type !== 'agent/inbox/spliced'\n        || !event.data.inserted.some(inserted => inserted.id === message.id)) return\n      received = true\n    }\n    options.onEvent?.(session.id, event)\n    if (event.type === 'assistant/message') {\n      output = assistantText(event) ?? output\n      if (event.data.usage !== undefined) {\n        usageByStep.set(`${event.data.turn}/${event.data.step}`, event.data.usage)\n      }\n    } else if (event.type === 'assistant/attempt') {\n      const usage = expandAssistantStream(event.data.stream)\n        .findLast(member => member.chunk.type === 'usage')?.chunk\n      if (usage?.type === 'usage') {\n        usageByStep.set(`${event.data.turn}/${event.data.step}`, usage.usage)\n      }\n    }\n  })\n\n  try {\n    agent.followup(message)\n    await agent.whenIdle()\n  } finally {\n    disposeListener()\n  }\n  await ctx.sessions.flush(agent.session)\n  const usage = [...usageByStep.values()].reduce<TokenUsage | undefined>(addUsage, undefined)\n  return {\n    type: 'result',\n    sessionId: agent.session.id,\n    output,\n    ...usage === undefined ? {} : { usage },\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "FixtureTurnOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<FixtureTurnResult>",
+          "body": "{\n  const agent = await onlyRootAgent(ctx)\n  await agent.whenIdle()\n\n  const message = createUserMessage({\n    content: [{ type: 'text', text: options.task }],\n    source: { kind: 'user' },\n  })\n  let received = false\n  let output = ''\n  const usageByStep = new Map<string, TokenUsage>()\n  const disposeListener = ctx.on('session/event', (session, event) => {\n    if (session !== agent.session) return\n    if (!received) {\n      if (event.type !== 'agent/inbox/spliced'\n        || !event.data.inserted.some(inserted => inserted.id === message.id)) return\n      received = true\n    }\n    options.onEvent?.(session.id, event)\n    if (event.type === 'assistant/message') {\n      output = assistantText(event) ?? output\n      if (event.data.usage !== undefined) {\n        usageByStep.set(`${event.data.turn}/${event.data.step}`, event.data.usage)\n      }\n    } else if (event.type === 'assistant/attempt') {\n      const usage = expandAssistantStream(event.data.stream)\n        .findLast(member => member.chunk.type === 'usage')?.chunk\n      if (usage?.type === 'usage') {\n        usageByStep.set(`${event.data.turn}/${event.data.step}`, usage.usage)\n      }\n    }\n  })\n\n  try {\n    agent.followup(message)\n    await agent.whenIdle()\n  } finally {\n    disposeListener()\n  }\n  await ctx.sessions.flush(agent.session)\n  const usage = [...usageByStep.values()].reduce<TokenUsage | undefined>(addUsage, undefined)\n  return {\n    type: 'result',\n    sessionId: agent.session.id,\n    output,\n    ...usage === undefined ? {} : { usage },\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/loader-smoke/src/index.ts",
+      "bytes": 12104,
+      "lines": 260,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-http-proxy",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clearedProxyEnv",
+                "local": "clearedProxyEnv"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdtemp",
+                "local": "mkdtemp"
+              },
+              {
+                "imported": "rm",
+                "local": "rm"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "tmpdir",
+                "local": "tmpdir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "execa",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "execa",
+                "local": "execa"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "ExampleMode",
+        "FirstStatement",
+        "resolveExampleMode",
+        "ExampleLaunchOptions",
+        "ExampleLaunch",
+        "resolveExampleLaunch",
+        "LoaderSmokeOptions",
+        "LoaderSmokeResult",
+        "runLoaderSmoke"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {\n  runFixtureTurn,\n  type FixtureTurnOptions,\n  type FixtureTurnResult,\n} from './agent-turn.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_PROCESS_TIMEOUT_MS = 30_000",
+          "variables": [
+            {
+              "name": "DEFAULT_PROCESS_TIMEOUT_MS",
+              "type": null,
+              "initializer": "30_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const LOADER_SMOKE_TEST_TIMEOUT_MS = DEFAULT_PROCESS_TIMEOUT_MS + 15_000",
+          "variables": [
+            {
+              "name": "LOADER_SMOKE_TEST_TIMEOUT_MS",
+              "type": null,
+              "initializer": "DEFAULT_PROCESS_TIMEOUT_MS + 15_000"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ExampleMode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ExampleMode = 'src' | 'lib'",
+          "aliasType": "'src' | 'lib'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const EXAMPLE_MODE_ENV = 'DSH_EXAMPLE_MODE'",
+          "variables": [
+            {
+              "name": "EXAMPLE_MODE_ENV",
+              "type": null,
+              "initializer": "'DSH_EXAMPLE_MODE'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveExampleMode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveExampleMode(raw: string | undefined = process.env[EXAMPLE_MODE_ENV]): ExampleMode {\n  switch (raw) {\n    case undefined:\n    case '':\n    case 'src':\n      return 'src'\n    case 'lib':\n      return 'lib'\n    default:\n      throw new Error(`${EXAMPLE_MODE_ENV} must be 'src' or 'lib', got ${JSON.stringify(raw)}.`)\n  }\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": "process.env[EXAMPLE_MODE_ENV]"
+            }
+          ],
+          "returnType": "ExampleMode",
+          "body": "{\n  switch (raw) {\n    case undefined:\n    case '':\n    case 'src':\n      return 'src'\n    case 'lib':\n      return 'lib'\n    default:\n      throw new Error(`${EXAMPLE_MODE_ENV} must be 'src' or 'lib', got ${JSON.stringify(raw)}.`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ExampleLaunchOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ExampleLaunchOptions {\n  /** Absolute path to the example bin's TypeScript source entry (`<pkg>/src/bin.ts`); the `lib` bin is derived from it. */\n  readonly srcBin: string\n  /** Explicit plain-Node entry for `lib` mode; test fixtures may point this at Node-type-strippable TypeScript. */\n  readonly libBin?: string | undefined\n  /** Arguments passed after the bin — the config, positional (`[configPath]`) or flagged (`['--config', configPath]`). */\n  readonly configArgs?: readonly string[]\n  /** The mode to launch in; defaults to {@link resolveExampleMode} of the environment. */\n  readonly mode?: ExampleMode\n  /** Absolute repo tsconfig whose `paths` map resolves unbuilt workspace imports. Required in `src` mode, ignored in `lib`. */\n  readonly tsconfigPath?: string\n  /** Select the ESM-only tsx hook instead of the generic loader. */\n  readonly sourceImport?: 'tsx/esm'\n  /** Extra environment entries the mode-specific ones layer over; the caller then merges the result over `process.env`. */\n  readonly env?: NodeJS.ProcessEnv\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "srcBin",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "libBin",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "configArgs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ExampleMode",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tsconfigPath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceImport",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'tsx/esm'",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NodeJS.ProcessEnv",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ExampleLaunch",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ExampleLaunch {\n  /** The executable to spawn — always the current Node binary. */\n  readonly command: string\n  /** Node flags, the resolved bin, then the caller's `configArgs`. */\n  readonly args: string[]\n  /** Mode-specific environment (`TSX_TSCONFIG_PATH` in `src`, nothing added in `lib`) layered over the caller's `env`. */\n  readonly env: NodeJS.ProcessEnv\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "command",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "args",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NodeJS.ProcessEnv",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "toLibBin",
+          "exported": false,
+          "modifiers": [],
+          "text": "function toLibBin(srcBin: string): string {\n  const markerLength = '/src/'.length\n  const cut = Math.max(srcBin.lastIndexOf('/src/'), srcBin.lastIndexOf('\\\\src\\\\'))\n  if (cut === -1) {\n    throw new Error(`resolveExampleLaunch: expected a \"/src/\" segment or Windows equivalent in bin path ${JSON.stringify(srcBin)}.`)\n  }\n  const separator = srcBin.slice(cut, cut + 1)\n  const tail = srcBin.slice(cut + markerLength).replace(/\\.ts$/, '.js')\n  return `${srcBin.slice(0, cut)}${separator}lib${separator}${tail}`\n}",
+          "params": [
+            {
+              "name": "srcBin",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const markerLength = '/src/'.length\n  const cut = Math.max(srcBin.lastIndexOf('/src/'), srcBin.lastIndexOf('\\\\src\\\\'))\n  if (cut === -1) {\n    throw new Error(`resolveExampleLaunch: expected a \"/src/\" segment or Windows equivalent in bin path ${JSON.stringify(srcBin)}.`)\n  }\n  const separator = srcBin.slice(cut, cut + 1)\n  const tail = srcBin.slice(cut + markerLength).replace(/\\.ts$/, '.js')\n  return `${srcBin.slice(0, cut)}${separator}lib${separator}${tail}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveExampleLaunch",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveExampleLaunch(options: ExampleLaunchOptions): ExampleLaunch {\n  const mode = options.mode ?? resolveExampleMode()\n  const configArgs = options.configArgs ?? []\n  // A smoke launches a real `dsh` against local fixtures, so it must not inherit the machine's\n  // network policy: the harness honors the proxy environment, and a runner that exports one would\n  // send a fixture-server request to a proxy that cannot resolve the fixture host. `undefined`\n  // removes the name from the child rather than setting it empty.\n  const env: NodeJS.ProcessEnv = { ...clearedProxyEnv(), ...options.env }\n\n  if (mode === 'src') {\n    if (options.tsconfigPath === undefined) {\n      throw new Error(\"resolveExampleLaunch: 'src' mode needs tsconfigPath for the workspace paths map.\")\n    }\n    const tsxLoader = options.sourceImport === 'tsx/esm'\n      ? import.meta.resolve('tsx/esm')\n      : import.meta.resolve('tsx')\n    env.TSX_TSCONFIG_PATH = options.tsconfigPath\n    return { command: process.execPath, args: ['--import', tsxLoader, options.srcBin, ...configArgs], env }\n  }\n\n  return { command: process.execPath, args: [options.libBin ?? toLibBin(options.srcBin), ...configArgs], env }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ExampleLaunchOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ExampleLaunch",
+          "body": "{\n  const mode = options.mode ?? resolveExampleMode()\n  const configArgs = options.configArgs ?? []\n  // A smoke launches a real `dsh` against local fixtures, so it must not inherit the machine's\n  // network policy: the harness honors the proxy environment, and a runner that exports one would\n  // send a fixture-server request to a proxy that cannot resolve the fixture host. `undefined`\n  // removes the name from the child rather than setting it empty.\n  const env: NodeJS.ProcessEnv = { ...clearedProxyEnv(), ...options.env }\n\n  if (mode === 'src') {\n    if (options.tsconfigPath === undefined) {\n      throw new Error(\"resolveExampleLaunch: 'src' mode needs tsconfigPath for the workspace paths map.\")\n    }\n    const tsxLoader = options.sourceImport === 'tsx/esm'\n      ? import.meta.resolve('tsx/esm')\n      : import.meta.resolve('tsx')\n    env.TSX_TSCONFIG_PATH = options.tsconfigPath\n    return { command: process.execPath, args: ['--import', tsxLoader, options.srcBin, ...configArgs], env }\n  }\n\n  return { command: process.execPath, args: [options.libBin ?? toLibBin(options.srcBin), ...configArgs], env }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LoaderSmokeBaseOptions",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface LoaderSmokeBaseOptions {\n  /** Human-readable example name used in failure diagnostics. */\n  readonly label: string\n  /** Absolute app-bin source path (`<pkg>/src/bin.ts`); the `lib` bin is derived from it. */\n  readonly binScript: string\n  /** Explicit plain-Node entry for `lib` mode; intended for test fixtures outside a package `src/` tree. */\n  readonly libBinScript?: string | undefined\n  /** Absolute real Loader config path, passed as the sole bin argument by default. */\n  readonly configPath: string\n  /** Complete argv after the bin path; overrides the default `[configPath]`. */\n  readonly binArgs?: readonly string[]\n  /** Absolute repo tsconfig path used for unbuilt workspace-package resolution (required in `src` mode). */\n  readonly tsconfigPath: string\n  /** Boot from source via tsx (`src`) or built lib via plain Node (`lib`); defaults to the environment's mode. */\n  readonly mode?: ExampleMode\n  /** Source hook selection; see {@link ExampleLaunchOptions.sourceImport}. */\n  readonly sourceImport?: 'tsx/esm'\n  /** Environment overrides layered over the parent and isolated DSH homes. */\n  readonly env?: Readonly<NodeJS.ProcessEnv>\n  /** Process deadline override for harness tests. */\n  readonly processTimeoutMs?: number\n  /** Optional world-state setup run in the isolated cwd before process start. */\n  readonly prepare?: (cwd: string) => Promise<void> | void\n  /** Optional world-state assertion run in the isolated cwd before cleanup. */\n  readonly inspect?: (cwd: string) => Promise<void> | void\n  /**\n   * Exact process exit code this smoke expects; defaults to `0`. Scenarios\n   * pinning a designed failure surface (a one-shot turn ending in an error\n   * result) declare its nonzero exit here, and a run that exits any other\n   * way — including succeeding — still fails the smoke.\n   */\n  readonly expectedExitCode?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "binScript",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "libBinScript",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "configPath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "binArgs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tsconfigPath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ExampleMode",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceImport",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'tsx/esm'",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<NodeJS.ProcessEnv>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "processTimeoutMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "prepare",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(cwd: string) => Promise<void> | void",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inspect",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(cwd: string) => Promise<void> | void",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expectedExitCode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "LoaderSmokeOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type LoaderSmokeOptions = LoaderSmokeBaseOptions & (\n  | {\n    /** Prefix for the isolated temporary process cwd. */\n    readonly tempDirPrefix: string\n    /** Existing parent for the generated cwd; defaults to the platform temporary directory. */\n    readonly tempDirParent?: string\n    readonly cwd?: never\n  }\n  | {\n    /** Existing directory to use as the process cwd; the caller owns its cleanup. */\n    readonly cwd: string\n    readonly tempDirPrefix?: never\n    readonly tempDirParent?: never\n  }\n)",
+          "aliasType": "LoaderSmokeBaseOptions & (\n  | {\n    /** Prefix for the isolated temporary process cwd. */\n    readonly tempDirPrefix: string\n    /** Existing parent for the generated cwd; defaults to the platform temporary directory. */\n    readonly tempDirParent?: string\n    readonly cwd?: never\n  }\n  | {\n    /** Existing directory to use as the process cwd; the caller owns its cleanup. */\n    readonly cwd: string\n    readonly tempDirPrefix?: never\n    readonly tempDirParent?: never\n  }\n)"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LoaderSmokeResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface LoaderSmokeResult {\n  /** Complete stdout after clean exit. */\n  readonly stdout: string\n  /** Complete stderr after clean exit. */\n  readonly stderr: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "stdout",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderr",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasProvidedCwd",
+          "exported": false,
+          "modifiers": [],
+          "text": "function hasProvidedCwd(\n  options: LoaderSmokeOptions,\n): options is LoaderSmokeBaseOptions & { readonly cwd: string } {\n  return options.cwd !== undefined\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "LoaderSmokeOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "options is LoaderSmokeBaseOptions & { readonly cwd: string }",
+          "body": "{\n  return options.cwd !== undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runLoaderSmoke",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function runLoaderSmoke(options: LoaderSmokeOptions): Promise<LoaderSmokeResult> {\n  const providedCwd = hasProvidedCwd(options)\n  const cwd = providedCwd\n    ? options.cwd\n    : await mkdtemp(join(options.tempDirParent ?? tmpdir(), options.tempDirPrefix))\n  const processTimeoutMs = options.processTimeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS\n  try {\n    await options.prepare?.(cwd)\n    const launch = resolveExampleLaunch({\n      srcBin: options.binScript,\n      libBin: options.libBinScript,\n      configArgs: options.binArgs ?? [options.configPath],\n      ...options.mode !== undefined ? { mode: options.mode } : {},\n      ...options.sourceImport !== undefined ? { sourceImport: options.sourceImport } : {},\n      tsconfigPath: options.tsconfigPath,\n      env: {\n        DSH_HOME: join(cwd, '.dsh'),\n        DSH_AGENTS_HOME: join(cwd, '.agents'),\n        ...options.env,\n      },\n    })\n    // `input: ''` writes nothing and closes stdin — the fixture-visible\n    // stdin-close contract. `reject: false` folds spawn errors, the SIGKILL\n    // deadline, and nonzero exits into independent result fields, so the\n    // diagnostics below embed both streams on every failure.\n    const result = await execa(launch.command, launch.args, {\n      cwd,\n      env: launch.env,\n      input: '',\n      timeout: processTimeoutMs,\n      killSignal: 'SIGKILL',\n      reject: false,\n      stripFinalNewline: false,\n    })\n    if (result.timedOut) {\n      throw new Error(`${options.label} did not exit within ${processTimeoutMs / 1_000}s. stdout:\\n${result.stdout}\\nstderr:\\n${result.stderr}`)\n    }\n    const expectedExitCode = options.expectedExitCode ?? 0\n    if (result.exitCode !== expectedExitCode) {\n      throw new Error(`${options.label} exited ${String(result.exitCode)} (expected ${expectedExitCode}). stdout:\\n${result.stdout}\\nstderr:\\n${result.stderr}`)\n    }\n    await options.inspect?.(cwd)\n    return { stdout: result.stdout, stderr: result.stderr }\n  } finally {\n    if (!providedCwd) await rm(cwd, { recursive: true, force: true })\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "LoaderSmokeOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<LoaderSmokeResult>",
+          "body": "{\n  const providedCwd = hasProvidedCwd(options)\n  const cwd = providedCwd\n    ? options.cwd\n    : await mkdtemp(join(options.tempDirParent ?? tmpdir(), options.tempDirPrefix))\n  const processTimeoutMs = options.processTimeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS\n  try {\n    await options.prepare?.(cwd)\n    const launch = resolveExampleLaunch({\n      srcBin: options.binScript,\n      libBin: options.libBinScript,\n      configArgs: options.binArgs ?? [options.configPath],\n      ...options.mode !== undefined ? { mode: options.mode } : {},\n      ...options.sourceImport !== undefined ? { sourceImport: options.sourceImport } : {},\n      tsconfigPath: options.tsconfigPath,\n      env: {\n        DSH_HOME: join(cwd, '.dsh'),\n        DSH_AGENTS_HOME: join(cwd, '.agents'),\n        ...options.env,\n      },\n    })\n    // `input: ''` writes nothing and closes stdin — the fixture-visible\n    // stdin-close contract. `reject: false` folds spawn errors, the SIGKILL\n    // deadline, and nonzero exits into independent result fields, so the\n    // diagnostics below embed both streams on every failure.\n    const result = await execa(launch.command, launch.args, {\n      cwd,\n      env: launch.env,\n      input: '',\n      timeout: processTimeoutMs,\n      killSignal: 'SIGKILL',\n      reject: false,\n      stripFinalNewline: false,\n    })\n    if (result.timedOut) {\n      throw new Error(`${options.label} did not exit within ${processTimeoutMs / 1_000}s. stdout:\\n${result.stdout}\\nstderr:\\n${result.stderr}`)\n    }\n    const expectedExitCode = options.expectedExitCode ?? 0\n    if (result.exitCode !== expectedExitCode) {\n      throw new Error(`${options.label} exited ${String(result.exitCode)} (expected ${expectedExitCode}). stdout:\\n${result.stdout}\\nstderr:\\n${result.stderr}`)\n    }\n    await options.inspect?.(cwd)\n    return { stdout: result.stdout, stderr: result.stderr }\n  } finally {\n    if (!providedCwd) await rm(cwd, { recursive: true, force: true })\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
