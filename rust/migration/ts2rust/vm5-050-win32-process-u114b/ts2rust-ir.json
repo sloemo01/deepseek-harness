@@ -1,0 +1,2988 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:23.587Z",
+  "fileCount": 7,
+  "files": [
+    {
+      "path": "packages/subprocess/win32-process/src/abi.ts",
+      "bytes": 2875,
+      "lines": 53,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const STARTF_USESTDHANDLES = 0x00000100",
+          "variables": [
+            {
+              "name": "STARTF_USESTDHANDLES",
+              "type": null,
+              "initializer": "0x00000100"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const STARTF_USESHOWWINDOW = 0x00000001",
+          "variables": [
+            {
+              "name": "STARTF_USESHOWWINDOW",
+              "type": null,
+              "initializer": "0x00000001"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const SW_HIDE = 0",
+          "variables": [
+            {
+              "name": "SW_HIDE",
+              "type": null,
+              "initializer": "0"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const HANDLE_FLAG_INHERIT = 0x1",
+          "variables": [
+            {
+              "name": "HANDLE_FLAG_INHERIT",
+              "type": null,
+              "initializer": "0x1"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const INFINITE = 0xFFFFFFFF",
+          "variables": [
+            {
+              "name": "INFINITE",
+              "type": null,
+              "initializer": "0xFFFFFFFF"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const WAIT_TIMEOUT = 258",
+          "variables": [
+            {
+              "name": "WAIT_TIMEOUT",
+              "type": null,
+              "initializer": "258"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const CREATE_SUSPENDED = 0x4",
+          "variables": [
+            {
+              "name": "CREATE_SUSPENDED",
+              "type": null,
+              "initializer": "0x4"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const CREATE_UNICODE_ENVIRONMENT = 0x400",
+          "variables": [
+            {
+              "name": "CREATE_UNICODE_ENVIRONMENT",
+              "type": null,
+              "initializer": "0x400"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const STD_INPUT_HANDLE = -10",
+          "variables": [
+            {
+              "name": "STD_INPUT_HANDLE",
+              "type": null,
+              "initializer": "-10"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const STD_OUTPUT_HANDLE = -11",
+          "variables": [
+            {
+              "name": "STD_OUTPUT_HANDLE",
+              "type": null,
+              "initializer": "-11"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const STD_ERROR_HANDLE = -12",
+          "variables": [
+            {
+              "name": "STD_ERROR_HANDLE",
+              "type": null,
+              "initializer": "-12"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const FORMAT_MESSAGE_FROM_SYSTEM = 0x00001000",
+          "variables": [
+            {
+              "name": "FORMAT_MESSAGE_FROM_SYSTEM",
+              "type": null,
+              "initializer": "0x00001000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const FORMAT_MESSAGE_IGNORE_INSERTS = 0x00000200",
+          "variables": [
+            {
+              "name": "FORMAT_MESSAGE_IGNORE_INSERTS",
+              "type": null,
+              "initializer": "0x00000200"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ERROR_INSUFFICIENT_BUFFER = 122",
+          "variables": [
+            {
+              "name": "ERROR_INSUFFICIENT_BUFFER",
+              "type": null,
+              "initializer": "122"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ERROR_BROKEN_PIPE = 109",
+          "variables": [
+            {
+              "name": "ERROR_BROKEN_PIPE",
+              "type": null,
+              "initializer": "109"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ERROR_NO_DATA = 232",
+          "variables": [
+            {
+              "name": "ERROR_NO_DATA",
+              "type": null,
+              "initializer": "232"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000",
+          "variables": [
+            {
+              "name": "JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE",
+              "type": null,
+              "initializer": "0x00002000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JobObjectBasicAccountingInformation = 1",
+          "variables": [
+            {
+              "name": "JobObjectBasicAccountingInformation",
+              "type": null,
+              "initializer": "1"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JobObjectExtendedLimitInformation = 9",
+          "variables": [
+            {
+              "name": "JobObjectExtendedLimitInformation",
+              "type": null,
+              "initializer": "9"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JOBOBJECT_BASIC_ACCOUNTING_SIZE = 48",
+          "variables": [
+            {
+              "name": "JOBOBJECT_BASIC_ACCOUNTING_SIZE",
+              "type": null,
+              "initializer": "48"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JOBOBJECT_BASIC_ACCOUNTING_ACTIVE_PROCESSES_OFFSET = 40",
+          "variables": [
+            {
+              "name": "JOBOBJECT_BASIC_ACCOUNTING_ACTIVE_PROCESSES_OFFSET",
+              "type": null,
+              "initializer": "40"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JOBOBJECT_EXTENDED_LIMIT_SIZE = 144",
+          "variables": [
+            {
+              "name": "JOBOBJECT_EXTENDED_LIMIT_SIZE",
+              "type": null,
+              "initializer": "144"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JOBOBJECT_EXTENDED_LIMIT_FLAGS_OFFSET = 16",
+          "variables": [
+            {
+              "name": "JOBOBJECT_EXTENDED_LIMIT_FLAGS_OFFSET",
+              "type": null,
+              "initializer": "16"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const STARTUPINFOW_SIZE = 104",
+          "variables": [
+            {
+              "name": "STARTUPINFOW_SIZE",
+              "type": null,
+              "initializer": "104"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PROCESS_INFORMATION_SIZE = 24",
+          "variables": [
+            {
+              "name": "PROCESS_INFORMATION_SIZE",
+              "type": null,
+              "initializer": "24"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/control-stdio.ts",
+      "bytes": 2068,
+      "lines": 48,
+      "imports": [
+        {
+          "module": "./ffi.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NativePtr",
+                "local": "NativePtr"
+              },
+              {
+                "imported": "Win32ProcessBindings",
+                "local": "Win32ProcessBindings"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "InheritedControlStdio",
+        "inheritedControlStdio"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "InheritedControlStdio",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface InheritedControlStdio {\n  stdin: NativePtr\n  stdout: NativePtr\n  stderr: NativePtr\n  control: { fileDescriptor: 7; handle: NativePtr }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "stdin",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdout",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderr",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "control",
+              "modifiers": [],
+              "type": "{ fileDescriptor: 7; handle: NativePtr }",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const HANDLE_BYTES = 8",
+          "variables": [
+            {
+              "name": "HANDLE_BYTES",
+              "type": null,
+              "initializer": "8"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const INVALID_HANDLE = 0xffff_ffff_ffff_ffffn",
+          "variables": [
+            {
+              "name": "INVALID_HANDLE",
+              "type": null,
+              "initializer": "0xffff_ffff_ffff_ffffn"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FOPEN = 0x01",
+          "variables": [
+            {
+              "name": "FOPEN",
+              "type": null,
+              "initializer": "0x01"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FPIPE = 0x08",
+          "variables": [
+            {
+              "name": "FPIPE",
+              "type": null,
+              "initializer": "0x08"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FDEV = 0x40",
+          "variables": [
+            {
+              "name": "FDEV",
+              "type": null,
+              "initializer": "0x40"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FILE_TYPE_CHAR = 2",
+          "variables": [
+            {
+              "name": "FILE_TYPE_CHAR",
+              "type": null,
+              "initializer": "2"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FILE_TYPE_PIPE = 3",
+          "variables": [
+            {
+              "name": "FILE_TYPE_PIPE",
+              "type": null,
+              "initializer": "3"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "inheritedControlStdio",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function inheritedControlStdio(api: Pick<Win32ProcessBindings, 'getFileType'>, stdio: InheritedControlStdio): Buffer {\n  const count = stdio.control.fileDescriptor + 1\n  const handleOffset = 4 + count\n  const bytes = Buffer.alloc(handleOffset + count * HANDLE_BYTES)\n  bytes.writeUInt32LE(count, 0)\n  for (let index = 0; index < count; index++) {\n    bytes.writeBigUInt64LE(INVALID_HANDLE, handleOffset + index * HANDLE_BYTES)\n  }\n  const entries = [[0, stdio.stdin], [1, stdio.stdout], [2, stdio.stderr], [stdio.control.fileDescriptor, stdio.control.handle]] as const\n  for (const [fd, handle] of entries) {\n    const kind = api.getFileType(handle)\n    if (fd === stdio.control.fileDescriptor && kind !== FILE_TYPE_PIPE) {\n      throw new Error('subprocess control descriptor is not a Windows pipe')\n    }\n    bytes[4 + fd] = FOPEN | (kind === FILE_TYPE_PIPE ? FPIPE : kind === FILE_TYPE_CHAR ? FDEV : 0)\n    bytes.writeBigUInt64LE(handle, handleOffset + fd * HANDLE_BYTES)\n  }\n  return bytes\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Pick<Win32ProcessBindings, 'getFileType'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "stdio",
+              "type": "InheritedControlStdio",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Buffer",
+          "body": "{\n  const count = stdio.control.fileDescriptor + 1\n  const handleOffset = 4 + count\n  const bytes = Buffer.alloc(handleOffset + count * HANDLE_BYTES)\n  bytes.writeUInt32LE(count, 0)\n  for (let index = 0; index < count; index++) {\n    bytes.writeBigUInt64LE(INVALID_HANDLE, handleOffset + index * HANDLE_BYTES)\n  }\n  const entries = [[0, stdio.stdin], [1, stdio.stdout], [2, stdio.stderr], [stdio.control.fileDescriptor, stdio.control.handle]] as const\n  for (const [fd, handle] of entries) {\n    const kind = api.getFileType(handle)\n    if (fd === stdio.control.fileDescriptor && kind !== FILE_TYPE_PIPE) {\n      throw new Error('subprocess control descriptor is not a Windows pipe')\n    }\n    bytes[4 + fd] = FOPEN | (kind === FILE_TYPE_PIPE ? FPIPE : kind === FILE_TYPE_CHAR ? FDEV : 0)\n    bytes.writeBigUInt64LE(handle, handleOffset + fd * HANDLE_BYTES)\n  }\n  return bytes\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/errors.ts",
+      "bytes": 982,
+      "lines": 25,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-error",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "Win32Error"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const WIN32_ERROR = 'WIN32_ERROR'",
+          "variables": [
+            {
+              "name": "WIN32_ERROR",
+              "type": null,
+              "initializer": "'WIN32_ERROR'"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "Win32Error",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class Win32Error extends HarnessError {\n  /** Win32 function whose checked result failed. */\n  readonly api: string\n  /** Exact GetLastError value or direct Win32 API error code. */\n  readonly win32Code: number\n\n  /**\n   * @param api - Win32 function whose checked result failed.\n   * @param win32Code - exact GetLastError value or direct API error code.\n   * @param detail - optional subject, such as the path the call targeted.\n   */\n  constructor(api: string, win32Code: number, detail?: string) {\n    super(`${api} failed (Win32 ${win32Code})${detail === undefined ? '' : `: ${detail}`}`, WIN32_ERROR)\n    this.name = 'Win32Error'\n    this.api = api\n    this.win32Code = win32Code\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "api",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "win32Code",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "api",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "win32Code",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "detail",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(`${api} failed (Win32 ${win32Code})${detail === undefined ? '' : `: ${detail}`}`, WIN32_ERROR)\n    this.name = 'Win32Error'\n    this.api = api\n    this.win32Code = win32Code\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/ffi.ts",
+      "bytes": 14083,
+      "lines": 384,
+      "imports": [
+        {
+          "module": "./abi.ts",
+          "clause": {
+            "default": null,
+            "namespace": "abi",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./errors.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Win32Error",
+                "local": "Win32Error"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./koffi.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "requireKoffi",
+                "local": "requireKoffi"
+              },
+              {
+                "imported": "Koffi",
+                "local": "Koffi"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "NativePtr",
+        "Win32BindingContext",
+        "isNullPtr",
+        "StartupInfoInput",
+        "ProcessInfoOutput",
+        "Win32ProcessBindings",
+        "CurrentTokenProcessBindings",
+        "startupInfoType",
+        "processInformationType",
+        "allocPtrSlot",
+        "allocUint32",
+        "decodePtr",
+        "decodeUint32",
+        "allocStartupInfo",
+        "encodeStartupInfo",
+        "allocProcessInfo",
+        "decodeProcessInfo",
+        "extendWin32ProcessBindings",
+        "loadWin32ProcessBindings",
+        "errorText",
+        "throwLastError",
+        "throwWin32"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare const nativePtr: unique symbol",
+          "variables": [
+            {
+              "name": "nativePtr",
+              "type": "unique symbol",
+              "initializer": null
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "NativePtr",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type NativePtr = bigint & { readonly [nativePtr]: true }",
+          "aliasType": "bigint & { readonly [nativePtr]: true }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Ptr",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Ptr = ReturnType<Koffi['pointer']>",
+          "aliasType": "ReturnType<Koffi['pointer']>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Win32BindingContext",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Win32BindingContext {\n  /** Kernel process, handle, pipe, and Job APIs. */\n  readonly kernel32: ReturnType<Koffi['load']>\n  /** Token and security APIs. */\n  readonly advapi32: ReturnType<Koffi['load']>\n  /** Bind one stdcall function from a loaded Win32 library. */\n  readonly bind: (\n    library: ReturnType<Koffi['load']>,\n    name: string,\n    result: Ptr | string,\n    args: Array<Ptr | string>,\n  ) => unknown\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "kernel32",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReturnType<Koffi['load']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "advapi32",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReturnType<Koffi['load']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(\n    library: ReturnType<Koffi['load']>,\n    name: string,\n    result: Ptr | string,\n    args: Array<Ptr | string>,\n  ) => unknown",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isNullPtr",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isNullPtr(value: NativePtr | null | undefined): value is null | undefined {\n  return value === null || value === undefined || (value as bigint) === 0n\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "NativePtr | null | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is null | undefined",
+          "body": "{\n  return value === null || value === undefined || (value as bigint) === 0n\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "StartupInfoInput",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface StartupInfoInput {\n  cb: number\n  dwFlags: number\n  wShowWindow: number\n  hStdInput: NativePtr\n  hStdOutput: NativePtr\n  hStdError: NativePtr\n  cbReserved2?: number\n  lpReserved2?: NativePtr\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cb",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dwFlags",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "wShowWindow",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hStdInput",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hStdOutput",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hStdError",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cbReserved2",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lpReserved2",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProcessInfoOutput",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ProcessInfoOutput {\n  hProcess: NativePtr | null\n  hThread: NativePtr | null\n  dwProcessId: number\n  dwThreadId: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hProcess",
+              "modifiers": [],
+              "type": "NativePtr | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hThread",
+              "modifiers": [],
+              "type": "NativePtr | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dwProcessId",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dwThreadId",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Win32ProcessBindings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Win32ProcessBindings {\n  closeHandle(handle: NativePtr): number\n  getLastError(): number\n  getFileType(handle: NativePtr): number\n  uvGetOsfhandle(fileDescriptor: number): NativePtr | null\n  formatMessageW(\n    flags: number,\n    source: null,\n    messageId: number,\n    languageId: number,\n    buffer: Buffer,\n    size: number,\n    args: null,\n  ): number\n  createPipe(readHandle: NativePtr, writeHandle: NativePtr, attributes: null, size: number): number\n  setHandleInformation(handle: NativePtr, mask: number, flags: number): number\n  createProcessAsUserW(\n    token: NativePtr,\n    applicationName: string | null,\n    commandLine: string,\n    processAttributes: null,\n    threadAttributes: null,\n    inheritHandles: number,\n    creationFlags: number,\n    environment: null,\n    currentDirectory: string | null,\n    startupInfo: NativePtr,\n    processInfo: NativePtr,\n  ): number\n  createProcessW(\n    applicationName: string | null,\n    commandLine: string,\n    processAttributes: null,\n    threadAttributes: null,\n    inheritHandles: number,\n    creationFlags: number,\n    environment: Buffer | null,\n    currentDirectory: string | null,\n    startupInfo: NativePtr,\n    processInfo: NativePtr,\n  ): number\n  readFile(file: NativePtr, buffer: Buffer, count: number, bytesRead: NativePtr, overlapped: null): number\n  peekNamedPipe(\n    pipe: NativePtr,\n    buffer: null,\n    size: number,\n    bytesRead: NativePtr | null,\n    totalAvail: NativePtr,\n    leftThisMessage: NativePtr | null,\n  ): number\n  waitForSingleObject(handle: NativePtr, milliseconds: number): number\n  getExitCodeProcess(process: NativePtr, exitCode: NativePtr): number\n  createJobObjectW(attributes: null, name: null): NativePtr\n  setInformationJobObject(job: NativePtr, cls: number, information: Buffer, length: number): number\n  queryInformationJobObject(\n    job: NativePtr,\n    cls: number,\n    information: Buffer,\n    length: number,\n    returnLength: null,\n  ): number\n  assignProcessToJobObject(job: NativePtr, process: NativePtr): number\n  resumeThread(thread: NativePtr): number\n  terminateProcess(process: NativePtr, exitCode: number): number\n  terminateJobObject(job: NativePtr, exitCode: number): number\n  getStdHandle(stdHandle: number): NativePtr\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "closeHandle",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "getLastError",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "getFileType",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "uvGetOsfhandle",
+              "modifiers": [],
+              "type": "NativePtr | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "formatMessageW",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "createPipe",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "setHandleInformation",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "createProcessAsUserW",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "createProcessW",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "readFile",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "peekNamedPipe",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "waitForSingleObject",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "getExitCodeProcess",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "createJobObjectW",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "setInformationJobObject",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "queryInformationJobObject",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "assignProcessToJobObject",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resumeThread",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "terminateProcess",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "terminateJobObject",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "getStdHandle",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CurrentTokenProcessBindings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CurrentTokenProcessBindings extends Win32ProcessBindings {\n  uvGetOsfhandle(fileDescriptor: number): NativePtr | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends Win32ProcessBindings"
+          ],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "uvGetOsfhandle",
+              "modifiers": [],
+              "type": "NativePtr | null",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Win32Types",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Win32Types {\n  PVOID: Ptr\n  PPVOID: Ptr\n  STARTUPINFOW: ReturnType<Koffi['struct']>\n  PROCESS_INFORMATION: ReturnType<Koffi['struct']>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "PVOID",
+              "modifiers": [],
+              "type": "Ptr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "PPVOID",
+              "modifiers": [],
+              "type": "Ptr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "STARTUPINFOW",
+              "modifiers": [],
+              "type": "ReturnType<Koffi['struct']>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "PROCESS_INFORMATION",
+              "modifiers": [],
+              "type": "ReturnType<Koffi['struct']>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "let cachedTypes: Win32Types | undefined",
+          "variables": [
+            {
+              "name": "cachedTypes",
+              "type": "Win32Types | undefined",
+              "initializer": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "win32Types",
+          "exported": false,
+          "modifiers": [],
+          "text": "function win32Types(): Win32Types {\n  if (cachedTypes !== undefined) return cachedTypes\n  const koffi = requireKoffi()\n  const PVOID = koffi.pointer('void')\n  const PPVOID = koffi.pointer(PVOID)\n  const STARTUPINFOW = koffi.struct('DSH_STARTUPINFOW', {\n    cb: 'uint32', lpReserved: 'str16', lpDesktop: 'str16', lpTitle: 'str16',\n    dwX: 'uint32', dwY: 'uint32', dwXSize: 'uint32', dwYSize: 'uint32',\n    dwXCountChars: 'uint32', dwYCountChars: 'uint32', dwFillAttribute: 'uint32',\n    dwFlags: 'uint32', wShowWindow: 'uint16', cbReserved2: 'uint16',\n    lpReserved2: koffi.pointer('uint8'), hStdInput: PVOID, hStdOutput: PVOID, hStdError: PVOID,\n  })\n  const PROCESS_INFORMATION = koffi.struct('DSH_PROCESS_INFORMATION', {\n    hProcess: PVOID, hThread: PVOID, dwProcessId: 'uint32', dwThreadId: 'uint32',\n  })\n  /* v8 ignore start -- ABI guards are pinned by native header probes. */\n  if (STARTUPINFOW.size !== abi.STARTUPINFOW_SIZE) {\n    throw new Error(`STARTUPINFOW layout mismatch: koffi computed ${STARTUPINFOW.size}, expected ${abi.STARTUPINFOW_SIZE}`)\n  }\n  if (PROCESS_INFORMATION.size !== abi.PROCESS_INFORMATION_SIZE) {\n    throw new Error(`PROCESS_INFORMATION layout mismatch: koffi computed ${PROCESS_INFORMATION.size}, expected ${abi.PROCESS_INFORMATION_SIZE}`)\n  }\n  /* v8 ignore stop */\n  return cachedTypes = { PVOID, PPVOID, STARTUPINFOW, PROCESS_INFORMATION }\n}",
+          "params": [],
+          "returnType": "Win32Types",
+          "body": "{\n  if (cachedTypes !== undefined) return cachedTypes\n  const koffi = requireKoffi()\n  const PVOID = koffi.pointer('void')\n  const PPVOID = koffi.pointer(PVOID)\n  const STARTUPINFOW = koffi.struct('DSH_STARTUPINFOW', {\n    cb: 'uint32', lpReserved: 'str16', lpDesktop: 'str16', lpTitle: 'str16',\n    dwX: 'uint32', dwY: 'uint32', dwXSize: 'uint32', dwYSize: 'uint32',\n    dwXCountChars: 'uint32', dwYCountChars: 'uint32', dwFillAttribute: 'uint32',\n    dwFlags: 'uint32', wShowWindow: 'uint16', cbReserved2: 'uint16',\n    lpReserved2: koffi.pointer('uint8'), hStdInput: PVOID, hStdOutput: PVOID, hStdError: PVOID,\n  })\n  const PROCESS_INFORMATION = koffi.struct('DSH_PROCESS_INFORMATION', {\n    hProcess: PVOID, hThread: PVOID, dwProcessId: 'uint32', dwThreadId: 'uint32',\n  })\n  /* v8 ignore start -- ABI guards are pinned by native header probes. */\n  if (STARTUPINFOW.size !== abi.STARTUPINFOW_SIZE) {\n    throw new Error(`STARTUPINFOW layout mismatch: koffi computed ${STARTUPINFOW.size}, expected ${abi.STARTUPINFOW_SIZE}`)\n  }\n  if (PROCESS_INFORMATION.size !== abi.PROCESS_INFORMATION_SIZE) {\n    throw new Error(`PROCESS_INFORMATION layout mismatch: koffi computed ${PROCESS_INFORMATION.size}, expected ${abi.PROCESS_INFORMATION_SIZE}`)\n  }\n  /* v8 ignore stop */\n  return cachedTypes = { PVOID, PPVOID, STARTUPINFOW, PROCESS_INFORMATION }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "startupInfoType",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function startupInfoType(): ReturnType<Koffi['struct']> {\n  return win32Types().STARTUPINFOW\n}",
+          "params": [],
+          "returnType": "ReturnType<Koffi['struct']>",
+          "body": "{\n  return win32Types().STARTUPINFOW\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "processInformationType",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function processInformationType(): ReturnType<Koffi['struct']> {\n  return win32Types().PROCESS_INFORMATION\n}",
+          "params": [],
+          "returnType": "ReturnType<Koffi['struct']>",
+          "body": "{\n  return win32Types().PROCESS_INFORMATION\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "allocPtrSlot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function allocPtrSlot(): NativePtr {\n  const { PVOID } = win32Types()\n  return requireKoffi().alloc(PVOID, 1) as NativePtr\n}",
+          "params": [],
+          "returnType": "NativePtr",
+          "body": "{\n  const { PVOID } = win32Types()\n  return requireKoffi().alloc(PVOID, 1) as NativePtr\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "allocUint32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function allocUint32(): NativePtr {\n  return requireKoffi().alloc('uint32', 1) as NativePtr\n}",
+          "params": [],
+          "returnType": "NativePtr",
+          "body": "{\n  return requireKoffi().alloc('uint32', 1) as NativePtr\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decodePtr",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function decodePtr(slot: NativePtr): NativePtr | null {\n  const value = requireKoffi().decode(slot, win32Types().PVOID) as NativePtr | null\n  return isNullPtr(value) ? null : value\n}",
+          "params": [
+            {
+              "name": "slot",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "NativePtr | null",
+          "body": "{\n  const value = requireKoffi().decode(slot, win32Types().PVOID) as NativePtr | null\n  return isNullPtr(value) ? null : value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decodeUint32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function decodeUint32(slot: NativePtr): number {\n  return requireKoffi().decode(slot, 'uint32') as number\n}",
+          "params": [
+            {
+              "name": "slot",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return requireKoffi().decode(slot, 'uint32') as number\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "allocStartupInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function allocStartupInfo(): NativePtr {\n  return requireKoffi().alloc(win32Types().STARTUPINFOW, 1) as NativePtr\n}",
+          "params": [],
+          "returnType": "NativePtr",
+          "body": "{\n  return requireKoffi().alloc(win32Types().STARTUPINFOW, 1) as NativePtr\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "encodeStartupInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function encodeStartupInfo(startupInfo: NativePtr, fields: StartupInfoInput): void {\n  requireKoffi().encode(startupInfo, win32Types().STARTUPINFOW, fields)\n}",
+          "params": [
+            {
+              "name": "startupInfo",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fields",
+              "type": "StartupInfoInput",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  requireKoffi().encode(startupInfo, win32Types().STARTUPINFOW, fields)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "allocProcessInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function allocProcessInfo(): NativePtr {\n  return requireKoffi().alloc(win32Types().PROCESS_INFORMATION, 1) as NativePtr\n}",
+          "params": [],
+          "returnType": "NativePtr",
+          "body": "{\n  return requireKoffi().alloc(win32Types().PROCESS_INFORMATION, 1) as NativePtr\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decodeProcessInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function decodeProcessInfo(processInfo: NativePtr): ProcessInfoOutput {\n  return requireKoffi().decode(processInfo, win32Types().PROCESS_INFORMATION) as ProcessInfoOutput\n}",
+          "params": [
+            {
+              "name": "processInfo",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ProcessInfoOutput",
+          "body": "{\n  return requireKoffi().decode(processInfo, win32Types().PROCESS_INFORMATION) as ProcessInfoOutput\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "let cachedContext: Win32BindingContext | undefined",
+          "variables": [
+            {
+              "name": "cachedContext",
+              "type": "Win32BindingContext | undefined",
+              "initializer": null
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "let cached: CurrentTokenProcessBindings | undefined",
+          "variables": [
+            {
+              "name": "cached",
+              "type": "CurrentTokenProcessBindings | undefined",
+              "initializer": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "bindingContext",
+          "exported": false,
+          "modifiers": [],
+          "text": "function bindingContext(): Win32BindingContext {\n  if (cachedContext !== undefined) return cachedContext\n  const koffi = requireKoffi()\n  const kernel32 = koffi.load('kernel32.dll')\n  const advapi32 = koffi.load('advapi32.dll')\n  const bind = (\n    lib: ReturnType<typeof koffi.load>,\n    name: string,\n    result: Ptr | string,\n    args: Array<Ptr | string>,\n  ): unknown => lib.func('__stdcall', name, result, args)\n  cachedContext = { kernel32, advapi32, bind }\n  return cachedContext\n}",
+          "params": [],
+          "returnType": "Win32BindingContext",
+          "body": "{\n  if (cachedContext !== undefined) return cachedContext\n  const koffi = requireKoffi()\n  const kernel32 = koffi.load('kernel32.dll')\n  const advapi32 = koffi.load('advapi32.dll')\n  const bind = (\n    lib: ReturnType<typeof koffi.load>,\n    name: string,\n    result: Ptr | string,\n    args: Array<Ptr | string>,\n  ): unknown => lib.func('__stdcall', name, result, args)\n  cachedContext = { kernel32, advapi32, bind }\n  return cachedContext\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "bindings",
+          "exported": false,
+          "modifiers": [],
+          "text": "function bindings(): CurrentTokenProcessBindings {\n  if (cached !== undefined) return cached\n  const koffi = requireKoffi()\n  const { PVOID, PPVOID, STARTUPINFOW, PROCESS_INFORMATION } = win32Types()\n  const { kernel32, advapi32, bind } = bindingContext()\n  const node = koffi.load(null)\n  cached = {\n    closeHandle: bind(kernel32, 'CloseHandle', 'int', [PVOID]),\n    getLastError: bind(kernel32, 'GetLastError', 'uint32', []),\n    getFileType: bind(kernel32, 'GetFileType', 'uint32', [PVOID]),\n    formatMessageW: bind(kernel32, 'FormatMessageW', 'uint32', [\n      'uint32', PVOID, 'uint32', 'uint32', PVOID, 'uint32', PVOID,\n    ]),\n    createPipe: bind(kernel32, 'CreatePipe', 'int', [PPVOID, PPVOID, PVOID, 'uint32']),\n    setHandleInformation: bind(kernel32, 'SetHandleInformation', 'int', [PVOID, 'uint32', 'uint32']),\n    createProcessAsUserW: bind(advapi32, 'CreateProcessAsUserW', 'int', [\n      PVOID, 'str16', 'str16', PVOID, PVOID, 'int', 'uint32', PVOID, 'str16',\n      koffi.pointer(STARTUPINFOW), koffi.pointer(PROCESS_INFORMATION),\n    ]),\n    createProcessW: bind(kernel32, 'CreateProcessW', 'int', [\n      'str16', 'str16', PVOID, PVOID, 'int', 'uint32', PVOID, 'str16',\n      koffi.pointer(STARTUPINFOW), koffi.pointer(PROCESS_INFORMATION),\n    ]),\n    readFile: bind(kernel32, 'ReadFile', 'int', [PVOID, PVOID, 'uint32', koffi.pointer('uint32'), PVOID]),\n    peekNamedPipe: bind(kernel32, 'PeekNamedPipe', 'int', [\n      PVOID, PVOID, 'uint32', koffi.pointer('uint32'), koffi.pointer('uint32'), koffi.pointer('uint32'),\n    ]),\n    waitForSingleObject: bind(kernel32, 'WaitForSingleObject', 'uint32', [PVOID, 'uint32']),\n    getExitCodeProcess: bind(kernel32, 'GetExitCodeProcess', 'int', [PVOID, koffi.pointer('uint32')]),\n    createJobObjectW: bind(kernel32, 'CreateJobObjectW', PVOID, [PVOID, 'str16']),\n    setInformationJobObject: bind(kernel32, 'SetInformationJobObject', 'int', [PVOID, 'int', PVOID, 'uint32']),\n    queryInformationJobObject: bind(kernel32, 'QueryInformationJobObject', 'int', [\n      PVOID, 'int', PVOID, 'uint32', PVOID,\n    ]),\n    assignProcessToJobObject: bind(kernel32, 'AssignProcessToJobObject', 'int', [PVOID, PVOID]),\n    resumeThread: bind(kernel32, 'ResumeThread', 'uint32', [PVOID]),\n    terminateProcess: bind(kernel32, 'TerminateProcess', 'int', [PVOID, 'uint32']),\n    terminateJobObject: bind(kernel32, 'TerminateJobObject', 'int', [PVOID, 'uint32']),\n    getStdHandle: bind(kernel32, 'GetStdHandle', PVOID, ['int']),\n    uvGetOsfhandle: node.func('uv_get_osfhandle', PVOID, ['int']),\n  } as unknown as CurrentTokenProcessBindings\n  return cached\n}",
+          "params": [],
+          "returnType": "CurrentTokenProcessBindings",
+          "body": "{\n  if (cached !== undefined) return cached\n  const koffi = requireKoffi()\n  const { PVOID, PPVOID, STARTUPINFOW, PROCESS_INFORMATION } = win32Types()\n  const { kernel32, advapi32, bind } = bindingContext()\n  const node = koffi.load(null)\n  cached = {\n    closeHandle: bind(kernel32, 'CloseHandle', 'int', [PVOID]),\n    getLastError: bind(kernel32, 'GetLastError', 'uint32', []),\n    getFileType: bind(kernel32, 'GetFileType', 'uint32', [PVOID]),\n    formatMessageW: bind(kernel32, 'FormatMessageW', 'uint32', [\n      'uint32', PVOID, 'uint32', 'uint32', PVOID, 'uint32', PVOID,\n    ]),\n    createPipe: bind(kernel32, 'CreatePipe', 'int', [PPVOID, PPVOID, PVOID, 'uint32']),\n    setHandleInformation: bind(kernel32, 'SetHandleInformation', 'int', [PVOID, 'uint32', 'uint32']),\n    createProcessAsUserW: bind(advapi32, 'CreateProcessAsUserW', 'int', [\n      PVOID, 'str16', 'str16', PVOID, PVOID, 'int', 'uint32', PVOID, 'str16',\n      koffi.pointer(STARTUPINFOW), koffi.pointer(PROCESS_INFORMATION),\n    ]),\n    createProcessW: bind(kernel32, 'CreateProcessW', 'int', [\n      'str16', 'str16', PVOID, PVOID, 'int', 'uint32', PVOID, 'str16',\n      koffi.pointer(STARTUPINFOW), koffi.pointer(PROCESS_INFORMATION),\n    ]),\n    readFile: bind(kernel32, 'ReadFile', 'int', [PVOID, PVOID, 'uint32', koffi.pointer('uint32'), PVOID]),\n    peekNamedPipe: bind(kernel32, 'PeekNamedPipe', 'int', [\n      PVOID, PVOID, 'uint32', koffi.pointer('uint32'), koffi.pointer('uint32'), koffi.pointer('uint32'),\n    ]),\n    waitForSingleObject: bind(kernel32, 'WaitForSingleObject', 'uint32', [PVOID, 'uint32']),\n    getExitCodeProcess: bind(kernel32, 'GetExitCodeProcess', 'int', [PVOID, koffi.pointer('uint32')]),\n    createJobObjectW: bind(kernel32, 'CreateJobObjectW', PVOID, [PVOID, 'str16']),\n    setInformationJobObject: bind(kernel32, 'SetInformationJobObject', 'int', [PVOID, 'int', PVOID, 'uint32']),\n    queryInformationJobObject: bind(kernel32, 'QueryInformationJobObject', 'int', [\n      PVOID, 'int', PVOID, 'uint32', PVOID,\n    ]),\n    assignProcessToJobObject: bind(kernel32, 'AssignProcessToJobObject', 'int', [PVOID, PVOID]),\n    resumeThread: bind(kernel32, 'ResumeThread', 'uint32', [PVOID]),\n    terminateProcess: bind(kernel32, 'TerminateProcess', 'int', [PVOID, 'uint32']),\n    terminateJobObject: bind(kernel32, 'TerminateJobObject', 'int', [PVOID, 'uint32']),\n    getStdHandle: bind(kernel32, 'GetStdHandle', PVOID, ['int']),\n    uvGetOsfhandle: node.func('uv_get_osfhandle', PVOID, ['int']),\n  } as unknown as CurrentTokenProcessBindings\n  return cached\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "extendWin32ProcessBindings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function extendWin32ProcessBindings<Extension extends object>(\n  create: (context: Win32BindingContext) => Extension,\n): CurrentTokenProcessBindings & Extension {\n  return { ...bindings(), ...create(bindingContext()) }\n}",
+          "params": [
+            {
+              "name": "create",
+              "type": "(context: Win32BindingContext) => Extension",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CurrentTokenProcessBindings & Extension",
+          "body": "{\n  return { ...bindings(), ...create(bindingContext()) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "loadWin32ProcessBindings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function loadWin32ProcessBindings(): CurrentTokenProcessBindings {\n  return bindings()\n}",
+          "params": [],
+          "returnType": "CurrentTokenProcessBindings",
+          "body": "{\n  return bindings()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "errorText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function errorText(api: Win32ProcessBindings, win32Code: number): string {\n  const buffer = Buffer.alloc(1024)\n  const length = api.formatMessageW(\n    abi.FORMAT_MESSAGE_FROM_SYSTEM | abi.FORMAT_MESSAGE_IGNORE_INSERTS,\n    null,\n    win32Code,\n    0,\n    buffer,\n    buffer.length / 2,\n    null,\n  )\n  return length === 0 ? '' : buffer.subarray(0, length * 2).toString('utf16le').trim()\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "win32Code",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const buffer = Buffer.alloc(1024)\n  const length = api.formatMessageW(\n    abi.FORMAT_MESSAGE_FROM_SYSTEM | abi.FORMAT_MESSAGE_IGNORE_INSERTS,\n    null,\n    win32Code,\n    0,\n    buffer,\n    buffer.length / 2,\n    null,\n  )\n  return length === 0 ? '' : buffer.subarray(0, length * 2).toString('utf16le').trim()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "throwLastError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function throwLastError(api: Win32ProcessBindings, name: string, detail?: string): never {\n  const win32Code = api.getLastError()\n  throw new Win32Error(name, win32Code, detail ?? errorText(api, win32Code))\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "detail",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  const win32Code = api.getLastError()\n  throw new Win32Error(name, win32Code, detail ?? errorText(api, win32Code))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "throwWin32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function throwWin32(\n  api: Win32ProcessBindings,\n  name: string,\n  win32Code: number,\n  detail?: string,\n): never {\n  throw new Win32Error(name, win32Code, detail ?? errorText(api, win32Code))\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "win32Code",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "detail",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new Win32Error(name, win32Code, detail ?? errorText(api, win32Code))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/index.ts",
+      "bytes": 844,
+      "lines": 39,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { ERROR_INSUFFICIENT_BUFFER } from './abi.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export * from './errors.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {\n  allocPtrSlot,\n  allocUint32,\n  decodePtr,\n  decodeUint32,\n  extendWin32ProcessBindings,\n  isNullPtr,\n  loadWin32ProcessBindings,\n  throwLastError,\n  throwWin32,\n} from './ffi.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  CurrentTokenProcessBindings,\n  NativePtr,\n  Win32ProcessBindings,\n} from './ffi.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {\n  closeHandleChecked,\n  drainPipe,\n  isJobEmpty,\n  pollProcessExit,\n  probeCurrentTokenJobSupport,\n  spawnInheritedJobProcess,\n  spawnCurrentTokenJobProcess,\n  spawnPipedProcess,\n  terminateJob,\n  waitForProcessExit,\n} from './process.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  CurrentTokenStdioFileDescriptors,\n  CurrentTokenProcessSpawnOptions,\n  SpawnedJobProcess,\n  SpawnedPipedProcess,\n} from './process.ts'"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/koffi.ts",
+      "bytes": 361,
+      "lines": 11,
+      "imports": [
+        {
+          "module": "koffi",
+          "clause": {
+            "default": "koffi",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-lazy-require",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createLazyRequire",
+                "local": "createLazyRequire"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Koffi",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Koffi",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type Koffi = typeof koffi",
+          "aliasType": "typeof koffi"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const requireKoffi = createLazyRequire<Koffi>('koffi', import.meta.url)",
+          "variables": [
+            {
+              "name": "requireKoffi",
+              "type": null,
+              "initializer": "createLazyRequire<Koffi>('koffi', import.meta.url)"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/process.ts",
+      "bytes": 22595,
+      "lines": 642,
+      "imports": [
+        {
+          "module": "./abi.ts",
+          "clause": {
+            "default": null,
+            "namespace": "abi",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./control-stdio.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "inheritedControlStdio",
+                "local": "inheritedControlStdio"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ffi.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "allocProcessInfo",
+                "local": "allocProcessInfo"
+              },
+              {
+                "imported": "allocPtrSlot",
+                "local": "allocPtrSlot"
+              },
+              {
+                "imported": "allocStartupInfo",
+                "local": "allocStartupInfo"
+              },
+              {
+                "imported": "allocUint32",
+                "local": "allocUint32"
+              },
+              {
+                "imported": "decodeProcessInfo",
+                "local": "decodeProcessInfo"
+              },
+              {
+                "imported": "decodePtr",
+                "local": "decodePtr"
+              },
+              {
+                "imported": "decodeUint32",
+                "local": "decodeUint32"
+              },
+              {
+                "imported": "encodeStartupInfo",
+                "local": "encodeStartupInfo"
+              },
+              {
+                "imported": "isNullPtr",
+                "local": "isNullPtr"
+              },
+              {
+                "imported": "throwLastError",
+                "local": "throwLastError"
+              },
+              {
+                "imported": "throwWin32",
+                "local": "throwWin32"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ffi.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CurrentTokenProcessBindings",
+                "local": "CurrentTokenProcessBindings"
+              },
+              {
+                "imported": "NativePtr",
+                "local": "NativePtr"
+              },
+              {
+                "imported": "Win32ProcessBindings",
+                "local": "Win32ProcessBindings"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./koffi.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "requireKoffi",
+                "local": "requireKoffi"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "quoteArg",
+        "buildCommandLine",
+        "CurrentTokenProcessSpawnOptions",
+        "CurrentTokenStdioFileDescriptors",
+        "RestrictedProcessSpawnOptions",
+        "SpawnedPipedProcess",
+        "SpawnedJobProcess",
+        "spawnPipedProcess",
+        "drainPipe",
+        "waitForProcessExit",
+        "spawnInheritedJobProcess",
+        "spawnCurrentTokenJobProcess",
+        "probeCurrentTokenJobSupport",
+        "pollProcessExit",
+        "isJobEmpty",
+        "terminateJob",
+        "closeHandleChecked"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "quoteArg",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function quoteArg(argument: string): string {\n  if (argument === '') return '\"\"'\n  if (!/[\\s\"]/u.test(argument)) return argument\n  let quoted = '\"'\n  for (let index = 0; index < argument.length; index++) {\n    let backslashes = 0\n    while (index < argument.length && argument.charAt(index) === '\\\\') {\n      backslashes += 1\n      index += 1\n    }\n    if (index === argument.length) {\n      quoted += '\\\\'.repeat(backslashes * 2)\n    } else if (argument.charAt(index) === '\"') {\n      quoted += '\\\\'.repeat(backslashes * 2 + 1) + '\"'\n    } else {\n      quoted += '\\\\'.repeat(backslashes) + argument.charAt(index)\n    }\n  }\n  return quoted + '\"'\n}",
+          "params": [
+            {
+              "name": "argument",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (argument === '') return '\"\"'\n  if (!/[\\s\"]/u.test(argument)) return argument\n  let quoted = '\"'\n  for (let index = 0; index < argument.length; index++) {\n    let backslashes = 0\n    while (index < argument.length && argument.charAt(index) === '\\\\') {\n      backslashes += 1\n      index += 1\n    }\n    if (index === argument.length) {\n      quoted += '\\\\'.repeat(backslashes * 2)\n    } else if (argument.charAt(index) === '\"') {\n      quoted += '\\\\'.repeat(backslashes * 2 + 1) + '\"'\n    } else {\n      quoted += '\\\\'.repeat(backslashes) + argument.charAt(index)\n    }\n  }\n  return quoted + '\"'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "buildCommandLine",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function buildCommandLine(program: string, args: readonly string[]): string {\n  return [program, ...args].map(quoteArg).join(' ')\n}",
+          "params": [
+            {
+              "name": "program",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "args",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return [program, ...args].map(quoteArg).join(' ')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compareWindowsEnvironmentKeys",
+          "exported": false,
+          "modifiers": [],
+          "text": "function compareWindowsEnvironmentKeys(\n  [left]: readonly [string, string],\n  [right]: readonly [string, string],\n): number {\n  const foldedLeft = left.toUpperCase()\n  const foldedRight = right.toUpperCase()\n  return foldedLeft < foldedRight ? -1 : foldedLeft > foldedRight ? 1 : 0\n}",
+          "params": [
+            {
+              "name": "[left]",
+              "type": "readonly [string, string]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "[right]",
+              "type": "readonly [string, string]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const foldedLeft = left.toUpperCase()\n  const foldedRight = right.toUpperCase()\n  return foldedLeft < foldedRight ? -1 : foldedLeft > foldedRight ? 1 : 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "encodeWindowsEnvironment",
+          "exported": false,
+          "modifiers": [],
+          "text": "function encodeWindowsEnvironment(env: Readonly<Record<string, string>>): Buffer {\n  const entries = Object.entries(env).sort(compareWindowsEnvironmentKeys)\n  const strings = entries.map(([key, value]) => `${key}=${value}`)\n  return Buffer.from(`${strings.join('\\0')}\\0\\0`, 'utf16le')\n}",
+          "params": [
+            {
+              "name": "env",
+              "type": "Readonly<Record<string, string>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Buffer",
+          "body": "{\n  const entries = Object.entries(env).sort(compareWindowsEnvironmentKeys)\n  const strings = entries.map(([key, value]) => `${key}=${value}`)\n  return Buffer.from(`${strings.join('\\0')}\\0\\0`, 'utf16le')\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProcessSpawnOptions",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ProcessSpawnOptions {\n  /** Executable argv entry passed through CreateProcess. */\n  command: string\n  /** Arguments excluding the executable. */\n  args: readonly string[]\n  /** Existing child working directory. */\n  cwd: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "command",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "args",
+              "modifiers": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CurrentTokenProcessSpawnOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CurrentTokenProcessSpawnOptions extends ProcessSpawnOptions {\n  /** Resolved executable path passed separately from the preserved argv entry. */\n  applicationName: string\n  /** Complete target environment passed without mutating the runner. */\n  env: Readonly<Record<string, string>>\n  /** Runner CRT descriptors carrying target stdin, stdout, and stderr. */\n  stdio: CurrentTokenStdioFileDescriptors\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends ProcessSpawnOptions"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "applicationName",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [],
+              "type": "Readonly<Record<string, string>>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdio",
+              "modifiers": [],
+              "type": "CurrentTokenStdioFileDescriptors",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CurrentTokenStdioFileDescriptors",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CurrentTokenStdioFileDescriptors {\n  stdin: number\n  stdout: number\n  stderr: number\n  /** Optional carrier and target descriptor for the inherited control pipe. */\n  control?: 7\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "stdin",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdout",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderr",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "control",
+              "modifiers": [],
+              "type": "7",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RestrictedProcessSpawnOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RestrictedProcessSpawnOptions extends ProcessSpawnOptions {\n  /** Restricted primary token supplied by sandbox policy. */\n  token: NativePtr\n  /** Optional control pipe inherited at the same descriptor in the payload. */\n  controlFileDescriptor?: 7\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends ProcessSpawnOptions"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "token",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "controlFileDescriptor",
+              "modifiers": [],
+              "type": "7",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SpawnedPipedProcess",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SpawnedPipedProcess {\n  /** Direct child process id. */\n  pid: number\n  /** Process handle closed by waitForProcessExit. */\n  process: NativePtr\n  /** Stdout pipe read end closed by drainPipe. */\n  stdoutRead: NativePtr\n  /** Stderr pipe read end closed by drainPipe. */\n  stderrRead: NativePtr\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "pid",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "process",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdoutRead",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderrRead",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SpawnedJobProcess",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SpawnedJobProcess {\n  /** Direct child process id. */\n  pid: number\n  /** Process handle closed by waitForProcessExit. */\n  process: NativePtr\n  /** Job handle closed by the lifecycle owner. */\n  job: NativePtr\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "pid",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "process",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "job",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PipePair",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface PipePair {\n  read: NativePtr\n  write: NativePtr\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "read",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "write",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "freeNative",
+          "exported": false,
+          "modifiers": [],
+          "text": "function freeNative(pointer: NativePtr | undefined): void {\n  if (pointer !== undefined) requireKoffi().free(pointer)\n}",
+          "params": [
+            {
+              "name": "pointer",
+              "type": "NativePtr | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (pointer !== undefined) requireKoffi().free(pointer)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "closeBestEffort",
+          "exported": false,
+          "modifiers": [],
+          "text": "function closeBestEffort(api: Win32ProcessBindings, handle: NativePtr | null | undefined): void {\n  if (!isNullPtr(handle)) api.closeHandle(handle)\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "handle",
+              "type": "NativePtr | null | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (!isNullPtr(handle)) api.closeHandle(handle)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createPipe",
+          "exported": false,
+          "modifiers": [],
+          "text": "function createPipe(api: Win32ProcessBindings, owned: Set<NativePtr>): PipePair {\n  const readSlot = allocPtrSlot()\n  let writeSlot: NativePtr | undefined\n  try {\n    writeSlot = allocPtrSlot()\n    if (api.createPipe(readSlot, writeSlot, null, 0) === 0) throwLastError(api, 'CreatePipe')\n    const read = decodePtr(readSlot)\n    const write = decodePtr(writeSlot)\n    if (read === null || write === null) {\n      closeBestEffort(api, read)\n      closeBestEffort(api, write)\n      throwLastError(api, 'CreatePipe', 'null pipe handle')\n    }\n    owned.add(read)\n    owned.add(write)\n    return { read, write }\n  } finally {\n    freeNative(writeSlot)\n    requireKoffi().free(readSlot)\n  }\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "owned",
+              "type": "Set<NativePtr>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PipePair",
+          "body": "{\n  const readSlot = allocPtrSlot()\n  let writeSlot: NativePtr | undefined\n  try {\n    writeSlot = allocPtrSlot()\n    if (api.createPipe(readSlot, writeSlot, null, 0) === 0) throwLastError(api, 'CreatePipe')\n    const read = decodePtr(readSlot)\n    const write = decodePtr(writeSlot)\n    if (read === null || write === null) {\n      closeBestEffort(api, read)\n      closeBestEffort(api, write)\n      throwLastError(api, 'CreatePipe', 'null pipe handle')\n    }\n    owned.add(read)\n    owned.add(write)\n    return { read, write }\n  } finally {\n    freeNative(writeSlot)\n    requireKoffi().free(readSlot)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "closeOwned",
+          "exported": false,
+          "modifiers": [],
+          "text": "function closeOwned(api: Win32ProcessBindings, owned: Set<NativePtr>, handle: NativePtr): void {\n  /* v8 ignore next -- each successfully decoded pipe end is uniquely owned. */\n  if (!owned.delete(handle)) return\n  api.closeHandle(handle)\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "owned",
+              "type": "Set<NativePtr>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "handle",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  /* v8 ignore next -- each successfully decoded pipe end is uniquely owned. */\n  if (!owned.delete(handle)) return\n  api.closeHandle(handle)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "closeAllOwned",
+          "exported": false,
+          "modifiers": [],
+          "text": "function closeAllOwned(api: Win32ProcessBindings, owned: Set<NativePtr>): void {\n  for (const handle of owned) api.closeHandle(handle)\n  owned.clear()\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "owned",
+              "type": "Set<NativePtr>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  for (const handle of owned) api.closeHandle(handle)\n  owned.clear()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createRestrictedProcess",
+          "exported": false,
+          "modifiers": [],
+          "text": "function createRestrictedProcess(\n  api: Win32ProcessBindings,\n  options: RestrictedProcessSpawnOptions,\n  commandLine: string,\n  creationFlags: number,\n  startupInfo: NativePtr,\n  processInfo: NativePtr,\n): number {\n  // The sandbox mutates its process environment before this call. Passing an\n  // explicit block through Koffi makes CreateProcessAsUserW reject the request\n  // with ERROR_INVALID_PARAMETER, so lpEnvironment remains NULL.\n  return api.createProcessAsUserW(\n    options.token,\n    null,\n    commandLine,\n    null,\n    null,\n    1,\n    creationFlags,\n    null,\n    options.cwd,\n    startupInfo,\n    processInfo,\n  )\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "RestrictedProcessSpawnOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "commandLine",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "creationFlags",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "startupInfo",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "processInfo",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  // The sandbox mutates its process environment before this call. Passing an\n  // explicit block through Koffi makes CreateProcessAsUserW reject the request\n  // with ERROR_INVALID_PARAMETER, so lpEnvironment remains NULL.\n  return api.createProcessAsUserW(\n    options.token,\n    null,\n    commandLine,\n    null,\n    null,\n    1,\n    creationFlags,\n    null,\n    options.cwd,\n    startupInfo,\n    processInfo,\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "spawnPipedProcess",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function spawnPipedProcess(\n  api: Win32ProcessBindings,\n  options: RestrictedProcessSpawnOptions,\n): SpawnedPipedProcess {\n  const owned = new Set<NativePtr>()\n  let startupInfo: NativePtr | undefined\n  let processInfo: NativePtr | undefined\n  try {\n    const stdIn = createPipe(api, owned)\n    const stdOut = createPipe(api, owned)\n    const stdErr = createPipe(api, owned)\n    for (const [handle, label] of [\n      [stdIn.read, 'stdin read end'],\n      [stdOut.write, 'stdout write end'],\n      [stdErr.write, 'stderr write end'],\n    ] as const) {\n      if (api.setHandleInformation(handle, abi.HANDLE_FLAG_INHERIT, abi.HANDLE_FLAG_INHERIT) === 0) {\n        throwLastError(api, 'SetHandleInformation', label)\n      }\n    }\n    startupInfo = allocStartupInfo()\n    encodeStartupInfo(startupInfo, {\n      cb: abi.STARTUPINFOW_SIZE,\n      dwFlags: abi.STARTF_USESTDHANDLES | abi.STARTF_USESHOWWINDOW,\n      wShowWindow: abi.SW_HIDE,\n      hStdInput: stdIn.read,\n      hStdOutput: stdOut.write,\n      hStdError: stdErr.write,\n    })\n    processInfo = allocProcessInfo()\n    const created = createRestrictedProcess(\n      api,\n      options,\n      buildCommandLine(options.command, options.args),\n      0,\n      startupInfo,\n      processInfo,\n    )\n    if (created === 0) {\n      const win32Code = api.getLastError()\n      throwWin32(api, 'CreateProcessAsUserW', win32Code, `command: ${options.command}, cwd: ${options.cwd}`)\n    }\n    const info = decodeProcessInfo(processInfo)\n    if (info.hProcess === null || info.hThread === null) {\n      if (info.hProcess !== null) api.terminateProcess(info.hProcess, 1)\n      closeBestEffort(api, info.hThread)\n      closeBestEffort(api, info.hProcess)\n      throw new Error(`CreateProcessAsUserW succeeded but returned null process/thread handles (pid ${info.dwProcessId})`)\n    }\n    closeOwned(api, owned, stdIn.read)\n    closeOwned(api, owned, stdIn.write)\n    closeOwned(api, owned, stdOut.write)\n    closeOwned(api, owned, stdErr.write)\n    closeBestEffort(api, info.hThread)\n    owned.delete(stdOut.read)\n    owned.delete(stdErr.read)\n    return {\n      pid: info.dwProcessId,\n      process: info.hProcess,\n      stdoutRead: stdOut.read,\n      stderrRead: stdErr.read,\n    }\n  } catch (error) {\n    closeAllOwned(api, owned)\n    throw error\n  } finally {\n    freeNative(processInfo)\n    freeNative(startupInfo)\n  }\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "RestrictedProcessSpawnOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SpawnedPipedProcess",
+          "body": "{\n  const owned = new Set<NativePtr>()\n  let startupInfo: NativePtr | undefined\n  let processInfo: NativePtr | undefined\n  try {\n    const stdIn = createPipe(api, owned)\n    const stdOut = createPipe(api, owned)\n    const stdErr = createPipe(api, owned)\n    for (const [handle, label] of [\n      [stdIn.read, 'stdin read end'],\n      [stdOut.write, 'stdout write end'],\n      [stdErr.write, 'stderr write end'],\n    ] as const) {\n      if (api.setHandleInformation(handle, abi.HANDLE_FLAG_INHERIT, abi.HANDLE_FLAG_INHERIT) === 0) {\n        throwLastError(api, 'SetHandleInformation', label)\n      }\n    }\n    startupInfo = allocStartupInfo()\n    encodeStartupInfo(startupInfo, {\n      cb: abi.STARTUPINFOW_SIZE,\n      dwFlags: abi.STARTF_USESTDHANDLES | abi.STARTF_USESHOWWINDOW,\n      wShowWindow: abi.SW_HIDE,\n      hStdInput: stdIn.read,\n      hStdOutput: stdOut.write,\n      hStdError: stdErr.write,\n    })\n    processInfo = allocProcessInfo()\n    const created = createRestrictedProcess(\n      api,\n      options,\n      buildCommandLine(options.command, options.args),\n      0,\n      startupInfo,\n      processInfo,\n    )\n    if (created === 0) {\n      const win32Code = api.getLastError()\n      throwWin32(api, 'CreateProcessAsUserW', win32Code, `command: ${options.command}, cwd: ${options.cwd}`)\n    }\n    const info = decodeProcessInfo(processInfo)\n    if (info.hProcess === null || info.hThread === null) {\n      if (info.hProcess !== null) api.terminateProcess(info.hProcess, 1)\n      closeBestEffort(api, info.hThread)\n      closeBestEffort(api, info.hProcess)\n      throw new Error(`CreateProcessAsUserW succeeded but returned null process/thread handles (pid ${info.dwProcessId})`)\n    }\n    closeOwned(api, owned, stdIn.read)\n    closeOwned(api, owned, stdIn.write)\n    closeOwned(api, owned, stdOut.write)\n    closeOwned(api, owned, stdErr.write)\n    closeBestEffort(api, info.hThread)\n    owned.delete(stdOut.read)\n    owned.delete(stdErr.read)\n    return {\n      pid: info.dwProcessId,\n      process: info.hProcess,\n      stdoutRead: stdOut.read,\n      stderrRead: stdErr.read,\n    }\n  } catch (error) {\n    closeAllOwned(api, owned)\n    throw error\n  } finally {\n    freeNative(processInfo)\n    freeNative(startupInfo)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "drainPipe",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function drainPipe(\n  api: Win32ProcessBindings,\n  handle: NativePtr,\n): Promise<Buffer> {\n  const chunks: Buffer[] = []\n  let countSlot: NativePtr | undefined\n  try {\n    countSlot = allocUint32()\n    for (;;) {\n      const peeked = api.peekNamedPipe(handle, null, 0, null, countSlot, null)\n      if (peeked === 0) {\n        const win32Code = api.getLastError()\n        if (win32Code === abi.ERROR_BROKEN_PIPE || win32Code === abi.ERROR_NO_DATA) break\n        throwLastError(api, 'PeekNamedPipe', `drain failure after ${chunks.length} chunk(s)`)\n      }\n      const available = decodeUint32(countSlot)\n      if (available > 0) {\n        const chunk = Buffer.alloc(available)\n        if (api.readFile(handle, chunk, chunk.length, countSlot, null) === 0) {\n          throwLastError(api, 'ReadFile', `drain failure after ${chunks.length} chunk(s)`)\n        }\n        chunks.push(chunk.subarray(0, decodeUint32(countSlot)))\n      }\n      await new Promise<void>(resolve => setTimeout(resolve, 1))\n    }\n    return Buffer.concat(chunks)\n  } finally {\n    freeNative(countSlot)\n    api.closeHandle(handle)\n  }\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "handle",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Buffer>",
+          "body": "{\n  const chunks: Buffer[] = []\n  let countSlot: NativePtr | undefined\n  try {\n    countSlot = allocUint32()\n    for (;;) {\n      const peeked = api.peekNamedPipe(handle, null, 0, null, countSlot, null)\n      if (peeked === 0) {\n        const win32Code = api.getLastError()\n        if (win32Code === abi.ERROR_BROKEN_PIPE || win32Code === abi.ERROR_NO_DATA) break\n        throwLastError(api, 'PeekNamedPipe', `drain failure after ${chunks.length} chunk(s)`)\n      }\n      const available = decodeUint32(countSlot)\n      if (available > 0) {\n        const chunk = Buffer.alloc(available)\n        if (api.readFile(handle, chunk, chunk.length, countSlot, null) === 0) {\n          throwLastError(api, 'ReadFile', `drain failure after ${chunks.length} chunk(s)`)\n        }\n        chunks.push(chunk.subarray(0, decodeUint32(countSlot)))\n      }\n      await new Promise<void>(resolve => setTimeout(resolve, 1))\n    }\n    return Buffer.concat(chunks)\n  } finally {\n    freeNative(countSlot)\n    api.closeHandle(handle)\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "waitForProcessExit",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function waitForProcessExit(api: Win32ProcessBindings, process: NativePtr): number {\n  let exitCodeSlot: NativePtr | undefined\n  try {\n    if (api.waitForSingleObject(process, abi.INFINITE) === 0xFFFFFFFF) {\n      throwLastError(api, 'WaitForSingleObject')\n    }\n    exitCodeSlot = allocUint32()\n    if (api.getExitCodeProcess(process, exitCodeSlot) === 0) throwLastError(api, 'GetExitCodeProcess')\n    return decodeUint32(exitCodeSlot)\n  } finally {\n    freeNative(exitCodeSlot)\n    api.closeHandle(process)\n  }\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "process",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  let exitCodeSlot: NativePtr | undefined\n  try {\n    if (api.waitForSingleObject(process, abi.INFINITE) === 0xFFFFFFFF) {\n      throwLastError(api, 'WaitForSingleObject')\n    }\n    exitCodeSlot = allocUint32()\n    if (api.getExitCodeProcess(process, exitCodeSlot) === 0) throwLastError(api, 'GetExitCodeProcess')\n    return decodeUint32(exitCodeSlot)\n  } finally {\n    freeNative(exitCodeSlot)\n    api.closeHandle(process)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createKillOnCloseJob",
+          "exported": false,
+          "modifiers": [],
+          "text": "function createKillOnCloseJob(api: Win32ProcessBindings): NativePtr {\n  const job = api.createJobObjectW(null, null)\n  if (isNullPtr(job)) throwLastError(api, 'CreateJobObjectW')\n  const information = Buffer.alloc(abi.JOBOBJECT_EXTENDED_LIMIT_SIZE)\n  information.writeUInt32LE(\n    abi.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,\n    abi.JOBOBJECT_EXTENDED_LIMIT_FLAGS_OFFSET,\n  )\n  if (api.setInformationJobObject(\n    job,\n    abi.JobObjectExtendedLimitInformation,\n    information,\n    information.length,\n  ) === 0) {\n    const win32Code = api.getLastError()\n    api.closeHandle(job)\n    throwWin32(api, 'SetInformationJobObject', win32Code)\n  }\n  return job\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "NativePtr",
+          "body": "{\n  const job = api.createJobObjectW(null, null)\n  if (isNullPtr(job)) throwLastError(api, 'CreateJobObjectW')\n  const information = Buffer.alloc(abi.JOBOBJECT_EXTENDED_LIMIT_SIZE)\n  information.writeUInt32LE(\n    abi.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,\n    abi.JOBOBJECT_EXTENDED_LIMIT_FLAGS_OFFSET,\n  )\n  if (api.setInformationJobObject(\n    job,\n    abi.JobObjectExtendedLimitInformation,\n    information,\n    information.length,\n  ) === 0) {\n    const win32Code = api.getLastError()\n    api.closeHandle(job)\n    throwWin32(api, 'SetInformationJobObject', win32Code)\n  }\n  return job\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProcessStandardHandles",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ProcessStandardHandles {\n  stdin: NativePtr\n  stdout: NativePtr\n  stderr: NativePtr\n  control?: { fileDescriptor: 7; handle: NativePtr }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "stdin",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdout",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderr",
+              "modifiers": [],
+              "type": "NativePtr",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "control",
+              "modifiers": [],
+              "type": "{ fileDescriptor: 7; handle: NativePtr }",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const UV_INVALID_OS_FILE_HANDLE = 0xffff_ffff_ffff_ffffn",
+          "variables": [
+            {
+              "name": "UV_INVALID_OS_FILE_HANDLE",
+              "type": null,
+              "initializer": "0xffff_ffff_ffff_ffffn"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const UV_INVALID_FILE_DESCRIPTOR = 0xffff_ffff_ffff_fffen",
+          "variables": [
+            {
+              "name": "UV_INVALID_FILE_DESCRIPTOR",
+              "type": null,
+              "initializer": "0xffff_ffff_ffff_fffen"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "inheritedStandardHandles",
+          "exported": false,
+          "modifiers": [],
+          "text": "function inheritedStandardHandles(api: Win32ProcessBindings, controlFileDescriptor?: 7): ProcessStandardHandles {\n  const get = (selector: number, label: string): NativePtr => {\n    const handle = api.getStdHandle(selector)\n    if (!isNullPtr(handle)) return handle\n    throwLastError(api, 'GetStdHandle', `null ${label} handle`)\n  }\n  return {\n    stdin: get(abi.STD_INPUT_HANDLE, 'stdin'),\n    stdout: get(abi.STD_OUTPUT_HANDLE, 'stdout'),\n    stderr: get(abi.STD_ERROR_HANDLE, 'stderr'),\n    ...controlFileDescriptor === undefined ? {} : {\n      control: { fileDescriptor: controlFileDescriptor, handle: descriptorHandle(api, controlFileDescriptor, 'control') },\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "controlFileDescriptor",
+              "type": "7",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ProcessStandardHandles",
+          "body": "{\n  const get = (selector: number, label: string): NativePtr => {\n    const handle = api.getStdHandle(selector)\n    if (!isNullPtr(handle)) return handle\n    throwLastError(api, 'GetStdHandle', `null ${label} handle`)\n  }\n  return {\n    stdin: get(abi.STD_INPUT_HANDLE, 'stdin'),\n    stdout: get(abi.STD_OUTPUT_HANDLE, 'stdout'),\n    stderr: get(abi.STD_ERROR_HANDLE, 'stderr'),\n    ...controlFileDescriptor === undefined ? {} : {\n      control: { fileDescriptor: controlFileDescriptor, handle: descriptorHandle(api, controlFileDescriptor, 'control') },\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "descriptorHandle",
+          "exported": false,
+          "modifiers": [],
+          "text": "function descriptorHandle(api: Win32ProcessBindings, fileDescriptor: number, label: string): NativePtr {\n  const handle = api.uvGetOsfhandle(fileDescriptor)\n  if (\n    isNullPtr(handle)\n      || handle === UV_INVALID_OS_FILE_HANDLE\n      || handle === UV_INVALID_FILE_DESCRIPTOR\n  ) {\n    throw new Error(`uv_get_osfhandle returned an invalid handle for target ${label} fd ${String(fileDescriptor)}`)\n  }\n  return handle\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fileDescriptor",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "NativePtr",
+          "body": "{\n  const handle = api.uvGetOsfhandle(fileDescriptor)\n  if (\n    isNullPtr(handle)\n      || handle === UV_INVALID_OS_FILE_HANDLE\n      || handle === UV_INVALID_FILE_DESCRIPTOR\n  ) {\n    throw new Error(`uv_get_osfhandle returned an invalid handle for target ${label} fd ${String(fileDescriptor)}`)\n  }\n  return handle\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "targetCarrierHandles",
+          "exported": false,
+          "modifiers": [],
+          "text": "function targetCarrierHandles(\n  api: CurrentTokenProcessBindings,\n  descriptors: CurrentTokenStdioFileDescriptors,\n): ProcessStandardHandles {\n  return {\n    stdin: descriptorHandle(api, descriptors.stdin, 'stdin'),\n    stdout: descriptorHandle(api, descriptors.stdout, 'stdout'),\n    stderr: descriptorHandle(api, descriptors.stderr, 'stderr'),\n    ...descriptors.control === undefined ? {} : {\n      control: { fileDescriptor: descriptors.control, handle: descriptorHandle(api, descriptors.control, 'control') },\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "CurrentTokenProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "descriptors",
+              "type": "CurrentTokenStdioFileDescriptors",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ProcessStandardHandles",
+          "body": "{\n  return {\n    stdin: descriptorHandle(api, descriptors.stdin, 'stdin'),\n    stdout: descriptorHandle(api, descriptors.stdout, 'stdout'),\n    stderr: descriptorHandle(api, descriptors.stderr, 'stderr'),\n    ...descriptors.control === undefined ? {} : {\n      control: { fileDescriptor: descriptors.control, handle: descriptorHandle(api, descriptors.control, 'control') },\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "spawnJobProcess",
+          "exported": false,
+          "modifiers": [],
+          "text": "function spawnJobProcess(\n  api: Win32ProcessBindings,\n  options: ProcessSpawnOptions,\n  resolveStdio: () => ProcessStandardHandles,\n  createName: 'CreateProcessAsUserW' | 'CreateProcessW',\n  create: (startupInfo: NativePtr, processInfo: NativePtr) => number,\n): SpawnedJobProcess {\n  const job = createKillOnCloseJob(api)\n  const enabled: NativePtr[] = []\n  let startupInfo: NativePtr | undefined\n  let processInfo: NativePtr | undefined\n  let controlDescriptorBlock: { pointer: NativePtr; length: number } | undefined\n  let created = 0\n  let createFailureCode = 0\n  try {\n    const stdio = resolveStdio()\n    const inherited: Array<readonly [NativePtr, string]> = [\n      [stdio.stdin, 'stdin'],\n      [stdio.stdout, 'stdout'],\n      [stdio.stderr, 'stderr'],\n    ]\n    if (stdio.control !== undefined) inherited.push([stdio.control.handle, 'control'])\n    for (const [handle, label] of inherited) {\n      if (api.setHandleInformation(handle, abi.HANDLE_FLAG_INHERIT, abi.HANDLE_FLAG_INHERIT) === 0) {\n        throwLastError(api, 'SetHandleInformation', `${label} (enable inherit)`)\n      }\n      enabled.push(handle)\n    }\n    const controlBytes = stdio.control === undefined\n      ? undefined\n      : inheritedControlStdio(api, { ...stdio, control: stdio.control })\n    if (controlBytes !== undefined) {\n      const koffi = requireKoffi()\n      controlDescriptorBlock = { pointer: koffi.alloc('uint8', controlBytes.length) as NativePtr, length: controlBytes.length }\n      koffi.encode(controlDescriptorBlock.pointer, 'uint8', controlBytes, controlBytes.length)\n    }\n    startupInfo = allocStartupInfo()\n    encodeStartupInfo(startupInfo, {\n      cb: abi.STARTUPINFOW_SIZE,\n      // Preserve console inheritance: CREATE_NO_WINDOW can fail restricted-token DLL initialization.\n      dwFlags: abi.STARTF_USESTDHANDLES | abi.STARTF_USESHOWWINDOW,\n      wShowWindow: abi.SW_HIDE,\n      hStdInput: stdio.stdin,\n      hStdOutput: stdio.stdout,\n      hStdError: stdio.stderr,\n      ...controlDescriptorBlock === undefined ? {} : {\n        cbReserved2: controlDescriptorBlock.length,\n        lpReserved2: controlDescriptorBlock.pointer,\n      },\n    })\n    processInfo = allocProcessInfo()\n    created = create(startupInfo, processInfo)\n    if (created === 0) createFailureCode = api.getLastError()\n  } catch (error) {\n    freeNative(processInfo)\n    api.closeHandle(job)\n    throw error\n  } finally {\n    freeNative(startupInfo)\n    freeNative(controlDescriptorBlock?.pointer)\n    for (const handle of enabled) {\n      // The runner spawns nothing else; cleanup failure must not mask the child.\n      api.setHandleInformation(handle, abi.HANDLE_FLAG_INHERIT, 0)\n    }\n  }\n  if (created === 0) {\n    freeNative(processInfo)\n    api.closeHandle(job)\n    throwWin32(\n      api,\n      createName,\n      createFailureCode,\n      `command: ${options.command}, cwd: ${options.cwd}`,\n    )\n  }\n  let info: ReturnType<typeof decodeProcessInfo>\n  try {\n    info = decodeProcessInfo(processInfo)\n  } finally {\n    freeNative(processInfo)\n  }\n  if (info.hProcess === null || info.hThread === null) {\n    if (info.hProcess !== null) api.terminateProcess(info.hProcess, 1)\n    api.closeHandle(job)\n    closeBestEffort(api, info.hThread)\n    closeBestEffort(api, info.hProcess)\n    throw new Error(`${createName} succeeded but returned null process/thread handles (pid ${info.dwProcessId})`)\n  }\n  if (api.assignProcessToJobObject(job, info.hProcess) === 0) {\n    const win32Code = api.getLastError()\n    api.terminateProcess(info.hProcess, 1)\n    closeBestEffort(api, info.hThread)\n    closeBestEffort(api, info.hProcess)\n    api.closeHandle(job)\n    throwWin32(api, 'AssignProcessToJobObject', win32Code, `pid ${info.dwProcessId}`)\n  }\n  if (api.resumeThread(info.hThread) === 0xFFFFFFFF) {\n    const win32Code = api.getLastError()\n    closeBestEffort(api, info.hThread)\n    closeBestEffort(api, info.hProcess)\n    api.closeHandle(job)\n    throwWin32(api, 'ResumeThread', win32Code, `pid ${info.dwProcessId}`)\n  }\n  closeBestEffort(api, info.hThread)\n  return { pid: info.dwProcessId, process: info.hProcess, job }\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "ProcessSpawnOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "resolveStdio",
+              "type": "() => ProcessStandardHandles",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "createName",
+              "type": "'CreateProcessAsUserW' | 'CreateProcessW'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "create",
+              "type": "(startupInfo: NativePtr, processInfo: NativePtr) => number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SpawnedJobProcess",
+          "body": "{\n  const job = createKillOnCloseJob(api)\n  const enabled: NativePtr[] = []\n  let startupInfo: NativePtr | undefined\n  let processInfo: NativePtr | undefined\n  let controlDescriptorBlock: { pointer: NativePtr; length: number } | undefined\n  let created = 0\n  let createFailureCode = 0\n  try {\n    const stdio = resolveStdio()\n    const inherited: Array<readonly [NativePtr, string]> = [\n      [stdio.stdin, 'stdin'],\n      [stdio.stdout, 'stdout'],\n      [stdio.stderr, 'stderr'],\n    ]\n    if (stdio.control !== undefined) inherited.push([stdio.control.handle, 'control'])\n    for (const [handle, label] of inherited) {\n      if (api.setHandleInformation(handle, abi.HANDLE_FLAG_INHERIT, abi.HANDLE_FLAG_INHERIT) === 0) {\n        throwLastError(api, 'SetHandleInformation', `${label} (enable inherit)`)\n      }\n      enabled.push(handle)\n    }\n    const controlBytes = stdio.control === undefined\n      ? undefined\n      : inheritedControlStdio(api, { ...stdio, control: stdio.control })\n    if (controlBytes !== undefined) {\n      const koffi = requireKoffi()\n      controlDescriptorBlock = { pointer: koffi.alloc('uint8', controlBytes.length) as NativePtr, length: controlBytes.length }\n      koffi.encode(controlDescriptorBlock.pointer, 'uint8', controlBytes, controlBytes.length)\n    }\n    startupInfo = allocStartupInfo()\n    encodeStartupInfo(startupInfo, {\n      cb: abi.STARTUPINFOW_SIZE,\n      // Preserve console inheritance: CREATE_NO_WINDOW can fail restricted-token DLL initialization.\n      dwFlags: abi.STARTF_USESTDHANDLES | abi.STARTF_USESHOWWINDOW,\n      wShowWindow: abi.SW_HIDE,\n      hStdInput: stdio.stdin,\n      hStdOutput: stdio.stdout,\n      hStdError: stdio.stderr,\n      ...controlDescriptorBlock === undefined ? {} : {\n        cbReserved2: controlDescriptorBlock.length,\n        lpReserved2: controlDescriptorBlock.pointer,\n      },\n    })\n    processInfo = allocProcessInfo()\n    created = create(startupInfo, processInfo)\n    if (created === 0) createFailureCode = api.getLastError()\n  } catch (error) {\n    freeNative(processInfo)\n    api.closeHandle(job)\n    throw error\n  } finally {\n    freeNative(startupInfo)\n    freeNative(controlDescriptorBlock?.pointer)\n    for (const handle of enabled) {\n      // The runner spawns nothing else; cleanup failure must not mask the child.\n      api.setHandleInformation(handle, abi.HANDLE_FLAG_INHERIT, 0)\n    }\n  }\n  if (created === 0) {\n    freeNative(processInfo)\n    api.closeHandle(job)\n    throwWin32(\n      api,\n      createName,\n      createFailureCode,\n      `command: ${options.command}, cwd: ${options.cwd}`,\n    )\n  }\n  let info: ReturnType<typeof decodeProcessInfo>\n  try {\n    info = decodeProcessInfo(processInfo)\n  } finally {\n    freeNative(processInfo)\n  }\n  if (info.hProcess === null || info.hThread === null) {\n    if (info.hProcess !== null) api.terminateProcess(info.hProcess, 1)\n    api.closeHandle(job)\n    closeBestEffort(api, info.hThread)\n    closeBestEffort(api, info.hProcess)\n    throw new Error(`${createName} succeeded but returned null process/thread handles (pid ${info.dwProcessId})`)\n  }\n  if (api.assignProcessToJobObject(job, info.hProcess) === 0) {\n    const win32Code = api.getLastError()\n    api.terminateProcess(info.hProcess, 1)\n    closeBestEffort(api, info.hThread)\n    closeBestEffort(api, info.hProcess)\n    api.closeHandle(job)\n    throwWin32(api, 'AssignProcessToJobObject', win32Code, `pid ${info.dwProcessId}`)\n  }\n  if (api.resumeThread(info.hThread) === 0xFFFFFFFF) {\n    const win32Code = api.getLastError()\n    closeBestEffort(api, info.hThread)\n    closeBestEffort(api, info.hProcess)\n    api.closeHandle(job)\n    throwWin32(api, 'ResumeThread', win32Code, `pid ${info.dwProcessId}`)\n  }\n  closeBestEffort(api, info.hThread)\n  return { pid: info.dwProcessId, process: info.hProcess, job }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "spawnInheritedJobProcess",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function spawnInheritedJobProcess(\n  api: Win32ProcessBindings,\n  options: RestrictedProcessSpawnOptions,\n): SpawnedJobProcess {\n  const commandLine = buildCommandLine(options.command, options.args)\n  return spawnJobProcess(api, options, () => inheritedStandardHandles(api, options.controlFileDescriptor), 'CreateProcessAsUserW', (startupInfo, processInfo) =>\n    createRestrictedProcess(\n      api,\n      options,\n      commandLine,\n      abi.CREATE_SUSPENDED,\n      startupInfo,\n      processInfo,\n    ))\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "RestrictedProcessSpawnOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SpawnedJobProcess",
+          "body": "{\n  const commandLine = buildCommandLine(options.command, options.args)\n  return spawnJobProcess(api, options, () => inheritedStandardHandles(api, options.controlFileDescriptor), 'CreateProcessAsUserW', (startupInfo, processInfo) =>\n    createRestrictedProcess(\n      api,\n      options,\n      commandLine,\n      abi.CREATE_SUSPENDED,\n      startupInfo,\n      processInfo,\n    ))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "spawnCurrentTokenJobProcess",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function spawnCurrentTokenJobProcess(\n  api: CurrentTokenProcessBindings,\n  options: CurrentTokenProcessSpawnOptions,\n): SpawnedJobProcess {\n  const commandLine = buildCommandLine(options.command, options.args)\n  const environment = encodeWindowsEnvironment(options.env)\n  return spawnJobProcess(api, options, () => targetCarrierHandles(api, options.stdio), 'CreateProcessW', (startupInfo, processInfo) =>\n    api.createProcessW(\n      options.applicationName,\n      commandLine,\n      null,\n      null,\n      1,\n      abi.CREATE_SUSPENDED | abi.CREATE_UNICODE_ENVIRONMENT,\n      environment,\n      options.cwd,\n      startupInfo,\n      processInfo,\n    ))\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "CurrentTokenProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "CurrentTokenProcessSpawnOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SpawnedJobProcess",
+          "body": "{\n  const commandLine = buildCommandLine(options.command, options.args)\n  const environment = encodeWindowsEnvironment(options.env)\n  return spawnJobProcess(api, options, () => targetCarrierHandles(api, options.stdio), 'CreateProcessW', (startupInfo, processInfo) =>\n    api.createProcessW(\n      options.applicationName,\n      commandLine,\n      null,\n      null,\n      1,\n      abi.CREATE_SUSPENDED | abi.CREATE_UNICODE_ENVIRONMENT,\n      environment,\n      options.cwd,\n      startupInfo,\n      processInfo,\n    ))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "probeCurrentTokenJobSupport",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function probeCurrentTokenJobSupport(api: CurrentTokenProcessBindings): void {\n  const job = createKillOnCloseJob(api)\n  closeHandleChecked(api, job, 'current-token Job capability probe')\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "CurrentTokenProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const job = createKillOnCloseJob(api)\n  closeHandleChecked(api, job, 'current-token Job capability probe')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pollProcessExit",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function pollProcessExit(api: Win32ProcessBindings, process: NativePtr): number | undefined {\n  const waitResult = api.waitForSingleObject(process, 0)\n  if (waitResult === abi.WAIT_TIMEOUT) return undefined\n  if (waitResult === 0xFFFFFFFF) throwLastError(api, 'WaitForSingleObject')\n  const exitCodeSlot = allocUint32()\n  try {\n    if (api.getExitCodeProcess(process, exitCodeSlot) === 0) throwLastError(api, 'GetExitCodeProcess')\n    return decodeUint32(exitCodeSlot)\n  } finally {\n    requireKoffi().free(exitCodeSlot)\n  }\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "process",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  const waitResult = api.waitForSingleObject(process, 0)\n  if (waitResult === abi.WAIT_TIMEOUT) return undefined\n  if (waitResult === 0xFFFFFFFF) throwLastError(api, 'WaitForSingleObject')\n  const exitCodeSlot = allocUint32()\n  try {\n    if (api.getExitCodeProcess(process, exitCodeSlot) === 0) throwLastError(api, 'GetExitCodeProcess')\n    return decodeUint32(exitCodeSlot)\n  } finally {\n    requireKoffi().free(exitCodeSlot)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isJobEmpty",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isJobEmpty(api: Win32ProcessBindings, job: NativePtr): boolean {\n  const information = Buffer.alloc(abi.JOBOBJECT_BASIC_ACCOUNTING_SIZE)\n  if (api.queryInformationJobObject(\n    job,\n    abi.JobObjectBasicAccountingInformation,\n    information,\n    information.length,\n    null,\n  ) === 0) {\n    throwLastError(api, 'QueryInformationJobObject', 'active process count')\n  }\n  return information.readUInt32LE(abi.JOBOBJECT_BASIC_ACCOUNTING_ACTIVE_PROCESSES_OFFSET) === 0\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "job",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const information = Buffer.alloc(abi.JOBOBJECT_BASIC_ACCOUNTING_SIZE)\n  if (api.queryInformationJobObject(\n    job,\n    abi.JobObjectBasicAccountingInformation,\n    information,\n    information.length,\n    null,\n  ) === 0) {\n    throwLastError(api, 'QueryInformationJobObject', 'active process count')\n  }\n  return information.readUInt32LE(abi.JOBOBJECT_BASIC_ACCOUNTING_ACTIVE_PROCESSES_OFFSET) === 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "terminateJob",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function terminateJob(api: Win32ProcessBindings, job: NativePtr, exitCode: number): void {\n  if (api.terminateJobObject(job, exitCode) === 0) throwLastError(api, 'TerminateJobObject')\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "job",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exitCode",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (api.terminateJobObject(job, exitCode) === 0) throwLastError(api, 'TerminateJobObject')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "closeHandleChecked",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function closeHandleChecked(api: Win32ProcessBindings, handle: NativePtr, detail: string): void {\n  if (api.closeHandle(handle) === 0) throwLastError(api, 'CloseHandle', detail)\n}",
+          "params": [
+            {
+              "name": "api",
+              "type": "Win32ProcessBindings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "handle",
+              "type": "NativePtr",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "detail",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (api.closeHandle(handle) === 0) throwLastError(api, 'CloseHandle', detail)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

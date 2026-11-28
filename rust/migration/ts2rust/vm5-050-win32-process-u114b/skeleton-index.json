@@ -1,0 +1,111 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/subprocess/win32-process/src/abi.ts",
+      "lines": 53,
+      "bytes": 2875
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/control-stdio.ts",
+      "lines": 48,
+      "bytes": 2068
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/errors.ts",
+      "lines": 25,
+      "bytes": 982
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/ffi.ts",
+      "lines": 384,
+      "bytes": 14083
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/index.ts",
+      "lines": 39,
+      "bytes": 844
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/koffi.ts",
+      "lines": 11,
+      "bytes": 361
+    },
+    {
+      "path": "packages/subprocess/win32-process/src/process.ts",
+      "lines": 642,
+      "bytes": 22595
+    }
+  ],
+  "interfaces": [
+    "InheritedControlStdio",
+    "Win32BindingContext",
+    "StartupInfoInput",
+    "ProcessInfoOutput",
+    "Win32ProcessBindings",
+    "CurrentTokenProcessBindings",
+    "Win32Types",
+    "ProcessSpawnOptions",
+    "CurrentTokenProcessSpawnOptions",
+    "CurrentTokenStdioFileDescriptors",
+    "RestrictedProcessSpawnOptions",
+    "SpawnedPipedProcess",
+    "SpawnedJobProcess",
+    "PipePair",
+    "ProcessStandardHandles"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "NativePtr",
+    "Ptr",
+    "Koffi"
+  ],
+  "functions": [
+    "inheritedControlStdio",
+    "isNullPtr",
+    "win32Types",
+    "startupInfoType",
+    "processInformationType",
+    "allocPtrSlot",
+    "allocUint32",
+    "decodePtr",
+    "decodeUint32",
+    "allocStartupInfo",
+    "encodeStartupInfo",
+    "allocProcessInfo",
+    "decodeProcessInfo",
+    "bindingContext",
+    "bindings",
+    "extendWin32ProcessBindings",
+    "loadWin32ProcessBindings",
+    "errorText",
+    "throwLastError",
+    "throwWin32",
+    "quoteArg",
+    "buildCommandLine",
+    "compareWindowsEnvironmentKeys",
+    "encodeWindowsEnvironment",
+    "freeNative",
+    "closeBestEffort",
+    "createPipe",
+    "closeOwned",
+    "closeAllOwned",
+    "createRestrictedProcess",
+    "spawnPipedProcess",
+    "drainPipe",
+    "waitForProcessExit",
+    "createKillOnCloseJob",
+    "inheritedStandardHandles",
+    "descriptorHandle",
+    "targetCarrierHandles",
+    "spawnJobProcess",
+    "spawnInheritedJobProcess",
+    "spawnCurrentTokenJobProcess",
+    "probeCurrentTokenJobSupport",
+    "pollProcessExit",
+    "isJobEmpty",
+    "terminateJob",
+    "closeHandleChecked"
+  ],
+  "jsxRoots": 0
+}
