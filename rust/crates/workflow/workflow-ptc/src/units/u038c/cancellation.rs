@@ -4,8 +4,11 @@ use dsh_prelude::tokio;
 use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 
+type CancellationCallback = Arc<dyn Fn() + Send + Sync>;
+
 struct CancellationInner {
     reason: Mutex<Option<String>>,
+    callbacks: Mutex<(u64, Vec<(u64, CancellationCallback)>)>,
     notify: Notify,
 }
 
@@ -27,6 +30,7 @@ impl CancellationToken {
         Self {
             inner: Arc::new(CancellationInner {
                 reason: Mutex::new(None),
+                callbacks: Mutex::new((0, Vec::new())),
                 notify: Notify::new(),
             }),
         }
@@ -45,8 +49,59 @@ impl CancellationToken {
         }
         *slot = Some(reason);
         drop(slot);
+        let callbacks = self
+            .inner
+            .callbacks
+            .lock()
+            .expect("cancellation callbacks poisoned")
+            .1
+            .clone();
         self.inner.notify.notify_waiters();
+        for (_id, callback) in callbacks {
+            callback();
+        }
         true
+    }
+
+    /// Register a synchronous cancellation listener. Listeners run in
+    /// registration order after the winning reason is committed, mirroring
+    /// `AbortSignal` event dispatch closely enough for cross-token propagation.
+    /// The returned id can be removed when the owner settles.
+    pub fn on_cancel(&self, callback: impl Fn() + Send + Sync + 'static) -> u64 {
+        let mut callbacks = self
+            .inner
+            .callbacks
+            .lock()
+            .expect("cancellation callbacks poisoned");
+        callbacks.0 += 1;
+        let id = callbacks.0;
+        callbacks.1.push((id, Arc::new(callback)));
+        if self.is_cancelled() {
+            drop(callbacks);
+            if let Some((_, callback)) = self
+                .inner
+                .callbacks
+                .lock()
+                .expect("cancellation callbacks poisoned")
+                .1
+                .iter()
+                .find(|(listener, _)| *listener == id)
+                .cloned()
+            {
+                callback();
+            }
+        }
+        id
+    }
+
+    /// Remove one listener registered with [`Self::on_cancel`].
+    pub fn remove_cancel_listener(&self, id: u64) {
+        self.inner
+            .callbacks
+            .lock()
+            .expect("cancellation callbacks poisoned")
+            .1
+            .retain(|(listener, _)| *listener != id);
     }
 
     pub fn is_cancelled(&self) -> bool {
@@ -97,5 +152,21 @@ mod tests {
         assert!(!token.cancel("second"));
         assert_eq!(token.cancelled().await, "first");
         assert_eq!(token.reason().as_deref(), Some("first"));
+    }
+
+    #[test]
+    fn synchronous_listeners_propagate_in_order_and_can_be_removed() {
+        use std::sync::{Arc, Mutex};
+        let token = CancellationToken::new();
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let first_calls = Arc::clone(&calls);
+        token.on_cancel(move || first_calls.lock().expect("calls").push(1));
+        let removed_calls = Arc::clone(&calls);
+        let removed = token.on_cancel(move || removed_calls.lock().expect("calls").push(2));
+        let third_calls = Arc::clone(&calls);
+        token.on_cancel(move || third_calls.lock().expect("calls").push(3));
+        token.remove_cancel_listener(removed);
+        token.cancel("go");
+        assert_eq!(*calls.lock().expect("calls"), vec![1, 3]);
     }
 }

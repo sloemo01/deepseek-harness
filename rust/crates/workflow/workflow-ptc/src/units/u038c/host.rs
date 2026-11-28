@@ -490,7 +490,7 @@ struct RunState {
     policy: SandboxExecutionPolicy,
     cwd: Shared<BoxFuture<'static, Result<String, String>>>,
     result_tx: watch::Sender<Option<WorkflowResult>>,
-    signal_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
+    signal_listener: Mutex<Option<(CancellationToken, u64)>>,
 }
 
 impl RunState {
@@ -633,10 +633,23 @@ impl RunState {
     async fn child_result(&self, record: ChildRecord) -> Result<Value, String> {
         self.token.throw_if_aborted()?;
         let mut result = record.activation.result.clone();
+        // Once the source promise race is created, an already-settled child
+        // result has won even if cancellation fires before a later microtask
+        // observes it. Consume that readiness before racing cancellation.
+        if let Some(outcome) = result.clone().now_or_never() {
+            let result = outcome?;
+            let child = ChildResult {
+                output: result.output,
+                structured: result.structured,
+                stop_reason: result.stop_reason,
+            };
+            return serde_json::to_value(child).map_err(|error| error.to_string());
+        }
         let cancellation = self.token.clone();
         let result = tokio::select! {
-            outcome = &mut result => outcome?,
+            biased;
             reason = cancellation.cancelled() => return Err(reason),
+            outcome = &mut result => outcome?,
         };
         let child = ChildResult {
             output: result.output,
@@ -855,13 +868,13 @@ impl RunState {
             let mut mutable = self.mutable.lock().expect("workflow run state poisoned");
             mutable.terminal = true;
         }
-        if let Some(task) = self
-            .signal_task
+        if let Some((signal, listener)) = self
+            .signal_listener
             .lock()
-            .expect("signal task poisoned")
+            .expect("signal listener poisoned")
             .take()
         {
-            task.abort();
+            signal.remove_cancel_listener(listener);
         }
         self.token.cancel("workflow settled");
 
@@ -1024,20 +1037,22 @@ impl PtcWorkflowRun {
             policy,
             cwd,
             result_tx,
-            signal_task: Mutex::new(None),
+            signal_listener: Mutex::new(None),
         });
         if let Some(signal) = signal {
             if signal.is_cancelled() {
                 state.cancel_with_reason("workflow signal aborted");
             } else {
                 let weak = Arc::downgrade(&state);
-                let task = tokio::spawn(async move {
-                    signal.cancelled().await;
+                let listener = signal.on_cancel(move || {
                     if let Some(state) = weak.upgrade() {
                         state.cancel_with_reason("workflow signal aborted");
                     }
                 });
-                *state.signal_task.lock().expect("signal task poisoned") = Some(task);
+                *state
+                    .signal_listener
+                    .lock()
+                    .expect("signal listener poisoned") = Some((signal.clone(), listener));
             }
         }
         tokio::spawn({
