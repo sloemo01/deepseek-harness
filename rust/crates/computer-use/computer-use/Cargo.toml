@@ -7,3 +7,4 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-browser-use-browser-use = { path = "../../browser-use/browser-use" }
