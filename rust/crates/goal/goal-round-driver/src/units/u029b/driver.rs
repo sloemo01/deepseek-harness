@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 use std::future::Future;
+use std::panic::AssertUnwindSafe;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -15,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use super::content::{ContentBlock, MessageId};
 use dsh_prelude::anyhow::{self, Result};
 use dsh_prelude::async_trait;
-use dsh_prelude::futures::future::join_all;
+use dsh_prelude::futures::{FutureExt, future::join_all};
 use dsh_prelude::tokio;
 use dsh_prelude::tokio::sync::watch;
 use dsh_prelude::tokio::task::JoinHandle;
@@ -565,24 +566,37 @@ impl GoalRoundDriver {
 
         let driver = self.clone();
         let shared = state.clone();
+        let runner = {
+            let driver = driver.clone();
+            let shared = shared.clone();
+            async move {
+                loop {
+                    let again = {
+                        let locked = lock_state(&shared);
+                        locked.requested && !locked.stopping
+                    };
+                    if !again {
+                        break;
+                    }
+                    lock_state(&shared).requested = false;
+                    if let Err(error) = driver.drive_once(shared.clone()).await {
+                        let agent_id = lock_state(&shared).agent.id();
+                        driver.warn(format!(
+                            "goal-round-driver: driver failed for agent \"{agent_id}\": {}",
+                            render_thrown(&error)
+                        ));
+                        driver.disarm(&shared);
+                    }
+                }
+            }
+        };
         let task: BoxFuture<()> = Box::pin(async move {
-            loop {
-                let again = {
-                    let locked = lock_state(&shared);
-                    locked.requested && !locked.stopping
-                };
-                if !again {
-                    break;
-                }
-                lock_state(&shared).requested = false;
-                if let Err(error) = driver.drive_once(shared.clone()).await {
-                    let agent_id = lock_state(&shared).agent.id();
-                    driver.warn(format!(
-                        "goal-round-driver: driver failed for agent \"{agent_id}\": {}",
-                        render_thrown(&error)
-                    ));
-                    driver.disarm(&shared);
-                }
+            if AssertUnwindSafe(runner).catch_unwind().await.is_err() {
+                let agent_id = lock_state(&shared).agent.id();
+                driver.warn(format!(
+                    "goal-round-driver: driver task rejected for agent \"{agent_id}\": driver task panicked"
+                ));
+                driver.disarm(&shared);
             }
             lock_state(&shared).run = None;
             let restart = {

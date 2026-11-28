@@ -10,7 +10,7 @@ use super::model::GoalView;
 /// The objective is JSON-quoted exactly as in the TypeScript implementation so
 /// multiline or tag-like text remains one unambiguous data value inside the
 /// `<goal_round>` envelope.
-pub fn render_goal_round_prompt(goal: &GoalView, round: u32) -> Vec<ContentBlock> {
+pub fn render_goal_round_prompt(goal: &GoalView, round: u64) -> Vec<ContentBlock> {
     let objective = serde_json::to_string(&goal.objective).unwrap_or_else(|_| "\"\"".to_owned());
     vec![ContentBlock::Text {
         text: format!(

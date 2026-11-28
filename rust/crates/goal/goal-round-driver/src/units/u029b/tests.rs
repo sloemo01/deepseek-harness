@@ -244,7 +244,7 @@ impl DriverLogger for TestLogger {
     }
 }
 
-fn goal(rounds_started: u32, max_rounds: u32) -> GoalView {
+fn goal(rounds_started: u64, max_rounds: u64) -> GoalView {
     GoalView {
         id: "goal-1".into(),
         revision: 1,
@@ -377,6 +377,31 @@ fn structural_helpers_match_only_the_exact_positive_reservation() {
         }),
         &attempt
     ));
+}
+
+#[test]
+fn goal_message_serializes_exact_session_wire_shape() {
+    let message = UserMessage {
+        id: "message-1".into(),
+        content: vec![ContentBlock::Text {
+            text: "round".into(),
+        }],
+        source: MessageSource::Goal(GoalMessageSource {
+            goal_id: "goal-1".into(),
+            revision: 4,
+            round: 2,
+        }),
+        role: UserRole::User,
+    };
+    assert_eq!(
+        dsh_prelude::serde_json::to_value(&message).unwrap(),
+        dsh_prelude::serde_json::json!({
+            "id":"message-1",
+            "content":[{"type":"text","text":"round"}],
+            "source":{"kind":"goal","goalId":"goal-1","revision":4,"round":2},
+            "role":"user",
+        })
+    );
 }
 
 #[test]

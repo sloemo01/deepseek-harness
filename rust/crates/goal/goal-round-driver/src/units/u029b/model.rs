@@ -57,8 +57,8 @@ pub struct GoalView {
     pub phase: GoalPhase,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_reason: Option<GoalBlockReason>,
-    pub max_goal_rounds: u32,
-    pub rounds_started: u32,
+    pub max_goal_rounds: u64,
+    pub rounds_started: u64,
     pub created_at: u64,
     pub updated_at: u64,
     pub activation: GoalActivation,
@@ -70,7 +70,7 @@ pub struct GoalView {
 pub struct GoalMessageSource {
     pub goal_id: GoalId,
     pub revision: u64,
-    pub round: u32,
+    pub round: u64,
 }
 
 /// Merge-extensible producer attribution. Unknown producer kinds are retained
@@ -183,7 +183,7 @@ impl<'de> Deserialize<'de> for MessageSource {
                 Ok(Self::Goal(GoalMessageSource {
                     goal_id,
                     revision,
-                    round: round as u32,
+                    round,
                 }))
             }
             Some("model") => match (string("provider"), string("model")) {
@@ -245,7 +245,7 @@ pub fn create_user_message(content: Vec<ContentBlock>, source: MessageSource) ->
 pub struct RoundIdentity {
     pub goal_id: GoalId,
     pub revision: u64,
-    pub round: u32,
+    pub round: u64,
 }
 
 /// Whether a source identifies an automatic, positive-numbered goal round.
