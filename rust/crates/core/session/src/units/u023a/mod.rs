@@ -1,3 +1,753 @@
-//! Migration unit `u023a`.
+//! Full Session log runtime: append-only validation, surface derivation,
+//! fork seed construction, failed-step/open-turn repair, and tool history.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Ported from `packages/core/session/src/{index,surface,validation,repair,fork,request-header,tool-history,preparation}.ts`.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, RwLock};
+
+use dsh_core::events::{
+    EventEnvelope, EventError, Message, MessageRole, SESSION_FORMAT_VERSION, is_surface_event_type,
+    validate_event_sequence,
+};
+use dsh_core::ids::{SessionId, SessionLogOffset, SessionSeq};
+use dsh_core::session_header::{
+    SessionHeader, find_inherited_event_count, is_inherited_seed_marker,
+};
+use dsh_prelude::serde::{Deserialize, Serialize};
+use dsh_prelude::serde_json::{Map, Value, json};
+
+/// Error codes for session runtime operations.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SessionRuntimeError {
+    Validation(String),
+    ReentrantAppend,
+    ForkInsideOpenTurn { open_turn_start_seq: u64 },
+    ForkOutOfRange { boundary: u64, len: usize },
+    SessionAlreadyExists(String),
+    SessionNotFound(String),
+}
+
+impl std::fmt::Display for SessionRuntimeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Validation(msg) => write!(f, "session validation error: {msg}"),
+            Self::ReentrantAppend => {
+                write!(f, "reentrant Session::append during observer publication")
+            }
+            Self::ForkInsideOpenTurn {
+                open_turn_start_seq,
+            } => write!(
+                f,
+                "cannot fork inside an open turn started at seq {open_turn_start_seq}"
+            ),
+            Self::ForkOutOfRange { boundary, len } => {
+                write!(f, "fork boundary {boundary} exceeds session length {len}")
+            }
+            Self::SessionAlreadyExists(id) => write!(f, "session already exists: {id}"),
+            Self::SessionNotFound(id) => write!(f, "session not found: {id}"),
+        }
+    }
+}
+
+impl std::error::Error for SessionRuntimeError {}
+
+impl From<EventError> for SessionRuntimeError {
+    fn from(err: EventError) -> Self {
+        Self::Validation(err.to_string())
+    }
+}
+
+/// Input to `LiveSession::append` before `seq` and `time` assignment.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct SessionEventInput {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub data: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_op: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_event_seqs: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ignorable: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<i64>,
+}
+
+/// Canonical check for `request/header` payloads: forbids `system`, empty `tools: []`,
+/// and empty `adapterDefaults: {}`.
+pub fn validate_request_header_data(data: &Value) -> Result<(), SessionRuntimeError> {
+    let Some(obj) = data.as_object() else {
+        return Err(SessionRuntimeError::Validation(
+            "request/header data must be an object".into(),
+        ));
+    };
+    if obj.contains_key("system") {
+        return Err(SessionRuntimeError::Validation(
+            "request/header must not contain `system`".into(),
+        ));
+    }
+    if let Some(tools) = obj.get("tools")
+        && tools.as_array().is_some_and(Vec::is_empty)
+    {
+        return Err(SessionRuntimeError::Validation(
+            "request/header must omit empty `tools: []`".into(),
+        ));
+    }
+    if let Some(defaults) = obj.get("adapterDefaults")
+        && defaults.as_object().is_some_and(Map::is_empty)
+    {
+        return Err(SessionRuntimeError::Validation(
+            "request/header must omit empty `adapterDefaults: {}`".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Validate `tool/result` error consistency: `error` is only permitted when `isError == true`.
+pub fn validate_tool_result_data(data: &Value) -> Result<(), SessionRuntimeError> {
+    let Some(obj) = data.as_object() else {
+        return Err(SessionRuntimeError::Validation(
+            "tool/result data must be an object".into(),
+        ));
+    };
+    let is_error = obj.get("isError").and_then(Value::as_bool).unwrap_or(false);
+    if !is_error && obj.get("error").is_some_and(|v| !v.is_null()) {
+        return Err(SessionRuntimeError::Validation(
+            "tool/result.error is only allowed when isError is true".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Validate lossless JSON constraints (finite numbers, no `-0`).
+pub fn validate_lossless_json(value: &Value) -> Result<(), SessionRuntimeError> {
+    match value {
+        Value::Number(n) => {
+            if let Some(f) = n.as_f64() {
+                if !f.is_finite() {
+                    return Err(SessionRuntimeError::Validation(
+                        "non-finite number in session event".into(),
+                    ));
+                }
+                if f == 0.0 && f.is_sign_negative() {
+                    return Err(SessionRuntimeError::Validation(
+                        "negative zero (-0) is forbidden in session event".into(),
+                    ));
+                }
+            }
+            Ok(())
+        }
+        Value::Array(items) => {
+            for item in items {
+                validate_lossless_json(item)?;
+            }
+            Ok(())
+        }
+        Value::Object(map) => {
+            for v in map.values() {
+                validate_lossless_json(v)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Derive the active model-visible surface messages from an event slice.
+///
+/// Handles `"append"` and `{ "op": "replace", "startSeq": ..., "endSeq": ... }` shadowing,
+/// and omits empty `assistant/message` or empty `system/message` heads from model output.
+pub fn derive_messages(events: &[EventEnvelope]) -> Vec<Message> {
+    let mut nodes: Vec<(u64, Message)> = Vec::new();
+    for ev in events {
+        if !is_surface_event_type(&ev.kind) {
+            continue;
+        }
+        let Some(op) = &ev.surface_op else {
+            continue;
+        };
+        if let Some(obj) = op.as_object()
+            && obj.get("op").and_then(Value::as_str) == Some("replace")
+            && let (Some(start), Some(end)) = (
+                obj.get("startSeq").and_then(Value::as_u64),
+                obj.get("endSeq").and_then(Value::as_u64),
+            )
+        {
+            let lo = start.min(end);
+            let hi = start.max(end);
+            nodes.retain(|(seq, _)| *seq < lo || *seq > hi);
+        }
+        if let Some(msg) = project_event_to_message(ev) {
+            nodes.push((ev.seq.get(), msg));
+        }
+    }
+    nodes.into_iter().map(|(_, m)| m).collect()
+}
+
+fn project_event_to_message(ev: &EventEnvelope) -> Option<Message> {
+    let role = match ev.kind.as_str() {
+        "system/message" => MessageRole::System,
+        "developer/message" => MessageRole::Developer,
+        "user/message" => MessageRole::User,
+        "assistant/message" => MessageRole::Assistant,
+        "tool/result" => MessageRole::Tool,
+        _ => return None,
+    };
+    let content = ev
+        .data
+        .get("message")
+        .and_then(|m| m.get("content"))
+        .or_else(|| ev.data.get("content"))
+        .cloned()
+        .unwrap_or_else(|| ev.data.clone());
+    if matches!(role, MessageRole::Assistant | MessageRole::System)
+        && content.as_array().is_some_and(Vec::is_empty)
+    {
+        return None;
+    }
+    let name = ev
+        .data
+        .get("name")
+        .or_else(|| ev.data.get("callId"))
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned);
+    Some(Message {
+        role,
+        content,
+        name,
+    })
+}
+
+/// Summary of tool calls and their matching results in a session log.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ToolHistory {
+    pub calls: HashMap<String, u64>,
+    pub results: HashMap<String, u64>,
+}
+
+impl ToolHistory {
+    pub fn from_events(events: &[EventEnvelope]) -> Self {
+        let mut hist = Self::default();
+        for ev in events {
+            match ev.kind.as_str() {
+                "tool/call" => {
+                    if let Some(id) = ev.data.get("callId").and_then(Value::as_str) {
+                        hist.calls.insert(id.to_owned(), ev.seq.get());
+                    }
+                }
+                "tool/result" => {
+                    if let Some(id) = ev.data.get("callId").and_then(Value::as_str) {
+                        hist.results.insert(id.to_owned(), ev.seq.get());
+                    }
+                }
+                _ => {}
+            }
+        }
+        hist
+    }
+
+    pub fn unanswered_calls(&self) -> Vec<String> {
+        let mut missing: Vec<String> = self
+            .calls
+            .keys()
+            .filter(|id| !self.results.contains_key(*id))
+            .cloned()
+            .collect();
+        missing.sort();
+        missing
+    }
+}
+
+/// Synthesize repair events for an open turn / unanswered tool calls on resume or crash recovery.
+pub fn build_open_turn_repair_events(
+    events: &[EventEnvelope],
+    now_ms: i64,
+) -> Vec<SessionEventInput> {
+    let mut open_turn: Option<u64> = None;
+    let mut open_step: Option<(u64, u64)> = None;
+    for ev in events {
+        match ev.kind.as_str() {
+            "turn/start" => {
+                open_turn = ev.data.get("turn").and_then(Value::as_u64).or(Some(1));
+            }
+            "turn/end" => {
+                open_turn = None;
+                open_step = None;
+            }
+            "step/start" => {
+                let t = ev.data.get("turn").and_then(Value::as_u64).unwrap_or(1);
+                let s = ev.data.get("step").and_then(Value::as_u64).unwrap_or(1);
+                open_step = Some((t, s));
+            }
+            "step/end" => {
+                open_step = None;
+            }
+            _ => {}
+        }
+    }
+
+    let Some(turn) = open_turn else {
+        return Vec::new();
+    };
+
+    let mut repair = Vec::new();
+    let hist = ToolHistory::from_events(events);
+    for call_id in hist.unanswered_calls() {
+        repair.push(SessionEventInput {
+            kind: "tool/result".into(),
+            data: json!({
+                "callId": call_id,
+                "isError": true,
+                "content": [{ "type": "text", "text": "Tool execution was interrupted. Its outcome is unknown." }],
+                "error": {
+                    "message": "Tool execution was interrupted. Its outcome is unknown.",
+                    "info": { "code": "TOOL_OUTCOME_UNKNOWN" }
+                }
+            }),
+            surface_op: Some(json!("append")),
+            source_event_seqs: None,
+            ignorable: None,
+            time: Some(now_ms),
+        });
+    }
+    if let Some((t, s)) = open_step {
+        repair.push(SessionEventInput {
+            kind: "step/end".into(),
+            data: json!({ "turn": t, "step": s }),
+            surface_op: None,
+            source_event_seqs: None,
+            ignorable: None,
+            time: Some(now_ms),
+        });
+    }
+    repair.push(SessionEventInput {
+        kind: "turn/end".into(),
+        data: json!({ "turn": turn, "reason": { "kind": "interrupted" } }),
+        surface_op: None,
+        source_event_seqs: None,
+        ignorable: None,
+        time: Some(now_ms),
+    });
+    repair
+}
+
+/// Build the forked child header and seeded event log from `source_events[..boundary]`.
+///
+/// Rejects boundaries that end inside an open turn.
+pub fn build_fork_seed(
+    source_header: &SessionHeader,
+    source_events: &[EventEnvelope],
+    boundary: Option<usize>,
+    child_id: SessionId,
+    now_ms: i64,
+) -> Result<(SessionHeader, Vec<EventEnvelope>), SessionRuntimeError> {
+    let cut = boundary.unwrap_or(source_events.len());
+    if cut > source_events.len() {
+        return Err(SessionRuntimeError::ForkOutOfRange {
+            boundary: cut as u64,
+            len: source_events.len(),
+        });
+    }
+    let mut open_turn_start: Option<u64> = None;
+    for ev in &source_events[..cut] {
+        match ev.kind.as_str() {
+            "turn/start" => open_turn_start = Some(ev.seq.get()),
+            "turn/end" => open_turn_start = None,
+            _ => {}
+        }
+    }
+    if let Some(open_seq) = open_turn_start {
+        return Err(SessionRuntimeError::ForkInsideOpenTurn {
+            open_turn_start_seq: open_seq,
+        });
+    }
+
+    let mut seeded = source_events[..cut].to_vec();
+    let seq = SessionSeq::try_from(seeded.len() as u64)
+        .map_err(|e| SessionRuntimeError::Validation(e.to_owned()))?;
+    seeded.push(EventEnvelope {
+        kind: "session/end-seed".into(),
+        seq,
+        time: now_ms,
+        data: json!({ "inherited": true }),
+        surface_op: None,
+        source_event_seqs: None,
+        ignorable: None,
+    });
+
+    let child_header = SessionHeader {
+        version: SESSION_FORMAT_VERSION,
+        id: child_id,
+        created_at: now_ms.max(0) as u64,
+        is_seeded: true,
+        cwd: source_header.cwd.clone(),
+        parent_session: Some(source_header.id.clone()),
+        origin: source_header.origin,
+        delegation_depth: source_header.delegation_depth,
+        agent_preset: source_header.agent_preset.clone(),
+    };
+    Ok((child_header, seeded))
+}
+
+type SessionObserver = Arc<dyn Fn(&EventEnvelope) + Send + Sync>;
+
+struct SessionInner {
+    header: SessionHeader,
+    events: Vec<EventEnvelope>,
+    cached_messages: Option<Vec<Message>>,
+    publishing: bool,
+    observers: Vec<(u64, SessionObserver)>,
+    next_observer_id: u64,
+}
+
+/// Live in-memory append-only Session log with synchronous validation and observer publication.
+#[derive(Clone)]
+pub struct LiveSession {
+    inner: Arc<RwLock<SessionInner>>,
+}
+
+impl LiveSession {
+    pub fn new(
+        header: SessionHeader,
+        seed_events: Vec<EventEnvelope>,
+    ) -> Result<Self, SessionRuntimeError> {
+        let zero = SessionSeq::try_from(0).expect("0 is valid seq");
+        validate_event_sequence(&seed_events, zero)?;
+        Ok(Self {
+            inner: Arc::new(RwLock::new(SessionInner {
+                header,
+                events: seed_events,
+                cached_messages: None,
+                publishing: false,
+                observers: Vec::new(),
+                next_observer_id: 1,
+            })),
+        })
+    }
+
+    pub fn id(&self) -> SessionId {
+        self.inner
+            .read()
+            .expect("session lock poisoned")
+            .header
+            .id
+            .clone()
+    }
+
+    pub fn header(&self) -> SessionHeader {
+        self.inner
+            .read()
+            .expect("session lock poisoned")
+            .header
+            .clone()
+    }
+
+    pub fn len(&self) -> usize {
+        self.inner
+            .read()
+            .expect("session lock poisoned")
+            .events
+            .len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    pub fn events(&self) -> Vec<EventEnvelope> {
+        self.inner
+            .read()
+            .expect("session lock poisoned")
+            .events
+            .clone()
+    }
+
+    pub fn inherited_event_count(&self) -> SessionLogOffset {
+        let guard = self.inner.read().expect("session lock poisoned");
+        find_inherited_event_count(&guard.events)
+    }
+
+    pub fn observe(&self, cb: SessionObserver) -> u64 {
+        let mut guard = self.inner.write().expect("session lock poisoned");
+        let id = guard.next_observer_id;
+        guard.next_observer_id += 1;
+        guard.observers.push((id, cb));
+        id
+    }
+
+    pub fn unobserve(&self, observer_id: u64) {
+        let mut guard = self.inner.write().expect("session lock poisoned");
+        guard.observers.retain(|(id, _)| *id != observer_id);
+    }
+
+    /// Validate all inputs synchronously before mutating, append atomically, and notify observers.
+    pub fn append_many(
+        &self,
+        inputs: &[SessionEventInput],
+    ) -> Result<Vec<EventEnvelope>, SessionRuntimeError> {
+        let now_ms = dsh_prelude::chrono::Utc::now().timestamp_millis();
+        let (committed, observers) = {
+            let mut guard = self.inner.write().expect("session lock poisoned");
+            if guard.publishing {
+                return Err(SessionRuntimeError::ReentrantAppend);
+            }
+            let base_seq = guard.events.len() as u64;
+            let mut staged = Vec::with_capacity(inputs.len());
+            for (idx, input) in inputs.iter().enumerate() {
+                validate_lossless_json(&input.data)?;
+                let is_surface = is_surface_event_type(&input.kind);
+                if is_surface && input.surface_op.is_none() {
+                    return Err(SessionRuntimeError::Validation(format!(
+                        "surface event {} requires surfaceOp",
+                        input.kind
+                    )));
+                }
+                if !is_surface && (input.surface_op.is_some() || input.source_event_seqs.is_some())
+                {
+                    return Err(SessionRuntimeError::Validation(format!(
+                        "non-surface event {} forbids surfaceOp/sourceEventSeqs",
+                        input.kind
+                    )));
+                }
+                if input.kind == "assistant/message" && input.source_event_seqs.is_some() {
+                    return Err(SessionRuntimeError::Validation(
+                        "assistant/message forbids sourceEventSeqs".into(),
+                    ));
+                }
+                if input.kind == "request/header" {
+                    validate_request_header_data(&input.data)?;
+                }
+                if input.kind == "tool/result" {
+                    validate_tool_result_data(&input.data)?;
+                }
+                let seq = SessionSeq::try_from(base_seq + idx as u64)
+                    .map_err(|e| SessionRuntimeError::Validation(e.to_owned()))?;
+                staged.push(EventEnvelope {
+                    kind: input.kind.clone(),
+                    seq,
+                    time: input.time.unwrap_or(now_ms),
+                    data: input.data.clone(),
+                    surface_op: input.surface_op.clone(),
+                    source_event_seqs: input.source_event_seqs.clone(),
+                    ignorable: input.ignorable,
+                });
+            }
+            guard.events.extend(staged.iter().cloned());
+            guard.cached_messages = None;
+            guard.publishing = true;
+            let obs: Vec<SessionObserver> =
+                guard.observers.iter().map(|(_, f)| f.clone()).collect();
+            (staged, obs)
+        };
+
+        for ev in &committed {
+            for obs in &observers {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| obs(ev)));
+            }
+        }
+        self.inner
+            .write()
+            .expect("session lock poisoned")
+            .publishing = false;
+        Ok(committed)
+    }
+
+    pub fn append(&self, input: SessionEventInput) -> Result<EventEnvelope, SessionRuntimeError> {
+        let mut out = self.append_many(&[input])?;
+        Ok(out.remove(0))
+    }
+
+    pub fn derive_messages(&self) -> Vec<Message> {
+        let mut guard = self.inner.write().expect("session lock poisoned");
+        if let Some(cached) = &guard.cached_messages {
+            return cached.clone();
+        }
+        let derived = derive_messages(&guard.events);
+        guard.cached_messages = Some(derived.clone());
+        derived
+    }
+
+    pub fn fork(
+        &self,
+        boundary: Option<usize>,
+        child_id: SessionId,
+    ) -> Result<LiveSession, SessionRuntimeError> {
+        let now_ms = dsh_prelude::chrono::Utc::now().timestamp_millis();
+        let (header, events) = {
+            let guard = self.inner.read().expect("session lock poisoned");
+            (guard.header.clone(), guard.events.clone())
+        };
+        let (child_header, child_events) =
+            build_fork_seed(&header, &events, boundary, child_id, now_ms)?;
+        LiveSession::new(child_header, child_events)
+    }
+}
+
+/// Active in-memory registry of live Sessions (`ctx.sessions`).
+#[derive(Clone, Default)]
+pub struct SessionStore {
+    sessions: Arc<RwLock<HashMap<SessionId, LiveSession>>>,
+}
+
+impl SessionStore {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn register(&self, session: LiveSession) -> Result<(), SessionRuntimeError> {
+        let id = session.id();
+        let mut guard = self.sessions.write().expect("session store lock poisoned");
+        if guard.contains_key(&id) {
+            return Err(SessionRuntimeError::SessionAlreadyExists(id.0));
+        }
+        guard.insert(id, session);
+        Ok(())
+    }
+
+    pub fn get(&self, id: &SessionId) -> Option<LiveSession> {
+        self.sessions
+            .read()
+            .expect("session store lock poisoned")
+            .get(id)
+            .cloned()
+    }
+
+    pub fn remove(&self, id: &SessionId) -> Option<LiveSession> {
+        self.sessions
+            .write()
+            .expect("session store lock poisoned")
+            .remove(id)
+    }
+
+    pub fn list_ids(&self) -> Vec<SessionId> {
+        self.sessions
+            .read()
+            .expect("session store lock poisoned")
+            .keys()
+            .cloned()
+            .collect()
+    }
+
+    pub fn fork(
+        &self,
+        source_id: &SessionId,
+        boundary: Option<usize>,
+        child_id: SessionId,
+    ) -> Result<LiveSession, SessionRuntimeError> {
+        let src = self
+            .get(source_id)
+            .ok_or_else(|| SessionRuntimeError::SessionNotFound(source_id.0.clone()))?;
+        let child = src.fork(boundary, child_id)?;
+        let _ = is_inherited_seed_marker(&child.events()[child.len() - 1]);
+        self.register(child.clone())?;
+        Ok(child)
+    }
+}
+
+/// Collect unique event types observed in a log for diagnostics.
+pub fn distinct_event_types(events: &[EventEnvelope]) -> HashSet<String> {
+    events.iter().map(|e| e.kind.clone()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_header(id: &str) -> SessionHeader {
+        SessionHeader {
+            version: SESSION_FORMAT_VERSION,
+            id: SessionId::from(id),
+            created_at: 1_700_000_000_000,
+            is_seeded: false,
+            cwd: Some("/tmp".into()),
+            parent_session: None,
+            origin: None,
+            delegation_depth: Some(0),
+            agent_preset: None,
+        }
+    }
+
+    #[test]
+    fn append_validates_surface_and_derives_with_compaction_replace() {
+        let sess = LiveSession::new(test_header("s1"), vec![]).unwrap();
+        let err = sess.append(SessionEventInput {
+            kind: "user/message".into(),
+            data: json!({ "content": [{ "type": "text", "text": "hi" }] }),
+            surface_op: None,
+            source_event_seqs: None,
+            ignorable: None,
+            time: Some(1),
+        });
+        assert!(err.is_err());
+        assert_eq!(sess.len(), 0);
+
+        sess.append(SessionEventInput {
+            kind: "user/message".into(),
+            data: json!({ "content": [{ "type": "text", "text": "first" }] }),
+            surface_op: Some(json!("append")),
+            source_event_seqs: None,
+            ignorable: None,
+            time: Some(1),
+        })
+        .unwrap();
+        sess.append(SessionEventInput {
+            kind: "user/message".into(),
+            data: json!({ "content": [{ "type": "text", "text": "summary" }] }),
+            surface_op: Some(json!({ "op": "replace", "startSeq": 0, "endSeq": 0 })),
+            source_event_seqs: Some(json!([0])),
+            ignorable: None,
+            time: Some(2),
+        })
+        .unwrap();
+
+        let msgs = sess.derive_messages();
+        assert_eq!(msgs.len(), 1);
+        assert_eq!(msgs[0].content[0]["text"], "summary");
+    }
+
+    #[test]
+    fn fork_rejects_open_turn_and_repair_closes_unanswered_calls() {
+        let sess = LiveSession::new(test_header("s2"), vec![]).unwrap();
+        sess.append_many(&[
+            SessionEventInput {
+                kind: "turn/start".into(),
+                data: json!({ "turn": 1 }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: Some(10),
+            },
+            SessionEventInput {
+                kind: "tool/call".into(),
+                data: json!({ "callId": "tc1", "name": "bash", "arguments": "{}" }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: Some(11),
+            },
+        ])
+        .unwrap();
+
+        assert!(matches!(
+            sess.fork(None, SessionId::from("child")),
+            Err(SessionRuntimeError::ForkInsideOpenTurn { .. })
+        ));
+
+        let repairs = build_open_turn_repair_events(&sess.events(), 20);
+        assert_eq!(repairs.len(), 2);
+        assert_eq!(repairs[0].kind, "tool/result");
+        assert_eq!(
+            repairs[0].data["error"]["info"]["code"],
+            "TOOL_OUTCOME_UNKNOWN"
+        );
+        assert_eq!(repairs[1].kind, "turn/end");
+        assert_eq!(repairs[1].data["reason"]["kind"], "interrupted");
+
+        sess.append_many(&repairs).unwrap();
+        let forked = sess.fork(None, SessionId::from("child")).unwrap();
+        assert!(forked.header().is_seeded);
+        assert_eq!(forked.inherited_event_count().get(), 4);
+    }
+}
