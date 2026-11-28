@@ -905,26 +905,27 @@ impl HarnessShell {
                 for segment in &declaration.settings_path {
                     profile = profile.and_then(|profile| profile.get(segment));
                 }
-                let explicit = profile
+                let key_ref = profile
                     .and_then(|profile| profile.get("apiKeyEnv"))
                     .and_then(Value::as_str)
                     .filter(|reference| !reference.is_empty())
                     .map(str::to_owned);
-                let key_ref = explicit.unwrap_or_else(|| derive_key_ref(&declaration.provider));
-                let credential =
-                    self.credential_descriptions
-                        .get(&key_ref)
-                        .map(|info| OnboardingCredential {
-                            configured: info.configured,
-                            writable: info.writable,
-                        });
+                let lookup_ref = key_ref
+                    .clone()
+                    .unwrap_or_else(|| derive_key_ref(&declaration.provider));
+                let credential = self.credential_descriptions.get(&lookup_ref).map(|info| {
+                    OnboardingCredential {
+                        configured: info.configured,
+                        writable: info.writable,
+                    }
+                });
                 rows.push(OnboardingProvider {
                     provider: declaration.provider.clone(),
                     settings_ns: declaration.settings_ns.clone(),
                     settings_path: declaration.settings_path.clone(),
                     active: active.contains(&declaration.provider),
                     account_available,
-                    key_ref: Some(key_ref),
+                    key_ref,
                     credential,
                 });
             }
@@ -972,7 +973,11 @@ impl HarnessShell {
         let missing = rows
             .iter()
             .filter(|row| row.credential.is_none())
-            .map(|row| row.key_ref.clone())
+            .map(|row| {
+                row.key_ref
+                    .clone()
+                    .unwrap_or_else(|| derive_key_ref(&row.provider))
+            })
             .collect::<Vec<_>>();
         if !missing.is_empty() && !self.credential_describe_loading {
             self.credential_describe_loading = true;
