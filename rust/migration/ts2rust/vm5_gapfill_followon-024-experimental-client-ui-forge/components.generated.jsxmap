@@ -1,0 +1,1013 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx
+{
+  "type": "element",
+  "tag": "Button",
+  "props": {
+    "size": "\"sm\"",
+    "variant": "\"outline\"",
+    "aria-label": "{t('signin.copy')}",
+    "onClick": "{() => { copyText(command) }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('signin.copyShort')"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx
+{
+  "type": "element",
+  "tag": "ReasonButton",
+  "props": {
+    "reason": "{readiness.message}",
+    "label": "{t('reason.show')}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "data-row-part": "\"content\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "MarqueeText",
+      "props": {
+        "ref": "{titleRef}",
+        "className": "{css.statusTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(unavailable ? 'signin.unavailable' : 'signin.title', { host })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "role": "\"status\"",
+    "data-session-panel-row": "\"\"",
+    "data-forge-signin": "{readiness.state}",
+    "...marquee": "spread"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"body\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"icon\"",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconWarningTriangleOutlineRegular",
+              "props": {
+                "size": "{16}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "command === undefined ? title : (\n          <span data-row-part=\"lines\">\n            {title}\n            <span data-row-part=\"detail\"><MarqueeText ref={commandRef} className={css.signinCommand}>{command}</MarqueeText></span>\n          </span>\n        )"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "trailing !== undefined && <span data-row-part=\"trailing\">{trailing}</span>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.cards}",
+    "data-forge-panel": "\"\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "signIn !== null && <SignInRow need={signIn} copyText={copyText} t={t} />"
+    },
+    {
+      "type": "expression",
+      "text": "shown.length > 0 && (\n        // Moving between cards swaps their hover cards without another dwell.\n        <HoverCardGroup>\n          <ul className={css.list}>\n            {shown.map(entry => (\n              <ChangeRequestCard\n                key={entry.url}\n                entry={entry}\n                expanded={expanded(entry.url)}\n                onToggle={() => { toggle(entry.url) }}\n                now={now}\n                actions={actions}\n                locale={locale}\n                t={t}\n              />\n            ))}\n          </ul>\n        </HoverCardGroup>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "foldable && renderFactorySlot('conversation.session.panel.fold', {\n        expanded: unfolded,\n        label,\n        name: t('fold.name', { label }),\n        onToggle: () => { store.unfoldedSet(!unfolded) },\n      })"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.count}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "count"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/EnvironmentRows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.envRow}",
+    "data-session-panel-row": "\"\"",
+    "data-forge-checkout": "\"\"",
+    "data-failed": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"body\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"icon\"",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconWarningTriangleOutlineRegular",
+              "props": {
+                "size": "{16}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"content\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.envName}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('checkout.failed')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"trailing\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "ReasonButton",
+          "props": {
+            "reason": "{state.checkout.message}",
+            "label": "{t('reason.show')}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/EnvironmentRows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "...getTriggerProps(target)": "spread",
+    "className": "{css.envRow}",
+    "data-session-panel-row": "\"\"",
+    "data-forge-checkout": "\"\"",
+    "data-missing": "{label.missing ? '' : undefined}",
+    "...marquee": "spread"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"body\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"icon\"",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "label.missing ? <IconWarningTriangleOutlineRegular size={16} /> : <IconBranchOutlineRegular size={16} />"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"content\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{label.tooltip}",
+                "side": "\"left\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "MarqueeText",
+                  "props": {
+                    "ref": "{nameRef}",
+                    "className": "{css.envName}",
+                    "tabIndex": "{0}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"trailing\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.envNote}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "label.kind"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "label.missing && (\n          <Button\n            size=\"sm\"\n            variant=\"outline\"\n            disabled={state.worktree.restoration !== null}\n            icon={state.worktree.restoration === null ? undefined : <StateDot state=\"ongoing\" size={14} />}\n            onClick={restore}\n          >\n            {t('checkout.restore')}\n          </Button>\n        )"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "!label.missing && (\n        <span data-row-part=\"menu\">\n          {renderFactorySlot('contextMenu.button', {\n            target,\n            label: t(label.worktree ? 'checkout.worktreeActions' : 'checkout.projectActions'),\n          })}\n        </span>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/EnvironmentRows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.envRow}",
+    "role": "\"status\"",
+    "data-session-panel-row": "\"\"",
+    "data-forge-connection": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"body\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"icon\"",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconWarningTriangleOutlineRegular",
+              "props": {
+                "size": "{16}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"lines\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"content\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.statusTitle}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('connection.title')"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"detail\""
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('connection.detail')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"trailing\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "size": "\"sm\"",
+            "variant": "\"outline\"",
+            "onClick": "{reconnect}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('retry')"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/EnvironmentRows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.envRow}",
+    "data-session-panel-row": "\"\"",
+    "data-forge-local": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "data-row-part": "\"body\"",
+        "aria-label": "{t('changes.local.viewAria', { count, added: additions, deleted: deletions })}",
+        "onClick": "{view}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"icon\"",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconFilesDiffOutlineRegular",
+              "props": {
+                "size": "{16}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"content\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('changes.local.summary', { count })"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"trailing\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.diff}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.added}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "`+${String(additions)}`"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.deleted}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "`−${String(deletions)}`"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"menu\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Menu",
+          "props": {
+            "open": "{open}",
+            "onClose": "{() => { setOpen(false) }}",
+            "portal": "true",
+            "align": "\"end\"",
+            "anchor": "{(\n            <button\n              type=\"button\"\n              aria-label={t('changes.local.actions')}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              onClick={() => { setOpen(!open) }}\n            >\n              <IconEllipsisOutlineRegular />\n            </button>\n          )}",
+            "items": "{[\n            { id: 'view', label: t('change.viewChanges') },\n            ...creatable ? [{ id: 'create', label: t('changes.local.create') }] : [],\n          ]}",
+            "onSelect": "{(id) => {\n            setOpen(false)\n            if (id === 'create') createChangeRequest()\n            else view()\n          }}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewControls.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{group}",
+    "role": "\"radiogroup\"",
+    "aria-label": "{label}",
+    "className": "{css.segmented}",
+    "data-sizing": "{sizing}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "segments.map((segment) => {\n        const button = (\n          <button type=\"button\" role=\"radio\" className={css.segment} aria-checked={value === segment.value}\n            disabled={segment.disabledTip !== null} tabIndex={value === segment.value ? 0 : -1} data-segment={segment.value}\n            onKeyDown={move} onClick={() => { choose(segment.value) }}>\n            <span className={css.segmentLabel}>{segment.label}</span>\n            <span className={counted ? css.count : css.hiddenCount}>{segment.count ?? ''}</span>\n          </button>\n        )\n        const tip = segment.disabledTip ?? (counted || segment.count === null ? null : `${segment.label} ${String(segment.count)}`)\n        // Every segment keeps its Tooltip, disabled without hover text, so showing or hiding the counts keeps the\n        // button mounted and the focus on it.\n        return <Tooltip key={segment.value} label={tip ?? segment.label} side=\"bottom\" delayMs={500} disabled={tip === null}>{button}</Tooltip>\n      })"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewControls.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{root}",
+    "className": "{css.lensFit}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "SegmentedChoice",
+      "props": {
+        "label": "{t('lens.aria')}",
+        "value": "{lens}",
+        "choose": "{choose}",
+        "segments": "{segments}",
+        "sizing": "\"content\"",
+        "counted": "{counted}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.measures}",
+        "aria-hidden": "\"true\"",
+        "...{ inert: '' }": "spread"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "ref": "{withCounts}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "SegmentedChoice",
+              "props": {
+                "label": "\"\"",
+                "value": "{lens}",
+                "choose": "{choose}",
+                "segments": "{segments}",
+                "sizing": "\"content\""
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "ref": "{labelsOnly}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "SegmentedChoice",
+              "props": {
+                "label": "\"\"",
+                "value": "{lens}",
+                "choose": "{choose}",
+                "segments": "{segments}",
+                "sizing": "\"content\"",
+                "counted": "{false}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewControls.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.menuRow}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(LENS_LABEL[item])"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.count}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "disabled ? '' : counts[item]"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewControls.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{visible && open}",
+    "portal": "true",
+    "dense": "true",
+    "align": "\"start\"",
+    "autoFocus": "true",
+    "selectedId": "{lens}",
+    "items": "{items}",
+    "onClose": "{() => { setOpen(false) }}",
+    "onSelect": "{(id) => {\n        setOpen(false)\n        choose(id as ChangesLens)\n      }}",
+    "anchor": "{(\n        <button type=\"button\" className={css.trigger} aria-haspopup=\"menu\" aria-expanded={visible && open}\n          aria-label={t('lens.menuAria', { lens: t(LENS_LABEL[lens]) })} data-forge-lens-menu={lens}\n          onClick={() => { setOpen(value => !value) }}>\n          {t(LENS_LABEL[lens])}\n          <IconChevronDownOutlineRegular size={12} />\n        </button>\n      )}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewControls.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{t('tests.hideHint')}",
+    "side": "\"bottom\"",
+    "delayMs": "{500}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "element",
+      "tag": "label",
+      "props": {
+        "className": "{css.switch}",
+        "data-forge-hide-tests": "\"\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Switch",
+          "props": {
+            "checked": "{hidden}",
+            "label": "{t('tests.hide')}",
+            "onChange": "{toggle}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.switchLabel}",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('tests.hide')"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewControls.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.progress}",
+    "role": "\"progressbar\"",
+    "aria-label": "{t('viewed.progressAria')}",
+    "aria-valuemin": "{0}",
+    "aria-valuemax": "{total}",
+    "aria-valuenow": "{viewed}",
+    "aria-valuetext": "{label}",
+    "data-forge-viewed-progress": "{`${viewed}/${total}`}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "svg",
+      "props": {
+        "className": "{css.ring}",
+        "viewBox": "\"0 0 14 14\"",
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "circle",
+          "props": {
+            "className": "{css.ringTrack}",
+            "cx": "\"7\"",
+            "cy": "\"7\"",
+            "r": "{RING_RADIUS}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "circle",
+          "props": {
+            "className": "{css.ringFill}",
+            "cx": "\"7\"",
+            "cy": "\"7\"",
+            "r": "{RING_RADIUS}",
+            "strokeDasharray": "{`${(viewed / total) * circumference} ${circumference}`}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.progressForm}",
+        "data-forge-progress": "\"full\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "label"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.progressForm}",
+        "data-forge-progress": "\"compact\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('viewed.count', counts)"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/WorktreeToggle.tsx
+{
+  "type": "element",
+  "tag": "MenuItemButton",
+  "props": {
+    "key": "{branch.ref}",
+    "icon": "{<IconBranchOutlineRegular size={14} />}",
+    "current": "{selected}",
+    "onSelect": "{() => { pick(branch.ref) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.option}",
+        "data-forge-worktree-base": "{branch.ref}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.optionName}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "parts.prefix !== '' && <span className={css.remotePrefix}>{parts.prefix}</span>"
+            },
+            {
+              "type": "expression",
+              "text": "parts.rest"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "tag !== undefined && <span className={css.tag}>{tag}</span>"
+        },
+        {
+          "type": "expression",
+          "text": "selected && <IconCheckOutlineRegular size={14} className={css.check} />"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/WorktreeToggle.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "pinned.length > 0 && <div role=\"group\" aria-label={t('worktree.pinned')}><BranchRows rows={pinned} chosen={chosen} pick={pick} /></div>"
+    },
+    {
+      "type": "expression",
+      "text": "local.length > 0 && (\n      <div role=\"group\" aria-label={t('diff.base.local')}>\n        <div className={css.groupLabel} role=\"presentation\">{t('diff.base.local')}</div>\n        <BranchRows rows={local} chosen={chosen} pick={pick} />\n      </div>\n    )"
+    },
+    {
+      "type": "expression",
+      "text": "remotes.map(remote => (\n      <div key={remote.name} role=\"group\" aria-label={t('worktree.remoteGroup', { remote: remote.name })}>\n        <div className={css.groupLabel} role=\"presentation\">\n          <span className={css.groupName}>{t('worktree.remoteGroup', { remote: remote.name })}</span>\n          {remote.repository !== null && <span className={css.groupRepository}>{remote.repository}</span>}\n        </div>\n        <BranchRows rows={remote.rows} chosen={chosen} pick={pick} />\n      </div>\n    ))"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/WorktreeToggle.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "side": "\"bottom\"",
+    "align": "\"end\"",
+    "portal": "true",
+    "dense": "true",
+    "className": "{css.anchor}",
+    "listClassName": "{css.menu}",
+    "onClose": "{close}",
+    "search": "{{ label: t('diff.base.search'), value: query, onChange: setQuery, skipAutoFocusOnTouch: true }}",
+    "footer": "{[{\n        id: NAME_ENTRY,\n        icon: name === null ? <IconPlusOutlineRegular size={14} /> : <IconEditOutlineRegular size={14} />,\n        label: (\n          <span className={css.option} data-forge-worktree-name-entry=\"\">\n            <span className={css.footerLabel}>{t(name === null ? 'worktree.name.add' : 'worktree.name.label')}</span>\n            <span className={clsx(css.footerValue, name !== null && css.footerName)}>{name ?? t('worktree.name.auto')}</span>\n          </span>\n        ),\n      }]}",
+    "onSelect": "{() => { close(); nameBranch() }}",
+    "anchor": "{\n        <Tooltip label={label} side=\"bottom\" portal delayMs={500}>\n          <button type=\"button\" className={clsx(css.base, name !== null && css.named)} aria-haspopup=\"menu\" aria-expanded={open} aria-label={label}\n            data-forge-base-branch=\"\" disabled={held} onClick={() => { if (open) close(); else setOpen(true) }}>\n            {name === null\n              ? <span className={css.baseLabel}>{baseText}</span>\n              : <><span className={css.nameLabel}>{name}</span><span className={css.fromLabel}>{` · ${baseText}`}</span></>}\n            <IconChevronDownOutlineRegular size={12} className={clsx(css.chevron, open && css.chevronOpen)} />\n          </button>\n        </Tooltip>\n      }"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.menuRoot}",
+        "data-forge-worktree-menu": "\"\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.rows}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "body"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/WorktreeToggle.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.root}",
+    "data-forge-worktree": "\"\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "requested && usable ? (\n        <WorktreeMenu from={from} name={name} held={held} bases={bases} t={t}\n          choose={(ref) => { void request(ref, name) }} nameBranch={() => { setNaming(true) }} />\n      ) : (\n        <Tooltip label={branchTip} side=\"bottom\" portal openOnClick>\n          <button type=\"button\" className={css.current} aria-label={branchTip}\n            data-forge-current-branch={requested ? undefined : ''} data-forge-base-branch={requested ? '' : undefined}>\n            <IconBranchOutlineRegular size={14} />\n            <span className={css.baseLabel}>{branchText}</span>\n          </button>\n        </Tooltip>\n      )"
+    },
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{option.blocker === null ? t('worktree.hint') : t(`worktree.blocked.${option.blocker}`)}",
+        "side": "\"bottom\"",
+        "delayMs": "{500}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "label",
+          "props": {
+            "className": "{css.toggle}",
+            "data-disabled": "{disabled ? '' : undefined}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "input",
+              "props": {
+                "type": "\"checkbox\"",
+                "className": "{css.checkbox}",
+                "checked": "{requested}",
+                "disabled": "{disabled}",
+                "onChange": "{(event) => { change(event.currentTarget.checked) }}"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "t('worktree.label')"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "naming && requested && (\n        <WorktreeNameDialog mode=\"name\" initial={name ?? state.worktree.namePrefix} prefix={state.worktree.namePrefix} from={from}\n          named={name !== null} submit={next => request(from, next)} close={() => { setNaming(false) }} t={t} />\n      )"
+    }
+  ]
+}

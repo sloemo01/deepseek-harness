@@ -1,0 +1,3454 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:37:27.019Z",
+  "fileCount": 5,
+  "files": [
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx",
+      "bytes": 10831,
+      "lines": 235,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useCallback",
+                "local": "useCallback"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "HoverCardGroup",
+                "local": "HoverCardGroup"
+              },
+              {
+                "imported": "IconWarningTriangleOutlineRegular",
+                "local": "IconWarningTriangleOutlineRegular"
+              },
+              {
+                "imported": "MarqueeText",
+                "local": "MarqueeText"
+              },
+              {
+                "imported": "useHoverMarquee",
+                "local": "useHoverMarquee"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRenderFactories",
+                "local": "PropsRenderFactories"
+              },
+              {
+                "imported": "PropsRenderSlots",
+                "local": "PropsRenderSlots"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              },
+              {
+                "imported": "PropsStore",
+                "local": "PropsStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-experimental-forge/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ForgeReadiness",
+                "local": "ForgeReadiness"
+              },
+              {
+                "imported": "MergeRequest",
+                "local": "MergeRequest"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session-panel/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PanelDetailsProps",
+                "local": "PanelDetailsProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ForgePanelState",
+                "local": "ForgePanelState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ChangeRequestCard.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChangeRequestCard",
+                "local": "ChangeRequestCard"
+              },
+              {
+                "imported": "ChangeRequestActions",
+                "local": "ChangeRequestActions"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./change-requests-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createChangeRequestsSectionStore",
+                "local": "createChangeRequestsSectionStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ReasonButton.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ReasonButton",
+                "local": "ReasonButton"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PanelSnapshot",
+                "local": "PanelSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./status.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defaultExpanded",
+                "local": "defaultExpanded"
+              },
+              {
+                "imported": "ChangeRequestEntry",
+                "local": "ChangeRequestEntry"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./Forge.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ChangeRequestsSectionInjected",
+        "ChangeRequestsSectionProps",
+        "ChangeRequestsActionsInjected",
+        "ChangeRequestsActionsProps",
+        "ChangeRequestsSection",
+        "ChangeRequestsActions"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ChangeRequestsSectionInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ChangeRequestsSectionInjected {\n  /** Panel snapshot of the Session and the active language; bound as `usePanel` and `useLocale`. */\n  readonly hooks: {\n    readonly panel: HostObservable<PanelSnapshot>\n    readonly locale: HostObservable<string>\n  }\n  /**\n   * Reinspect the checkout, probe sign-in, and poll the change requests;\n   * settles once the Host has inspected and probed, after reporting a failure.\n   */\n  readonly refresh: () => Promise<void>\n  /** Remove a change request from the Session, offering to undo it. */\n  readonly remove: (entry: ChangeRequestEntry) => void\n  /** Mark a draft ready for review; settles once the outcome is reported. */\n  readonly markReady: (entry: ChangeRequestEntry) => Promise<void>\n  /** Merge a change request as `request` describes; settles once the outcome is reported. */\n  readonly merge: (entry: ChangeRequestEntry, request: MergeRequest) => Promise<void>\n  /** Read the complete checks of an opened change request. */\n  readonly readChecks: NonNullable<ChangeRequestActions['readChecks']>\n  /** Rerun the failed checks or one check; settles once the outcome is reported. */\n  readonly rerunChecks: NonNullable<ChangeRequestActions['rerunChecks']>\n  /** Request reviews from more reviewers; settles once the outcome is reported. */\n  readonly requestReviews: NonNullable<ChangeRequestActions['requestReviews']>\n  /** List accounts a review can be requested from. */\n  readonly reviewerCandidates: NonNullable<ChangeRequestActions['reviewerCandidates']>\n  /** Bring the base branch's new commits into the head branch; settles once the outcome is reported. */\n  readonly updateBranch: NonNullable<ChangeRequestActions['updateBranch']>\n  /** Open a URL outside the app. */\n  readonly openLink: (url: string) => void\n  /** Copy text to the clipboard and report the outcome. */\n  readonly copyText: (text: string) => void\n  /** Open the changes view of a bound change request in the right sidebar. */\n  readonly viewChanges: (entry: ChangeRequestEntry) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{\n    readonly panel: HostObservable<PanelSnapshot>\n    readonly locale: HostObservable<string>\n  }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "refresh",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "remove",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(entry: ChangeRequestEntry) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "markReady",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(entry: ChangeRequestEntry) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "merge",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(entry: ChangeRequestEntry, request: MergeRequest) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "readChecks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NonNullable<ChangeRequestActions['readChecks']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "rerunChecks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NonNullable<ChangeRequestActions['rerunChecks']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "requestReviews",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NonNullable<ChangeRequestActions['requestReviews']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reviewerCandidates",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NonNullable<ChangeRequestActions['reviewerCandidates']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "updateBranch",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NonNullable<ChangeRequestActions['updateBranch']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openLink",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(url: string) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "copyText",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(text: string) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "viewChanges",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(entry: ChangeRequestEntry) => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ChangeRequestsSectionProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ChangeRequestsSectionProps =\n  PropsRuntime<'conversation.session.panel.section'>\n  & Pick<PropsRenderSlots<'forge.change-request.card.actions'>, 'renderSlot'>\n  & PropsRenderFactories\n  & InjectFace<ChangeRequestsSectionInjected>\n  & PropsStore<ReturnType<typeof createChangeRequestsSectionStore>>\n  & PropsLocale<typeof NS>",
+          "aliasType": "PropsRuntime<'conversation.session.panel.section'>\n  & Pick<PropsRenderSlots<'forge.change-request.card.actions'>, 'renderSlot'>\n  & PropsRenderFactories\n  & InjectFace<ChangeRequestsSectionInjected>\n  & PropsStore<ReturnType<typeof createChangeRequestsSectionStore>>\n  & PropsLocale<typeof NS>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ChangeRequestsActionsInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ChangeRequestsActionsInjected {\n  /** Panel snapshot of the Session; bound as `usePanel`. */\n  readonly hooks: { readonly panel: HostObservable<PanelSnapshot> }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly panel: HostObservable<PanelSnapshot> }",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ChangeRequestsActionsProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ChangeRequestsActionsProps =\n  PropsRuntime<'conversation.session.panel.section.actions'>\n  & InjectFace<ChangeRequestsActionsInjected>\n  & PropsLocale<typeof NS>",
+          "aliasType": "PropsRuntime<'conversation.session.panel.section.actions'>\n  & InjectFace<ChangeRequestsActionsInjected>\n  & PropsLocale<typeof NS>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Translate",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Translate = ChangeRequestsSectionProps['t']",
+          "aliasType": "ChangeRequestsSectionProps['t']"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FOLD_LIMIT = 3",
+          "variables": [
+            {
+              "name": "FOLD_LIMIT",
+              "type": null,
+              "initializer": "3"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SignInNeed",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface SignInNeed {\n  readonly host: string\n  readonly readiness: ForgeReadiness\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "host",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "readiness",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ForgeReadiness",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "signInNeedOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function signInNeedOf(state: ForgePanelState): SignInNeed | null {\n  const { repository, readiness } = state\n  if (repository === null || readiness === null || readiness.state === 'ready') return null\n  return { host: repository.host, readiness }\n}",
+          "params": [
+            {
+              "name": "state",
+              "type": "ForgePanelState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SignInNeed | null",
+          "body": "{\n  const { repository, readiness } = state\n  if (repository === null || readiness === null || readiness.state === 'ready') return null\n  return { host: repository.host, readiness }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SignInRow",
+          "exported": false,
+          "modifiers": [],
+          "text": "function SignInRow({ need, copyText, t }: {\n  readonly need: SignInNeed\n  readonly copyText: (text: string) => void\n  readonly t: Translate\n}): ReactNode {\n  const titleRef = useRef<HTMLSpanElement>(null)\n  const commandRef = useRef<HTMLSpanElement>(null)\n  const titleMarquee = useHoverMarquee(titleRef)\n  const commandMarquee = useHoverMarquee(commandRef)\n  const { host, readiness } = need\n  const unavailable = readiness.state === 'unavailable'\n  const command = unavailable ? undefined : readiness.signIn?.command\n  const marquee = command === undefined ? titleMarquee : commandMarquee\n  let trailing: ReactNode\n  if (command !== undefined) {\n    trailing = (\n      <Button size=\"sm\" variant=\"outline\" aria-label={t('signin.copy')} onClick={() => { copyText(command) }}>\n        {t('signin.copyShort')}\n      </Button>\n    )\n  }\n  else if (readiness.message !== null && readiness.message !== '') {\n    trailing = <ReasonButton reason={readiness.message} label={t('reason.show')} />\n  }\n  const title = (\n    <span data-row-part=\"content\">\n      <MarqueeText ref={titleRef} className={css.statusTitle}>{t(unavailable ? 'signin.unavailable' : 'signin.title', { host })}</MarqueeText>\n    </span>\n  )\n  return (\n    <div role=\"status\" data-session-panel-row=\"\" data-forge-signin={readiness.state} {...marquee}>\n      <span data-row-part=\"body\">\n        <span data-row-part=\"icon\" aria-hidden=\"true\"><IconWarningTriangleOutlineRegular size={16} /></span>\n        {command === undefined ? title : (\n          <span data-row-part=\"lines\">\n            {title}\n            <span data-row-part=\"detail\"><MarqueeText ref={commandRef} className={css.signinCommand}>{command}</MarqueeText></span>\n          </span>\n        )}\n      </span>\n      {trailing !== undefined && <span data-row-part=\"trailing\">{trailing}</span>}\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{ need, copyText, t }",
+              "type": "{\n  readonly need: SignInNeed\n  readonly copyText: (text: string) => void\n  readonly t: Translate\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const titleRef = useRef<HTMLSpanElement>(null)\n  const commandRef = useRef<HTMLSpanElement>(null)\n  const titleMarquee = useHoverMarquee(titleRef)\n  const commandMarquee = useHoverMarquee(commandRef)\n  const { host, readiness } = need\n  const unavailable = readiness.state === 'unavailable'\n  const command = unavailable ? undefined : readiness.signIn?.command\n  const marquee = command === undefined ? titleMarquee : commandMarquee\n  let trailing: ReactNode\n  if (command !== undefined) {\n    trailing = (\n      <Button size=\"sm\" variant=\"outline\" aria-label={t('signin.copy')} onClick={() => { copyText(command) }}>\n        {t('signin.copyShort')}\n      </Button>\n    )\n  }\n  else if (readiness.message !== null && readiness.message !== '') {\n    trailing = <ReasonButton reason={readiness.message} label={t('reason.show')} />\n  }\n  const title = (\n    <span data-row-part=\"content\">\n      <MarqueeText ref={titleRef} className={css.statusTitle}>{t(unavailable ? 'signin.unavailable' : 'signin.title', { host })}</MarqueeText>\n    </span>\n  )\n  return (\n    <div role=\"status\" data-session-panel-row=\"\" data-forge-signin={readiness.state} {...marquee}>\n      <span data-row-part=\"body\">\n        <span data-row-part=\"icon\" aria-hidden=\"true\"><IconWarningTriangleOutlineRegular size={16} /></span>\n        {command === undefined ? title : (\n          <span data-row-part=\"lines\">\n            {title}\n            <span data-row-part=\"detail\"><MarqueeText ref={commandRef} className={css.signinCommand}>{command}</MarqueeText></span>\n          </span>\n        )}\n      </span>\n      {trailing !== undefined && <span data-row-part=\"trailing\">{trailing}</span>}\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ChangeRequestsSection",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ChangeRequestsSection({\n  usePanel, useLocale, dismissOverlay, refresh, remove, markReady, merge, readChecks,\n  rerunChecks, requestReviews, reviewerCandidates, updateBranch, openLink, copyText, viewChanges, useStore, actions: store, renderSlot,\n  renderFactorySlot, t,\n}: ChangeRequestsSectionProps): ReactNode {\n  const snapshot = usePanel(current => current)\n  const locale = useLocale(value => value)\n  const chosen = useStore(current => current.expanded)\n  const unfolded = useStore(current => current.unfolded)\n  const renderDetails = useCallback(\n    (details: PanelDetailsProps) => renderFactorySlot('conversation.session.panel.details', details), [renderFactorySlot],\n  )\n  const state = snapshot.state\n  if (state === null) return null\n  const signIn = signInNeedOf(state)\n  if (signIn === null && state.changeRequests.length === 0) return null\n  const actions: ChangeRequestActions = {\n    openLink, copyLink: copyText, retry: () => { void refresh() }, remove, markReady, merge, readChecks,\n    rerunChecks, requestReviews, reviewerCandidates, updateBranch,\n    viewChanges: (entry) => {\n      viewChanges(entry)\n      dismissOverlay()\n    },\n    renderActions: owner => renderSlot('forge.change-request.card.actions', owner),\n    renderDetails,\n  }\n  const defaults = defaultExpanded(state.changeRequests)\n  const expanded = (url: string): boolean => chosen[url] ?? defaults.has(url)\n  const toggle = (url: string): void => { store.toggled(url, !expanded(url)) }\n  const now = Date.now()\n  const foldable = state.changeRequests.length > FOLD_LIMIT\n  const shown = foldable && !unfolded ? state.changeRequests.slice(0, FOLD_LIMIT) : state.changeRequests\n  const label = unfolded ? t('fold.less') : t('fold.more', { count: state.changeRequests.length - FOLD_LIMIT })\n  return (\n    <div className={css.cards} data-forge-panel=\"\">\n      {signIn !== null && <SignInRow need={signIn} copyText={copyText} t={t} />}\n      {shown.length > 0 && (\n        // Moving between cards swaps their hover cards without another dwell.\n        <HoverCardGroup>\n          <ul className={css.list}>\n            {shown.map(entry => (\n              <ChangeRequestCard\n                key={entry.url}\n                entry={entry}\n                expanded={expanded(entry.url)}\n                onToggle={() => { toggle(entry.url) }}\n                now={now}\n                actions={actions}\n                locale={locale}\n                t={t}\n              />\n            ))}\n          </ul>\n        </HoverCardGroup>\n      )}\n      {foldable && renderFactorySlot('conversation.session.panel.fold', {\n        expanded: unfolded,\n        label,\n        name: t('fold.name', { label }),\n        onToggle: () => { store.unfoldedSet(!unfolded) },\n      })}\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{\n  usePanel, useLocale, dismissOverlay, refresh, remove, markReady, merge, readChecks,\n  rerunChecks, requestReviews, reviewerCandidates, updateBranch, openLink, copyText, viewChanges, useStore, actions: store, renderSlot,\n  renderFactorySlot, t,\n}",
+              "type": "ChangeRequestsSectionProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const snapshot = usePanel(current => current)\n  const locale = useLocale(value => value)\n  const chosen = useStore(current => current.expanded)\n  const unfolded = useStore(current => current.unfolded)\n  const renderDetails = useCallback(\n    (details: PanelDetailsProps) => renderFactorySlot('conversation.session.panel.details', details), [renderFactorySlot],\n  )\n  const state = snapshot.state\n  if (state === null) return null\n  const signIn = signInNeedOf(state)\n  if (signIn === null && state.changeRequests.length === 0) return null\n  const actions: ChangeRequestActions = {\n    openLink, copyLink: copyText, retry: () => { void refresh() }, remove, markReady, merge, readChecks,\n    rerunChecks, requestReviews, reviewerCandidates, updateBranch,\n    viewChanges: (entry) => {\n      viewChanges(entry)\n      dismissOverlay()\n    },\n    renderActions: owner => renderSlot('forge.change-request.card.actions', owner),\n    renderDetails,\n  }\n  const defaults = defaultExpanded(state.changeRequests)\n  const expanded = (url: string): boolean => chosen[url] ?? defaults.has(url)\n  const toggle = (url: string): void => { store.toggled(url, !expanded(url)) }\n  const now = Date.now()\n  const foldable = state.changeRequests.length > FOLD_LIMIT\n  const shown = foldable && !unfolded ? state.changeRequests.slice(0, FOLD_LIMIT) : state.changeRequests\n  const label = unfolded ? t('fold.less') : t('fold.more', { count: state.changeRequests.length - FOLD_LIMIT })\n  return (\n    <div className={css.cards} data-forge-panel=\"\">\n      {signIn !== null && <SignInRow need={signIn} copyText={copyText} t={t} />}\n      {shown.length > 0 && (\n        // Moving between cards swaps their hover cards without another dwell.\n        <HoverCardGroup>\n          <ul className={css.list}>\n            {shown.map(entry => (\n              <ChangeRequestCard\n                key={entry.url}\n                entry={entry}\n                expanded={expanded(entry.url)}\n                onToggle={() => { toggle(entry.url) }}\n                now={now}\n                actions={actions}\n                locale={locale}\n                t={t}\n              />\n            ))}\n          </ul>\n        </HoverCardGroup>\n      )}\n      {foldable && renderFactorySlot('conversation.session.panel.fold', {\n        expanded: unfolded,\n        label,\n        name: t('fold.name', { label }),\n        onToggle: () => { store.unfoldedSet(!unfolded) },\n      })}\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ChangeRequestsActions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ChangeRequestsActions({ usePanel }: ChangeRequestsActionsProps): ReactNode {\n  const count = usePanel(snapshot => snapshot.state?.changeRequests.length ?? 0)\n  if (count === 0) return null\n  return <span className={css.count}>{count}</span>\n}",
+          "params": [
+            {
+              "name": "{ usePanel }",
+              "type": "ChangeRequestsActionsProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const count = usePanel(snapshot => snapshot.state?.changeRequests.length ?? 0)\n  if (count === 0) return null\n  return <span className={css.count}>{count}</span>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "size": "\"sm\"",
+            "variant": "\"outline\"",
+            "aria-label": "{t('signin.copy')}",
+            "onClick": "{() => { copyText(command) }}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('signin.copyShort')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "ReasonButton",
+          "props": {
+            "reason": "{readiness.message}",
+            "label": "{t('reason.show')}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"content\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "MarqueeText",
+              "props": {
+                "ref": "{titleRef}",
+                "className": "{css.statusTitle}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t(unavailable ? 'signin.unavailable' : 'signin.title', { host })"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "role": "\"status\"",
+            "data-session-panel-row": "\"\"",
+            "data-forge-signin": "{readiness.state}",
+            "...marquee": "spread"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"body\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"icon\"",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconWarningTriangleOutlineRegular",
+                      "props": {
+                        "size": "{16}"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "command === undefined ? title : (\n          <span data-row-part=\"lines\">\n            {title}\n            <span data-row-part=\"detail\"><MarqueeText ref={commandRef} className={css.signinCommand}>{command}</MarqueeText></span>\n          </span>\n        )"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "trailing !== undefined && <span data-row-part=\"trailing\">{trailing}</span>"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.cards}",
+            "data-forge-panel": "\"\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "signIn !== null && <SignInRow need={signIn} copyText={copyText} t={t} />"
+            },
+            {
+              "type": "expression",
+              "text": "shown.length > 0 && (\n        // Moving between cards swaps their hover cards without another dwell.\n        <HoverCardGroup>\n          <ul className={css.list}>\n            {shown.map(entry => (\n              <ChangeRequestCard\n                key={entry.url}\n                entry={entry}\n                expanded={expanded(entry.url)}\n                onToggle={() => { toggle(entry.url) }}\n                now={now}\n                actions={actions}\n                locale={locale}\n                t={t}\n              />\n            ))}\n          </ul>\n        </HoverCardGroup>\n      )"
+            },
+            {
+              "type": "expression",
+              "text": "foldable && renderFactorySlot('conversation.session.panel.fold', {\n        expanded: unfolded,\n        label,\n        name: t('fold.name', { label }),\n        onToggle: () => { store.unfoldedSet(!unfolded) },\n      })"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.count}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "count"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/EnvironmentRows.tsx",
+      "bytes": 11006,
+      "lines": 264,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconBranchOutlineRegular",
+                "local": "IconBranchOutlineRegular"
+              },
+              {
+                "imported": "IconEllipsisOutlineRegular",
+                "local": "IconEllipsisOutlineRegular"
+              },
+              {
+                "imported": "IconFilesDiffOutlineRegular",
+                "local": "IconFilesDiffOutlineRegular"
+              },
+              {
+                "imported": "IconWarningTriangleOutlineRegular",
+                "local": "IconWarningTriangleOutlineRegular"
+              },
+              {
+                "imported": "MarqueeText",
+                "local": "MarqueeText"
+              },
+              {
+                "imported": "Menu",
+                "local": "Menu"
+              },
+              {
+                "imported": "StateDot",
+                "local": "StateDot"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              },
+              {
+                "imported": "useHoverMarquee",
+                "local": "useHoverMarquee"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRenderFactories",
+                "local": "PropsRenderFactories"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteHostFacts",
+                "local": "RemoteHostFacts"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-context-menu/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session-panel/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./checkout.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "checkoutLabel",
+                "local": "checkoutLabel"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PanelSnapshot",
+                "local": "PanelSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ReasonButton.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ReasonButton",
+                "local": "ReasonButton"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./status.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "openChangeRequestOf",
+                "local": "openChangeRequestOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./Forge.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "CheckoutRowInjected",
+        "CheckoutRowProps",
+        "LocalChangesRowInjected",
+        "LocalChangesRowProps",
+        "CheckoutRow",
+        "ConnectionRowInjected",
+        "ConnectionRowProps",
+        "ConnectionRow",
+        "LocalChangesRow"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CheckoutRowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CheckoutRowInjected {\n  /** Panel snapshot of the Session and the Host facts; bound as `usePanel` and `useHost`. */\n  readonly hooks: {\n    readonly panel: HostObservable<PanelSnapshot>\n    readonly host: HostObservable<RemoteHostFacts>\n  }\n  /**\n   * Reinspect the checkout, probe sign-in, and poll the change requests,\n   * unless an automatic refresh of this Session ran in the last 10 seconds.\n   */\n  readonly refreshIfStale: () => void\n  /** Check the removed worktree of the Session out again, reporting the outcome. */\n  readonly restore: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{\n    readonly panel: HostObservable<PanelSnapshot>\n    readonly host: HostObservable<RemoteHostFacts>\n  }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "refreshIfStale",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "restore",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CheckoutRowProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type CheckoutRowProps =\n  PropsRuntime<'conversation.session.panel.environment.row'>\n  & PropsRenderFactories\n  & InjectFace<CheckoutRowInjected>\n  & PropsLocale<typeof NS>",
+          "aliasType": "PropsRuntime<'conversation.session.panel.environment.row'>\n  & PropsRenderFactories\n  & InjectFace<CheckoutRowInjected>\n  & PropsLocale<typeof NS>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LocalChangesRowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface LocalChangesRowInjected {\n  /** Panel snapshot of the Session; bound as `usePanel`. */\n  readonly hooks: { readonly panel: HostObservable<PanelSnapshot> }\n  /** Open the local changes view in the right sidebar. */\n  readonly viewLocalChanges: () => void\n  /** Ask the Session's Agent to create a change request for its changes, reporting the outcome. */\n  readonly createChangeRequest: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly panel: HostObservable<PanelSnapshot> }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "viewLocalChanges",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "createChangeRequest",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "LocalChangesRowProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type LocalChangesRowProps =\n  PropsRuntime<'conversation.session.panel.environment.row'>\n  & InjectFace<LocalChangesRowInjected>\n  & PropsLocale<typeof NS>",
+          "aliasType": "PropsRuntime<'conversation.session.panel.environment.row'>\n  & InjectFace<LocalChangesRowInjected>\n  & PropsLocale<typeof NS>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "CheckoutRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function CheckoutRow({\n  sessionId, usePanel, useHost, useContextMenu, renderFactorySlot, refreshIfStale, restore, t,\n}: CheckoutRowProps): ReactNode {\n  const state = usePanel(snapshot => snapshot.state)\n  const home = useHost(facts => facts.home)\n  const { getTriggerProps } = useContextMenu()\n  const nameRef = useRef<HTMLSpanElement>(null)\n  const marquee = useHoverMarquee(nameRef)\n  useEffect(() => {\n    refreshIfStale()\n    const onVisibility = (): void => { if (document.visibilityState === 'visible') refreshIfStale() }\n    window.addEventListener('focus', refreshIfStale)\n    document.addEventListener('visibilitychange', onVisibility)\n    return () => {\n      window.removeEventListener('focus', refreshIfStale)\n      document.removeEventListener('visibilitychange', onVisibility)\n    }\n  }, [refreshIfStale])\n  if (state === null) return null\n  const label = checkoutLabel(state, home, t)\n  if (label === undefined) {\n    if (state.checkout.state !== 'failed') return null\n    return (\n      <div className={css.envRow} data-session-panel-row=\"\" data-forge-checkout=\"\" data-failed=\"\">\n        <span data-row-part=\"body\">\n          <span data-row-part=\"icon\" aria-hidden=\"true\"><IconWarningTriangleOutlineRegular size={16} /></span>\n          <span data-row-part=\"content\"><span className={css.envName}>{t('checkout.failed')}</span></span>\n        </span>\n        <span data-row-part=\"trailing\"><ReasonButton reason={state.checkout.message} label={t('reason.show')} /></span>\n      </div>\n    )\n  }\n  const target = { kind: 'directory', value: { sessionId, path: label.path } } as const\n  const name = [label.detached ? t('checkout.detached') : undefined, label.name ?? undefined]\n    .filter(part => part !== undefined).join(' · ')\n  return (\n    <div\n      {...getTriggerProps(target)}\n      className={css.envRow}\n      data-session-panel-row=\"\"\n      data-forge-checkout=\"\"\n      data-missing={label.missing ? '' : undefined}\n      {...marquee}\n    >\n      <span data-row-part=\"body\">\n        <span data-row-part=\"icon\" aria-hidden=\"true\">\n          {label.missing ? <IconWarningTriangleOutlineRegular size={16} /> : <IconBranchOutlineRegular size={16} />}\n        </span>\n        <span data-row-part=\"content\">\n          <Tooltip label={label.tooltip} side=\"left\" delayMs={500}>\n            <MarqueeText ref={nameRef} className={css.envName} tabIndex={0}>{name}</MarqueeText>\n          </Tooltip>\n        </span>\n      </span>\n      <span data-row-part=\"trailing\">\n        <span className={css.envNote}>{label.kind}</span>\n        {label.missing && (\n          <Button\n            size=\"sm\"\n            variant=\"outline\"\n            disabled={state.worktree.restoration !== null}\n            icon={state.worktree.restoration === null ? undefined : <StateDot state=\"ongoing\" size={14} />}\n            onClick={restore}\n          >\n            {t('checkout.restore')}\n          </Button>\n        )}\n      </span>\n      {!label.missing && (\n        <span data-row-part=\"menu\">\n          {renderFactorySlot('contextMenu.button', {\n            target,\n            label: t(label.worktree ? 'checkout.worktreeActions' : 'checkout.projectActions'),\n          })}\n        </span>\n      )}\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{\n  sessionId, usePanel, useHost, useContextMenu, renderFactorySlot, refreshIfStale, restore, t,\n}",
+              "type": "CheckoutRowProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const state = usePanel(snapshot => snapshot.state)\n  const home = useHost(facts => facts.home)\n  const { getTriggerProps } = useContextMenu()\n  const nameRef = useRef<HTMLSpanElement>(null)\n  const marquee = useHoverMarquee(nameRef)\n  useEffect(() => {\n    refreshIfStale()\n    const onVisibility = (): void => { if (document.visibilityState === 'visible') refreshIfStale() }\n    window.addEventListener('focus', refreshIfStale)\n    document.addEventListener('visibilitychange', onVisibility)\n    return () => {\n      window.removeEventListener('focus', refreshIfStale)\n      document.removeEventListener('visibilitychange', onVisibility)\n    }\n  }, [refreshIfStale])\n  if (state === null) return null\n  const label = checkoutLabel(state, home, t)\n  if (label === undefined) {\n    if (state.checkout.state !== 'failed') return null\n    return (\n      <div className={css.envRow} data-session-panel-row=\"\" data-forge-checkout=\"\" data-failed=\"\">\n        <span data-row-part=\"body\">\n          <span data-row-part=\"icon\" aria-hidden=\"true\"><IconWarningTriangleOutlineRegular size={16} /></span>\n          <span data-row-part=\"content\"><span className={css.envName}>{t('checkout.failed')}</span></span>\n        </span>\n        <span data-row-part=\"trailing\"><ReasonButton reason={state.checkout.message} label={t('reason.show')} /></span>\n      </div>\n    )\n  }\n  const target = { kind: 'directory', value: { sessionId, path: label.path } } as const\n  const name = [label.detached ? t('checkout.detached') : undefined, label.name ?? undefined]\n    .filter(part => part !== undefined).join(' · ')\n  return (\n    <div\n      {...getTriggerProps(target)}\n      className={css.envRow}\n      data-session-panel-row=\"\"\n      data-forge-checkout=\"\"\n      data-missing={label.missing ? '' : undefined}\n      {...marquee}\n    >\n      <span data-row-part=\"body\">\n        <span data-row-part=\"icon\" aria-hidden=\"true\">\n          {label.missing ? <IconWarningTriangleOutlineRegular size={16} /> : <IconBranchOutlineRegular size={16} />}\n        </span>\n        <span data-row-part=\"content\">\n          <Tooltip label={label.tooltip} side=\"left\" delayMs={500}>\n            <MarqueeText ref={nameRef} className={css.envName} tabIndex={0}>{name}</MarqueeText>\n          </Tooltip>\n        </span>\n      </span>\n      <span data-row-part=\"trailing\">\n        <span className={css.envNote}>{label.kind}</span>\n        {label.missing && (\n          <Button\n            size=\"sm\"\n            variant=\"outline\"\n            disabled={state.worktree.restoration !== null}\n            icon={state.worktree.restoration === null ? undefined : <StateDot state=\"ongoing\" size={14} />}\n            onClick={restore}\n          >\n            {t('checkout.restore')}\n          </Button>\n        )}\n      </span>\n      {!label.missing && (\n        <span data-row-part=\"menu\">\n          {renderFactorySlot('contextMenu.button', {\n            target,\n            label: t(label.worktree ? 'checkout.worktreeActions' : 'checkout.projectActions'),\n          })}\n        </span>\n      )}\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConnectionRowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ConnectionRowInjected {\n  /** Panel snapshot of the Session; bound as `usePanel`. */\n  readonly hooks: { readonly panel: HostObservable<PanelSnapshot> }\n  /** Open the stream again after it ended. */\n  readonly reconnect: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly panel: HostObservable<PanelSnapshot> }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reconnect",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConnectionRowProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ConnectionRowProps =\n  PropsRuntime<'conversation.session.panel.environment.row'>\n  & InjectFace<ConnectionRowInjected>\n  & PropsLocale<typeof NS>",
+          "aliasType": "PropsRuntime<'conversation.session.panel.environment.row'>\n  & InjectFace<ConnectionRowInjected>\n  & PropsLocale<typeof NS>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ConnectionRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ConnectionRow({ usePanel, reconnect, t }: ConnectionRowProps): ReactNode {\n  const disconnected = usePanel(snapshot => snapshot.disconnected)\n  if (!disconnected) return null\n  return (\n    <div className={css.envRow} role=\"status\" data-session-panel-row=\"\" data-forge-connection=\"\">\n      <span data-row-part=\"body\">\n        <span data-row-part=\"icon\" aria-hidden=\"true\"><IconWarningTriangleOutlineRegular size={16} /></span>\n        <span data-row-part=\"lines\">\n          <span data-row-part=\"content\"><span className={css.statusTitle}>{t('connection.title')}</span></span>\n          <span data-row-part=\"detail\">{t('connection.detail')}</span>\n        </span>\n      </span>\n      <span data-row-part=\"trailing\"><Button size=\"sm\" variant=\"outline\" onClick={reconnect}>{t('retry')}</Button></span>\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{ usePanel, reconnect, t }",
+              "type": "ConnectionRowProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const disconnected = usePanel(snapshot => snapshot.disconnected)\n  if (!disconnected) return null\n  return (\n    <div className={css.envRow} role=\"status\" data-session-panel-row=\"\" data-forge-connection=\"\">\n      <span data-row-part=\"body\">\n        <span data-row-part=\"icon\" aria-hidden=\"true\"><IconWarningTriangleOutlineRegular size={16} /></span>\n        <span data-row-part=\"lines\">\n          <span data-row-part=\"content\"><span className={css.statusTitle}>{t('connection.title')}</span></span>\n          <span data-row-part=\"detail\">{t('connection.detail')}</span>\n        </span>\n      </span>\n      <span data-row-part=\"trailing\"><Button size=\"sm\" variant=\"outline\" onClick={reconnect}>{t('retry')}</Button></span>\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "LocalChangesRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function LocalChangesRow({\n  usePanel, dismissOverlay, viewLocalChanges, createChangeRequest, t,\n}: LocalChangesRowProps): ReactNode {\n  const local = usePanel(snapshot => snapshot.state?.local ?? null)\n  const creatable = usePanel(snapshot => snapshot.state !== null && snapshot.state.repository !== null\n    && openChangeRequestOf(snapshot.state) === undefined)\n  const [open, setOpen] = useState(false)\n  if (local === null || local.files.length === 0) return null\n  let additions = 0\n  let deletions = 0\n  for (const file of local.files) {\n    additions += file.additions\n    deletions += file.deletions\n  }\n  const count = local.files.length\n  const view = (): void => {\n    viewLocalChanges()\n    dismissOverlay()\n  }\n  return (\n    <div className={css.envRow} data-session-panel-row=\"\" data-forge-local=\"\">\n      <button\n        type=\"button\"\n        data-row-part=\"body\"\n        aria-label={t('changes.local.viewAria', { count, added: additions, deleted: deletions })}\n        onClick={view}\n      >\n        <span data-row-part=\"icon\" aria-hidden=\"true\"><IconFilesDiffOutlineRegular size={16} /></span>\n        <span data-row-part=\"content\">{t('changes.local.summary', { count })}</span>\n      </button>\n      <span data-row-part=\"trailing\">\n        <span className={css.diff}>\n          <span className={css.added}>{`+${String(additions)}`}</span>\n          <span className={css.deleted}>{`−${String(deletions)}`}</span>\n        </span>\n      </span>\n      <span data-row-part=\"menu\">\n        <Menu\n          open={open}\n          onClose={() => { setOpen(false) }}\n          portal\n          align=\"end\"\n          anchor={(\n            <button\n              type=\"button\"\n              aria-label={t('changes.local.actions')}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              onClick={() => { setOpen(!open) }}\n            >\n              <IconEllipsisOutlineRegular />\n            </button>\n          )}\n          items={[\n            { id: 'view', label: t('change.viewChanges') },\n            ...creatable ? [{ id: 'create', label: t('changes.local.create') }] : [],\n          ]}\n          onSelect={(id) => {\n            setOpen(false)\n            if (id === 'create') createChangeRequest()\n            else view()\n          }}\n        />\n      </span>\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{\n  usePanel, dismissOverlay, viewLocalChanges, createChangeRequest, t,\n}",
+              "type": "LocalChangesRowProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const local = usePanel(snapshot => snapshot.state?.local ?? null)\n  const creatable = usePanel(snapshot => snapshot.state !== null && snapshot.state.repository !== null\n    && openChangeRequestOf(snapshot.state) === undefined)\n  const [open, setOpen] = useState(false)\n  if (local === null || local.files.length === 0) return null\n  let additions = 0\n  let deletions = 0\n  for (const file of local.files) {\n    additions += file.additions\n    deletions += file.deletions\n  }\n  const count = local.files.length\n  const view = (): void => {\n    viewLocalChanges()\n    dismissOverlay()\n  }\n  return (\n    <div className={css.envRow} data-session-panel-row=\"\" data-forge-local=\"\">\n      <button\n        type=\"button\"\n        data-row-part=\"body\"\n        aria-label={t('changes.local.viewAria', { count, added: additions, deleted: deletions })}\n        onClick={view}\n      >\n        <span data-row-part=\"icon\" aria-hidden=\"true\"><IconFilesDiffOutlineRegular size={16} /></span>\n        <span data-row-part=\"content\">{t('changes.local.summary', { count })}</span>\n      </button>\n      <span data-row-part=\"trailing\">\n        <span className={css.diff}>\n          <span className={css.added}>{`+${String(additions)}`}</span>\n          <span className={css.deleted}>{`−${String(deletions)}`}</span>\n        </span>\n      </span>\n      <span data-row-part=\"menu\">\n        <Menu\n          open={open}\n          onClose={() => { setOpen(false) }}\n          portal\n          align=\"end\"\n          anchor={(\n            <button\n              type=\"button\"\n              aria-label={t('changes.local.actions')}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              onClick={() => { setOpen(!open) }}\n            >\n              <IconEllipsisOutlineRegular />\n            </button>\n          )}\n          items={[\n            { id: 'view', label: t('change.viewChanges') },\n            ...creatable ? [{ id: 'create', label: t('changes.local.create') }] : [],\n          ]}\n          onSelect={(id) => {\n            setOpen(false)\n            if (id === 'create') createChangeRequest()\n            else view()\n          }}\n        />\n      </span>\n    </div>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.envRow}",
+            "data-session-panel-row": "\"\"",
+            "data-forge-checkout": "\"\"",
+            "data-failed": "\"\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"body\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"icon\"",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconWarningTriangleOutlineRegular",
+                      "props": {
+                        "size": "{16}"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"content\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.envName}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('checkout.failed')"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"trailing\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "ReasonButton",
+                  "props": {
+                    "reason": "{state.checkout.message}",
+                    "label": "{t('reason.show')}"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "...getTriggerProps(target)": "spread",
+            "className": "{css.envRow}",
+            "data-session-panel-row": "\"\"",
+            "data-forge-checkout": "\"\"",
+            "data-missing": "{label.missing ? '' : undefined}",
+            "...marquee": "spread"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"body\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"icon\"",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "label.missing ? <IconWarningTriangleOutlineRegular size={16} /> : <IconBranchOutlineRegular size={16} />"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"content\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "Tooltip",
+                      "props": {
+                        "label": "{label.tooltip}",
+                        "side": "\"left\"",
+                        "delayMs": "{500}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "MarqueeText",
+                          "props": {
+                            "ref": "{nameRef}",
+                            "className": "{css.envName}",
+                            "tabIndex": "{0}"
+                          },
+                          "children": [
+                            {
+                              "type": "expression",
+                              "text": "name"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"trailing\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.envNote}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "label.kind"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "label.missing && (\n          <Button\n            size=\"sm\"\n            variant=\"outline\"\n            disabled={state.worktree.restoration !== null}\n            icon={state.worktree.restoration === null ? undefined : <StateDot state=\"ongoing\" size={14} />}\n            onClick={restore}\n          >\n            {t('checkout.restore')}\n          </Button>\n        )"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "!label.missing && (\n        <span data-row-part=\"menu\">\n          {renderFactorySlot('contextMenu.button', {\n            target,\n            label: t(label.worktree ? 'checkout.worktreeActions' : 'checkout.projectActions'),\n          })}\n        </span>\n      )"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.envRow}",
+            "role": "\"status\"",
+            "data-session-panel-row": "\"\"",
+            "data-forge-connection": "\"\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"body\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"icon\"",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconWarningTriangleOutlineRegular",
+                      "props": {
+                        "size": "{16}"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"lines\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "data-row-part": "\"content\""
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.statusTitle}"
+                          },
+                          "children": [
+                            {
+                              "type": "expression",
+                              "text": "t('connection.title')"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "data-row-part": "\"detail\""
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('connection.detail')"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"trailing\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "size": "\"sm\"",
+                    "variant": "\"outline\"",
+                    "onClick": "{reconnect}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('retry')"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.envRow}",
+            "data-session-panel-row": "\"\"",
+            "data-forge-local": "\"\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "data-row-part": "\"body\"",
+                "aria-label": "{t('changes.local.viewAria', { count, added: additions, deleted: deletions })}",
+                "onClick": "{view}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"icon\"",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconFilesDiffOutlineRegular",
+                      "props": {
+                        "size": "{16}"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "data-row-part": "\"content\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('changes.local.summary', { count })"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"trailing\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.diff}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.added}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "`+${String(additions)}`"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.deleted}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "`−${String(deletions)}`"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "data-row-part": "\"menu\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Menu",
+                  "props": {
+                    "open": "{open}",
+                    "onClose": "{() => { setOpen(false) }}",
+                    "portal": "true",
+                    "align": "\"end\"",
+                    "anchor": "{(\n            <button\n              type=\"button\"\n              aria-label={t('changes.local.actions')}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              onClick={() => { setOpen(!open) }}\n            >\n              <IconEllipsisOutlineRegular />\n            </button>\n          )}",
+                    "items": "{[\n            { id: 'view', label: t('change.viewChanges') },\n            ...creatable ? [{ id: 'create', label: t('changes.local.create') }] : [],\n          ]}",
+                    "onSelect": "{(id) => {\n            setOpen(false)\n            if (id === 'create') createChangeRequest()\n            else view()\n          }}"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ReviewControls.tsx",
+      "bytes": 12115,
+      "lines": 248,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useLayoutEffect",
+                "local": "useLayoutEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              },
+              {
+                "imported": "KeyboardEvent",
+                "local": "KeyboardEvent"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconChevronDownOutlineRegular",
+                "local": "IconChevronDownOutlineRegular"
+              },
+              {
+                "imported": "Menu",
+                "local": "Menu"
+              },
+              {
+                "imported": "Switch",
+                "local": "Switch"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              },
+              {
+                "imported": "MenuEntry",
+                "local": "MenuEntry"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./changes-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChangesLens",
+                "local": "ChangesLens"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ForgePanelKey",
+                "local": "ForgePanelKey"
+              },
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ReviewControls.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "LensProps",
+        "Segment",
+        "SegmentedChoice",
+        "LensControl",
+        "LensMenu",
+        "HideTestsSwitch",
+        "ViewedProgress"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const LENSES: readonly ChangesLens[] = ['all', 'interface', 'implementation', 'test']",
+          "variables": [
+            {
+              "name": "LENSES",
+              "type": "readonly ChangesLens[]",
+              "initializer": "['all', 'interface', 'implementation', 'test']"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LENS_LABEL: Record<ChangesLens, ForgePanelKey> = {\n  all: 'lens.all',\n  interface: 'lens.interface',\n  implementation: 'lens.implementation',\n  test: 'lens.test',\n}",
+          "variables": [
+            {
+              "name": "LENS_LABEL",
+              "type": "Record<ChangesLens, ForgePanelKey>",
+              "initializer": "{\n  all: 'lens.all',\n  interface: 'lens.interface',\n  implementation: 'lens.implementation',\n  test: 'lens.test',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LensProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface LensProps extends PropsLocale<typeof NS> {\n  /** The lens shown. */\n  readonly lens: ChangesLens\n  /** Files each lens keeps among the files the switch leaves. */\n  readonly counts: Readonly<Record<ChangesLens, number>>\n  /** Whether test files hide, which disables the `test` lens. */\n  readonly hideTests: boolean\n  /** Show another lens. */\n  readonly choose: (lens: ChangesLens) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends PropsLocale<typeof NS>"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "lens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ChangesLens",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "counts",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<ChangesLens, number>>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hideTests",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "choose",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(lens: ChangesLens) => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Segment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Segment<Value extends string> {\n  /** Value the segment chooses. */\n  readonly value: Value\n  /** Localized label. */\n  readonly label: string\n  /** Count shown after the label, or null for none. */\n  readonly count: number | null\n  /** Localized hover text of a disabled segment, or null for an enabled one. */\n  readonly disabledTip: string | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "value",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Value",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "count",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number | null",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "disabledTip",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | null",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SegmentedChoice",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function SegmentedChoice<Value extends string>({ segments, value, choose, label, sizing = 'equal', counted = true }: {\n  readonly segments: readonly Segment<Value>[]\n  readonly value: Value\n  readonly choose: (value: Value) => void\n  readonly label: string\n  readonly sizing?: 'equal' | 'content'\n  readonly counted?: boolean\n}): ReactNode {\n  const group = useRef<HTMLDivElement>(null)\n  const enabled = segments.filter(segment => segment.disabledTip === null).map(segment => segment.value)\n  const move = (event: KeyboardEvent<HTMLButtonElement>): void => {\n    const at = enabled.indexOf(value)\n    let next: Value | undefined\n    switch (event.key) {\n      case 'ArrowLeft': case 'ArrowUp': next = enabled[(at + enabled.length - 1) % enabled.length]; break\n      case 'ArrowRight': case 'ArrowDown': next = enabled[(at + 1) % enabled.length]; break\n      case 'Home': next = enabled[0]; break\n      case 'End': next = enabled.at(-1); break\n      default: return\n    }\n    event.preventDefault()\n    event.stopPropagation()\n    /* v8 ignore next -- every caller keeps a segment enabled, so every key lands on one */\n    if (next === undefined) return\n    choose(next)\n    group.current?.querySelector<HTMLButtonElement>(`[data-segment=\"${next}\"]`)?.focus()\n  }\n  return (\n    <div ref={group} role=\"radiogroup\" aria-label={label} className={css.segmented} data-sizing={sizing}>\n      {segments.map((segment) => {\n        const button = (\n          <button type=\"button\" role=\"radio\" className={css.segment} aria-checked={value === segment.value}\n            disabled={segment.disabledTip !== null} tabIndex={value === segment.value ? 0 : -1} data-segment={segment.value}\n            onKeyDown={move} onClick={() => { choose(segment.value) }}>\n            <span className={css.segmentLabel}>{segment.label}</span>\n            <span className={counted ? css.count : css.hiddenCount}>{segment.count ?? ''}</span>\n          </button>\n        )\n        const tip = segment.disabledTip ?? (counted || segment.count === null ? null : `${segment.label} ${String(segment.count)}`)\n        // Every segment keeps its Tooltip, disabled without hover text, so showing or hiding the counts keeps the\n        // button mounted and the focus on it.\n        return <Tooltip key={segment.value} label={tip ?? segment.label} side=\"bottom\" delayMs={500} disabled={tip === null}>{button}</Tooltip>\n      })}\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{ segments, value, choose, label, sizing = 'equal', counted = true }",
+              "type": "{\n  readonly segments: readonly Segment<Value>[]\n  readonly value: Value\n  readonly choose: (value: Value) => void\n  readonly label: string\n  readonly sizing?: 'equal' | 'content'\n  readonly counted?: boolean\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const group = useRef<HTMLDivElement>(null)\n  const enabled = segments.filter(segment => segment.disabledTip === null).map(segment => segment.value)\n  const move = (event: KeyboardEvent<HTMLButtonElement>): void => {\n    const at = enabled.indexOf(value)\n    let next: Value | undefined\n    switch (event.key) {\n      case 'ArrowLeft': case 'ArrowUp': next = enabled[(at + enabled.length - 1) % enabled.length]; break\n      case 'ArrowRight': case 'ArrowDown': next = enabled[(at + 1) % enabled.length]; break\n      case 'Home': next = enabled[0]; break\n      case 'End': next = enabled.at(-1); break\n      default: return\n    }\n    event.preventDefault()\n    event.stopPropagation()\n    /* v8 ignore next -- every caller keeps a segment enabled, so every key lands on one */\n    if (next === undefined) return\n    choose(next)\n    group.current?.querySelector<HTMLButtonElement>(`[data-segment=\"${next}\"]`)?.focus()\n  }\n  return (\n    <div ref={group} role=\"radiogroup\" aria-label={label} className={css.segmented} data-sizing={sizing}>\n      {segments.map((segment) => {\n        const button = (\n          <button type=\"button\" role=\"radio\" className={css.segment} aria-checked={value === segment.value}\n            disabled={segment.disabledTip !== null} tabIndex={value === segment.value ? 0 : -1} data-segment={segment.value}\n            onKeyDown={move} onClick={() => { choose(segment.value) }}>\n            <span className={css.segmentLabel}>{segment.label}</span>\n            <span className={counted ? css.count : css.hiddenCount}>{segment.count ?? ''}</span>\n          </button>\n        )\n        const tip = segment.disabledTip ?? (counted || segment.count === null ? null : `${segment.label} ${String(segment.count)}`)\n        // Every segment keeps its Tooltip, disabled without hover text, so showing or hiding the counts keeps the\n        // button mounted and the focus on it.\n        return <Tooltip key={segment.value} label={tip ?? segment.label} side=\"bottom\" delayMs={500} disabled={tip === null}>{button}</Tooltip>\n      })}\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "LensControl",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function LensControl({ lens, counts, hideTests, choose, t, need }: LensProps & {\n  /** Receives the cell width, padding included, at which the labels fit without counts. */\n  readonly need: (width: number) => void\n}): ReactNode {\n  const root = useRef<HTMLDivElement>(null)\n  const withCounts = useRef<HTMLDivElement>(null)\n  const labelsOnly = useRef<HTMLDivElement>(null)\n  const [counted, setCounted] = useState(true)\n  // A disabled lens shows no count, since hidden test files are not counted.\n  const segments = LENSES.map((item): Segment<ChangesLens> => item === 'test' && hideTests\n    ? { value: item, label: t(LENS_LABEL[item]), count: null, disabledTip: t('lens.testHidden') }\n    : { value: item, label: t(LENS_LABEL[item]), count: counts[item], disabledTip: null })\n  const key = JSON.stringify(segments.map(segment => [segment.label, segment.count]))\n  const needRef = useRef(need)\n  needRef.current = need\n  useLayoutEffect(() => {\n    const element = root.current\n    const full = withCounts.current\n    const bare = labelsOnly.current\n    const cell = element?.parentElement\n    /* v8 ignore next -- the refs are attached, inside a cell, before layout effects run */\n    if (element === null || full === null || bare === null || cell === null || cell === undefined) return\n    let live = true\n    // Fractional widths: a segment row a fraction of a pixel short of its labels still cuts every label short.\n    const width = (node: Element): number => node.getBoundingClientRect().width\n    const measure = (): void => {\n      const available = width(element)\n      // A hidden cell, such as one below the tree's breakpoint or in a hidden tab, has no width to compare.\n      if (!live || available === 0) return\n      setCounted(width(full) <= available)\n      needRef.current(Math.ceil(width(bare) + width(cell) - available))\n    }\n    measure()\n    const observer = new ResizeObserver(measure)\n    observer.observe(element)\n    const fonts = document.fonts\n    fonts.addEventListener('loadingdone', measure)\n    return () => {\n      live = false\n      observer.disconnect()\n      fonts.removeEventListener('loadingdone', measure)\n    }\n  }, [key])\n  return <div ref={root} className={css.lensFit}>\n    <SegmentedChoice label={t('lens.aria')} value={lens} choose={choose} segments={segments} sizing=\"content\" counted={counted} />\n    <div className={css.measures} aria-hidden=\"true\" {...{ inert: '' }}>\n      <div ref={withCounts}><SegmentedChoice label=\"\" value={lens} choose={choose} segments={segments} sizing=\"content\" /></div>\n      <div ref={labelsOnly}><SegmentedChoice label=\"\" value={lens} choose={choose} segments={segments} sizing=\"content\" counted={false} /></div>\n    </div>\n  </div>\n}",
+          "params": [
+            {
+              "name": "{ lens, counts, hideTests, choose, t, need }",
+              "type": "LensProps & {\n  /** Receives the cell width, padding included, at which the labels fit without counts. */\n  readonly need: (width: number) => void\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const root = useRef<HTMLDivElement>(null)\n  const withCounts = useRef<HTMLDivElement>(null)\n  const labelsOnly = useRef<HTMLDivElement>(null)\n  const [counted, setCounted] = useState(true)\n  // A disabled lens shows no count, since hidden test files are not counted.\n  const segments = LENSES.map((item): Segment<ChangesLens> => item === 'test' && hideTests\n    ? { value: item, label: t(LENS_LABEL[item]), count: null, disabledTip: t('lens.testHidden') }\n    : { value: item, label: t(LENS_LABEL[item]), count: counts[item], disabledTip: null })\n  const key = JSON.stringify(segments.map(segment => [segment.label, segment.count]))\n  const needRef = useRef(need)\n  needRef.current = need\n  useLayoutEffect(() => {\n    const element = root.current\n    const full = withCounts.current\n    const bare = labelsOnly.current\n    const cell = element?.parentElement\n    /* v8 ignore next -- the refs are attached, inside a cell, before layout effects run */\n    if (element === null || full === null || bare === null || cell === null || cell === undefined) return\n    let live = true\n    // Fractional widths: a segment row a fraction of a pixel short of its labels still cuts every label short.\n    const width = (node: Element): number => node.getBoundingClientRect().width\n    const measure = (): void => {\n      const available = width(element)\n      // A hidden cell, such as one below the tree's breakpoint or in a hidden tab, has no width to compare.\n      if (!live || available === 0) return\n      setCounted(width(full) <= available)\n      needRef.current(Math.ceil(width(bare) + width(cell) - available))\n    }\n    measure()\n    const observer = new ResizeObserver(measure)\n    observer.observe(element)\n    const fonts = document.fonts\n    fonts.addEventListener('loadingdone', measure)\n    return () => {\n      live = false\n      observer.disconnect()\n      fonts.removeEventListener('loadingdone', measure)\n    }\n  }, [key])\n  return <div ref={root} className={css.lensFit}>\n    <SegmentedChoice label={t('lens.aria')} value={lens} choose={choose} segments={segments} sizing=\"content\" counted={counted} />\n    <div className={css.measures} aria-hidden=\"true\" {...{ inert: '' }}>\n      <div ref={withCounts}><SegmentedChoice label=\"\" value={lens} choose={choose} segments={segments} sizing=\"content\" /></div>\n      <div ref={labelsOnly}><SegmentedChoice label=\"\" value={lens} choose={choose} segments={segments} sizing=\"content\" counted={false} /></div>\n    </div>\n  </div>\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "LensMenu",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function LensMenu({ lens, counts, hideTests, choose, visible, t }: LensProps & { readonly visible: boolean }): ReactNode {\n  const [open, setOpen] = useState(false)\n  const items: MenuEntry[] = LENSES.map((item) => {\n    // Like the segment, a disabled lens shows no count, since hidden test files are not counted.\n    const disabled = item === 'test' && hideTests\n    return {\n      id: item,\n      disabled,\n      label: <span className={css.menuRow}><span>{t(LENS_LABEL[item])}</span><span className={css.count}>{disabled ? '' : counts[item]}</span></span>,\n    }\n  })\n  return (\n    <Menu open={visible && open} portal dense align=\"start\" autoFocus selectedId={lens} items={items}\n      onClose={() => { setOpen(false) }}\n      onSelect={(id) => {\n        setOpen(false)\n        choose(id as ChangesLens)\n      }}\n      anchor={(\n        <button type=\"button\" className={css.trigger} aria-haspopup=\"menu\" aria-expanded={visible && open}\n          aria-label={t('lens.menuAria', { lens: t(LENS_LABEL[lens]) })} data-forge-lens-menu={lens}\n          onClick={() => { setOpen(value => !value) }}>\n          {t(LENS_LABEL[lens])}\n          <IconChevronDownOutlineRegular size={12} />\n        </button>\n      )} />\n  )\n}",
+          "params": [
+            {
+              "name": "{ lens, counts, hideTests, choose, visible, t }",
+              "type": "LensProps & { readonly visible: boolean }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const [open, setOpen] = useState(false)\n  const items: MenuEntry[] = LENSES.map((item) => {\n    // Like the segment, a disabled lens shows no count, since hidden test files are not counted.\n    const disabled = item === 'test' && hideTests\n    return {\n      id: item,\n      disabled,\n      label: <span className={css.menuRow}><span>{t(LENS_LABEL[item])}</span><span className={css.count}>{disabled ? '' : counts[item]}</span></span>,\n    }\n  })\n  return (\n    <Menu open={visible && open} portal dense align=\"start\" autoFocus selectedId={lens} items={items}\n      onClose={() => { setOpen(false) }}\n      onSelect={(id) => {\n        setOpen(false)\n        choose(id as ChangesLens)\n      }}\n      anchor={(\n        <button type=\"button\" className={css.trigger} aria-haspopup=\"menu\" aria-expanded={visible && open}\n          aria-label={t('lens.menuAria', { lens: t(LENS_LABEL[lens]) })} data-forge-lens-menu={lens}\n          onClick={() => { setOpen(value => !value) }}>\n          {t(LENS_LABEL[lens])}\n          <IconChevronDownOutlineRegular size={12} />\n        </button>\n      )} />\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "HideTestsSwitch",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function HideTestsSwitch({ hidden, toggle, t }: PropsLocale<typeof NS> & {\n  readonly hidden: boolean\n  readonly toggle: () => void\n}): ReactNode {\n  return (\n    <Tooltip label={t('tests.hideHint')} side=\"bottom\" delayMs={500}>\n      {/* A label forwards a click on its text to the switch, its first labelable descendant. */}\n      <label className={css.switch} data-forge-hide-tests=\"\">\n        <Switch checked={hidden} label={t('tests.hide')} onChange={toggle} />\n        <span className={css.switchLabel} aria-hidden=\"true\">{t('tests.hide')}</span>\n      </label>\n    </Tooltip>\n  )\n}",
+          "params": [
+            {
+              "name": "{ hidden, toggle, t }",
+              "type": "PropsLocale<typeof NS> & {\n  readonly hidden: boolean\n  readonly toggle: () => void\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  return (\n    <Tooltip label={t('tests.hideHint')} side=\"bottom\" delayMs={500}>\n      {/* A label forwards a click on its text to the switch, its first labelable descendant. */}\n      <label className={css.switch} data-forge-hide-tests=\"\">\n        <Switch checked={hidden} label={t('tests.hide')} onChange={toggle} />\n        <span className={css.switchLabel} aria-hidden=\"true\">{t('tests.hide')}</span>\n      </label>\n    </Tooltip>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const RING_RADIUS = 5.5",
+          "variables": [
+            {
+              "name": "RING_RADIUS",
+              "type": null,
+              "initializer": "5.5"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ViewedProgress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ViewedProgress({ viewed, total, t }: PropsLocale<typeof NS> & {\n  readonly viewed: number\n  readonly total: number\n}): ReactNode {\n  if (total === 0) return null\n  const counts = { viewed: String(viewed), total: String(total) }\n  const label = t('viewed.progress', counts)\n  const circumference = 2 * Math.PI * RING_RADIUS\n  return (\n    <span className={css.progress} role=\"progressbar\" aria-label={t('viewed.progressAria')} aria-valuemin={0} aria-valuemax={total}\n      aria-valuenow={viewed} aria-valuetext={label} data-forge-viewed-progress={`${viewed}/${total}`}>\n      <svg className={css.ring} viewBox=\"0 0 14 14\" aria-hidden=\"true\">\n        <circle className={css.ringTrack} cx=\"7\" cy=\"7\" r={RING_RADIUS} />\n        <circle className={css.ringFill} cx=\"7\" cy=\"7\" r={RING_RADIUS}\n          strokeDasharray={`${(viewed / total) * circumference} ${circumference}`} />\n      </svg>\n      <span className={css.progressForm} data-forge-progress=\"full\">{label}</span>\n      <span className={css.progressForm} data-forge-progress=\"compact\">{t('viewed.count', counts)}</span>\n    </span>\n  )\n}",
+          "params": [
+            {
+              "name": "{ viewed, total, t }",
+              "type": "PropsLocale<typeof NS> & {\n  readonly viewed: number\n  readonly total: number\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  if (total === 0) return null\n  const counts = { viewed: String(viewed), total: String(total) }\n  const label = t('viewed.progress', counts)\n  const circumference = 2 * Math.PI * RING_RADIUS\n  return (\n    <span className={css.progress} role=\"progressbar\" aria-label={t('viewed.progressAria')} aria-valuemin={0} aria-valuemax={total}\n      aria-valuenow={viewed} aria-valuetext={label} data-forge-viewed-progress={`${viewed}/${total}`}>\n      <svg className={css.ring} viewBox=\"0 0 14 14\" aria-hidden=\"true\">\n        <circle className={css.ringTrack} cx=\"7\" cy=\"7\" r={RING_RADIUS} />\n        <circle className={css.ringFill} cx=\"7\" cy=\"7\" r={RING_RADIUS}\n          strokeDasharray={`${(viewed / total) * circumference} ${circumference}`} />\n      </svg>\n      <span className={css.progressForm} data-forge-progress=\"full\">{label}</span>\n      <span className={css.progressForm} data-forge-progress=\"compact\">{t('viewed.count', counts)}</span>\n    </span>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "ref": "{group}",
+            "role": "\"radiogroup\"",
+            "aria-label": "{label}",
+            "className": "{css.segmented}",
+            "data-sizing": "{sizing}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "segments.map((segment) => {\n        const button = (\n          <button type=\"button\" role=\"radio\" className={css.segment} aria-checked={value === segment.value}\n            disabled={segment.disabledTip !== null} tabIndex={value === segment.value ? 0 : -1} data-segment={segment.value}\n            onKeyDown={move} onClick={() => { choose(segment.value) }}>\n            <span className={css.segmentLabel}>{segment.label}</span>\n            <span className={counted ? css.count : css.hiddenCount}>{segment.count ?? ''}</span>\n          </button>\n        )\n        const tip = segment.disabledTip ?? (counted || segment.count === null ? null : `${segment.label} ${String(segment.count)}`)\n        // Every segment keeps its Tooltip, disabled without hover text, so showing or hiding the counts keeps the\n        // button mounted and the focus on it.\n        return <Tooltip key={segment.value} label={tip ?? segment.label} side=\"bottom\" delayMs={500} disabled={tip === null}>{button}</Tooltip>\n      })"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "ref": "{root}",
+            "className": "{css.lensFit}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "SegmentedChoice",
+              "props": {
+                "label": "{t('lens.aria')}",
+                "value": "{lens}",
+                "choose": "{choose}",
+                "segments": "{segments}",
+                "sizing": "\"content\"",
+                "counted": "{counted}"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.measures}",
+                "aria-hidden": "\"true\"",
+                "...{ inert: '' }": "spread"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "ref": "{withCounts}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "SegmentedChoice",
+                      "props": {
+                        "label": "\"\"",
+                        "value": "{lens}",
+                        "choose": "{choose}",
+                        "segments": "{segments}",
+                        "sizing": "\"content\""
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "ref": "{labelsOnly}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "SegmentedChoice",
+                      "props": {
+                        "label": "\"\"",
+                        "value": "{lens}",
+                        "choose": "{choose}",
+                        "segments": "{segments}",
+                        "sizing": "\"content\"",
+                        "counted": "{false}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.menuRow}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t(LENS_LABEL[item])"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.count}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "disabled ? '' : counts[item]"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Menu",
+          "props": {
+            "open": "{visible && open}",
+            "portal": "true",
+            "dense": "true",
+            "align": "\"start\"",
+            "autoFocus": "true",
+            "selectedId": "{lens}",
+            "items": "{items}",
+            "onClose": "{() => { setOpen(false) }}",
+            "onSelect": "{(id) => {\n        setOpen(false)\n        choose(id as ChangesLens)\n      }}",
+            "anchor": "{(\n        <button type=\"button\" className={css.trigger} aria-haspopup=\"menu\" aria-expanded={visible && open}\n          aria-label={t('lens.menuAria', { lens: t(LENS_LABEL[lens]) })} data-forge-lens-menu={lens}\n          onClick={() => { setOpen(value => !value) }}>\n          {t(LENS_LABEL[lens])}\n          <IconChevronDownOutlineRegular size={12} />\n        </button>\n      )}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{t('tests.hideHint')}",
+            "side": "\"bottom\"",
+            "delayMs": "{500}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "element",
+              "tag": "label",
+              "props": {
+                "className": "{css.switch}",
+                "data-forge-hide-tests": "\"\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Switch",
+                  "props": {
+                    "checked": "{hidden}",
+                    "label": "{t('tests.hide')}",
+                    "onChange": "{toggle}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.switchLabel}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('tests.hide')"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.progress}",
+            "role": "\"progressbar\"",
+            "aria-label": "{t('viewed.progressAria')}",
+            "aria-valuemin": "{0}",
+            "aria-valuemax": "{total}",
+            "aria-valuenow": "{viewed}",
+            "aria-valuetext": "{label}",
+            "data-forge-viewed-progress": "{`${viewed}/${total}`}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "svg",
+              "props": {
+                "className": "{css.ring}",
+                "viewBox": "\"0 0 14 14\"",
+                "aria-hidden": "\"true\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "circle",
+                  "props": {
+                    "className": "{css.ringTrack}",
+                    "cx": "\"7\"",
+                    "cy": "\"7\"",
+                    "r": "{RING_RADIUS}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "circle",
+                  "props": {
+                    "className": "{css.ringFill}",
+                    "cx": "\"7\"",
+                    "cy": "\"7\"",
+                    "r": "{RING_RADIUS}",
+                    "strokeDasharray": "{`${(viewed / total) * circumference} ${circumference}`}"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.progressForm}",
+                "data-forge-progress": "\"full\""
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "label"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.progressForm}",
+                "data-forge-progress": "\"compact\""
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('viewed.count', counts)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/WorktreeToggle.tsx",
+      "bytes": 13643,
+      "lines": 283,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useState",
+                "local": "useState"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "clsx",
+          "clause": {
+            "default": "clsx",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconBranchOutlineRegular",
+                "local": "IconBranchOutlineRegular"
+              },
+              {
+                "imported": "IconCheckOutlineRegular",
+                "local": "IconCheckOutlineRegular"
+              },
+              {
+                "imported": "IconChevronDownOutlineRegular",
+                "local": "IconChevronDownOutlineRegular"
+              },
+              {
+                "imported": "IconEditOutlineRegular",
+                "local": "IconEditOutlineRegular"
+              },
+              {
+                "imported": "IconPlusOutlineRegular",
+                "local": "IconPlusOutlineRegular"
+              },
+              {
+                "imported": "Menu",
+                "local": "Menu"
+              },
+              {
+                "imported": "MenuItemButton",
+                "local": "MenuItemButton"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteResult",
+                "local": "RemoteResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../branch-name.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "branchLabel",
+                "local": "branchLabel"
+              },
+              {
+                "imported": "LOCAL_REF_PREFIX",
+                "local": "LOCAL_REF_PREFIX"
+              },
+              {
+                "imported": "REMOTE_REF_PREFIX",
+                "local": "REMOTE_REF_PREFIX"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ForgeBaseBranch",
+                "local": "ForgeBaseBranch"
+              },
+              {
+                "imported": "ForgePanelState",
+                "local": "ForgePanelState"
+              },
+              {
+                "imported": "ForgeWorktreeBases",
+                "local": "ForgeWorktreeBases"
+              },
+              {
+                "imported": "ForgeWorktreeBlocker",
+                "local": "ForgeWorktreeBlocker"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./branch-search.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "branchSearchStatus",
+                "local": "branchSearchStatus"
+              },
+              {
+                "imported": "useBranchSearch",
+                "local": "useBranchSearch"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PanelSnapshot",
+                "local": "PanelSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./WorktreeNameDialog.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorktreeNameDialog",
+                "local": "WorktreeNameDialog"
+              },
+              {
+                "imported": "WorktreeRequestResult",
+                "local": "WorktreeRequestResult"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./WorktreeToggle.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "WorktreeToggleInjected",
+        "WorktreeToggleProps",
+        "WorktreeToggle"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorktreeToggleInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorktreeToggleInjected {\n  /** Panel snapshot of the Session; the renderer binds it as `usePanel`. */\n  readonly hooks: { readonly panel: HostObservable<PanelSnapshot> }\n  /**\n   * Request a worktree from a base on a branch name, replacing an open request.\n   * @param from - full name of a local or remote-tracking base branch, or null for HEAD.\n   * @param name - new branch name, or null for a generated one.\n   * @returns the outcome; a failure other than a refused name is already reported.\n   */\n  readonly request: (from: string | null, name: string | null) => Promise<WorktreeRequestResult>\n  /**\n   * Withdraw the open request.\n   * @returns whether the Host accepted it.\n   */\n  readonly cancel: () => Promise<boolean>\n  /**\n   * List the branches a worktree of the Session's checkout can start from whose names contain `query`.\n   * @param query - search text; empty for every branch.\n   * @param signal - aborts the read.\n   * @returns the branches, or the failure the menu shows.\n   */\n  readonly bases: (query: string, signal: AbortSignal) => Promise<RemoteResult<ForgeWorktreeBases>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly panel: HostObservable<PanelSnapshot> }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "request",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(from: string | null, name: string | null) => Promise<WorktreeRequestResult>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cancel",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => Promise<boolean>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bases",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(query: string, signal: AbortSignal) => Promise<RemoteResult<ForgeWorktreeBases>>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorktreeToggleProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorktreeToggleProps = InjectFace<WorktreeToggleInjected> & PropsLocale<typeof NS>",
+          "aliasType": "InjectFace<WorktreeToggleInjected> & PropsLocale<typeof NS>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Translate",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Translate = WorktreeToggleProps['t']",
+          "aliasType": "WorktreeToggleProps['t']"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "BaseRow",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface BaseRow {\n  readonly branch: ForgeBaseBranch\n  readonly remote?: string\n  readonly tag?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "branch",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ForgeBaseBranch",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "remote",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tag",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "baseTextOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function baseTextOf(from: string | null, t: Translate): string {\n  return from === null ? t('worktree.baseHead') : t('worktree.base', { branch: branchLabel(from) })\n}",
+          "params": [
+            {
+              "name": "from",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return from === null ? t('worktree.baseHead') : t('worktree.base', { branch: branchLabel(from) })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "namedTipOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function namedTipOf(name: string, from: string | null, t: Translate): string {\n  return from === null ? t('worktree.namedTipHead', { name }) : t('worktree.namedTip', { name, branch: branchLabel(from) })\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "from",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return from === null ? t('worktree.namedTipHead', { name }) : t('worktree.namedTip', { name, branch: branchLabel(from) })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "refOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function refOf(from: string | null): string | null {\n  return from === null || from.startsWith('refs/') ? from : `${LOCAL_REF_PREFIX}${from}`\n}",
+          "params": [
+            {
+              "name": "from",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  return from === null || from.startsWith('refs/') ? from : `${LOCAL_REF_PREFIX}${from}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nameParts",
+          "exported": false,
+          "modifiers": [],
+          "text": "function nameParts(branch: ForgeBaseBranch, remote: string | undefined): { readonly prefix: string; readonly rest: string } {\n  return remote !== undefined && branch.ref.startsWith(REMOTE_REF_PREFIX)\n    ? { prefix: `${remote}/`, rest: branch.name.slice(remote.length + 1) }\n    : { prefix: '', rest: branch.name }\n}",
+          "params": [
+            {
+              "name": "branch",
+              "type": "ForgeBaseBranch",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "remote",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ readonly prefix: string; readonly rest: string }",
+          "body": "{\n  return remote !== undefined && branch.ref.startsWith(REMOTE_REF_PREFIX)\n    ? { prefix: `${remote}/`, rest: branch.name.slice(remote.length + 1) }\n    : { prefix: '', rest: branch.name }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const NAME_ENTRY = 'name'",
+          "variables": [
+            {
+              "name": "NAME_ENTRY",
+              "type": null,
+              "initializer": "'name'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "BranchRows",
+          "exported": false,
+          "modifiers": [],
+          "text": "function BranchRows({ rows, chosen, pick }: {\n  readonly rows: readonly BaseRow[]\n  readonly chosen: string | null\n  readonly pick: (ref: string) => void\n}): ReactNode {\n  return rows.map(({ branch, remote, tag }) => {\n    const selected = branch.ref === chosen\n    const parts = nameParts(branch, remote)\n    return (\n      <MenuItemButton key={branch.ref} icon={<IconBranchOutlineRegular size={14} />} current={selected}\n        onSelect={() => { pick(branch.ref) }}>\n        <span className={css.option} data-forge-worktree-base={branch.ref}>\n          <span className={css.optionName}>\n            {parts.prefix !== '' && <span className={css.remotePrefix}>{parts.prefix}</span>}\n            {parts.rest}\n          </span>\n          {tag !== undefined && <span className={css.tag}>{tag}</span>}\n          {selected && <IconCheckOutlineRegular size={14} className={css.check} />}\n        </span>\n      </MenuItemButton>\n    )\n  })\n}",
+          "params": [
+            {
+              "name": "{ rows, chosen, pick }",
+              "type": "{\n  readonly rows: readonly BaseRow[]\n  readonly chosen: string | null\n  readonly pick: (ref: string) => void\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  return rows.map(({ branch, remote, tag }) => {\n    const selected = branch.ref === chosen\n    const parts = nameParts(branch, remote)\n    return (\n      <MenuItemButton key={branch.ref} icon={<IconBranchOutlineRegular size={14} />} current={selected}\n        onSelect={() => { pick(branch.ref) }}>\n        <span className={css.option} data-forge-worktree-base={branch.ref}>\n          <span className={css.optionName}>\n            {parts.prefix !== '' && <span className={css.remotePrefix}>{parts.prefix}</span>}\n            {parts.rest}\n          </span>\n          {tag !== undefined && <span className={css.tag}>{tag}</span>}\n          {selected && <IconCheckOutlineRegular size={14} className={css.check} />}\n        </span>\n      </MenuItemButton>\n    )\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "WorktreeMenu",
+          "exported": false,
+          "modifiers": [],
+          "text": "function WorktreeMenu({ from, name, held, bases, choose, nameBranch, t }: {\n  readonly from: string | null\n  readonly name: string | null\n  /** Whether the worktree is being created, which freezes the request. */\n  readonly held: boolean\n  readonly bases: WorktreeToggleInjected['bases']\n  readonly choose: (ref: string) => void\n  readonly nameBranch: () => void\n  readonly t: Translate\n}): ReactNode {\n  const [open, setOpen] = useState(false)\n  const { query, setQuery, listing, retry, reset } = useBranchSearch(open, bases)\n  const chosen = refOf(from)\n  const close = (): void => {\n    setOpen(false)\n    reset()\n  }\n  const pick = (ref: string): void => {\n    close()\n    if (ref !== chosen) choose(ref)\n  }\n  const value = listing?.ok === true ? listing.value : null\n  const needle = query.trim().toLowerCase()\n  const matches = (branch: ForgeBaseBranch): boolean => branch.name.toLowerCase().includes(needle)\n  const pinned: BaseRow[] = value === null ? [] : [\n    ...value.current === null ? [] : [{ branch: value.current, tag: t('worktree.currentBranch') }],\n    ...value.defaults.map(({ remote, ...branch }) => ({ branch, remote, tag: t('worktree.remoteDefault') })),\n  ].filter(row => matches(row.branch))\n  const local = (value?.local ?? []).filter(matches).map(branch => ({ branch }))\n  const remotes = (value?.remotes ?? []).map(remote => ({\n    ...remote, rows: remote.branches.filter(matches).map(branch => ({ branch, remote: remote.name })),\n  }))\n    .filter(remote => remote.rows.length > 0)\n  const empty = pinned.length === 0 && local.length === 0 && remotes.length === 0\n\n  const body: ReactNode = branchSearchStatus({ listing, empty, retry, className: css.status, t }) ?? <>\n    {pinned.length > 0 && <div role=\"group\" aria-label={t('worktree.pinned')}><BranchRows rows={pinned} chosen={chosen} pick={pick} /></div>}\n    {local.length > 0 && (\n      <div role=\"group\" aria-label={t('diff.base.local')}>\n        <div className={css.groupLabel} role=\"presentation\">{t('diff.base.local')}</div>\n        <BranchRows rows={local} chosen={chosen} pick={pick} />\n      </div>\n    )}\n    {remotes.map(remote => (\n      <div key={remote.name} role=\"group\" aria-label={t('worktree.remoteGroup', { remote: remote.name })}>\n        <div className={css.groupLabel} role=\"presentation\">\n          <span className={css.groupName}>{t('worktree.remoteGroup', { remote: remote.name })}</span>\n          {remote.repository !== null && <span className={css.groupRepository}>{remote.repository}</span>}\n        </div>\n        <BranchRows rows={remote.rows} chosen={chosen} pick={pick} />\n      </div>\n    ))}\n  </>\n\n  const baseText = baseTextOf(from, t)\n  const label = name === null ? baseText : namedTipOf(name, from, t)\n  return (\n    <Menu\n      open={open}\n      side=\"bottom\"\n      align=\"end\"\n      portal\n      dense\n      className={css.anchor}\n      listClassName={css.menu}\n      onClose={close}\n      search={{ label: t('diff.base.search'), value: query, onChange: setQuery, skipAutoFocusOnTouch: true }}\n      footer={[{\n        id: NAME_ENTRY,\n        icon: name === null ? <IconPlusOutlineRegular size={14} /> : <IconEditOutlineRegular size={14} />,\n        label: (\n          <span className={css.option} data-forge-worktree-name-entry=\"\">\n            <span className={css.footerLabel}>{t(name === null ? 'worktree.name.add' : 'worktree.name.label')}</span>\n            <span className={clsx(css.footerValue, name !== null && css.footerName)}>{name ?? t('worktree.name.auto')}</span>\n          </span>\n        ),\n      }]}\n      onSelect={() => { close(); nameBranch() }}\n      anchor={\n        <Tooltip label={label} side=\"bottom\" portal delayMs={500}>\n          <button type=\"button\" className={clsx(css.base, name !== null && css.named)} aria-haspopup=\"menu\" aria-expanded={open} aria-label={label}\n            data-forge-base-branch=\"\" disabled={held} onClick={() => { if (open) close(); else setOpen(true) }}>\n            {name === null\n              ? <span className={css.baseLabel}>{baseText}</span>\n              : <><span className={css.nameLabel}>{name}</span><span className={css.fromLabel}>{` · ${baseText}`}</span></>}\n            <IconChevronDownOutlineRegular size={12} className={clsx(css.chevron, open && css.chevronOpen)} />\n          </button>\n        </Tooltip>\n      }\n    >\n      <div className={css.menuRoot} data-forge-worktree-menu=\"\">\n        <div className={css.rows}>{body}</div>\n      </div>\n    </Menu>\n  )\n}",
+          "params": [
+            {
+              "name": "{ from, name, held, bases, choose, nameBranch, t }",
+              "type": "{\n  readonly from: string | null\n  readonly name: string | null\n  /** Whether the worktree is being created, which freezes the request. */\n  readonly held: boolean\n  readonly bases: WorktreeToggleInjected['bases']\n  readonly choose: (ref: string) => void\n  readonly nameBranch: () => void\n  readonly t: Translate\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const [open, setOpen] = useState(false)\n  const { query, setQuery, listing, retry, reset } = useBranchSearch(open, bases)\n  const chosen = refOf(from)\n  const close = (): void => {\n    setOpen(false)\n    reset()\n  }\n  const pick = (ref: string): void => {\n    close()\n    if (ref !== chosen) choose(ref)\n  }\n  const value = listing?.ok === true ? listing.value : null\n  const needle = query.trim().toLowerCase()\n  const matches = (branch: ForgeBaseBranch): boolean => branch.name.toLowerCase().includes(needle)\n  const pinned: BaseRow[] = value === null ? [] : [\n    ...value.current === null ? [] : [{ branch: value.current, tag: t('worktree.currentBranch') }],\n    ...value.defaults.map(({ remote, ...branch }) => ({ branch, remote, tag: t('worktree.remoteDefault') })),\n  ].filter(row => matches(row.branch))\n  const local = (value?.local ?? []).filter(matches).map(branch => ({ branch }))\n  const remotes = (value?.remotes ?? []).map(remote => ({\n    ...remote, rows: remote.branches.filter(matches).map(branch => ({ branch, remote: remote.name })),\n  }))\n    .filter(remote => remote.rows.length > 0)\n  const empty = pinned.length === 0 && local.length === 0 && remotes.length === 0\n\n  const body: ReactNode = branchSearchStatus({ listing, empty, retry, className: css.status, t }) ?? <>\n    {pinned.length > 0 && <div role=\"group\" aria-label={t('worktree.pinned')}><BranchRows rows={pinned} chosen={chosen} pick={pick} /></div>}\n    {local.length > 0 && (\n      <div role=\"group\" aria-label={t('diff.base.local')}>\n        <div className={css.groupLabel} role=\"presentation\">{t('diff.base.local')}</div>\n        <BranchRows rows={local} chosen={chosen} pick={pick} />\n      </div>\n    )}\n    {remotes.map(remote => (\n      <div key={remote.name} role=\"group\" aria-label={t('worktree.remoteGroup', { remote: remote.name })}>\n        <div className={css.groupLabel} role=\"presentation\">\n          <span className={css.groupName}>{t('worktree.remoteGroup', { remote: remote.name })}</span>\n          {remote.repository !== null && <span className={css.groupRepository}>{remote.repository}</span>}\n        </div>\n        <BranchRows rows={remote.rows} chosen={chosen} pick={pick} />\n      </div>\n    ))}\n  </>\n\n  const baseText = baseTextOf(from, t)\n  const label = name === null ? baseText : namedTipOf(name, from, t)\n  return (\n    <Menu\n      open={open}\n      side=\"bottom\"\n      align=\"end\"\n      portal\n      dense\n      className={css.anchor}\n      listClassName={css.menu}\n      onClose={close}\n      search={{ label: t('diff.base.search'), value: query, onChange: setQuery, skipAutoFocusOnTouch: true }}\n      footer={[{\n        id: NAME_ENTRY,\n        icon: name === null ? <IconPlusOutlineRegular size={14} /> : <IconEditOutlineRegular size={14} />,\n        label: (\n          <span className={css.option} data-forge-worktree-name-entry=\"\">\n            <span className={css.footerLabel}>{t(name === null ? 'worktree.name.add' : 'worktree.name.label')}</span>\n            <span className={clsx(css.footerValue, name !== null && css.footerName)}>{name ?? t('worktree.name.auto')}</span>\n          </span>\n        ),\n      }]}\n      onSelect={() => { close(); nameBranch() }}\n      anchor={\n        <Tooltip label={label} side=\"bottom\" portal delayMs={500}>\n          <button type=\"button\" className={clsx(css.base, name !== null && css.named)} aria-haspopup=\"menu\" aria-expanded={open} aria-label={label}\n            data-forge-base-branch=\"\" disabled={held} onClick={() => { if (open) close(); else setOpen(true) }}>\n            {name === null\n              ? <span className={css.baseLabel}>{baseText}</span>\n              : <><span className={css.nameLabel}>{name}</span><span className={css.fromLabel}>{` · ${baseText}`}</span></>}\n            <IconChevronDownOutlineRegular size={12} className={clsx(css.chevron, open && css.chevronOpen)} />\n          </button>\n        </Tooltip>\n      }\n    >\n      <div className={css.menuRoot} data-forge-worktree-menu=\"\">\n        <div className={css.rows}>{body}</div>\n      </div>\n    </Menu>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "optionOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function optionOf(state: ForgePanelState | null): {\n  readonly blocker: Exclude<ForgeWorktreeBlocker, 'not-git'> | null\n  readonly current: string | null\n  readonly commit: string | null\n} | undefined {\n  if (state === null || !state.worktree.editable) return undefined\n  const blocker = state.worktree.blocker\n  if (blocker === 'not-git') return undefined\n  const checkout = state.checkout\n  if (checkout.state !== 'ready') return undefined\n  return { blocker, current: checkout.checkout.branch, commit: checkout.checkout.commit }\n}",
+          "params": [
+            {
+              "name": "state",
+              "type": "ForgePanelState | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{\n  readonly blocker: Exclude<ForgeWorktreeBlocker, 'not-git'> | null\n  readonly current: string | null\n  readonly commit: string | null\n} | undefined",
+          "body": "{\n  if (state === null || !state.worktree.editable) return undefined\n  const blocker = state.worktree.blocker\n  if (blocker === 'not-git') return undefined\n  const checkout = state.checkout\n  if (checkout.state !== 'ready') return undefined\n  return { blocker, current: checkout.checkout.branch, commit: checkout.checkout.commit }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "WorktreeToggle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function WorktreeToggle({ usePanel, request, cancel, bases, t }: WorktreeToggleProps): ReactNode {\n  const state = usePanel(snapshot => snapshot.state)\n  const [pending, setPending] = useState<boolean | null>(null)\n  const [naming, setNaming] = useState(false)\n  const option = optionOf(state)\n  if (state === null || option === undefined) return null\n  const held = state.worktree.creation !== null\n  const requested = pending ?? state.worktree.request !== null\n  const usable = option.blocker === null\n  const disabled = held || pending !== null || (!usable && !requested)\n  const currentRef = option.current === null ? null : `${LOCAL_REF_PREFIX}${option.current}`\n  const current = option.current ?? (option.commit === null ? t('checkout.detached') : t('worktree.detachedTip', { commit: option.commit }))\n  const from = state.worktree.request === null ? currentRef : state.worktree.request.from\n  const name = state.worktree.request?.name ?? null\n  const requestedText = name === null ? baseTextOf(from, t) : namedTipOf(name, from, t)\n  const branchText = requested ? requestedText : current\n  const branchTip = requested || option.current === null ? branchText : t('worktree.currentBranchTip', { branch: option.current })\n  const change = (checked: boolean): void => {\n    setPending(checked)\n    void (checked ? request(currentRef, null) : cancel()).then(() => { setPending(null) })\n  }\n  return (\n    <span className={css.root} data-forge-worktree=\"\">\n      {requested && usable ? (\n        <WorktreeMenu from={from} name={name} held={held} bases={bases} t={t}\n          choose={(ref) => { void request(ref, name) }} nameBranch={() => { setNaming(true) }} />\n      ) : (\n        <Tooltip label={branchTip} side=\"bottom\" portal openOnClick>\n          <button type=\"button\" className={css.current} aria-label={branchTip}\n            data-forge-current-branch={requested ? undefined : ''} data-forge-base-branch={requested ? '' : undefined}>\n            <IconBranchOutlineRegular size={14} />\n            <span className={css.baseLabel}>{branchText}</span>\n          </button>\n        </Tooltip>\n      )}\n      <Tooltip label={option.blocker === null ? t('worktree.hint') : t(`worktree.blocked.${option.blocker}`)} side=\"bottom\" delayMs={500}>\n        <label className={css.toggle} data-disabled={disabled ? '' : undefined}>\n          <input\n            type=\"checkbox\"\n            className={css.checkbox}\n            checked={requested}\n            disabled={disabled}\n            onChange={(event) => { change(event.currentTarget.checked) }}\n          />\n          {t('worktree.label')}\n        </label>\n      </Tooltip>\n      {naming && requested && (\n        <WorktreeNameDialog mode=\"name\" initial={name ?? state.worktree.namePrefix} prefix={state.worktree.namePrefix} from={from}\n          named={name !== null} submit={next => request(from, next)} close={() => { setNaming(false) }} t={t} />\n      )}\n    </span>\n  )\n}",
+          "params": [
+            {
+              "name": "{ usePanel, request, cancel, bases, t }",
+              "type": "WorktreeToggleProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const state = usePanel(snapshot => snapshot.state)\n  const [pending, setPending] = useState<boolean | null>(null)\n  const [naming, setNaming] = useState(false)\n  const option = optionOf(state)\n  if (state === null || option === undefined) return null\n  const held = state.worktree.creation !== null\n  const requested = pending ?? state.worktree.request !== null\n  const usable = option.blocker === null\n  const disabled = held || pending !== null || (!usable && !requested)\n  const currentRef = option.current === null ? null : `${LOCAL_REF_PREFIX}${option.current}`\n  const current = option.current ?? (option.commit === null ? t('checkout.detached') : t('worktree.detachedTip', { commit: option.commit }))\n  const from = state.worktree.request === null ? currentRef : state.worktree.request.from\n  const name = state.worktree.request?.name ?? null\n  const requestedText = name === null ? baseTextOf(from, t) : namedTipOf(name, from, t)\n  const branchText = requested ? requestedText : current\n  const branchTip = requested || option.current === null ? branchText : t('worktree.currentBranchTip', { branch: option.current })\n  const change = (checked: boolean): void => {\n    setPending(checked)\n    void (checked ? request(currentRef, null) : cancel()).then(() => { setPending(null) })\n  }\n  return (\n    <span className={css.root} data-forge-worktree=\"\">\n      {requested && usable ? (\n        <WorktreeMenu from={from} name={name} held={held} bases={bases} t={t}\n          choose={(ref) => { void request(ref, name) }} nameBranch={() => { setNaming(true) }} />\n      ) : (\n        <Tooltip label={branchTip} side=\"bottom\" portal openOnClick>\n          <button type=\"button\" className={css.current} aria-label={branchTip}\n            data-forge-current-branch={requested ? undefined : ''} data-forge-base-branch={requested ? '' : undefined}>\n            <IconBranchOutlineRegular size={14} />\n            <span className={css.baseLabel}>{branchText}</span>\n          </button>\n        </Tooltip>\n      )}\n      <Tooltip label={option.blocker === null ? t('worktree.hint') : t(`worktree.blocked.${option.blocker}`)} side=\"bottom\" delayMs={500}>\n        <label className={css.toggle} data-disabled={disabled ? '' : undefined}>\n          <input\n            type=\"checkbox\"\n            className={css.checkbox}\n            checked={requested}\n            disabled={disabled}\n            onChange={(event) => { change(event.currentTarget.checked) }}\n          />\n          {t('worktree.label')}\n        </label>\n      </Tooltip>\n      {naming && requested && (\n        <WorktreeNameDialog mode=\"name\" initial={name ?? state.worktree.namePrefix} prefix={state.worktree.namePrefix} from={from}\n          named={name !== null} submit={next => request(from, next)} close={() => { setNaming(false) }} t={t} />\n      )}\n    </span>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "MenuItemButton",
+          "props": {
+            "key": "{branch.ref}",
+            "icon": "{<IconBranchOutlineRegular size={14} />}",
+            "current": "{selected}",
+            "onSelect": "{() => { pick(branch.ref) }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.option}",
+                "data-forge-worktree-base": "{branch.ref}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.optionName}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "parts.prefix !== '' && <span className={css.remotePrefix}>{parts.prefix}</span>"
+                    },
+                    {
+                      "type": "expression",
+                      "text": "parts.rest"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "tag !== undefined && <span className={css.tag}>{tag}</span>"
+                },
+                {
+                  "type": "expression",
+                  "text": "selected && <IconCheckOutlineRegular size={14} className={css.check} />"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "expression",
+              "text": "pinned.length > 0 && <div role=\"group\" aria-label={t('worktree.pinned')}><BranchRows rows={pinned} chosen={chosen} pick={pick} /></div>"
+            },
+            {
+              "type": "expression",
+              "text": "local.length > 0 && (\n      <div role=\"group\" aria-label={t('diff.base.local')}>\n        <div className={css.groupLabel} role=\"presentation\">{t('diff.base.local')}</div>\n        <BranchRows rows={local} chosen={chosen} pick={pick} />\n      </div>\n    )"
+            },
+            {
+              "type": "expression",
+              "text": "remotes.map(remote => (\n      <div key={remote.name} role=\"group\" aria-label={t('worktree.remoteGroup', { remote: remote.name })}>\n        <div className={css.groupLabel} role=\"presentation\">\n          <span className={css.groupName}>{t('worktree.remoteGroup', { remote: remote.name })}</span>\n          {remote.repository !== null && <span className={css.groupRepository}>{remote.repository}</span>}\n        </div>\n        <BranchRows rows={remote.rows} chosen={chosen} pick={pick} />\n      </div>\n    ))"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Menu",
+          "props": {
+            "open": "{open}",
+            "side": "\"bottom\"",
+            "align": "\"end\"",
+            "portal": "true",
+            "dense": "true",
+            "className": "{css.anchor}",
+            "listClassName": "{css.menu}",
+            "onClose": "{close}",
+            "search": "{{ label: t('diff.base.search'), value: query, onChange: setQuery, skipAutoFocusOnTouch: true }}",
+            "footer": "{[{\n        id: NAME_ENTRY,\n        icon: name === null ? <IconPlusOutlineRegular size={14} /> : <IconEditOutlineRegular size={14} />,\n        label: (\n          <span className={css.option} data-forge-worktree-name-entry=\"\">\n            <span className={css.footerLabel}>{t(name === null ? 'worktree.name.add' : 'worktree.name.label')}</span>\n            <span className={clsx(css.footerValue, name !== null && css.footerName)}>{name ?? t('worktree.name.auto')}</span>\n          </span>\n        ),\n      }]}",
+            "onSelect": "{() => { close(); nameBranch() }}",
+            "anchor": "{\n        <Tooltip label={label} side=\"bottom\" portal delayMs={500}>\n          <button type=\"button\" className={clsx(css.base, name !== null && css.named)} aria-haspopup=\"menu\" aria-expanded={open} aria-label={label}\n            data-forge-base-branch=\"\" disabled={held} onClick={() => { if (open) close(); else setOpen(true) }}>\n            {name === null\n              ? <span className={css.baseLabel}>{baseText}</span>\n              : <><span className={css.nameLabel}>{name}</span><span className={css.fromLabel}>{` · ${baseText}`}</span></>}\n            <IconChevronDownOutlineRegular size={12} className={clsx(css.chevron, open && css.chevronOpen)} />\n          </button>\n        </Tooltip>\n      }"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.menuRoot}",
+                "data-forge-worktree-menu": "\"\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.rows}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "body"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.root}",
+            "data-forge-worktree": "\"\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "requested && usable ? (\n        <WorktreeMenu from={from} name={name} held={held} bases={bases} t={t}\n          choose={(ref) => { void request(ref, name) }} nameBranch={() => { setNaming(true) }} />\n      ) : (\n        <Tooltip label={branchTip} side=\"bottom\" portal openOnClick>\n          <button type=\"button\" className={css.current} aria-label={branchTip}\n            data-forge-current-branch={requested ? undefined : ''} data-forge-base-branch={requested ? '' : undefined}>\n            <IconBranchOutlineRegular size={14} />\n            <span className={css.baseLabel}>{branchText}</span>\n          </button>\n        </Tooltip>\n      )"
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{option.blocker === null ? t('worktree.hint') : t(`worktree.blocked.${option.blocker}`)}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "label",
+                  "props": {
+                    "className": "{css.toggle}",
+                    "data-disabled": "{disabled ? '' : undefined}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "input",
+                      "props": {
+                        "type": "\"checkbox\"",
+                        "className": "{css.checkbox}",
+                        "checked": "{requested}",
+                        "disabled": "{disabled}",
+                        "onChange": "{(event) => { change(event.currentTarget.checked) }}"
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "expression",
+                      "text": "t('worktree.label')"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "naming && requested && (\n        <WorktreeNameDialog mode=\"name\" initial={name ?? state.worktree.namePrefix} prefix={state.worktree.namePrefix} from={from}\n          named={name !== null} submit={next => request(from, next)} close={() => { setNaming(false) }} t={t} />\n      )"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/diff-rows.ts",
+      "bytes": 11103,
+      "lines": 284,
+      "imports": [
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ForgeDiffFile",
+                "local": "ForgeDiffFile"
+              },
+              {
+                "imported": "ForgeDiffHunk",
+                "local": "ForgeDiffHunk"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "DiffRow",
+        "SplitCell",
+        "SplitRow",
+        "FirstStatement",
+        "GapReveal",
+        "GapExpansion",
+        "GapEdge",
+        "DiffSegment",
+        "hunkRows",
+        "splitRows",
+        "textLines",
+        "matchesHunks",
+        "segmentsOf",
+        "revealGap",
+        "hidesLine",
+        "drawnLines"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DiffRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DiffRow =\n  | { readonly kind: 'add'; readonly old: null; readonly new: number; readonly text: string }\n  | { readonly kind: 'del'; readonly old: number; readonly new: null; readonly text: string }\n  | { readonly kind: 'context'; readonly old: number; readonly new: number; readonly text: string }",
+          "aliasType": "| { readonly kind: 'add'; readonly old: null; readonly new: number; readonly text: string }\n  | { readonly kind: 'del'; readonly old: number; readonly new: null; readonly text: string }\n  | { readonly kind: 'context'; readonly old: number; readonly new: number; readonly text: string }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SplitCell",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SplitCell {\n  readonly kind: DiffRow['kind']\n  readonly no: number\n  readonly text: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "DiffRow['kind']",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "no",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SplitRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SplitRow {\n  readonly left: SplitCell | null\n  readonly right: SplitCell | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "left",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SplitCell | null",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "right",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SplitCell | null",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const EXPAND_STEP = 20",
+          "variables": [
+            {
+              "name": "EXPAND_STEP",
+              "type": null,
+              "initializer": "20"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GapReveal",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GapReveal {\n  readonly top: number\n  readonly bottom: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "top",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bottom",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GapExpansion",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type GapExpansion = 'down' | 'up' | 'all'",
+          "aliasType": "'down' | 'up' | 'all'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GapEdge",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type GapEdge = 'leading' | 'middle' | 'trailing'",
+          "aliasType": "'leading' | 'middle' | 'trailing'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DiffSegment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DiffSegment =\n  | { readonly kind: 'rows'; readonly rows: readonly DiffRow[] }\n  /**\n   * `index` is the hunk the lines precede, or the hunk count for the lines after the last hunk; `count` is null while\n   * the length of the file is unknown. The hidden lines are new-side lines `from` to `to`, null while unknown, whose old\n   * numbers are `offset` higher.\n   */\n  | {\n    readonly kind: 'gap'\n    readonly index: number\n    readonly count: number | null\n    readonly edge: GapEdge\n    readonly from: number\n    readonly to: number | null\n    readonly offset: number\n  }\n  /** Consecutive hunks a filter lens folds, drawn as one row that shows them, with the unchanged lines between them. */\n  | { readonly kind: 'folded'; readonly hunks: readonly number[] }",
+          "aliasType": "| { readonly kind: 'rows'; readonly rows: readonly DiffRow[] }\n  /**\n   * `index` is the hunk the lines precede, or the hunk count for the lines after the last hunk; `count` is null while\n   * the length of the file is unknown. The hidden lines are new-side lines `from` to `to`, null while unknown, whose old\n   * numbers are `offset` higher.\n   */\n  | {\n    readonly kind: 'gap'\n    readonly index: number\n    readonly count: number | null\n    readonly edge: GapEdge\n    readonly from: number\n    readonly to: number | null\n    readonly offset: number\n  }\n  /** Consecutive hunks a filter lens folds, drawn as one row that shows them, with the unchanged lines between them. */\n  | { readonly kind: 'folded'; readonly hunks: readonly number[] }"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const NO_FOLDS: ReadonlySet<number> = new Set()",
+          "variables": [
+            {
+              "name": "NO_FOLDS",
+              "type": "ReadonlySet<number>",
+              "initializer": "new Set()"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "drawn",
+          "exported": false,
+          "modifiers": [],
+          "text": "function drawn(text: string): string {\n  return text.endsWith('\\r') ? text.slice(0, -1) : text\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return text.endsWith('\\r') ? text.slice(0, -1) : text\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hunkRows",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function hunkRows(hunk: ForgeDiffHunk): DiffRow[] {\n  let oldNo = hunk.oldStart\n  let newNo = hunk.newStart\n  const rows: DiffRow[] = []\n  for (const line of hunk.lines) {\n    const sign = line.charAt(0)\n    const text = drawn(line.slice(1))\n    if (sign === '+') rows.push({ kind: 'add', old: null, new: newNo++, text })\n    else if (sign === '-') rows.push({ kind: 'del', old: oldNo++, new: null, text })\n    else if (sign !== '\\\\') rows.push({ kind: 'context', old: oldNo++, new: newNo++, text })\n  }\n  return rows\n}",
+          "params": [
+            {
+              "name": "hunk",
+              "type": "ForgeDiffHunk",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DiffRow[]",
+          "body": "{\n  let oldNo = hunk.oldStart\n  let newNo = hunk.newStart\n  const rows: DiffRow[] = []\n  for (const line of hunk.lines) {\n    const sign = line.charAt(0)\n    const text = drawn(line.slice(1))\n    if (sign === '+') rows.push({ kind: 'add', old: null, new: newNo++, text })\n    else if (sign === '-') rows.push({ kind: 'del', old: oldNo++, new: null, text })\n    else if (sign !== '\\\\') rows.push({ kind: 'context', old: oldNo++, new: newNo++, text })\n  }\n  return rows\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "splitRows",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function splitRows(rows: readonly DiffRow[]): SplitRow[] {\n  const paired: SplitRow[] = []\n  let deleted: SplitCell[] = []\n  let added: SplitCell[] = []\n  const flush = (): void => {\n    for (let at = 0; at < Math.max(deleted.length, added.length); at++) {\n      paired.push({ left: deleted[at] ?? null, right: added[at] ?? null })\n    }\n    deleted = []\n    added = []\n  }\n  for (const row of rows) {\n    switch (row.kind) {\n      case 'del':\n        if (added.length > 0) flush()\n        deleted.push({ kind: 'del', no: row.old, text: row.text })\n        break\n      case 'add':\n        added.push({ kind: 'add', no: row.new, text: row.text })\n        break\n      case 'context':\n        flush()\n        paired.push({ left: { kind: 'context', no: row.old, text: row.text }, right: { kind: 'context', no: row.new, text: row.text } })\n        break\n    }\n  }\n  flush()\n  return paired\n}",
+          "params": [
+            {
+              "name": "rows",
+              "type": "readonly DiffRow[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SplitRow[]",
+          "body": "{\n  const paired: SplitRow[] = []\n  let deleted: SplitCell[] = []\n  let added: SplitCell[] = []\n  const flush = (): void => {\n    for (let at = 0; at < Math.max(deleted.length, added.length); at++) {\n      paired.push({ left: deleted[at] ?? null, right: added[at] ?? null })\n    }\n    deleted = []\n    added = []\n  }\n  for (const row of rows) {\n    switch (row.kind) {\n      case 'del':\n        if (added.length > 0) flush()\n        deleted.push({ kind: 'del', no: row.old, text: row.text })\n        break\n      case 'add':\n        added.push({ kind: 'add', no: row.new, text: row.text })\n        break\n      case 'context':\n        flush()\n        paired.push({ left: { kind: 'context', no: row.old, text: row.text }, right: { kind: 'context', no: row.new, text: row.text } })\n        break\n    }\n  }\n  flush()\n  return paired\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "textLines",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function textLines(text: string): string[] {\n  const lines = text.split('\\n')\n  if (lines.at(-1) === '') lines.pop()\n  return lines\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const lines = text.split('\\n')\n  if (lines.at(-1) === '') lines.pop()\n  return lines\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "matchesHunks",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function matchesHunks(lines: readonly string[], hunks: readonly ForgeDiffHunk[]): boolean {\n  return hunks.every((hunk) => {\n    let at = hunk.newStart - 1\n    for (const line of hunk.lines) {\n      const sign = line.charAt(0)\n      if (sign === '-' || sign === '\\\\') continue\n      if (lines[at] !== line.slice(1)) return false\n      at++\n    }\n    return true\n  })\n}",
+          "params": [
+            {
+              "name": "lines",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "hunks",
+              "type": "readonly ForgeDiffHunk[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return hunks.every((hunk) => {\n    let at = hunk.newStart - 1\n    for (const line of hunk.lines) {\n      const sign = line.charAt(0)\n      if (sign === '-' || sign === '\\\\') continue\n      if (lines[at] !== line.slice(1)) return false\n      at++\n    }\n    return true\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "endsNewSide",
+          "exported": false,
+          "modifiers": [],
+          "text": "function endsNewSide(hunk: ForgeDiffHunk): boolean {\n  let previous = '-'\n  for (const line of hunk.lines) {\n    if (line.startsWith('\\\\') && !previous.startsWith('-')) return true\n    previous = line\n  }\n  return false\n}",
+          "params": [
+            {
+              "name": "hunk",
+              "type": "ForgeDiffHunk",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  let previous = '-'\n  for (const line of hunk.lines) {\n    if (line.startsWith('\\\\') && !previous.startsWith('-')) return true\n    previous = line\n  }\n  return false\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "segmentsOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function segmentsOf(\n  file: ForgeDiffFile, lines: readonly string[] | undefined, open: ReadonlyMap<number, GapReveal>, folded: ReadonlySet<number> = NO_FOLDS,\n): DiffSegment[] {\n  const segments: DiffSegment[] = []\n  let rows: DiffRow[] = []\n  const flush = (): void => {\n    if (rows.length > 0) segments.push({ kind: 'rows', rows })\n    rows = []\n  }\n  /** Draw unchanged new-side lines `first` to `last` of the known file, whose old numbers are `offset` higher. */\n  const context = (known: readonly string[], first: number, last: number, offset: number): void => {\n    for (const [at, text] of known.slice(first - 1, last).entries()) {\n      rows.push({ kind: 'context', old: first + at + offset, new: first + at, text: drawn(text) })\n    }\n  }\n  /** Unchanged new-side lines `from` to `to`, null while unknown, whose old numbers are `offset` higher. */\n  const gap = (index: number, from: number, to: number | null, offset: number): void => {\n    const edge: GapEdge = index === 0 ? 'leading' : index === file.hunks.length ? 'trailing' : 'middle'\n    const reveal = open.get(index)\n    if (lines === undefined || to === null || reveal === undefined) {\n      flush()\n      segments.push({ kind: 'gap', index, count: to === null ? null : to - from + 1, edge, from, to, offset })\n      return\n    }\n    const total = to - from + 1\n    const top = Math.min(reveal.top, total)\n    const bottom = Math.min(reveal.bottom, total - top)\n    context(lines, from, from + top - 1, offset)\n    if (top + bottom < total) {\n      flush()\n      segments.push({ kind: 'gap', index, count: total - top - bottom, edge, from: from + top, to: to - bottom, offset })\n    }\n    context(lines, to - bottom + 1, to, offset)\n  }\n  let newEnd = 0\n  let oldEnd = 0\n  let run: number[] | null = null\n  for (const [index, hunk] of file.hunks.entries()) {\n    if (run !== null && folded.has(index)) run.push(index)\n    else {\n      run = null\n      if (hunk.newStart - 1 > newEnd) gap(index, newEnd + 1, hunk.newStart - 1, hunk.oldStart - hunk.newStart)\n      if (folded.has(index)) {\n        flush()\n        run = [index]\n        segments.push({ kind: 'folded', hunks: run })\n      } else rows.push(...hunkRows(hunk))\n    }\n    newEnd = hunk.newStart + hunk.newLines - 1\n    oldEnd = hunk.oldStart + hunk.oldLines - 1\n  }\n  const last = file.hunks.at(-1)\n  if (last !== undefined && file.status !== 'added' && file.status !== 'deleted' && !endsNewSide(last)) {\n    if (lines === undefined) gap(file.hunks.length, newEnd + 1, null, oldEnd - newEnd)\n    else if (lines.length > newEnd) gap(file.hunks.length, newEnd + 1, lines.length, oldEnd - newEnd)\n  }\n  flush()\n  return segments\n}",
+          "params": [
+            {
+              "name": "file",
+              "type": "ForgeDiffFile",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "lines",
+              "type": "readonly string[] | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "open",
+              "type": "ReadonlyMap<number, GapReveal>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "folded",
+              "type": "ReadonlySet<number>",
+              "optional": false,
+              "variadic": false,
+              "default": "NO_FOLDS"
+            }
+          ],
+          "returnType": "DiffSegment[]",
+          "body": "{\n  const segments: DiffSegment[] = []\n  let rows: DiffRow[] = []\n  const flush = (): void => {\n    if (rows.length > 0) segments.push({ kind: 'rows', rows })\n    rows = []\n  }\n  /** Draw unchanged new-side lines `first` to `last` of the known file, whose old numbers are `offset` higher. */\n  const context = (known: readonly string[], first: number, last: number, offset: number): void => {\n    for (const [at, text] of known.slice(first - 1, last).entries()) {\n      rows.push({ kind: 'context', old: first + at + offset, new: first + at, text: drawn(text) })\n    }\n  }\n  /** Unchanged new-side lines `from` to `to`, null while unknown, whose old numbers are `offset` higher. */\n  const gap = (index: number, from: number, to: number | null, offset: number): void => {\n    const edge: GapEdge = index === 0 ? 'leading' : index === file.hunks.length ? 'trailing' : 'middle'\n    const reveal = open.get(index)\n    if (lines === undefined || to === null || reveal === undefined) {\n      flush()\n      segments.push({ kind: 'gap', index, count: to === null ? null : to - from + 1, edge, from, to, offset })\n      return\n    }\n    const total = to - from + 1\n    const top = Math.min(reveal.top, total)\n    const bottom = Math.min(reveal.bottom, total - top)\n    context(lines, from, from + top - 1, offset)\n    if (top + bottom < total) {\n      flush()\n      segments.push({ kind: 'gap', index, count: total - top - bottom, edge, from: from + top, to: to - bottom, offset })\n    }\n    context(lines, to - bottom + 1, to, offset)\n  }\n  let newEnd = 0\n  let oldEnd = 0\n  let run: number[] | null = null\n  for (const [index, hunk] of file.hunks.entries()) {\n    if (run !== null && folded.has(index)) run.push(index)\n    else {\n      run = null\n      if (hunk.newStart - 1 > newEnd) gap(index, newEnd + 1, hunk.newStart - 1, hunk.oldStart - hunk.newStart)\n      if (folded.has(index)) {\n        flush()\n        run = [index]\n        segments.push({ kind: 'folded', hunks: run })\n      } else rows.push(...hunkRows(hunk))\n    }\n    newEnd = hunk.newStart + hunk.newLines - 1\n    oldEnd = hunk.oldStart + hunk.oldLines - 1\n  }\n  const last = file.hunks.at(-1)\n  if (last !== undefined && file.status !== 'added' && file.status !== 'deleted' && !endsNewSide(last)) {\n    if (lines === undefined) gap(file.hunks.length, newEnd + 1, null, oldEnd - newEnd)\n    else if (lines.length > newEnd) gap(file.hunks.length, newEnd + 1, lines.length, oldEnd - newEnd)\n  }\n  flush()\n  return segments\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "revealGap",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function revealGap(\n  open: ReadonlyMap<number, GapReveal> | undefined, index: number, expansion: GapExpansion,\n): ReadonlyMap<number, GapReveal> {\n  const previous = open?.get(index) ?? { top: 0, bottom: 0 }\n  const next = expansion === 'all' ? { top: Number.POSITIVE_INFINITY, bottom: 0 }\n    : expansion === 'down' ? { ...previous, top: previous.top + EXPAND_STEP } : { ...previous, bottom: previous.bottom + EXPAND_STEP }\n  return new Map([...open ?? [], [index, next]])\n}",
+          "params": [
+            {
+              "name": "open",
+              "type": "ReadonlyMap<number, GapReveal> | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expansion",
+              "type": "GapExpansion",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReadonlyMap<number, GapReveal>",
+          "body": "{\n  const previous = open?.get(index) ?? { top: 0, bottom: 0 }\n  const next = expansion === 'all' ? { top: Number.POSITIVE_INFINITY, bottom: 0 }\n    : expansion === 'down' ? { ...previous, top: previous.top + EXPAND_STEP } : { ...previous, bottom: previous.bottom + EXPAND_STEP }\n  return new Map([...open ?? [], [index, next]])\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hidesLine",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function hidesLine(gap: Extract<DiffSegment, { kind: 'gap' }>, side: 'L' | 'R', line: number): boolean {\n  const at = side === 'L' ? line - gap.offset : line\n  return at >= gap.from && (gap.to === null || at <= gap.to)\n}",
+          "params": [
+            {
+              "name": "gap",
+              "type": "Extract<DiffSegment, { kind: 'gap' }>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "side",
+              "type": "'L' | 'R'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "line",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const at = side === 'L' ? line - gap.offset : line\n  return at >= gap.from && (gap.to === null || at <= gap.to)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "drawnLines",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function drawnLines(file: ForgeDiffFile): number {\n  let count = 0\n  for (const hunk of file.hunks) {\n    for (const line of hunk.lines) {\n      if (!line.startsWith('\\\\')) count++\n    }\n  }\n  return count\n}",
+          "params": [
+            {
+              "name": "file",
+              "type": "ForgeDiffFile",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  let count = 0\n  for (const hunk of file.hunks) {\n    for (const line of hunk.lines) {\n      if (!line.startsWith('\\\\')) count++\n    }\n  }\n  return count\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
