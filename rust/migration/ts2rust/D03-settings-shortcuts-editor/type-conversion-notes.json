@@ -1,0 +1,89 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "intersection-erasure",
+      "typescript": "InjectFace<EditorInjected> & PropsLocale<'shortcuts'> & { target: ShortcutCatalogEntry onClose(this: void): void onSaved(this: void): void onError(this: void, message: string): void }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "EditorProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ target, onClose, onSaved, onError, useCatalog, useConfig, useFixedCatalog,\n  edit, recording, describeBinding, runtime, platform, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ShortcutEditor"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Shortcuts['runtime']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ReferenceInjected.runtime"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Shortcuts['edit']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ReferenceInjected.edit"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Shortcuts['recording']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ReferenceInjected.recording"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Shortcuts['describeBinding']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ReferenceInjected.describeBinding"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ catalog: ObservableSnapshot<readonly ShortcutCatalogEntry[]>; config: Shortcuts['config']; fixedCatalog: Shortcuts['fixedCatalog'] }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ReferenceInjected.hooks"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof createShortcutsStore",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "Store"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ actions, t, useCatalog }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ShortcutsRow"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & Store & Locale & InjectFace<ReferenceInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ShortcutsRow"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  useStore, actions, useCatalog, useConfig, useFixedCatalog, platform, runtime, edit, recording, describeBinding, t,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ShortcutReference"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'shell.overlay'> & Store & Locale & InjectFace<ReferenceInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ShortcutReference"
+    }
+  ]
+}

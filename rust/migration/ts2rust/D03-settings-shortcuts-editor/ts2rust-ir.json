@@ -1,0 +1,3257 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/client/ui-shortcuts/src/client/Editor.tsx",
+      "bytes": 10713,
+      "lines": 182,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useId",
+                "local": "useId"
+              },
+              {
+                "imported": "useLayoutEffect",
+                "local": "useLayoutEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "clsx",
+          "clause": {
+            "default": "clsx",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutKeys",
+                "local": "ShortcutKeys"
+              },
+              {
+                "imported": "focusWithoutRing",
+                "local": "focusWithoutRing"
+              },
+              {
+                "imported": "observeComposition",
+                "local": "observeComposition"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutBinding",
+                "local": "ShortcutBinding"
+              },
+              {
+                "imported": "ShortcutCommandId",
+                "local": "ShortcutCommandId"
+              },
+              {
+                "imported": "ShortcutEdit",
+                "local": "ShortcutEdit"
+              },
+              {
+                "imported": "ShortcutRevision",
+                "local": "ShortcutRevision"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCatalogEntry",
+                "local": "ShortcutCatalogEntry"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./Reference.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ReferenceInjected",
+                "local": "ReferenceInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./feedback.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "shortcutFailure",
+                "local": "shortcutFailure"
+              },
+              {
+                "imported": "shortcutReadFailure",
+                "local": "shortcutReadFailure"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./Reference.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ShortcutEditor"
+      ],
+      "exportDetails": [
+        {
+          "name": "ShortcutEditor",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EditorInjected",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type EditorInjected = ReferenceInjected",
+          "aliasType": "ReferenceInjected"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EditorProps",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type EditorProps = InjectFace<EditorInjected> & PropsLocale<'shortcuts'> & {\n  target: ShortcutCatalogEntry\n  onClose(this: void): void\n  onSaved(this: void): void\n  onError(this: void, message: string): void\n}",
+          "aliasType": "InjectFace<EditorInjected> & PropsLocale<'shortcuts'> & {\n  target: ShortcutCatalogEntry\n  onClose(this: void): void\n  onSaved(this: void): void\n  onError(this: void, message: string): void\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ShortcutEditor",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function ShortcutEditor({ target, onClose, onSaved, onError, useCatalog, useConfig, useFixedCatalog,\n  edit, recording, describeBinding, runtime, platform, t }:\nEditorProps) {\n  const config = useConfig(value => value)\n  const catalog = useCatalog(value => value)\n  const fixed = useFixedCatalog(value => value)\n  const [revision, setRevision] = useState<ShortcutRevision>(config.revision)\n  const [candidate, setCandidate] = useState<ShortcutBinding | null>(null)\n  const [captured, setCaptured] = useState(false)\n  const [busy, setBusy] = useState(false)\n  const [nativeReady, setNativeReady] = useState(runtime === 'web')\n  const [message, setMessage] = useState('')\n  const [retry, setRetry] = useState<ShortcutBinding | null>(null)\n  const descriptionId = useId()\n  const recorder = useRef<HTMLButtonElement>(null)\n  const mounted = useRef(true)\n  const writing = useRef(false)\n  /* v8 ignore next -- The effect installs reset before the recorder is enabled. */\n  const restart = useRef(() => {})\n  const desktopChords = runtime === 'desktop' && (platform === 'macos' || platform === 'windows')\n  const targetId = target.id\n  const stale = revision !== config.revision\n  const report = (text: string): void => { setMessage(text); onError(text) }\n  const save = async (operation: ShortcutEdit, reviewedRevision = revision): Promise<void> => {\n    if (writing.current) return\n    writing.current = true\n    setBusy(true)\n    const result = await edit(operation, reviewedRevision)\n    if (!mounted.current) return\n    writing.current = false\n    setBusy(false)\n    if (result.status === 'saved') onSaved()\n    else { setRetry(operation.type === 'set' ? operation.binding : null); report(shortcutFailure(result, [...catalog, ...fixed], t, runtime)) }\n  }\n  const capture = (binding: ShortcutBinding, id: ShortcutCommandId): void => {\n    setCandidate(binding); setCaptured(true); setRetry(null)\n    const described = describeBinding(binding)\n    const conflicts = described.conflicts.filter(value => value !== id)\n      .map(value => [...catalog, ...fixed].find(row => row.id === value)?.label ?? value)\n    if (described.issue !== null) {\n      report(t(described.issue))\n      return\n    }\n    if (conflicts.length > 0) { report(t('conflict', { commands: conflicts.join(', ') })); return }\n    if (stale) { setRetry(binding); report(t('stale')); return }\n    if (config.status !== 'ready') { report(config.status === 'loading' ? t('not-ready') : shortcutReadFailure(config, runtime, t)); return }\n    void save({ type: 'set', id, binding })\n  }\n  const handlers = useRef({ capture, report, onClose })\n  useLayoutEffect(() => { handlers.current = { capture, report, onClose } })\n  useEffect(() => {\n    mounted.current = true\n    return () => { mounted.current = false }\n  }, [])\n  useEffect(() => {\n    let disposed = false\n    void recording(true).then(() => { if (!disposed) setNativeReady(true) }, () => { if (!disposed) handlers.current.report(t('native-failed')) })\n    const composition = observeComposition(document)\n    let pending: ShortcutBinding | null = null\n    let dead = false\n    let blocked = false\n    const held = new Set<string>()\n    const reset = (): void => { pending = null; held.clear(); blocked = false; dead = false }\n    restart.current = reset\n    const down = (event: KeyboardEvent): void => {\n      if (composition.guards(event) || event.getModifierState('AltGraph')) { if (desktopChords) reset(); return }\n      if ((!desktopChords || document.activeElement !== recorder.current) && event.key === 'Escape' && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {\n        event.preventDefault(); event.stopPropagation()\n        if (!event.repeat && !writing.current) handlers.current.onClose()\n        return\n      }\n      const commandDeadKey = runtime === 'web' && platform === 'macos' && document.activeElement === recorder.current\n        && event.code === 'KeyN' && event.metaKey && event.altKey && !event.ctrlKey && !event.shiftKey\n      if (event.key === 'Dead' && !commandDeadKey) { if (desktopChords) reset(); dead = true; return }\n      if (dead) { dead = false; return }\n      const modifiers = (['control', 'alt', 'shift', 'meta'] as const).filter(value => ({ control: event.ctrlKey,\n        alt: event.altKey, shift: event.shiftKey, meta: event.metaKey })[value])\n      const recordTab = desktopChords || (platform === 'macos' || platform === 'windows') && modifiers.length >= 3\n      if (document.activeElement !== recorder.current || (event.key === 'Tab' && !recordTab)) return\n      event.preventDefault(); event.stopPropagation()\n      if (writing.current || event.repeat) return\n      if (/^(Control|Alt|Shift|Meta)(Left|Right)$/u.test(event.code)) {\n        if (desktopChords && pending !== null) { reset(); setCandidate(null); setCaptured(false) }\n        return\n      }\n      if (desktopChords) {\n        held.add(event.code)\n        if (blocked) return\n        if (held.size > 2) {\n          blocked = true; pending = null; handlers.current.report(t('too-many-keys')); return\n        }\n      }\n      try {\n        const codes: [string, ...string[]] = [event.code, ...desktopChords ? [...held].filter(value => value !== event.code) : []]\n        pending = describeBinding({ code: codes[0], ...(codes[1] === undefined ? {} : { secondCode: codes[1] }), modifiers }).binding\n        setCandidate(pending); setCaptured(desktopChords); setMessage(''); setRetry(null)\n      } catch (_error) { blocked = desktopChords; pending = null; handlers.current.report(t('unsupported-key')) }\n    }\n    const up = (event: KeyboardEvent): void => {\n      held.delete(event.code)\n      if (desktopChords && document.activeElement === recorder.current) { event.preventDefault(); event.stopPropagation() }\n      const binding = pending !== null && (pending.code === event.code || pending.secondCode === event.code\n        || pending.modifiers.some(modifier => modifier === event.code.replace(/(Left|Right)$/u, '').toLowerCase())) ? pending : null\n      if (binding !== null) { pending = null; blocked = desktopChords }\n      // macOS can omit the character keyup while Command is held.\n      if (desktopChords && (held.size === 0 || platform === 'macos' && /^Meta(Left|Right)$/u.test(event.code))) { held.clear(); blocked = false }\n      if (binding === null) return\n      handlers.current.capture(binding, targetId)\n    }\n    const blur = (): void => { reset(); if (desktopChords) { setCandidate(null); setCaptured(false) } }\n    const focus = (): void => { if (document.activeElement !== recorder.current) blur() }\n    document.addEventListener('keydown', down, true)\n    document.addEventListener('keyup', up, true)\n    window.addEventListener('blur', blur)\n    if (desktopChords) {\n      document.addEventListener('focusin', focus, true)\n      document.addEventListener('compositionstart', blur, true)\n    }\n    return () => {\n      disposed = true\n      composition.dispose()\n      document.removeEventListener('keydown', down, true)\n      document.removeEventListener('keyup', up, true)\n      window.removeEventListener('blur', blur)\n      document.removeEventListener('focusin', focus, true)\n      document.removeEventListener('compositionstart', blur, true)\n      void recording(false).catch(() => { /* The owning window may already be closed. */ })\n    }\n  }, [describeBinding, recording, t, targetId, runtime, platform, desktopChords])\n  useEffect(() => {\n    const element = recorder.current\n    if (nativeReady && element !== null) focusWithoutRing(element)\n  }, [nativeReady])\n  const readonly = busy || stale || config.status !== 'ready'\n  const review = stale && <div className={css.review}>\n    <span>{t('stale')}</span><button type=\"button\" className={css.inlineAction} disabled={busy}\n      onClick={() => { setRevision(config.revision); setMessage('') }}>{t('review')}</button>\n  </div>\n  return <div className={css.inlineEditor} role=\"group\" aria-label={target.label} data-shortcut-modal=\"shortcut-edit\" aria-busy={busy}>\n    <div className={css.inlineControls}>\n      <button type=\"button\" className={css.inlineAction} disabled={readonly} onClick={() => { void save({ type: 'reset', id: target.id }) }}>{t('reset')}</button>\n      {target.binding !== null && <button type=\"button\" className={css.inlineAction} disabled={readonly}\n        onClick={() => { void save({ type: 'set', id: target.id, binding: null }) }}>{t('clear')}</button>}\n      <button ref={recorder} type=\"button\" className={clsx(css.recorder, message && css.invalid)} disabled={!nativeReady} aria-disabled={busy || !nativeReady}\n        onBlur={() => { restart.current() }}\n        aria-label={t('record')} aria-invalid={message !== ''} aria-describedby={descriptionId}\n        onClick={() => { if (!writing.current) { restart.current(); setCaptured(false); setMessage(''); setRetry(null) } }}>\n        {captured && message === '' ? <ShortcutKeys keys={describeBinding(candidate).keys} className={css.recorded} /> : t('record')}\n      </button>\n    </div>\n    <span id={descriptionId} className={css.srOnly}>{message || (desktopChords ? '' : t(runtime === 'web'\n      ? platform === 'windows' ? 'windows-web-help' : platform === 'macos' ? 'macos-web-help' : 'web-help' : 'record-help'))}</span>\n    {review}\n    {retry !== null && !stale && <button type=\"button\" className={css.inlineAction} disabled={readonly}\n      onClick={() => { capture(retry, target.id) }}>{t('retry-save')}</button>}\n  </div>\n}",
+          "params": [
+            {
+              "name": "{ target, onClose, onSaved, onError, useCatalog, useConfig, useFixedCatalog,\n  edit, recording, describeBinding, runtime, platform, t }",
+              "type": "EditorProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const config = useConfig(value => value)\n  const catalog = useCatalog(value => value)\n  const fixed = useFixedCatalog(value => value)\n  const [revision, setRevision] = useState<ShortcutRevision>(config.revision)\n  const [candidate, setCandidate] = useState<ShortcutBinding | null>(null)\n  const [captured, setCaptured] = useState(false)\n  const [busy, setBusy] = useState(false)\n  const [nativeReady, setNativeReady] = useState(runtime === 'web')\n  const [message, setMessage] = useState('')\n  const [retry, setRetry] = useState<ShortcutBinding | null>(null)\n  const descriptionId = useId()\n  const recorder = useRef<HTMLButtonElement>(null)\n  const mounted = useRef(true)\n  const writing = useRef(false)\n  /* v8 ignore next -- The effect installs reset before the recorder is enabled. */\n  const restart = useRef(() => {})\n  const desktopChords = runtime === 'desktop' && (platform === 'macos' || platform === 'windows')\n  const targetId = target.id\n  const stale = revision !== config.revision\n  const report = (text: string): void => { setMessage(text); onError(text) }\n  const save = async (operation: ShortcutEdit, reviewedRevision = revision): Promise<void> => {\n    if (writing.current) return\n    writing.current = true\n    setBusy(true)\n    const result = await edit(operation, reviewedRevision)\n    if (!mounted.current) return\n    writing.current = false\n    setBusy(false)\n    if (result.status === 'saved') onSaved()\n    else { setRetry(operation.type === 'set' ? operation.binding : null); report(shortcutFailure(result, [...catalog, ...fixed], t, runtime)) }\n  }\n  const capture = (binding: ShortcutBinding, id: ShortcutCommandId): void => {\n    setCandidate(binding); setCaptured(true); setRetry(null)\n    const described = describeBinding(binding)\n    const conflicts = described.conflicts.filter(value => value !== id)\n      .map(value => [...catalog, ...fixed].find(row => row.id === value)?.label ?? value)\n    if (described.issue !== null) {\n      report(t(described.issue))\n      return\n    }\n    if (conflicts.length > 0) { report(t('conflict', { commands: conflicts.join(', ') })); return }\n    if (stale) { setRetry(binding); report(t('stale')); return }\n    if (config.status !== 'ready') { report(config.status === 'loading' ? t('not-ready') : shortcutReadFailure(config, runtime, t)); return }\n    void save({ type: 'set', id, binding })\n  }\n  const handlers = useRef({ capture, report, onClose })\n  useLayoutEffect(() => { handlers.current = { capture, report, onClose } })\n  useEffect(() => {\n    mounted.current = true\n    return () => { mounted.current = false }\n  }, [])\n  useEffect(() => {\n    let disposed = false\n    void recording(true).then(() => { if (!disposed) setNativeReady(true) }, () => { if (!disposed) handlers.current.report(t('native-failed')) })\n    const composition = observeComposition(document)\n    let pending: ShortcutBinding | null = null\n    let dead = false\n    let blocked = false\n    const held = new Set<string>()\n    const reset = (): void => { pending = null; held.clear(); blocked = false; dead = false }\n    restart.current = reset\n    const down = (event: KeyboardEvent): void => {\n      if (composition.guards(event) || event.getModifierState('AltGraph')) { if (desktopChords) reset(); return }\n      if ((!desktopChords || document.activeElement !== recorder.current) && event.key === 'Escape' && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {\n        event.preventDefault(); event.stopPropagation()\n        if (!event.repeat && !writing.current) handlers.current.onClose()\n        return\n      }\n      const commandDeadKey = runtime === 'web' && platform === 'macos' && document.activeElement === recorder.current\n        && event.code === 'KeyN' && event.metaKey && event.altKey && !event.ctrlKey && !event.shiftKey\n      if (event.key === 'Dead' && !commandDeadKey) { if (desktopChords) reset(); dead = true; return }\n      if (dead) { dead = false; return }\n      const modifiers = (['control', 'alt', 'shift', 'meta'] as const).filter(value => ({ control: event.ctrlKey,\n        alt: event.altKey, shift: event.shiftKey, meta: event.metaKey })[value])\n      const recordTab = desktopChords || (platform === 'macos' || platform === 'windows') && modifiers.length >= 3\n      if (document.activeElement !== recorder.current || (event.key === 'Tab' && !recordTab)) return\n      event.preventDefault(); event.stopPropagation()\n      if (writing.current || event.repeat) return\n      if (/^(Control|Alt|Shift|Meta)(Left|Right)$/u.test(event.code)) {\n        if (desktopChords && pending !== null) { reset(); setCandidate(null); setCaptured(false) }\n        return\n      }\n      if (desktopChords) {\n        held.add(event.code)\n        if (blocked) return\n        if (held.size > 2) {\n          blocked = true; pending = null; handlers.current.report(t('too-many-keys')); return\n        }\n      }\n      try {\n        const codes: [string, ...string[]] = [event.code, ...desktopChords ? [...held].filter(value => value !== event.code) : []]\n        pending = describeBinding({ code: codes[0], ...(codes[1] === undefined ? {} : { secondCode: codes[1] }), modifiers }).binding\n        setCandidate(pending); setCaptured(desktopChords); setMessage(''); setRetry(null)\n      } catch (_error) { blocked = desktopChords; pending = null; handlers.current.report(t('unsupported-key')) }\n    }\n    const up = (event: KeyboardEvent): void => {\n      held.delete(event.code)\n      if (desktopChords && document.activeElement === recorder.current) { event.preventDefault(); event.stopPropagation() }\n      const binding = pending !== null && (pending.code === event.code || pending.secondCode === event.code\n        || pending.modifiers.some(modifier => modifier === event.code.replace(/(Left|Right)$/u, '').toLowerCase())) ? pending : null\n      if (binding !== null) { pending = null; blocked = desktopChords }\n      // macOS can omit the character keyup while Command is held.\n      if (desktopChords && (held.size === 0 || platform === 'macos' && /^Meta(Left|Right)$/u.test(event.code))) { held.clear(); blocked = false }\n      if (binding === null) return\n      handlers.current.capture(binding, targetId)\n    }\n    const blur = (): void => { reset(); if (desktopChords) { setCandidate(null); setCaptured(false) } }\n    const focus = (): void => { if (document.activeElement !== recorder.current) blur() }\n    document.addEventListener('keydown', down, true)\n    document.addEventListener('keyup', up, true)\n    window.addEventListener('blur', blur)\n    if (desktopChords) {\n      document.addEventListener('focusin', focus, true)\n      document.addEventListener('compositionstart', blur, true)\n    }\n    return () => {\n      disposed = true\n      composition.dispose()\n      document.removeEventListener('keydown', down, true)\n      document.removeEventListener('keyup', up, true)\n      window.removeEventListener('blur', blur)\n      document.removeEventListener('focusin', focus, true)\n      document.removeEventListener('compositionstart', blur, true)\n      void recording(false).catch(() => { /* The owning window may already be closed. */ })\n    }\n  }, [describeBinding, recording, t, targetId, runtime, platform, desktopChords])\n  useEffect(() => {\n    const element = recorder.current\n    if (nativeReady && element !== null) focusWithoutRing(element)\n  }, [nativeReady])\n  const readonly = busy || stale || config.status !== 'ready'\n  const review = stale && <div className={css.review}>\n    <span>{t('stale')}</span><button type=\"button\" className={css.inlineAction} disabled={busy}\n      onClick={() => { setRevision(config.revision); setMessage('') }}>{t('review')}</button>\n  </div>\n  return <div className={css.inlineEditor} role=\"group\" aria-label={target.label} data-shortcut-modal=\"shortcut-edit\" aria-busy={busy}>\n    <div className={css.inlineControls}>\n      <button type=\"button\" className={css.inlineAction} disabled={readonly} onClick={() => { void save({ type: 'reset', id: target.id }) }}>{t('reset')}</button>\n      {target.binding !== null && <button type=\"button\" className={css.inlineAction} disabled={readonly}\n        onClick={() => { void save({ type: 'set', id: target.id, binding: null }) }}>{t('clear')}</button>}\n      <button ref={recorder} type=\"button\" className={clsx(css.recorder, message && css.invalid)} disabled={!nativeReady} aria-disabled={busy || !nativeReady}\n        onBlur={() => { restart.current() }}\n        aria-label={t('record')} aria-invalid={message !== ''} aria-describedby={descriptionId}\n        onClick={() => { if (!writing.current) { restart.current(); setCaptured(false); setMessage(''); setRetry(null) } }}>\n        {captured && message === '' ? <ShortcutKeys keys={describeBinding(candidate).keys} className={css.recorded} /> : t('record')}\n      </button>\n    </div>\n    <span id={descriptionId} className={css.srOnly}>{message || (desktopChords ? '' : t(runtime === 'web'\n      ? platform === 'windows' ? 'windows-web-help' : platform === 'macos' ? 'macos-web-help' : 'web-help' : 'record-help'))}</span>\n    {review}\n    {retry !== null && !stale && <button type=\"button\" className={css.inlineAction} disabled={readonly}\n      onClick={() => { capture(retry, target.id) }}>{t('retry-save')}</button>}\n  </div>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.review}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.review}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.review",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {},
+              "orderedProps": [],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "CallExpression",
+                  "text": "t('stale')",
+                  "jsx": []
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.inlineAction}",
+                "disabled": "{busy}",
+                "onClick": "{() => { setRevision(config.revision); setMessage('') }}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "type",
+                  "text": "\"button\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.inlineAction}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.inlineAction",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "disabled",
+                  "text": "{busy}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "busy",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onClick",
+                  "text": "{() => { setRevision(config.revision); setMessage('') }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "() => { setRevision(config.revision); setMessage('') }",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "CallExpression",
+                  "text": "t('review')",
+                  "jsx": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.inlineEditor}",
+            "role": "\"group\"",
+            "aria-label": "{target.label}",
+            "data-shortcut-modal": "\"shortcut-edit\"",
+            "aria-busy": "{busy}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.inlineEditor}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.inlineEditor",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "role",
+              "text": "\"group\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "aria-label",
+              "text": "{target.label}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "target.label",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-shortcut-modal",
+              "text": "\"shortcut-edit\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "aria-busy",
+              "text": "{busy}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "busy",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.inlineControls}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.inlineControls}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.inlineControls",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.inlineAction}",
+                    "disabled": "{readonly}",
+                    "onClick": "{() => { void save({ type: 'reset', id: target.id }) }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "type",
+                      "text": "\"button\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.inlineAction}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.inlineAction",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "disabled",
+                      "text": "{readonly}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "readonly",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{() => { void save({ type: 'reset', id: target.id }) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { void save({ type: 'reset', id: target.id }) }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('reset')",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "target.binding !== null && <button type=\"button\" className={css.inlineAction} disabled={readonly}\n        onClick={() => { void save({ type: 'set', id: target.id, binding: null }) }}>{t('clear')}</button>",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "button",
+                      "props": {
+                        "type": "\"button\"",
+                        "className": "{css.inlineAction}",
+                        "disabled": "{readonly}",
+                        "onClick": "{() => { void save({ type: 'set', id: target.id, binding: null }) }}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "type",
+                          "text": "\"button\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.inlineAction}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.inlineAction",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "disabled",
+                          "text": "{readonly}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "readonly",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{() => { void save({ type: 'set', id: target.id, binding: null }) }}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "ArrowFunction",
+                            "text": "() => { void save({ type: 'set', id: target.id, binding: null }) }",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('clear')",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "ref": "{recorder}",
+                    "type": "\"button\"",
+                    "className": "{clsx(css.recorder, message && css.invalid)}",
+                    "disabled": "{!nativeReady}",
+                    "aria-disabled": "{busy || !nativeReady}",
+                    "onBlur": "{() => { restart.current() }}",
+                    "aria-label": "{t('record')}",
+                    "aria-invalid": "{message !== ''}",
+                    "aria-describedby": "{descriptionId}",
+                    "onClick": "{() => { if (!writing.current) { restart.current(); setCaptured(false); setMessage(''); setRetry(null) } }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "ref",
+                      "text": "{recorder}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "recorder",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "type",
+                      "text": "\"button\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{clsx(css.recorder, message && css.invalid)}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "clsx(css.recorder, message && css.invalid)",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "disabled",
+                      "text": "{!nativeReady}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PrefixUnaryExpression",
+                        "text": "!nativeReady",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-disabled",
+                      "text": "{busy || !nativeReady}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "BinaryExpression",
+                        "text": "busy || !nativeReady",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onBlur",
+                      "text": "{() => { restart.current() }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { restart.current() }",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-label",
+                      "text": "{t('record')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('record')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-invalid",
+                      "text": "{message !== ''}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "BinaryExpression",
+                        "text": "message !== ''",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-describedby",
+                      "text": "{descriptionId}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "descriptionId",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{() => { if (!writing.current) { restart.current(); setCaptured(false); setMessage(''); setRetry(null) } }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { if (!writing.current) { restart.current(); setCaptured(false); setMessage(''); setRetry(null) } }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "ConditionalExpression",
+                      "text": "captured && message === '' ? <ShortcutKeys keys={describeBinding(candidate).keys} className={css.recorded} /> : t('record')",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "ShortcutKeys",
+                          "props": {
+                            "keys": "{describeBinding(candidate).keys}",
+                            "className": "{css.recorded}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "keys",
+                              "text": "{describeBinding(candidate).keys}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "describeBinding(candidate).keys",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.recorded}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.recorded",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "id": "{descriptionId}",
+                "className": "{css.srOnly}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "id",
+                  "text": "{descriptionId}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "descriptionId",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.srOnly}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.srOnly",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "message || (desktopChords ? '' : t(runtime === 'web'\n      ? platform === 'windows' ? 'windows-web-help' : platform === 'macos' ? 'macos-web-help' : 'web-help' : 'record-help'))",
+                  "jsx": []
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "Identifier",
+              "text": "review",
+              "jsx": []
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "retry !== null && !stale && <button type=\"button\" className={css.inlineAction} disabled={readonly}\n      onClick={() => { capture(retry, target.id) }}>{t('retry-save')}</button>",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.inlineAction}",
+                    "disabled": "{readonly}",
+                    "onClick": "{() => { capture(retry, target.id) }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "type",
+                      "text": "\"button\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.inlineAction}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.inlineAction",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "disabled",
+                      "text": "{readonly}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "readonly",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{() => { capture(retry, target.id) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { capture(retry, target.id) }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('retry-save')",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/Reference.tsx",
+      "bytes": 12650,
+      "lines": 225,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useCallback",
+                "local": "useCallback"
+              },
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useLayoutEffect",
+                "local": "useLayoutEffect"
+              },
+              {
+                "imported": "useMemo",
+                "local": "useMemo"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconCloseOutlineRegular",
+                "local": "IconCloseOutlineRegular"
+              },
+              {
+                "imported": "IconRefreshOutlineRegular",
+                "local": "IconRefreshOutlineRegular"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              },
+              {
+                "imported": "ShortcutKeys",
+                "local": "ShortcutKeys"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              },
+              {
+                "imported": "Toast",
+                "local": "Toast"
+              },
+              {
+                "imported": "focusWithoutRing",
+                "local": "focusWithoutRing"
+              },
+              {
+                "imported": "isBehindModal",
+                "local": "isBehindModal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-text-search",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TextSearchIndex",
+                "local": "TextSearchIndex"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              },
+              {
+                "imported": "PropsStore",
+                "local": "PropsStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCatalogEntry",
+                "local": "ShortcutCatalogEntry"
+              },
+              {
+                "imported": "ShortcutPlatform",
+                "local": "ShortcutPlatform"
+              },
+              {
+                "imported": "Shortcuts",
+                "local": "Shortcuts"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./Editor.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutEditor",
+                "local": "ShortcutEditor"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./Icons.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutIcon",
+                "local": "ShortcutIcon"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./feedback.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "shortcutFailure",
+                "local": "shortcutFailure"
+              },
+              {
+                "imported": "shortcutReadFailure",
+                "local": "shortcutReadFailure"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createShortcutsStore",
+                "local": "createShortcutsStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./Reference.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ReferenceInjected",
+        "ShortcutsRow",
+        "ShortcutReference"
+      ],
+      "exportDetails": [
+        {
+          "name": "ReferenceInjected",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "ShortcutsRow",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "ShortcutReference",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ReferenceInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface ReferenceInjected {\n  platform: ShortcutPlatform\n  runtime: Shortcuts['runtime']\n  edit: Shortcuts['edit']\n  recording: Shortcuts['recording']\n  describeBinding: Shortcuts['describeBinding']\n  hooks: { catalog: ObservableSnapshot<readonly ShortcutCatalogEntry[]>; config: Shortcuts['config']; fixedCatalog: Shortcuts['fixedCatalog'] }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "platform",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ShortcutPlatform",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "runtime",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Shortcuts['runtime']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "edit",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Shortcuts['edit']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "recording",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Shortcuts['recording']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "describeBinding",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Shortcuts['describeBinding']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{ catalog: ObservableSnapshot<readonly ShortcutCatalogEntry[]>; config: Shortcuts['config']; fixedCatalog: Shortcuts['fixedCatalog'] }",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Store",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type Store = PropsStore<ReturnType<typeof createShortcutsStore>>",
+          "aliasType": "PropsStore<ReturnType<typeof createShortcutsStore>>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Locale",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type Locale = PropsLocale<'shortcuts'>",
+          "aliasType": "PropsLocale<'shortcuts'>"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const coreActionOrder = new Map<string, number>([\n  'shortcuts.open',\n  'session.new',\n  'sidebar.left.toggle',\n  'session.search',\n  'workspace.add',\n  'session.rename',\n  'session.fork',\n  'session.archive',\n  'settings.open',\n  'fontSize.increase',\n  'fontSize.decrease',\n  'workspace.openLocal',\n  'sidebar.right.toggle',\n  'workspace.files',\n  'browser.new',\n  'terminal.new',\n  'pane.split',\n  'pane.fullscreen.toggle',\n  'page.refresh',\n  'page.close',\n].map((id, index) => [id, index]))",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "coreActionOrder",
+              "type": null,
+              "initializer": "new Map<string, number>([\n  'shortcuts.open',\n  'session.new',\n  'sidebar.left.toggle',\n  'session.search',\n  'workspace.add',\n  'session.rename',\n  'session.fork',\n  'session.archive',\n  'settings.open',\n  'fontSize.increase',\n  'fontSize.decrease',\n  'workspace.openLocal',\n  'sidebar.right.toggle',\n  'workspace.files',\n  'browser.new',\n  'terminal.new',\n  'pane.split',\n  'pane.fullscreen.toggle',\n  'page.refresh',\n  'page.close',\n].map((id, index) => [id, index]))",
+              "initializerKind": "NewExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ShortcutsRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function ShortcutsRow({ actions, t, useCatalog }: PropsRuntime<'settings.general.item'> & Store & Locale & InjectFace<ReferenceInjected>) {\n  const shortcut = useCatalog(rows => rows.find(row => row.id === 'shortcuts.open'))\n  return <div className={css.setting}>\n    <div className={css.settingText}>\n      <div className={css.settingTitle}>{t('settings')}</div>\n      <p className={css.settingDescription}>{t('description')}</p>\n    </div>\n    <Tooltip disabled={!shortcut?.keys.length} label={t('global-hint')} shortcutKeys={shortcut?.keys}>\n      <button className={css.button} type=\"button\" aria-label={t('view')} aria-keyshortcuts={shortcut?.aria}\n        onClick={() => { actions.open() }}>{t('view')}</button>\n    </Tooltip>\n  </div>\n}",
+          "params": [
+            {
+              "name": "{ actions, t, useCatalog }",
+              "type": "PropsRuntime<'settings.general.item'> & Store & Locale & InjectFace<ReferenceInjected>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const shortcut = useCatalog(rows => rows.find(row => row.id === 'shortcuts.open'))\n  return <div className={css.setting}>\n    <div className={css.settingText}>\n      <div className={css.settingTitle}>{t('settings')}</div>\n      <p className={css.settingDescription}>{t('description')}</p>\n    </div>\n    <Tooltip disabled={!shortcut?.keys.length} label={t('global-hint')} shortcutKeys={shortcut?.keys}>\n      <button className={css.button} type=\"button\" aria-label={t('view')} aria-keyshortcuts={shortcut?.aria}\n        onClick={() => { actions.open() }}>{t('view')}</button>\n    </Tooltip>\n  </div>\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ShortcutReference",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function ShortcutReference({\n  useStore, actions, useCatalog, useConfig, useFixedCatalog, platform, runtime, edit, recording, describeBinding, t,\n}:\n  PropsRuntime<'shell.overlay'> & Store & Locale & InjectFace<ReferenceInjected>) {\n  const { open, query, focusRequest } = useStore(state => state)\n  const catalog = useCatalog(value => value)\n  const config = useConfig(value => value)\n  const fixedCatalog = useFixedCatalog(value => value)\n  const [target, setTarget] = useState<ShortcutCatalogEntry | null>(null)\n  const [resetRevision, setResetRevision] = useState<typeof config.revision | null>(null)\n  const [busy, setBusy] = useState(false)\n  const [toast, setToast] = useState<{ text: string; error: boolean; seq: number } | null>(null)\n  const mounted = useRef(true)\n  const search = useRef<HTMLInputElement>(null)\n  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])\n  const dismissToast = useCallback(() => { setToast(null) }, [])\n  const notify = useCallback((text: string, error = false): void => {\n    setToast((previous) => {\n      if (error && previous?.error && previous.text === text) return previous\n      return { text, error, seq: (previous?.seq ?? 0) + 1 }\n    })\n  }, [])\n  useEffect(() => {\n    if (open && config.status === 'unreadable') notify(shortcutReadFailure(config, runtime, t), true)\n  }, [open, config, runtime, notify, t])\n  const closeEditor = (): void => {\n    setTarget(null)\n    const dialog = search.current?.closest<HTMLElement>('[role=\"dialog\"]')\n    /* v8 ignore next -- Editor callbacks run while its reference dialog and search input are mounted. */\n    if (dialog != null) focusWithoutRing(dialog, { preventScroll: true })\n  }\n  const closeReference = (): void => {\n    if (busy) return\n    /* v8 ignore next -- The confirmation modal blocks the reference's close control. */\n    if (resetRevision !== null) setResetRevision(null)\n    else if (target !== null) closeEditor()\n    else actions.close()\n  }\n  useEffect(() => { if (!open) setResetRevision(null) }, [open])\n  const persist: typeof edit = async (...args) => {\n    setBusy(true)\n    const result = await edit(...args)\n    if (mounted.current) setBusy(false)\n    return result\n  }\n  const resetAll = async (): Promise<void> => {\n    /* v8 ignore next -- The reset control is accessible only while its confirmation is open. */\n    if (resetRevision === null) return\n    const result = await persist({ type: 'reset-all' }, resetRevision)\n    if (!mounted.current) return\n    if (result.status === 'saved' || result.status === 'stale') setResetRevision(null)\n    notify(result.status === 'saved' ? t('reset-saved')\n      : result.status === 'write-failed' ? t('reset-failed') : shortcutFailure(result, catalog, t, runtime), result.status !== 'saved')\n  }\n  const editorProps = { useCatalog, useConfig, useFixedCatalog, platform, runtime, edit: persist, recording, describeBinding, t,\n    onClose: closeEditor,\n    onSaved: () => { notify(t('saved')); closeEditor() },\n    onError: (message: string) => { notify(message, true) } }\n  useLayoutEffect(() => {\n    const input = search.current\n    if (open && input !== null && !isBehindModal(input)) focusWithoutRing(input)\n  }, [open, focusRequest])\n  // Stop stays after the other fixed input actions.\n  const entryIndex = useMemo(() => new TextSearchIndex([\n    ...catalog.map(row => ({\n      ...row,\n      names: [...row.aliases, row.keys.filter(key => key !== '+').join('+'), row.keys.filter(key => key !== '+').join(''), row.aria ?? '', row.aria?.replace('Meta', 'Cmd') ?? ''],\n      group: 'application' as const,\n    })),\n    ...fixedCatalog.map(row => ({ ...row, names: [row.id, row.keys.join(' ')] })),\n  ].sort((left, right) => Number(left.id === 'response.stop') - Number(right.id === 'response.stop')\n    || (coreActionOrder.get(left.id) ?? coreActionOrder.size) - (coreActionOrder.get(right.id) ?? coreActionOrder.size)\n    || Number(left.id > right.id) - Number(left.id < right.id)), row => ({ fuzzy: [row.label, ...row.names] })), [catalog, fixedCatalog])\n  const matches = entryIndex.search(query)\n  const modifiedCount = Object.keys(config.document.profiles[`${runtime}:${platform}`] ?? {}).length\n  useLayoutEffect(() => {\n    const input = search.current\n    if (open && resetRevision === null && modifiedCount === 0 && document.activeElement === document.body && input !== null) {\n      focusWithoutRing(input)\n    }\n  }, [open, resetRevision, modifiedCount])\n  return <><Modal open={open} onClose={closeReference} title={t('title')} headless\n    shortcutModal=\"shortcuts\" className={css.dialog as string}>\n    <div className={css.contents} onPointerDownCapture={(event) => {\n      if (target === null || busy || !(event.target instanceof Element) || event.target.closest('button, input, a, [contenteditable=\"true\"], [role=\"group\"]') !== null) return\n      event.preventDefault()\n      closeEditor()\n    }}>\n      <header className={css.header}>\n        <h2 className={css.title}>{t('title')}</h2>\n        <button type=\"button\" className={css.close} aria-label={t('close')} disabled={busy} onClick={closeReference}>\n          <IconCloseOutlineRegular size={14} />\n        </button>\n      </header>\n      <div className={css.searchRow}>\n        <div className={css.searchField} role=\"search\" aria-label={t('search')}>\n          <svg className={css.searchIcon} width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\">\n            <path d=\"M10.28 5.86536C10.28 3.41381 8.29245 1.42644 5.84094 1.42627C3.38929 1.42627 1.40186 3.4137 1.40186 5.86536C1.40203 8.31686 3.38939 10.3044 5.84094 10.3044C8.29234 10.3043 10.2799 8.31676 10.28 5.86536ZM11.4174 5.86536C11.4172 8.94498 8.92057 11.4416 5.84094 11.4418C2.76117 11.4418 0.263843 8.94509 0.263672 5.86536C0.263672 2.78548 2.76106 0.288086 5.84094 0.288086C8.92067 0.288258 11.4174 2.78559 11.4174 5.86536Z\" fill=\"currentColor\" />\n            <path d=\"M13.7372 12.9078L12.9323 13.7127L9.9732 10.7536L10.7781 9.94867L13.7372 12.9078Z\" fill=\"currentColor\" />\n          </svg>\n          <input ref={search} data-modal-autofocus className={css.search} type=\"search\" aria-label={t('search')}\n            placeholder={t('search')} value={query} onChange={(event) => { actions.search(event.target.value) }} />\n          {query !== '' && <button type=\"button\" className={css.clearSearch} aria-label={t('clear-search')}\n            onClick={() => { actions.search(''); search.current?.focus() }}><IconCloseOutlineRegular size={10} /></button>}\n        </div>\n      </div>\n      <div className={css.list} aria-busy={config.status === 'loading'}>\n        {(['application', 'input', 'menus', 'approval'] as const).map((group) => {\n          const rows = matches.filter(row => row.group === group)\n          if (rows.length === 0) return null\n          return <section key={group} aria-label={t(group)}>\n            {group !== 'application' && <h3 className={css.group}>{t(group)}</h3>}\n            <ul className={css.rows}>{rows.map(row => <li key={row.id} className={css.row}>\n              {'modified' in row && target?.id !== row.id && <button type=\"button\" className={css.rowButton}\n                aria-label={t('edit-label', { command: row.label })} disabled={busy || config.status !== 'ready'}\n                onClick={() => { setTarget(row) }} />}\n              <span className={css.commandLabel}>{row.label}</span>\n              <span className={css.binding}>\n                {'modified' in row\n                  ? target?.id === row.id\n                    ? <ShortcutEditor key={row.id} target={row} {...editorProps} />\n                    : <>\n                      <span className={css.rowActions}><ShortcutIcon kind=\"edit\" /></span>\n                      {row.keys.length === 0 ? <span className={css.unbound}>{t('unbound')}</span> : <ShortcutKeys keys={row.keys} className={css.keyBadge} />}\n                    </>\n                  : <ShortcutKeys keys={row.keys} className={css.fixedKeyBadge} />}\n              </span>\n            </li>)}</ul>\n          </section>\n        })}\n        {matches.length === 0 && <p className={css.hint} role=\"status\">{t('empty')}</p>}\n      </div>\n      <footer className={css.footer}>\n        <button type=\"button\" className={css.resetAll} disabled={busy || config.status !== 'ready' || modifiedCount === 0}\n          onClick={(event) => { event.currentTarget.focus(); setTarget(null); setResetRevision(config.revision) }}>\n          <IconRefreshOutlineRegular size={12} />{t('reset-all')}\n        </button>\n        {modifiedCount > 0 && <span className={css.modifiedCount}>{t('modified-count', { count: modifiedCount })}</span>}\n      </footer>\n    </div>\n  </Modal>\n  <Modal open={open && resetRevision !== null} title={t('reset-title')} description={t('reset-description')}\n    closeLabel={t('close-confirmation')} onClose={() => { if (!busy) setResetRevision(null) }}\n    footer={<>\n      <Button data-modal-autofocus disabled={busy} onClick={() => { setResetRevision(null) }}>{t('cancel')}</Button>\n      <Button variant=\"primary\" disabled={busy || config.status !== 'ready'} onClick={() => { void resetAll() }}>{t('reset')}</Button>\n    </>} />\n  {toast !== null && <Toast key={toast.seq} text={toast.text} onDone={dismissToast}\n    icon={<ShortcutIcon kind={toast.error ? 'error' : 'success'} className={toast.error ? css.toastError : css.toastSuccess} />} />}\n  </>\n}",
+          "params": [
+            {
+              "name": "{\n  useStore, actions, useCatalog, useConfig, useFixedCatalog, platform, runtime, edit, recording, describeBinding, t,\n}",
+              "type": "PropsRuntime<'shell.overlay'> & Store & Locale & InjectFace<ReferenceInjected>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { open, query, focusRequest } = useStore(state => state)\n  const catalog = useCatalog(value => value)\n  const config = useConfig(value => value)\n  const fixedCatalog = useFixedCatalog(value => value)\n  const [target, setTarget] = useState<ShortcutCatalogEntry | null>(null)\n  const [resetRevision, setResetRevision] = useState<typeof config.revision | null>(null)\n  const [busy, setBusy] = useState(false)\n  const [toast, setToast] = useState<{ text: string; error: boolean; seq: number } | null>(null)\n  const mounted = useRef(true)\n  const search = useRef<HTMLInputElement>(null)\n  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])\n  const dismissToast = useCallback(() => { setToast(null) }, [])\n  const notify = useCallback((text: string, error = false): void => {\n    setToast((previous) => {\n      if (error && previous?.error && previous.text === text) return previous\n      return { text, error, seq: (previous?.seq ?? 0) + 1 }\n    })\n  }, [])\n  useEffect(() => {\n    if (open && config.status === 'unreadable') notify(shortcutReadFailure(config, runtime, t), true)\n  }, [open, config, runtime, notify, t])\n  const closeEditor = (): void => {\n    setTarget(null)\n    const dialog = search.current?.closest<HTMLElement>('[role=\"dialog\"]')\n    /* v8 ignore next -- Editor callbacks run while its reference dialog and search input are mounted. */\n    if (dialog != null) focusWithoutRing(dialog, { preventScroll: true })\n  }\n  const closeReference = (): void => {\n    if (busy) return\n    /* v8 ignore next -- The confirmation modal blocks the reference's close control. */\n    if (resetRevision !== null) setResetRevision(null)\n    else if (target !== null) closeEditor()\n    else actions.close()\n  }\n  useEffect(() => { if (!open) setResetRevision(null) }, [open])\n  const persist: typeof edit = async (...args) => {\n    setBusy(true)\n    const result = await edit(...args)\n    if (mounted.current) setBusy(false)\n    return result\n  }\n  const resetAll = async (): Promise<void> => {\n    /* v8 ignore next -- The reset control is accessible only while its confirmation is open. */\n    if (resetRevision === null) return\n    const result = await persist({ type: 'reset-all' }, resetRevision)\n    if (!mounted.current) return\n    if (result.status === 'saved' || result.status === 'stale') setResetRevision(null)\n    notify(result.status === 'saved' ? t('reset-saved')\n      : result.status === 'write-failed' ? t('reset-failed') : shortcutFailure(result, catalog, t, runtime), result.status !== 'saved')\n  }\n  const editorProps = { useCatalog, useConfig, useFixedCatalog, platform, runtime, edit: persist, recording, describeBinding, t,\n    onClose: closeEditor,\n    onSaved: () => { notify(t('saved')); closeEditor() },\n    onError: (message: string) => { notify(message, true) } }\n  useLayoutEffect(() => {\n    const input = search.current\n    if (open && input !== null && !isBehindModal(input)) focusWithoutRing(input)\n  }, [open, focusRequest])\n  // Stop stays after the other fixed input actions.\n  const entryIndex = useMemo(() => new TextSearchIndex([\n    ...catalog.map(row => ({\n      ...row,\n      names: [...row.aliases, row.keys.filter(key => key !== '+').join('+'), row.keys.filter(key => key !== '+').join(''), row.aria ?? '', row.aria?.replace('Meta', 'Cmd') ?? ''],\n      group: 'application' as const,\n    })),\n    ...fixedCatalog.map(row => ({ ...row, names: [row.id, row.keys.join(' ')] })),\n  ].sort((left, right) => Number(left.id === 'response.stop') - Number(right.id === 'response.stop')\n    || (coreActionOrder.get(left.id) ?? coreActionOrder.size) - (coreActionOrder.get(right.id) ?? coreActionOrder.size)\n    || Number(left.id > right.id) - Number(left.id < right.id)), row => ({ fuzzy: [row.label, ...row.names] })), [catalog, fixedCatalog])\n  const matches = entryIndex.search(query)\n  const modifiedCount = Object.keys(config.document.profiles[`${runtime}:${platform}`] ?? {}).length\n  useLayoutEffect(() => {\n    const input = search.current\n    if (open && resetRevision === null && modifiedCount === 0 && document.activeElement === document.body && input !== null) {\n      focusWithoutRing(input)\n    }\n  }, [open, resetRevision, modifiedCount])\n  return <><Modal open={open} onClose={closeReference} title={t('title')} headless\n    shortcutModal=\"shortcuts\" className={css.dialog as string}>\n    <div className={css.contents} onPointerDownCapture={(event) => {\n      if (target === null || busy || !(event.target instanceof Element) || event.target.closest('button, input, a, [contenteditable=\"true\"], [role=\"group\"]') !== null) return\n      event.preventDefault()\n      closeEditor()\n    }}>\n      <header className={css.header}>\n        <h2 className={css.title}>{t('title')}</h2>\n        <button type=\"button\" className={css.close} aria-label={t('close')} disabled={busy} onClick={closeReference}>\n          <IconCloseOutlineRegular size={14} />\n        </button>\n      </header>\n      <div className={css.searchRow}>\n        <div className={css.searchField} role=\"search\" aria-label={t('search')}>\n          <svg className={css.searchIcon} width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\">\n            <path d=\"M10.28 5.86536C10.28 3.41381 8.29245 1.42644 5.84094 1.42627C3.38929 1.42627 1.40186 3.4137 1.40186 5.86536C1.40203 8.31686 3.38939 10.3044 5.84094 10.3044C8.29234 10.3043 10.2799 8.31676 10.28 5.86536ZM11.4174 5.86536C11.4172 8.94498 8.92057 11.4416 5.84094 11.4418C2.76117 11.4418 0.263843 8.94509 0.263672 5.86536C0.263672 2.78548 2.76106 0.288086 5.84094 0.288086C8.92067 0.288258 11.4174 2.78559 11.4174 5.86536Z\" fill=\"currentColor\" />\n            <path d=\"M13.7372 12.9078L12.9323 13.7127L9.9732 10.7536L10.7781 9.94867L13.7372 12.9078Z\" fill=\"currentColor\" />\n          </svg>\n          <input ref={search} data-modal-autofocus className={css.search} type=\"search\" aria-label={t('search')}\n            placeholder={t('search')} value={query} onChange={(event) => { actions.search(event.target.value) }} />\n          {query !== '' && <button type=\"button\" className={css.clearSearch} aria-label={t('clear-search')}\n            onClick={() => { actions.search(''); search.current?.focus() }}><IconCloseOutlineRegular size={10} /></button>}\n        </div>\n      </div>\n      <div className={css.list} aria-busy={config.status === 'loading'}>\n        {(['application', 'input', 'menus', 'approval'] as const).map((group) => {\n          const rows = matches.filter(row => row.group === group)\n          if (rows.length === 0) return null\n          return <section key={group} aria-label={t(group)}>\n            {group !== 'application' && <h3 className={css.group}>{t(group)}</h3>}\n            <ul className={css.rows}>{rows.map(row => <li key={row.id} className={css.row}>\n              {'modified' in row && target?.id !== row.id && <button type=\"button\" className={css.rowButton}\n                aria-label={t('edit-label', { command: row.label })} disabled={busy || config.status !== 'ready'}\n                onClick={() => { setTarget(row) }} />}\n              <span className={css.commandLabel}>{row.label}</span>\n              <span className={css.binding}>\n                {'modified' in row\n                  ? target?.id === row.id\n                    ? <ShortcutEditor key={row.id} target={row} {...editorProps} />\n                    : <>\n                      <span className={css.rowActions}><ShortcutIcon kind=\"edit\" /></span>\n                      {row.keys.length === 0 ? <span className={css.unbound}>{t('unbound')}</span> : <ShortcutKeys keys={row.keys} className={css.keyBadge} />}\n                    </>\n                  : <ShortcutKeys keys={row.keys} className={css.fixedKeyBadge} />}\n              </span>\n            </li>)}</ul>\n          </section>\n        })}\n        {matches.length === 0 && <p className={css.hint} role=\"status\">{t('empty')}</p>}\n      </div>\n      <footer className={css.footer}>\n        <button type=\"button\" className={css.resetAll} disabled={busy || config.status !== 'ready' || modifiedCount === 0}\n          onClick={(event) => { event.currentTarget.focus(); setTarget(null); setResetRevision(config.revision) }}>\n          <IconRefreshOutlineRegular size={12} />{t('reset-all')}\n        </button>\n        {modifiedCount > 0 && <span className={css.modifiedCount}>{t('modified-count', { count: modifiedCount })}</span>}\n      </footer>\n    </div>\n  </Modal>\n  <Modal open={open && resetRevision !== null} title={t('reset-title')} description={t('reset-description')}\n    closeLabel={t('close-confirmation')} onClose={() => { if (!busy) setResetRevision(null) }}\n    footer={<>\n      <Button data-modal-autofocus disabled={busy} onClick={() => { setResetRevision(null) }}>{t('cancel')}</Button>\n      <Button variant=\"primary\" disabled={busy || config.status !== 'ready'} onClick={() => { void resetAll() }}>{t('reset')}</Button>\n    </>} />\n  {toast !== null && <Toast key={toast.seq} text={toast.text} onDone={dismissToast}\n    icon={<ShortcutIcon kind={toast.error ? 'error' : 'success'} className={toast.error ? css.toastError : css.toastSuccess} />} />}\n  </>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.setting}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.setting}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.setting",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.settingText}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.settingText}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.settingText",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.settingTitle}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.settingTitle}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.settingTitle",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('settings')",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "p",
+                  "props": {
+                    "className": "{css.settingDescription}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.settingDescription}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.settingDescription",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('description')",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "disabled": "{!shortcut?.keys.length}",
+                "label": "{t('global-hint')}",
+                "shortcutKeys": "{shortcut?.keys}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "disabled",
+                  "text": "{!shortcut?.keys.length}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PrefixUnaryExpression",
+                    "text": "!shortcut?.keys.length",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "label",
+                  "text": "{t('global-hint')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('global-hint')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "shortcutKeys",
+                  "text": "{shortcut?.keys}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "shortcut?.keys",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "className": "{css.button}",
+                    "type": "\"button\"",
+                    "aria-label": "{t('view')}",
+                    "aria-keyshortcuts": "{shortcut?.aria}",
+                    "onClick": "{() => { actions.open() }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.button}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.button",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "type",
+                      "text": "\"button\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-label",
+                      "text": "{t('view')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('view')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-keyshortcuts",
+                      "text": "{shortcut?.aria}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "shortcut?.aria",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{() => { actions.open() }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { actions.open() }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('view')",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "Modal",
+              "props": {
+                "open": "{open}",
+                "onClose": "{closeReference}",
+                "title": "{t('title')}",
+                "headless": "true",
+                "shortcutModal": "\"shortcuts\"",
+                "className": "{css.dialog as string}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "open",
+                  "text": "{open}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "open",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onClose",
+                  "text": "{closeReference}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "closeReference",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "title",
+                  "text": "{t('title')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('title')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "headless",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "shortcutModal",
+                  "text": "\"shortcuts\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.dialog as string}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "AsExpression",
+                    "text": "css.dialog as string",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.contents}",
+                    "onPointerDownCapture": "{(event) => {\n      if (target === null || busy || !(event.target instanceof Element) || event.target.closest('button, input, a, [contenteditable=\"true\"], [role=\"group\"]') !== null) return\n      event.preventDefault()\n      closeEditor()\n    }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.contents}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.contents",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onPointerDownCapture",
+                      "text": "{(event) => {\n      if (target === null || busy || !(event.target instanceof Element) || event.target.closest('button, input, a, [contenteditable=\"true\"], [role=\"group\"]') !== null) return\n      event.preventDefault()\n      closeEditor()\n    }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "(event) => {\n      if (target === null || busy || !(event.target instanceof Element) || event.target.closest('button, input, a, [contenteditable=\"true\"], [role=\"group\"]') !== null) return\n      event.preventDefault()\n      closeEditor()\n    }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "header",
+                      "props": {
+                        "className": "{css.header}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.header}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.header",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "h2",
+                          "props": {
+                            "className": "{css.title}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.title}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.title",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('title')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.close}",
+                            "aria-label": "{t('close')}",
+                            "disabled": "{busy}",
+                            "onClick": "{closeReference}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "type",
+                              "text": "\"button\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.close}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.close",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-label",
+                              "text": "{t('close')}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "CallExpression",
+                                "text": "t('close')",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "disabled",
+                              "text": "{busy}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "busy",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{closeReference}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "closeReference",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconCloseOutlineRegular",
+                              "props": {
+                                "size": "{14}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "size",
+                                  "text": "{14}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "FirstLiteralToken",
+                                    "text": "14",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.searchRow}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.searchRow}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.searchRow",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "div",
+                          "props": {
+                            "className": "{css.searchField}",
+                            "role": "\"search\"",
+                            "aria-label": "{t('search')}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.searchField}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.searchField",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "role",
+                              "text": "\"search\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-label",
+                              "text": "{t('search')}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "CallExpression",
+                                "text": "t('search')",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "svg",
+                              "props": {
+                                "className": "{css.searchIcon}",
+                                "width": "\"14\"",
+                                "height": "\"14\"",
+                                "viewBox": "\"0 0 14 14\"",
+                                "fill": "\"none\"",
+                                "aria-hidden": "\"true\""
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.searchIcon}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.searchIcon",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "width",
+                                  "text": "\"14\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "height",
+                                  "text": "\"14\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "viewBox",
+                                  "text": "\"0 0 14 14\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "fill",
+                                  "text": "\"none\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "aria-hidden",
+                                  "text": "\"true\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tag": "path",
+                                  "props": {
+                                    "d": "\"M10.28 5.86536C10.28 3.41381 8.29245 1.42644 5.84094 1.42627C3.38929 1.42627 1.40186 3.4137 1.40186 5.86536C1.40203 8.31686 3.38939 10.3044 5.84094 10.3044C8.29234 10.3043 10.2799 8.31676 10.28 5.86536ZM11.4174 5.86536C11.4172 8.94498 8.92057 11.4416 5.84094 11.4418C2.76117 11.4418 0.263843 8.94509 0.263672 5.86536C0.263672 2.78548 2.76106 0.288086 5.84094 0.288086C8.92067 0.288258 11.4174 2.78559 11.4174 5.86536Z\"",
+                                    "fill": "\"currentColor\""
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "d",
+                                      "text": "\"M10.28 5.86536C10.28 3.41381 8.29245 1.42644 5.84094 1.42627C3.38929 1.42627 1.40186 3.4137 1.40186 5.86536C1.40203 8.31686 3.38939 10.3044 5.84094 10.3044C8.29234 10.3043 10.2799 8.31676 10.28 5.86536ZM11.4174 5.86536C11.4172 8.94498 8.92057 11.4416 5.84094 11.4418C2.76117 11.4418 0.263843 8.94509 0.263672 5.86536C0.263672 2.78548 2.76106 0.288086 5.84094 0.288086C8.92067 0.288258 11.4174 2.78559 11.4174 5.86536Z\"",
+                                      "valueKind": "StringLiteral",
+                                      "expression": null
+                                    },
+                                    {
+                                      "type": "attribute",
+                                      "name": "fill",
+                                      "text": "\"currentColor\"",
+                                      "valueKind": "StringLiteral",
+                                      "expression": null
+                                    }
+                                  ],
+                                  "children": []
+                                },
+                                {
+                                  "type": "element",
+                                  "tag": "path",
+                                  "props": {
+                                    "d": "\"M13.7372 12.9078L12.9323 13.7127L9.9732 10.7536L10.7781 9.94867L13.7372 12.9078Z\"",
+                                    "fill": "\"currentColor\""
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "d",
+                                      "text": "\"M13.7372 12.9078L12.9323 13.7127L9.9732 10.7536L10.7781 9.94867L13.7372 12.9078Z\"",
+                                      "valueKind": "StringLiteral",
+                                      "expression": null
+                                    },
+                                    {
+                                      "type": "attribute",
+                                      "name": "fill",
+                                      "text": "\"currentColor\"",
+                                      "valueKind": "StringLiteral",
+                                      "expression": null
+                                    }
+                                  ],
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tag": "input",
+                              "props": {
+                                "ref": "{search}",
+                                "data-modal-autofocus": "true",
+                                "className": "{css.search}",
+                                "type": "\"search\"",
+                                "aria-label": "{t('search')}",
+                                "placeholder": "{t('search')}",
+                                "value": "{query}",
+                                "onChange": "{(event) => { actions.search(event.target.value) }}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "ref",
+                                  "text": "{search}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "Identifier",
+                                    "text": "search",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "data-modal-autofocus",
+                                  "text": "true",
+                                  "valueKind": "true",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.search}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.search",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "type",
+                                  "text": "\"search\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "aria-label",
+                                  "text": "{t('search')}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "CallExpression",
+                                    "text": "t('search')",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "placeholder",
+                                  "text": "{t('search')}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "CallExpression",
+                                    "text": "t('search')",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "value",
+                                  "text": "{query}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "Identifier",
+                                    "text": "query",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "onChange",
+                                  "text": "{(event) => { actions.search(event.target.value) }}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "ArrowFunction",
+                                    "text": "(event) => { actions.search(event.target.value) }",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": []
+                            },
+                            {
+                              "type": "expression",
+                              "kind": "BinaryExpression",
+                              "text": "query !== '' && <button type=\"button\" className={css.clearSearch} aria-label={t('clear-search')}\n            onClick={() => { actions.search(''); search.current?.focus() }}><IconCloseOutlineRegular size={10} /></button>",
+                              "jsx": [
+                                {
+                                  "type": "element",
+                                  "tag": "button",
+                                  "props": {
+                                    "type": "\"button\"",
+                                    "className": "{css.clearSearch}",
+                                    "aria-label": "{t('clear-search')}",
+                                    "onClick": "{() => { actions.search(''); search.current?.focus() }}"
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "type",
+                                      "text": "\"button\"",
+                                      "valueKind": "StringLiteral",
+                                      "expression": null
+                                    },
+                                    {
+                                      "type": "attribute",
+                                      "name": "className",
+                                      "text": "{css.clearSearch}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "css.clearSearch",
+                                        "jsx": []
+                                      }
+                                    },
+                                    {
+                                      "type": "attribute",
+                                      "name": "aria-label",
+                                      "text": "{t('clear-search')}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "CallExpression",
+                                        "text": "t('clear-search')",
+                                        "jsx": []
+                                      }
+                                    },
+                                    {
+                                      "type": "attribute",
+                                      "name": "onClick",
+                                      "text": "{() => { actions.search(''); search.current?.focus() }}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "ArrowFunction",
+                                        "text": "() => { actions.search(''); search.current?.focus() }",
+                                        "jsx": []
+                                      }
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "element",
+                                      "tag": "IconCloseOutlineRegular",
+                                      "props": {
+                                        "size": "{10}"
+                                      },
+                                      "orderedProps": [
+                                        {
+                                          "type": "attribute",
+                                          "name": "size",
+                                          "text": "{10}",
+                                          "valueKind": "JsxExpression",
+                                          "expression": {
+                                            "kind": "FirstLiteralToken",
+                                            "text": "10",
+                                            "jsx": []
+                                          }
+                                        }
+                                      ],
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.list}",
+                        "aria-busy": "{config.status === 'loading'}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.list}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.list",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-busy",
+                          "text": "{config.status === 'loading'}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "BinaryExpression",
+                            "text": "config.status === 'loading'",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "(['application', 'input', 'menus', 'approval'] as const).map((group) => {\n          const rows = matches.filter(row => row.group === group)\n          if (rows.length === 0) return null\n          return <section key={group} aria-label={t(group)}>\n            {group !== 'application' && <h3 className={css.group}>{t(group)}</h3>}\n            <ul className={css.rows}>{rows.map(row => <li key={row.id} className={css.row}>\n              {'modified' in row && target?.id !== row.id && <button type=\"button\" className={css.rowButton}\n                aria-label={t('edit-label', { command: row.label })} disabled={busy || config.status !== 'ready'}\n                onClick={() => { setTarget(row) }} />}\n              <span className={css.commandLabel}>{row.label}</span>\n              <span className={css.binding}>\n                {'modified' in row\n                  ? target?.id === row.id\n                    ? <ShortcutEditor key={row.id} target={row} {...editorProps} />\n                    : <>\n                      <span className={css.rowActions}><ShortcutIcon kind=\"edit\" /></span>\n                      {row.keys.length === 0 ? <span className={css.unbound}>{t('unbound')}</span> : <ShortcutKeys keys={row.keys} className={css.keyBadge} />}\n                    </>\n                  : <ShortcutKeys keys={row.keys} className={css.fixedKeyBadge} />}\n              </span>\n            </li>)}</ul>\n          </section>\n        })",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "section",
+                              "props": {
+                                "key": "{group}",
+                                "aria-label": "{t(group)}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "key",
+                                  "text": "{group}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "Identifier",
+                                    "text": "group",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "aria-label",
+                                  "text": "{t(group)}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "CallExpression",
+                                    "text": "t(group)",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "BinaryExpression",
+                                  "text": "group !== 'application' && <h3 className={css.group}>{t(group)}</h3>",
+                                  "jsx": [
+                                    {
+                                      "type": "element",
+                                      "tag": "h3",
+                                      "props": {
+                                        "className": "{css.group}"
+                                      },
+                                      "orderedProps": [
+                                        {
+                                          "type": "attribute",
+                                          "name": "className",
+                                          "text": "{css.group}",
+                                          "valueKind": "JsxExpression",
+                                          "expression": {
+                                            "kind": "PropertyAccessExpression",
+                                            "text": "css.group",
+                                            "jsx": []
+                                          }
+                                        }
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "expression",
+                                          "kind": "CallExpression",
+                                          "text": "t(group)",
+                                          "jsx": []
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "element",
+                                  "tag": "ul",
+                                  "props": {
+                                    "className": "{css.rows}"
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "className",
+                                      "text": "{css.rows}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "css.rows",
+                                        "jsx": []
+                                      }
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "rows.map(row => <li key={row.id} className={css.row}>\n              {'modified' in row && target?.id !== row.id && <button type=\"button\" className={css.rowButton}\n                aria-label={t('edit-label', { command: row.label })} disabled={busy || config.status !== 'ready'}\n                onClick={() => { setTarget(row) }} />}\n              <span className={css.commandLabel}>{row.label}</span>\n              <span className={css.binding}>\n                {'modified' in row\n                  ? target?.id === row.id\n                    ? <ShortcutEditor key={row.id} target={row} {...editorProps} />\n                    : <>\n                      <span className={css.rowActions}><ShortcutIcon kind=\"edit\" /></span>\n                      {row.keys.length === 0 ? <span className={css.unbound}>{t('unbound')}</span> : <ShortcutKeys keys={row.keys} className={css.keyBadge} />}\n                    </>\n                  : <ShortcutKeys keys={row.keys} className={css.fixedKeyBadge} />}\n              </span>\n            </li>)",
+                                      "jsx": [
+                                        {
+                                          "type": "element",
+                                          "tag": "li",
+                                          "props": {
+                                            "key": "{row.id}",
+                                            "className": "{css.row}"
+                                          },
+                                          "orderedProps": [
+                                            {
+                                              "type": "attribute",
+                                              "name": "key",
+                                              "text": "{row.id}",
+                                              "valueKind": "JsxExpression",
+                                              "expression": {
+                                                "kind": "PropertyAccessExpression",
+                                                "text": "row.id",
+                                                "jsx": []
+                                              }
+                                            },
+                                            {
+                                              "type": "attribute",
+                                              "name": "className",
+                                              "text": "{css.row}",
+                                              "valueKind": "JsxExpression",
+                                              "expression": {
+                                                "kind": "PropertyAccessExpression",
+                                                "text": "css.row",
+                                                "jsx": []
+                                              }
+                                            }
+                                          ],
+                                          "children": [
+                                            {
+                                              "type": "expression",
+                                              "kind": "BinaryExpression",
+                                              "text": "'modified' in row && target?.id !== row.id && <button type=\"button\" className={css.rowButton}\n                aria-label={t('edit-label', { command: row.label })} disabled={busy || config.status !== 'ready'}\n                onClick={() => { setTarget(row) }} />",
+                                              "jsx": [
+                                                {
+                                                  "type": "element",
+                                                  "tag": "button",
+                                                  "props": {
+                                                    "type": "\"button\"",
+                                                    "className": "{css.rowButton}",
+                                                    "aria-label": "{t('edit-label', { command: row.label })}",
+                                                    "disabled": "{busy || config.status !== 'ready'}",
+                                                    "onClick": "{() => { setTarget(row) }}"
+                                                  },
+                                                  "orderedProps": [
+                                                    {
+                                                      "type": "attribute",
+                                                      "name": "type",
+                                                      "text": "\"button\"",
+                                                      "valueKind": "StringLiteral",
+                                                      "expression": null
+                                                    },
+                                                    {
+                                                      "type": "attribute",
+                                                      "name": "className",
+                                                      "text": "{css.rowButton}",
+                                                      "valueKind": "JsxExpression",
+                                                      "expression": {
+                                                        "kind": "PropertyAccessExpression",
+                                                        "text": "css.rowButton",
+                                                        "jsx": []
+                                                      }
+                                                    },
+                                                    {
+                                                      "type": "attribute",
+                                                      "name": "aria-label",
+                                                      "text": "{t('edit-label', { command: row.label })}",
+                                                      "valueKind": "JsxExpression",
+                                                      "expression": {
+                                                        "kind": "CallExpression",
+                                                        "text": "t('edit-label', { command: row.label })",
+                                                        "jsx": []
+                                                      }
+                                                    },
+                                                    {
+                                                      "type": "attribute",
+                                                      "name": "disabled",
+                                                      "text": "{busy || config.status !== 'ready'}",
+                                                      "valueKind": "JsxExpression",
+                                                      "expression": {
+                                                        "kind": "BinaryExpression",
+                                                        "text": "busy || config.status !== 'ready'",
+                                                        "jsx": []
+                                                      }
+                                                    },
+                                                    {
+                                                      "type": "attribute",
+                                                      "name": "onClick",
+                                                      "text": "{() => { setTarget(row) }}",
+                                                      "valueKind": "JsxExpression",
+                                                      "expression": {
+                                                        "kind": "ArrowFunction",
+                                                        "text": "() => { setTarget(row) }",
+                                                        "jsx": []
+                                                      }
+                                                    }
+                                                  ],
+                                                  "children": []
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tag": "span",
+                                              "props": {
+                                                "className": "{css.commandLabel}"
+                                              },
+                                              "orderedProps": [
+                                                {
+                                                  "type": "attribute",
+                                                  "name": "className",
+                                                  "text": "{css.commandLabel}",
+                                                  "valueKind": "JsxExpression",
+                                                  "expression": {
+                                                    "kind": "PropertyAccessExpression",
+                                                    "text": "css.commandLabel",
+                                                    "jsx": []
+                                                  }
+                                                }
+                                              ],
+                                              "children": [
+                                                {
+                                                  "type": "expression",
+                                                  "kind": "PropertyAccessExpression",
+                                                  "text": "row.label",
+                                                  "jsx": []
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tag": "span",
+                                              "props": {
+                                                "className": "{css.binding}"
+                                              },
+                                              "orderedProps": [
+                                                {
+                                                  "type": "attribute",
+                                                  "name": "className",
+                                                  "text": "{css.binding}",
+                                                  "valueKind": "JsxExpression",
+                                                  "expression": {
+                                                    "kind": "PropertyAccessExpression",
+                                                    "text": "css.binding",
+                                                    "jsx": []
+                                                  }
+                                                }
+                                              ],
+                                              "children": [
+                                                {
+                                                  "type": "expression",
+                                                  "kind": "ConditionalExpression",
+                                                  "text": "'modified' in row\n                  ? target?.id === row.id\n                    ? <ShortcutEditor key={row.id} target={row} {...editorProps} />\n                    : <>\n                      <span className={css.rowActions}><ShortcutIcon kind=\"edit\" /></span>\n                      {row.keys.length === 0 ? <span className={css.unbound}>{t('unbound')}</span> : <ShortcutKeys keys={row.keys} className={css.keyBadge} />}\n                    </>\n                  : <ShortcutKeys keys={row.keys} className={css.fixedKeyBadge} />",
+                                                  "jsx": [
+                                                    {
+                                                      "type": "element",
+                                                      "tag": "ShortcutEditor",
+                                                      "props": {
+                                                        "key": "{row.id}",
+                                                        "target": "{row}",
+                                                        "...editorProps": "spread"
+                                                      },
+                                                      "orderedProps": [
+                                                        {
+                                                          "type": "attribute",
+                                                          "name": "key",
+                                                          "text": "{row.id}",
+                                                          "valueKind": "JsxExpression",
+                                                          "expression": {
+                                                            "kind": "PropertyAccessExpression",
+                                                            "text": "row.id",
+                                                            "jsx": []
+                                                          }
+                                                        },
+                                                        {
+                                                          "type": "attribute",
+                                                          "name": "target",
+                                                          "text": "{row}",
+                                                          "valueKind": "JsxExpression",
+                                                          "expression": {
+                                                            "kind": "Identifier",
+                                                            "text": "row",
+                                                            "jsx": []
+                                                          }
+                                                        },
+                                                        {
+                                                          "type": "spread",
+                                                          "name": "...editorProps",
+                                                          "expression": {
+                                                            "kind": "Identifier",
+                                                            "text": "editorProps",
+                                                            "jsx": []
+                                                          }
+                                                        }
+                                                      ],
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "type": "fragment",
+                                                      "children": [
+                                                        {
+                                                          "type": "element",
+                                                          "tag": "span",
+                                                          "props": {
+                                                            "className": "{css.rowActions}"
+                                                          },
+                                                          "orderedProps": [
+                                                            {
+                                                              "type": "attribute",
+                                                              "name": "className",
+                                                              "text": "{css.rowActions}",
+                                                              "valueKind": "JsxExpression",
+                                                              "expression": {
+                                                                "kind": "PropertyAccessExpression",
+                                                                "text": "css.rowActions",
+                                                                "jsx": []
+                                                              }
+                                                            }
+                                                          ],
+                                                          "children": [
+                                                            {
+                                                              "type": "element",
+                                                              "tag": "ShortcutIcon",
+                                                              "props": {
+                                                                "kind": "\"edit\""
+                                                              },
+                                                              "orderedProps": [
+                                                                {
+                                                                  "type": "attribute",
+                                                                  "name": "kind",
+                                                                  "text": "\"edit\"",
+                                                                  "valueKind": "StringLiteral",
+                                                                  "expression": null
+                                                                }
+                                                              ],
+                                                              "children": []
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "expression",
+                                                          "kind": "ConditionalExpression",
+                                                          "text": "row.keys.length === 0 ? <span className={css.unbound}>{t('unbound')}</span> : <ShortcutKeys keys={row.keys} className={css.keyBadge} />",
+                                                          "jsx": [
+                                                            {
+                                                              "type": "element",
+                                                              "tag": "span",
+                                                              "props": {
+                                                                "className": "{css.unbound}"
+                                                              },
+                                                              "orderedProps": [
+                                                                {
+                                                                  "type": "attribute",
+                                                                  "name": "className",
+                                                                  "text": "{css.unbound}",
+                                                                  "valueKind": "JsxExpression",
+                                                                  "expression": {
+                                                                    "kind": "PropertyAccessExpression",
+                                                                    "text": "css.unbound",
+                                                                    "jsx": []
+                                                                  }
+                                                                }
+                                                              ],
+                                                              "children": [
+                                                                {
+                                                                  "type": "expression",
+                                                                  "kind": "CallExpression",
+                                                                  "text": "t('unbound')",
+                                                                  "jsx": []
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "type": "element",
+                                                              "tag": "ShortcutKeys",
+                                                              "props": {
+                                                                "keys": "{row.keys}",
+                                                                "className": "{css.keyBadge}"
+                                                              },
+                                                              "orderedProps": [
+                                                                {
+                                                                  "type": "attribute",
+                                                                  "name": "keys",
+                                                                  "text": "{row.keys}",
+                                                                  "valueKind": "JsxExpression",
+                                                                  "expression": {
+                                                                    "kind": "PropertyAccessExpression",
+                                                                    "text": "row.keys",
+                                                                    "jsx": []
+                                                                  }
+                                                                },
+                                                                {
+                                                                  "type": "attribute",
+                                                                  "name": "className",
+                                                                  "text": "{css.keyBadge}",
+                                                                  "valueKind": "JsxExpression",
+                                                                  "expression": {
+                                                                    "kind": "PropertyAccessExpression",
+                                                                    "text": "css.keyBadge",
+                                                                    "jsx": []
+                                                                  }
+                                                                }
+                                                              ],
+                                                              "children": []
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "element",
+                                                      "tag": "ShortcutKeys",
+                                                      "props": {
+                                                        "keys": "{row.keys}",
+                                                        "className": "{css.fixedKeyBadge}"
+                                                      },
+                                                      "orderedProps": [
+                                                        {
+                                                          "type": "attribute",
+                                                          "name": "keys",
+                                                          "text": "{row.keys}",
+                                                          "valueKind": "JsxExpression",
+                                                          "expression": {
+                                                            "kind": "PropertyAccessExpression",
+                                                            "text": "row.keys",
+                                                            "jsx": []
+                                                          }
+                                                        },
+                                                        {
+                                                          "type": "attribute",
+                                                          "name": "className",
+                                                          "text": "{css.fixedKeyBadge}",
+                                                          "valueKind": "JsxExpression",
+                                                          "expression": {
+                                                            "kind": "PropertyAccessExpression",
+                                                            "text": "css.fixedKeyBadge",
+                                                            "jsx": []
+                                                          }
+                                                        }
+                                                      ],
+                                                      "children": []
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "matches.length === 0 && <p className={css.hint} role=\"status\">{t('empty')}</p>",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "p",
+                              "props": {
+                                "className": "{css.hint}",
+                                "role": "\"status\""
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.hint}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.hint",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "role",
+                                  "text": "\"status\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "CallExpression",
+                                  "text": "t('empty')",
+                                  "jsx": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "footer",
+                      "props": {
+                        "className": "{css.footer}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.footer}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.footer",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.resetAll}",
+                            "disabled": "{busy || config.status !== 'ready' || modifiedCount === 0}",
+                            "onClick": "{(event) => { event.currentTarget.focus(); setTarget(null); setResetRevision(config.revision) }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "type",
+                              "text": "\"button\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.resetAll}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.resetAll",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "disabled",
+                              "text": "{busy || config.status !== 'ready' || modifiedCount === 0}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "BinaryExpression",
+                                "text": "busy || config.status !== 'ready' || modifiedCount === 0",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{(event) => { event.currentTarget.focus(); setTarget(null); setResetRevision(config.revision) }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "(event) => { event.currentTarget.focus(); setTarget(null); setResetRevision(config.revision) }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconRefreshOutlineRegular",
+                              "props": {
+                                "size": "{12}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "size",
+                                  "text": "{12}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "FirstLiteralToken",
+                                    "text": "12",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": []
+                            },
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('reset-all')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "modifiedCount > 0 && <span className={css.modifiedCount}>{t('modified-count', { count: modifiedCount })}</span>",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {
+                                "className": "{css.modifiedCount}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.modifiedCount}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.modifiedCount",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "CallExpression",
+                                  "text": "t('modified-count', { count: modifiedCount })",
+                                  "jsx": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Modal",
+              "props": {
+                "open": "{open && resetRevision !== null}",
+                "title": "{t('reset-title')}",
+                "description": "{t('reset-description')}",
+                "closeLabel": "{t('close-confirmation')}",
+                "onClose": "{() => { if (!busy) setResetRevision(null) }}",
+                "footer": "{<>\n      <Button data-modal-autofocus disabled={busy} onClick={() => { setResetRevision(null) }}>{t('cancel')}</Button>\n      <Button variant=\"primary\" disabled={busy || config.status !== 'ready'} onClick={() => { void resetAll() }}>{t('reset')}</Button>\n    </>}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "open",
+                  "text": "{open && resetRevision !== null}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "BinaryExpression",
+                    "text": "open && resetRevision !== null",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "title",
+                  "text": "{t('reset-title')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('reset-title')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "description",
+                  "text": "{t('reset-description')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('reset-description')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "closeLabel",
+                  "text": "{t('close-confirmation')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('close-confirmation')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onClose",
+                  "text": "{() => { if (!busy) setResetRevision(null) }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "() => { if (!busy) setResetRevision(null) }",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "footer",
+                  "text": "{<>\n      <Button data-modal-autofocus disabled={busy} onClick={() => { setResetRevision(null) }}>{t('cancel')}</Button>\n      <Button variant=\"primary\" disabled={busy || config.status !== 'ready'} onClick={() => { void resetAll() }}>{t('reset')}</Button>\n    </>}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "JsxFragment",
+                    "text": "<>\n      <Button data-modal-autofocus disabled={busy} onClick={() => { setResetRevision(null) }}>{t('cancel')}</Button>\n      <Button variant=\"primary\" disabled={busy || config.status !== 'ready'} onClick={() => { void resetAll() }}>{t('reset')}</Button>\n    </>",
+                    "jsx": [
+                      {
+                        "type": "fragment",
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "Button",
+                            "props": {
+                              "data-modal-autofocus": "true",
+                              "disabled": "{busy}",
+                              "onClick": "{() => { setResetRevision(null) }}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "data-modal-autofocus",
+                                "text": "true",
+                                "valueKind": "true",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "disabled",
+                                "text": "{busy}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "busy",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onClick",
+                                "text": "{() => { setResetRevision(null) }}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ArrowFunction",
+                                  "text": "() => { setResetRevision(null) }",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('cancel')",
+                                "jsx": []
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tag": "Button",
+                            "props": {
+                              "variant": "\"primary\"",
+                              "disabled": "{busy || config.status !== 'ready'}",
+                              "onClick": "{() => { void resetAll() }}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "variant",
+                                "text": "\"primary\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "disabled",
+                                "text": "{busy || config.status !== 'ready'}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "BinaryExpression",
+                                  "text": "busy || config.status !== 'ready'",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onClick",
+                                "text": "{() => { void resetAll() }}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ArrowFunction",
+                                  "text": "() => { void resetAll() }",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('reset')",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "children": []
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "toast !== null && <Toast key={toast.seq} text={toast.text} onDone={dismissToast}\n    icon={<ShortcutIcon kind={toast.error ? 'error' : 'success'} className={toast.error ? css.toastError : css.toastSuccess} />} />",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "Toast",
+                  "props": {
+                    "key": "{toast.seq}",
+                    "text": "{toast.text}",
+                    "onDone": "{dismissToast}",
+                    "icon": "{<ShortcutIcon kind={toast.error ? 'error' : 'success'} className={toast.error ? css.toastError : css.toastSuccess} />}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "key",
+                      "text": "{toast.seq}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "toast.seq",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "text",
+                      "text": "{toast.text}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "toast.text",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onDone",
+                      "text": "{dismissToast}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "dismissToast",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "icon",
+                      "text": "{<ShortcutIcon kind={toast.error ? 'error' : 'success'} className={toast.error ? css.toastError : css.toastSuccess} />}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "JsxSelfClosingElement",
+                        "text": "<ShortcutIcon kind={toast.error ? 'error' : 'success'} className={toast.error ? css.toastError : css.toastSuccess} />",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "ShortcutIcon",
+                            "props": {
+                              "kind": "{toast.error ? 'error' : 'success'}",
+                              "className": "{toast.error ? css.toastError : css.toastSuccess}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "kind",
+                                "text": "{toast.error ? 'error' : 'success'}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ConditionalExpression",
+                                  "text": "toast.error ? 'error' : 'success'",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{toast.error ? css.toastError : css.toastSuccess}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ConditionalExpression",
+                                  "text": "toast.error ? css.toastError : css.toastSuccess",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": []
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/index.ts",
+      "bytes": 3668,
+      "lines": 73,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCommandId",
+                "local": "ShortcutCommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "closeTopModal",
+                "local": "closeTopModal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createShortcutsStore",
+                "local": "createShortcutsStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./Reference.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutReference",
+                "local": "ShortcutReference"
+              },
+              {
+                "imported": "ShortcutsRow",
+                "local": "ShortcutsRow"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./fixed.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fixedCommands",
+                "local": "fixedCommands"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Shortcut reference and settings entry copy. */\n    shortcuts: keyof typeof zh\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Shortcut reference and settings entry copy. */\n    shortcuts: keyof typeof zh\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['shortcuts', 'locale', 'slots']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['shortcuts', 'locale', 'slots']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  ctx.effect(() => ctx.locale.register('shortcuts', { zh, en, ja, es, fr, de, ru, pt }), 'shortcuts: dictionaries')\n  const t = ctx.locale.bind('shortcuts')\n  const handle = createShortcutsStore()\n  const instance = handle.create()\n  const store: typeof handle = { ...handle, create: () => instance }\n  const edit: typeof ctx.shortcuts.edit = (...args) => ctx.shortcuts.edit(...args)\n  const recording = (active: boolean) => ctx.shortcuts.recording(active)\n  const describeBinding: typeof ctx.shortcuts.describeBinding = binding => ctx.shortcuts.describeBinding(binding)\n  for (const command of fixedCommands(t)) {\n    ctx.effect(() => ctx.shortcuts.registerFixed(command), `shortcuts: ${command.id}`)\n  }\n  const injected = () => ({ platform: ctx.shortcuts.platform, runtime: ctx.shortcuts.runtime, edit, recording, describeBinding,\n    hooks: { catalog: ctx.shortcuts.catalog, config: ctx.shortcuts.config, fixedCatalog: ctx.shortcuts.fixedCatalog } })\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'shortcuts', order: 16, locale: 'shortcuts', store,\n    inject: injected,\n  }, ShortcutsRow))\n  ctx.slots.inject('shell.overlay', () => {\n    const disposeCommand = ctx.shortcuts.register({\n      id: 'shortcuts.open' as ShortcutCommandId, label: () => t('open'), aliases: ['shortcuts', 'keyboard shortcuts'],\n      defaults: {\n        'desktop:macos': { code: 'Slash', modifiers: ['primary'] },\n        'desktop:windows': { code: 'Slash', modifiers: ['primary'] },\n        'desktop:linux': { code: 'Slash', modifiers: ['primary'] },\n        'web:macos': { code: 'Slash', modifiers: ['primary'] },\n        'web:windows': { code: 'Slash', modifiers: ['primary'] },\n        'web:linux': { code: 'Slash', modifiers: ['primary'] },\n      },\n      regions: ['page', 'editable', 'terminal'], modals: ['settings', 'shortcuts'],\n      resolve: ({ modal }) => {\n        if (modal !== null && modal !== 'settings' && modal !== 'shortcuts') return { status: 'blocked', reason: 'modal' }\n        return { status: 'handled', run: () => {\n          if (modal === 'shortcuts') closeTopModal(document)\n          else instance.actions.open()\n        } }\n      },\n    })\n    const disposeSlot = ctx.slots.register({\n      name: 'shell.overlay', id: 'shortcuts', locale: 'shortcuts', store,\n      inject: injected,\n    }, ShortcutReference)\n    return () => { disposeCommand(); disposeSlot() }\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => ctx.locale.register('shortcuts', { zh, en, ja, es, fr, de, ru, pt }), 'shortcuts: dictionaries')\n  const t = ctx.locale.bind('shortcuts')\n  const handle = createShortcutsStore()\n  const instance = handle.create()\n  const store: typeof handle = { ...handle, create: () => instance }\n  const edit: typeof ctx.shortcuts.edit = (...args) => ctx.shortcuts.edit(...args)\n  const recording = (active: boolean) => ctx.shortcuts.recording(active)\n  const describeBinding: typeof ctx.shortcuts.describeBinding = binding => ctx.shortcuts.describeBinding(binding)\n  for (const command of fixedCommands(t)) {\n    ctx.effect(() => ctx.shortcuts.registerFixed(command), `shortcuts: ${command.id}`)\n  }\n  const injected = () => ({ platform: ctx.shortcuts.platform, runtime: ctx.shortcuts.runtime, edit, recording, describeBinding,\n    hooks: { catalog: ctx.shortcuts.catalog, config: ctx.shortcuts.config, fixedCatalog: ctx.shortcuts.fixedCatalog } })\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'shortcuts', order: 16, locale: 'shortcuts', store,\n    inject: injected,\n  }, ShortcutsRow))\n  ctx.slots.inject('shell.overlay', () => {\n    const disposeCommand = ctx.shortcuts.register({\n      id: 'shortcuts.open' as ShortcutCommandId, label: () => t('open'), aliases: ['shortcuts', 'keyboard shortcuts'],\n      defaults: {\n        'desktop:macos': { code: 'Slash', modifiers: ['primary'] },\n        'desktop:windows': { code: 'Slash', modifiers: ['primary'] },\n        'desktop:linux': { code: 'Slash', modifiers: ['primary'] },\n        'web:macos': { code: 'Slash', modifiers: ['primary'] },\n        'web:windows': { code: 'Slash', modifiers: ['primary'] },\n        'web:linux': { code: 'Slash', modifiers: ['primary'] },\n      },\n      regions: ['page', 'editable', 'terminal'], modals: ['settings', 'shortcuts'],\n      resolve: ({ modal }) => {\n        if (modal !== null && modal !== 'settings' && modal !== 'shortcuts') return { status: 'blocked', reason: 'modal' }\n        return { status: 'handled', run: () => {\n          if (modal === 'shortcuts') closeTopModal(document)\n          else instance.actions.open()\n        } }\n      },\n    })\n    const disposeSlot = ctx.slots.register({\n      name: 'shell.overlay', id: 'shortcuts', locale: 'shortcuts', store,\n      inject: injected,\n    }, ShortcutReference)\n    return () => { disposeCommand(); disposeSlot() }\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
