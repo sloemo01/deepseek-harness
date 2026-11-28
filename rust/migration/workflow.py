@@ -34,6 +34,7 @@ Follow-up requirements:
 - "write backend whole thing in rust"
 - "put all agents in swe 2.1 free"
 - User authorized the only available free execution route: "Yes — use shared-VM agents, max 3 concurrent"
+- User decided plugin parity strategy: "Hybrid: native Rust core plus a JS compatibility bridge for existing plugins"
 """
 
 DOMAINS = [
@@ -212,7 +213,7 @@ Hard ownership rules:
 Implementation requirements:
 - Implement behavior, not a superficial syntax transliteration and not a skeleton. No TODO-only modules.
 - Preserve externally visible behavior exactly: wire protocols, persistence/session event ordering, configuration semantics, error behavior, cancellation/lifecycle, streaming, model/tool behavior, localization, UI copy, keyboard/focus/scroll behavior, geometry, color, typography, hover/active states, overflow/truncation, icons, animations, and platform shell behavior.
-- Backend code must be native Rust. UI code must be native GPUI Rust. Do not embed Electron, a browser, a WebView, React, or a TypeScript runtime as the product UI.
+- Backend code must be native Rust except for the user-approved hybrid compatibility seam: isolate legacy `cordis.yml` `!!js` evaluation and existing JavaScript plugin execution behind a narrow JavaScript compatibility bridge. Keep the core, product behavior, and all new implementation native Rust; do not use the bridge for product UI or as a general shortcut. UI code must be native GPUI Rust. Do not embed Electron, a browser, a WebView, React, or a TypeScript runtime as the product UI.
 - Where a contract crosses into another unimplemented unit, define the narrowest local Rust trait/facade in your owned module and document the integration point in `README.md` inside the unit directory. Do not invent a different external behavior.
 - For generated catalogs/locales/theme values, preserve data exactly; use Rust constants or generated static data inside your unit.
 - For GPUI components, use the existing `dsh-ui-prelude`/gpui surface and encode spacing, typography, color, and layout as faithfully as gpui allows.
