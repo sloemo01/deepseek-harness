@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-072-boot-plugin-manager",
+  "file_count": 11,
+  "files": [
+    "packages/boot/plugin-manager/src/index.ts",
+    "packages/boot/plugin-manager/src/install-failure.ts",
+    "packages/boot/plugin-manager/src/install-spec.ts",
+    "packages/boot/plugin-manager/src/official-install-target.ts",
+    "packages/boot/plugin-manager/src/operations.ts",
+    "packages/boot/plugin-manager/src/patch.ts",
+    "packages/boot/plugin-manager/src/registry.ts",
+    "packages/boot/plugin-manager/src/run-tree.ts",
+    "packages/boot/plugin-manager/src/tools.ts",
+    "packages/boot/plugin-manager/src/types.ts",
+    "packages/boot/plugin-manager/src/versions.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

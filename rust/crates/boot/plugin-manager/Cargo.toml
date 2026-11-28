@@ -15,3 +15,7 @@ url = "2"
 tokio = { workspace = true }
 dsh-boot-app-boot = { path = "../app-boot" }
 dsh-prelude = { path = "../../prelude" }
+dsh-util-atomic-write = { path = "../../util/atomic-write" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
