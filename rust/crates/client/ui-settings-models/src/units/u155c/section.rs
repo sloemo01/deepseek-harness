@@ -120,7 +120,8 @@ fn small_button(
             p.alias_state_error_primary
         } else {
             p.alias_label_primary
-        });
+        })
+        .child(label);
     if disabled {
         return node.opacity(0.4);
     }
@@ -143,7 +144,7 @@ fn small_button(
                 key(window, cx);
             }
         });
-    node.child(label)
+    node
 }
 
 fn field_label(text: String, cx: &App) -> gpui::Div {
@@ -512,7 +513,8 @@ impl ModelsSettingsSection {
     ) {
         let route = row.entry.declaration.clone();
         let target = row_target(&row);
-        let write_reference = row.api_key_env.is_none();
+        let write_reference =
+            row.api_key_env.is_none() && row.entry.declaration.settings_ns == "llm-pi-ai";
         let credential = if row.api_key_env.is_some() {
             row.credential.clone()
         } else {
