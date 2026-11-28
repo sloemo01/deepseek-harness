@@ -3,14 +3,45 @@
 //! A child token cancels when its own `cancel` runs or when any ancestor in the
 //! chain cancels, matching `AbortSignal.any` without tying callers to a browser.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use dsh_prelude::futures::future::select_all;
-use dsh_prelude::tokio::sync::watch;
+
+#[derive(Debug, Default)]
+struct CancellationState {
+    cancelled: AtomicBool,
+    notify: dsh_prelude::tokio::sync::Notify,
+}
+
+impl CancellationState {
+    fn cancel(&self) {
+        if !self.cancelled.swap(true, Ordering::SeqCst) {
+            self.notify.notify_waiters();
+        }
+    }
+
+    fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::SeqCst)
+    }
+
+    async fn cancelled(&self) {
+        loop {
+            let notified = self.notify.notified();
+            if self.is_cancelled() {
+                return;
+            }
+            notified.await;
+            if self.is_cancelled() {
+                return;
+            }
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct CancellationToken {
-    chain: Arc<Vec<watch::Sender<bool>>>,
+    chain: Arc<Vec<Arc<CancellationState>>>,
     own: usize,
 }
 
@@ -23,18 +54,16 @@ impl Default for CancellationToken {
 impl CancellationToken {
     /// Create a root token.
     pub fn new() -> Self {
-        let (sender, _) = watch::channel(false);
         Self {
-            chain: Arc::new(vec![sender]),
+            chain: Arc::new(vec![Arc::new(CancellationState::default())]),
             own: 0,
         }
     }
 
     /// Create a token that ends with this token or with its own cancellation.
     pub fn child(&self) -> Self {
-        let (sender, _) = watch::channel(false);
         let mut chain = (*self.chain).clone();
-        chain.push(sender);
+        chain.push(Arc::new(CancellationState::default()));
         let own = chain.len() - 1;
         Self {
             chain: Arc::new(chain),
@@ -44,12 +73,12 @@ impl CancellationToken {
 
     /// Cancel this node, including every descendant token derived from it.
     pub fn cancel(&self) {
-        let _ = self.chain[self.own].send(true);
+        self.chain[self.own].cancel();
     }
 
     /// Whether this token or any ancestor is cancelled.
     pub fn is_cancelled(&self) -> bool {
-        self.chain.iter().any(|sender| *sender.borrow())
+        self.chain.iter().any(|state| state.is_cancelled())
     }
 
     /// Wait until this token or any ancestor is cancelled.
@@ -60,10 +89,10 @@ impl CancellationToken {
         let waits: Vec<_> = self
             .chain
             .iter()
-            .map(|sender| {
-                let mut receiver = sender.subscribe();
+            .map(|state| {
+                let state = Arc::clone(state);
                 Box::pin(async move {
-                    let _ = receiver.wait_for(|value| *value).await;
+                    state.cancelled().await;
                 })
             })
             .collect();

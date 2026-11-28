@@ -309,9 +309,11 @@ impl DirectoryNode {
                 )
             };
             if let Some(follow) = follow {
+                follow.abort();
                 let _ = follow.await;
             }
             if let Some(read) = read {
+                read.abort();
                 let _ = read.await;
             }
             join_all(children.iter().map(|child| child.close())).await;
