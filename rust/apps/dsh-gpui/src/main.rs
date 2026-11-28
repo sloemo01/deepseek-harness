@@ -1513,17 +1513,7 @@ impl HostBridge {
                         .clone()
                         .expect("ready receiver settled")
                         .map_err(|error| error.to_string())?;
-                    let mut url = format!("{}/api/remote.mux", ready.url.trim_end_matches('/'));
-                    if let Some(rest) = url.strip_prefix("https://") {
-                        url = format!("wss://{rest}");
-                    } else if let Some(rest) = url.strip_prefix("http://") {
-                        url = format!("ws://{rest}");
-                    }
-                    let request = tokio_tungstenite::tungstenite::http::Request::builder()
-                        .uri(url)
-                        .header("cookie", ready.authentication_cookie)
-                        .header("origin", ready.url)
-                        .body(())
+                    let request = remote::mux_request(&ready.url, &ready.authentication_cookie)
                         .map_err(|error| error.to_string())?;
                     let (socket, _) = tokio_tungstenite::connect_async(request)
                         .await
@@ -1725,20 +1715,9 @@ async fn permission_event_generation(
         .clone()
         .ok_or_else(|| HostRpcError::transport("desktop backend is unavailable"))?;
     let (base_url, cookie) = host_ready_metadata(&backend).await?;
-    let mut url = format!("{}/api/remote.mux", base_url.trim_end_matches('/'));
-    if let Some(rest) = url.strip_prefix("https://") {
-        url = format!("wss://{rest}");
-    } else if let Some(rest) = url.strip_prefix("http://") {
-        url = format!("ws://{rest}");
-    }
-    let request = tokio_tungstenite::tungstenite::http::Request::builder()
-        .uri(url)
-        .header("cookie", cookie)
-        .header("origin", base_url)
-        .body(())
-        .map_err(|error| {
-            HostRpcError::transport(format!("Remote event request failed: {error}"))
-        })?;
+    let request = remote::mux_request(&base_url, &cookie).map_err(|error| {
+        HostRpcError::transport(format!("Remote event request failed: {error}"))
+    })?;
     let socket_config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
         .read_buffer_size(16 * 1024)
         .write_buffer_size(8 * 1024)
@@ -12839,6 +12818,11 @@ fn main() {
         backend: launch.backend(),
         runtime: launch.runtime_handle(),
     };
+    // Client services (session controller, composer, streams) spawn tokio
+    // tasks from synchronous gpui main-thread calls. Entering the launch
+    // runtime gives those spawns a reactor; the tasks still run on the
+    // runtime's worker threads, never on the main thread itself.
+    let _runtime_context = host_bridge.runtime.enter();
     let runtime_slot: Rc<RefCell<Option<Entity<ChatRuntime>>>> = Rc::new(RefCell::new(None));
     let application = Application::new().with_assets(DshAssets::new());
     {

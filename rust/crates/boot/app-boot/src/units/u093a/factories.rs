@@ -533,6 +533,40 @@ impl Plugin for ToolsPlugin {
     }
 }
 
+/// Native execution plugin for the mounting scope, ported from
+/// `packages/core/tool-executor-native`. The oracle `apply` selects the native
+/// executor on the `tools` service; the Rust `ToolRegistry` owns execution
+/// through `execution_pipeline` directly, so the scope-selection indirection
+/// has no slot to reproduce. The plugin still requires `tools` so activation
+/// ordering matches the oracle inject contract, and verifies the service is
+/// the canonical registry before mounting.
+struct NativeToolExecutorPlugin;
+
+#[async_trait]
+impl Plugin for NativeToolExecutorPlugin {
+    fn name(&self) -> &'static str {
+        "native-tool-executor"
+    }
+
+    async fn apply(&self, ctx: &Context) -> Result<()> {
+        ctx.get::<ToolRegistry>("tools")
+            .ok_or_else(|| anyhow!("native-tool-executor requires the tools service"))?;
+        Ok(())
+    }
+}
+
+struct ToolExecutorNativeFactory([String; 1]);
+
+impl NativeFactory for ToolExecutorNativeFactory {
+    fn required_services(&self) -> &[String] {
+        &self.0
+    }
+
+    fn create(&self, _: Value) -> Result<Arc<dyn Plugin>> {
+        Ok(Arc::new(NativeToolExecutorPlugin))
+    }
+}
+
 struct ToolsFactory([String; 1]);
 
 impl NativeFactory for ToolsFactory {
@@ -734,6 +768,10 @@ pub fn register_core_factories(registry: &mut Registry) {
     registry.register_default(
         "@deepseek-ai/dsh-tools",
         Arc::new(ToolsFactory(["systemPrompt".into()])),
+    );
+    registry.register_default(
+        "@deepseek-ai/dsh-tool-executor-native",
+        Arc::new(ToolExecutorNativeFactory(["tools".into()])),
     );
     registry.register_default(
         "@deepseek-ai/dsh-agent-loop",
