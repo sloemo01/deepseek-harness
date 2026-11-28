@@ -973,6 +973,33 @@ impl HarnessShell {
             .spawn_rpc("settings/describe", Vec::new(), self.host_events.clone());
     }
 
+    fn wire_json_within_budget(value: &Value, nodes: &mut usize, text: &mut usize) -> bool {
+        const NODE_BUDGET: usize = 20_000;
+        const TEXT_BUDGET: usize = 2 * 1024 * 1024;
+        *nodes = nodes.saturating_add(1);
+        if *nodes > NODE_BUDGET {
+            return false;
+        }
+        match value {
+            Value::String(value) => {
+                *text = text.saturating_add(value.len());
+                *text <= TEXT_BUDGET
+            }
+            Value::Array(values) => values
+                .iter()
+                .all(|value| Self::wire_json_within_budget(value, nodes, text)),
+            Value::Object(object) => object.iter().all(|(key, value)| {
+                *text = text.saturating_add(key.len());
+                *text <= TEXT_BUDGET && Self::wire_json_within_budget(value, nodes, text)
+            }),
+            _ => true,
+        }
+    }
+
+    fn wire_json_allowed(value: &Value) -> bool {
+        Self::wire_json_within_budget(value, &mut 0, &mut 0)
+    }
+
     fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
         match event.method {
             "settings/describe" => {
@@ -980,7 +1007,12 @@ impl HarnessShell {
                 match event.result {
                     Ok(value) => {
                         self.connection_indicator = None;
-                        self.apply_settings_describe(&value, cx);
+                        if Self::wire_json_allowed(&value) {
+                            self.apply_settings_describe(&value, cx);
+                        } else {
+                            self.settings_error =
+                                Some("settings/describe exceeded the shell memory budget".into());
+                        }
                     }
                     Err(error) => {
                         self.connection_indicator = Some(ConnectionIndicatorState::Disconnected);
@@ -992,7 +1024,11 @@ impl HarnessShell {
             "settings/mutate" => match event.result {
                 Ok(value) => {
                     self.settings_error = None;
-                    if let Some(ns) = value.get("ns").and_then(Value::as_str) {
+                    if let Some(ns) = value.get("ns").and_then(Value::as_str)
+                        && Self::wire_json_allowed(&value)
+                        && (self.settings_values.contains_key(ns)
+                            || self.settings_values.len() < 128)
+                    {
                         self.settings_values.insert(ns.to_owned(), value);
                     }
                 }
@@ -1010,7 +1046,9 @@ impl HarnessShell {
             | "account/cancelSignIn"
             | "account/signOut" => {
                 let result = event.result;
-                if let Ok(value) = result.clone() {
+                if let Ok(value) = result.clone()
+                    && Self::wire_json_allowed(&value)
+                {
                     self.account_state = Some(value);
                     self.refresh_account_ui(cx);
                 }
@@ -1019,11 +1057,11 @@ impl HarnessShell {
                 }
             }
             "account/getProfile" => {
-                self.account_profile = event.result.ok();
+                self.account_profile = event.result.ok().filter(Self::wire_json_allowed);
                 self.refresh_account_ui(cx);
             }
             "account/getBalance" => {
-                self.account_balance = event.result.ok();
+                self.account_balance = event.result.ok().filter(Self::wire_json_allowed);
                 self.refresh_account_ui(cx);
             }
             "account/hasRunningAccountTasks" => {
