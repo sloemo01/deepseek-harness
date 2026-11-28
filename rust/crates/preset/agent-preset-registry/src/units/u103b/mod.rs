@@ -132,6 +132,18 @@ impl Revision {
         true
     }
 
+    /// Retain through exact parent inheritance. A retired revision remains a
+    /// valid inheritance source while at least one inherited or direct binding
+    /// still uses it; only a fully collectable revision is unavailable.
+    fn retain_inherited(&self) -> bool {
+        let mut usage = self.usage.lock().unwrap();
+        if usage.retired && usage.consumers == 0 {
+            return false;
+        }
+        usage.consumers += 1;
+        true
+    }
+
     fn release(&self) -> bool {
         let mut usage = self.usage.lock().unwrap();
         usage.consumers -= 1;
@@ -169,7 +181,20 @@ struct Lease {
 
 impl Lease {
     fn new(revision: Arc<Revision>) -> Option<Arc<Self>> {
-        if !revision.retain() {
+        Self::with_retention(revision, false)
+    }
+
+    fn inherited(revision: Arc<Revision>) -> Option<Arc<Self>> {
+        Self::with_retention(revision, true)
+    }
+
+    fn with_retention(revision: Arc<Revision>, inherited: bool) -> Option<Arc<Self>> {
+        let retained = if inherited {
+            revision.retain_inherited()
+        } else {
+            revision.retain()
+        };
+        if !retained {
             return None;
         }
         Some(Arc::new(Self {
@@ -194,10 +219,18 @@ impl Drop for Lease {
     fn drop(&mut self) {
         if self.can_collect() {
             let revision = self.revision.clone();
-            dsh_prelude::tokio::spawn(async move {
+            let dispose = async move {
                 revision.mount.dispose().await;
                 revision.remove_from_owner();
-            });
+            };
+            if let Ok(handle) = dsh_prelude::tokio::runtime::Handle::try_current() {
+                handle.spawn(dispose);
+            } else {
+                // Tests and embedders may drop the final lease outside Tokio.
+                // Disposal is an effect, not a best-effort hint, so complete it
+                // synchronously where no runtime exists to receive a spawn.
+                dsh_prelude::futures::executor::block_on(dispose);
+            }
         }
     }
 }
@@ -472,7 +505,12 @@ impl AgentPresetRegistry {
                 };
                 let binding = registry.scope_bindings.lock().unwrap().remove(&scope_key);
                 registry.scope_parents.lock().unwrap().remove(&scope_key);
-                drop(binding);
+                if let Some(binding) = binding {
+                    // Scope teardown is async: awaiting the lease here makes
+                    // revision disposal part of the owning effect rather than
+                    // detached best-effort work.
+                    binding._lease.close().await;
+                }
             })?;
         }
         let replaced = self.scope_bindings.lock().unwrap().insert(
@@ -520,7 +558,7 @@ impl AgentPresetRegistry {
     }
 
     fn join_revision(self: &Arc<Self>, child: &Context, revision: Arc<Revision>) -> Result<()> {
-        let lease = Lease::new(revision).ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))?;
+        let lease = Lease::inherited(revision).ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))?;
         let held = lease.clone();
         let result = (|| {
             let _ = held;
@@ -552,9 +590,6 @@ impl AgentPresetRegistry {
             return Ok(None);
         };
         let revision = self.revision_by_key(key)?;
-        if !leaseless_revision_is_usable(&revision) {
-            return Err(anyhow!("The inherited agent-preset revision is unavailable"));
-        }
         let preset = revision.preset_id.clone();
         self.join_revision(child, revision)?;
         Ok(Some(preset))
@@ -791,10 +826,6 @@ impl Drop for SelectionLockCleanup {
             locks.remove(&self.session_id);
         }
     }
-}
-
-fn leaseless_revision_is_usable(revision: &Arc<Revision>) -> bool {
-    !revision.usage.lock().unwrap().retired
 }
 
 /// Agent facts needed by blank-session preset selection. Production session

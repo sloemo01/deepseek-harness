@@ -267,7 +267,7 @@ mod tests {
         Context, Runtime,
         js_bridge::{DisabledJsBridge, EvalScope},
     };
-    use dsh_prelude::{async_trait, futures::executor::block_on, serde_json::json};
+    use dsh_prelude::{async_trait, serde_json::json};
     use dsh_vendor_loader::units::u101b::activate;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -314,9 +314,10 @@ mod tests {
         }
     }
 
-    #[test]
-    fn declarative_preset_retains_mounted_revision_and_defers_child_expression() {
-        block_on(async {
+    #[tokio::test]
+    async fn declarative_preset_retains_mounted_revision_and_defers_child_expression() {
+        {
+
             let mount = Arc::new(Mount::default());
             let mut registry = Registry::default();
             register_presets(&mut registry, Arc::new(Mounter(mount.clone()))).unwrap();
@@ -353,6 +354,6 @@ mod tests {
             assert_eq!(mount.0.load(Ordering::Relaxed), 0);
             agent.shutdown().await;
             assert_eq!(mount.0.load(Ordering::Relaxed), 1);
-        });
+        }
     }
 }
