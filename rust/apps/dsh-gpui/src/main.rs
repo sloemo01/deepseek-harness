@@ -1,7 +1,7 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
-mod models_host;
+mod models_settings;
 mod remote;
 mod resilience;
 mod terminal;
@@ -46,9 +46,6 @@ use dsh_client_ui_settings_general::units::u158a::{
     SettingsSectionRow, SettingsShellState,
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
-use dsh_client_ui_settings_models::units::u155c::{
-    ModelsSettingsSection, NativeDeepSeekOnboarding, registrations as models_registrations,
-};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
@@ -103,6 +100,7 @@ use dsh_ui_prelude::{
     ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
+use models_settings::NativeModelsSection;
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
 use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
@@ -324,35 +322,54 @@ impl HostBridge {
     }
 }
 
-async fn host_ready(
+#[derive(Clone, Debug)]
+struct RpcFailure {
+    code: String,
+    message: String,
+}
+
+impl RpcFailure {
+    fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+        }
+    }
+}
+
+async fn host_rpc(
     backend: &Arc<BackendController<ProcessBackend>>,
-) -> Result<(String, String), String> {
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, String> {
+    host_rpc_full(backend, method, args)
+        .await
+        .map_err(|error| error.message)
+}
+
+async fn host_rpc_full(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, RpcFailure> {
+    let infrastructure = |message: String| RpcFailure::new("gateway/internal", message);
     let (_, process_backend) = backend
         .host()
-        .ok_or_else(|| "desktop backend is not ready".to_owned())?;
+        .ok_or_else(|| infrastructure("desktop backend is not ready".to_owned()))?;
     let process = process_backend
         .process()
-        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+        .ok_or_else(|| infrastructure("desktop host process is not ready".to_owned()))?;
     let mut ready_receiver = process.ready_receiver();
     let ready = ready_receiver
         .wait_for(Option::is_some)
         .await
-        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+        .map_err(|_| infrastructure("desktop host readiness channel closed".to_owned()))?
         .clone()
         .expect("ready receiver settled")
-        .map_err(|error| error.to_string())?;
-    Ok((ready.url, ready.authentication_cookie))
-}
-
-async fn host_rpc_remote(
-    backend: &Arc<BackendController<ProcessBackend>>,
-    method: &str,
-    args: Vec<Value>,
-) -> Result<Result<Value, dsh_client_ui_settings_models::units::u155c::RemoteRefusal>, String> {
-    let (base_url, authentication_cookie) = host_ready(backend).await?;
+        .map_err(|error| infrastructure(error.to_string()))?;
     let url = format!(
         "{}/api/{method}",
-        base_url.trim_end_matches('/'),
+        ready.url.trim_end_matches('/'),
         method = method
     );
     let body = json!({
@@ -363,54 +380,39 @@ async fn host_rpc_remote(
     });
     let response = reqwest::Client::new()
         .post(url)
-        .header(reqwest::header::COOKIE, authentication_cookie)
+        .header(reqwest::header::COOKIE, ready.authentication_cookie)
         .header(reqwest::header::CONTENT_TYPE, "application/json")
         .json(&body)
         .send()
         .await
-        .map_err(|error| format!("transport failure for {method}: {error}"))?;
+        .map_err(|error| infrastructure(format!("transport failure for {method}: {error}")))?;
     if !response.status().is_success() {
-        return Err(format!(
+        return Err(infrastructure(format!(
             "transport failure for {method}: HTTP {}",
             response.status()
-        ));
+        )));
     }
     let envelope: Value = response
         .json()
         .await
-        .map_err(|error| format!("invalid response for {method}: {error}"))?;
+        .map_err(|error| infrastructure(format!("invalid response for {method}: {error}")))?;
     let result = envelope
         .get("result")
-        .ok_or_else(|| format!("invalid response for {method}: missing result"))?;
+        .ok_or_else(|| infrastructure(format!("invalid response for {method}: missing result")))?;
     if result.get("ok").and_then(Value::as_bool) == Some(true) {
-        Ok(Ok(result.get("value").cloned().unwrap_or(Value::Null)))
+        Ok(result.get("value").cloned().unwrap_or(Value::Null))
     } else {
-        let error = result.get("error");
-        Ok(Err(
-            dsh_client_ui_settings_models::units::u155c::RemoteRefusal {
-                code: error
-                    .and_then(|error| error.get("code"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("gateway/internal")
-                    .to_owned(),
-                message: error
-                    .and_then(|error| error.get("message"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("remote settings call failed")
-                    .to_owned(),
-            },
+        let error = result.get("error").cloned().unwrap_or(Value::Null);
+        Err(RpcFailure::new(
+            error
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or("gateway/internal"),
+            error
+                .get("message")
+                .and_then(Value::as_str)
+                .unwrap_or("remote settings call failed"),
         ))
-    }
-}
-
-async fn host_rpc(
-    backend: &Arc<BackendController<ProcessBackend>>,
-    method: &str,
-    args: Vec<Value>,
-) -> Result<Value, String> {
-    match host_rpc_remote(backend, method, args).await? {
-        Ok(value) => Ok(value),
-        Err(error) => Err(error.message),
     }
 }
 
@@ -437,8 +439,7 @@ struct HarnessShell {
     settings_loading: bool,
     settings_writable: bool,
     settings_error: Option<String>,
-    models_section: Entity<ModelsSettingsSection>,
-    models_onboarding: Entity<NativeDeepSeekOnboarding>,
+    models_section: Entity<NativeModelsSection>,
     agent_presets: Option<Value>,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
@@ -660,30 +661,8 @@ impl HarnessShell {
         let mut sidebar_state = SidebarState::default();
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
+        let models_section = cx.new(|cx| NativeModelsSection::new(host_bridge.clone(), window, cx));
         let (host_events, host_rx) = mpsc::channel();
-        let (models_store, models_write, models_custom) =
-            models_host::build_models_store(host_bridge.clone());
-        let models_section = cx.new(|cx| {
-            ModelsSettingsSection::with_native_schema(
-                models_store.clone(),
-                models_write.clone(),
-                models_custom.clone(),
-                models_custom.clone(),
-                window,
-                cx,
-            )
-        });
-        let models_onboarding = cx.new(|cx| {
-            NativeDeepSeekOnboarding::with_native_schema(
-                models_store,
-                models_write,
-                models_custom,
-                true,
-                false,
-                window,
-                cx,
-            )
-        });
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -702,7 +681,6 @@ impl HarnessShell {
             settings_writable: false,
             settings_error: None,
             models_section,
-            models_onboarding,
             agent_presets: None,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
@@ -833,8 +811,6 @@ impl HarnessShell {
                     if let Some(ns) = value.get("ns").and_then(Value::as_str) {
                         self.settings_values.insert(ns.to_owned(), value);
                     }
-                    self.models_section
-                        .update(cx, |section, cx| section.refresh(cx));
                 }
                 Err(error) => {
                     self.settings_error = Some(error);
@@ -910,8 +886,6 @@ impl HarnessShell {
         {
             self.session_log_upload = enabled;
         }
-        self.models_section
-            .update(cx, |section, cx| section.refresh(cx));
     }
 
     fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
@@ -3057,9 +3031,6 @@ impl HarnessShell {
         let locale = cx.global::<Catalog>().locale();
         let language = locale.code();
         let models = ModelsCopy::current(cx);
-        let models_registration = models_registrations(true)
-            .find(|registration| registration.id == "models")
-            .expect("Models settings registration is mounted");
         vec![
             SettingsSectionRow {
                 id: "account".into(),
@@ -3072,9 +3043,9 @@ impl HarnessShell {
                 label: settings_shell::copy(locale, "general.nav").into(),
             },
             SettingsSectionRow {
-                id: models_registration.id.into(),
-                order: models_registration.order,
-                label: models.text(models_registration.label_key.unwrap_or("nav")),
+                id: "models".into(),
+                order: 10,
+                label: models.text("nav"),
             },
             SettingsSectionRow {
                 id: "agent-presets".into(),
@@ -4220,7 +4191,6 @@ impl Render for HarnessShell {
                 cx,
             ));
         }
-        root = root.child(self.models_onboarding.clone());
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
             root = root
