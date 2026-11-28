@@ -136,3 +136,8 @@ pub(super) fn message(locale: Locale, key: &str) -> &'static str {
     };
     row[locale as usize]
 }
+
+/// `browser.createIn` with its `{name}` interpolation applied.
+pub(super) fn create_in(locale: Locale, name: &str) -> String {
+    message(locale, "createIn").replace("{name}", name)
+}
