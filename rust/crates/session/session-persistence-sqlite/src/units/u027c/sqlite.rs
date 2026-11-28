@@ -1052,6 +1052,27 @@ impl SqliteStore {
         ownership: Option<OwnedWriteLease>,
     ) -> Result<SqliteSessionHandle, SessionPersistenceError> {
         self.check_ready()?;
+        if access == SessionAccess::Read {
+            // Readers join a write handle's already-started close before they
+            // inspect metadata, so no final live batch can commit behind them.
+            let writer = {
+                let state = self.lock_state();
+                state.shared.handles.iter().find_map(|weak| {
+                    let shared = weak.upgrade()?;
+                    (shared.access == SessionAccess::Write && shared.header.id == *id)
+                        .then_some(shared)
+                })
+            };
+            if let Some(shared) = writer {
+                let close_started = {
+                    let state = shared.state.lock().expect("sqlite handle mutex poisoned");
+                    state.closing || state.closed
+                };
+                if close_started {
+                    drop(shared.close_lock.lock().await);
+                }
+            }
+        }
         let pending = {
             let state = self.lock_state();
             state

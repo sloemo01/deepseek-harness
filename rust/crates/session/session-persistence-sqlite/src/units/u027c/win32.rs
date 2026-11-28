@@ -259,9 +259,6 @@ fn lexical_absolute(path: &str) -> String {
     let mut absolute = combined;
     // Lexically remove simple . and .. components, matching Node resolve's lack
     // of a filesystem existence requirement. Preserve the drive/UNC prefix.
-    for replacement in ["\\ .\\", "\\..\\"] {
-        let _ = replacement; // keep the normalization below deliberately simple and allocation-free
-    }
     while absolute.contains("\\.\\") {
         absolute = absolute.replace("\\.\\", "\\");
     }
@@ -585,15 +582,15 @@ mod system {
         }
 
         fn wait_for_single_object(&self, handle: isize, milliseconds: u32) -> u32 {
-            unsafe { WaitForSingleObject(handle as HANDLE, milliseconds) }
+            unsafe { WaitForSingleObject(handle as usize as HANDLE, milliseconds) }
         }
 
         fn release_semaphore(&self, handle: isize, count: i32, _previous: Option<()>) -> i32 {
-            unsafe { ReleaseSemaphore(handle as HANDLE, count, std::ptr::null_mut()) }
+            unsafe { ReleaseSemaphore(handle as usize as HANDLE, count, std::ptr::null_mut()) }
         }
 
         fn close_handle(&self, handle: isize) -> i32 {
-            unsafe { CloseHandle(handle as HANDLE) }
+            unsafe { CloseHandle(handle as usize as HANDLE) }
         }
 
         fn get_last_error(&self) -> u32 {
