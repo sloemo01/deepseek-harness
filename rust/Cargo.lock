@@ -4854,6 +4854,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-llm-llm",
  "dsh-prelude",
+ "dsh-session-session-projection",
  "serde",
  "serde_json",
 ]
@@ -5186,6 +5187,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-prelude",
+ "dsh-session-session-projection",
  "futures",
  "serde",
  "serde_json",
