@@ -615,6 +615,11 @@ mod tests {
         let mut manifest = oracle_web_asset_manifest();
         manifest.icons[0].src = "../icon.png".into();
         assert!(manifest.validate().is_err());
+        let mut manifest = oracle_web_asset_manifest();
+        manifest
+            .icons
+            .resize(MAX_WEB_MANIFEST_ICONS + 1, manifest.icons[0].clone());
+        assert!(manifest.validate().is_err());
         assert!(parse_web_asset_manifest(r#"{"id":"x"}"#).is_err());
     }
 
@@ -695,6 +700,20 @@ mod tests {
             .build()
             .unwrap();
         assert!(runtime.block_on(load_web_assets(&root)).is_err());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn load_web_assets_enforces_the_install_asset_byte_budget() {
+        let root = asset_test_root("oversized");
+        write_asset_fixture(&root);
+        let oversized = std::fs::File::create(root.join(APPLE_TOUCH_ICON_FILE)).unwrap();
+        oversized.set_len(MAX_WEB_INSTALL_ASSET_BYTES + 1).unwrap();
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let error = runtime.block_on(load_web_assets(&root)).unwrap_err();
+        assert!(error.to_string().contains("install-asset budget"));
         std::fs::remove_dir_all(root).unwrap();
     }
 
