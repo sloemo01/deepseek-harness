@@ -152,11 +152,12 @@ impl Render for CordisDefineRowView {
                     .min_h(px(32.0))
                     .flex()
                     .items_center()
-                    .cursor_pointer()
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.expanded = !this.expanded;
-                        cx.notify();
-                    }))
+                    .when(expandable, |row| {
+                        row.cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
+                            this.expanded = !this.expanded;
+                            cx.notify();
+                        }))
+                    })
                     .child(
                         div()
                             .flex_none()
@@ -446,6 +447,7 @@ impl Render for CordisDefineRowView {
                     div()
                         .mt(px(4.0))
                         .mb(px(2.0))
+                        .ml(px(4.0))
                         .text_size(px(11.0))
                         .line_height(px(16.0))
                         .text_color(p.alias_label_caption)
@@ -458,6 +460,7 @@ impl Render for CordisDefineRowView {
                     div()
                         .id("cordis-define-inspect")
                         .mt(px(4.0))
+                        .ml(px(4.0))
                         .flex()
                         .items_center()
                         .gap(px(4.0))
@@ -507,6 +510,10 @@ fn source_tab(
             p.alias_state_business_primary
         } else {
             p.alias_label_tertiary
+        })
+        .when(active, |tab| {
+            tab.border_b(px(2.0))
+                .border_color(p.alias_state_business_primary)
         })
         .when(!available, |tab| tab.opacity(0.4))
         .when(available, |tab| {
