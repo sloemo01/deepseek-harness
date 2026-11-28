@@ -1,5 +1,6 @@
 //! Waiting for one package run's process tree to disappear before touching the profile.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// How long a terminated tree may take to disappear before the caller stops waiting.
@@ -15,13 +16,13 @@ pub struct RunTree {
 }
 
 /// Injectable process operations, so every platform's probing is testable on any host.
-pub struct RunTreeInternals<'a> {
-    pub platform: Option<&'a str>,
-    pub alive: Option<&'a dyn Fn(i32) -> bool>,
+pub struct RunTreeInternals {
+    pub platform: Option<&'static str>,
+    pub alive: Option<Arc<dyn Fn(i32) -> bool + Send + Sync>>,
     pub wait_ms: Option<u64>,
 }
 
-impl Default for RunTreeInternals<'_> {
+impl Default for RunTreeInternals {
     fn default() -> Self {
         Self {
             platform: None,
@@ -66,12 +67,14 @@ fn host_alive(target: i32) -> bool {
 }
 
 /// Whether any member of a run's tree is still alive.
-pub fn tree_alive(tree: RunTree, internals: &RunTreeInternals<'_>) -> bool {
+pub fn tree_alive(tree: RunTree, internals: &RunTreeInternals) -> bool {
     let Some(pid) = tree.pid else { return false };
     let platform = internals.platform.unwrap_or(node_platform());
-    let host_probe: &dyn Fn(i32) -> bool = &host_alive;
-    let alive = internals.alive.unwrap_or(host_probe);
-    alive(target_of(pid, tree.grouped, platform))
+    if let Some(alive) = &internals.alive {
+        alive(target_of(pid, tree.grouped, platform))
+    } else {
+        host_alive(target_of(pid, tree.grouped, platform))
+    }
 }
 
 /// Testable/liveness-injectable form used by process orchestration.
@@ -81,7 +84,7 @@ pub fn tree_alive_with(tree: RunTree, platform: &str, mut alive: impl FnMut(i32)
 }
 
 /// Wait until a terminated run's tree is gone, bounded by `TREE_WAIT_MS` unless injected.
-pub async fn await_tree_gone(tree: RunTree, internals: &RunTreeInternals<'_>) {
+pub async fn await_tree_gone(tree: RunTree, internals: &RunTreeInternals) {
     let deadline =
         Instant::now() + Duration::from_millis(internals.wait_ms.unwrap_or(TREE_WAIT_MS));
     while tree_alive(tree, internals) {
