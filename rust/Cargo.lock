@@ -4728,6 +4728,7 @@ name = "dsh-workflow-tool-workflow"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
