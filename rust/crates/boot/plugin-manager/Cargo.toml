@@ -6,4 +6,12 @@ license = "MIT"
 publish = false
 
 [dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+regex = "1"
+semver = "1"
+url = "2"
+tokio = { workspace = true }
+dsh-boot-app-boot = { path = "../app-boot" }
 dsh-prelude = { path = "../../prelude" }
