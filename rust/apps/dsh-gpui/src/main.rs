@@ -81,9 +81,7 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
     TerminalPhase, TerminalProcessState, TerminalStatus, TerminalViewState, fit_grid,
     status_locale_key, terminal_copy, terminal_status,
 };
-use dsh_client_ui_theme::units::u138a::{
-    ThemeRuntime, ThemeSettings, ThemeSettingsStore, locales::t as theme_copy,
-};
+use dsh_client_ui_theme::units::u138a::{ThemeRuntime, ThemeSettings, ThemeSettingsStore};
 use dsh_client_ui_theme::units::u138b::{AppearanceRow, FontSettingsGroup};
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
 use dsh_client_ui_workspace::units::u163a::stores::SessionGroupBy;
@@ -489,7 +487,10 @@ fn action_cards_copy(locale: Locale, key: &str) -> &'static str {
         ],
         _ => return "",
     };
-    row[Locale::ALL.iter().position(|candidate| *candidate == locale).unwrap_or(0)]
+    row[Locale::ALL
+        .iter()
+        .position(|candidate| *candidate == locale)
+        .unwrap_or(0)]
 }
 
 fn parse_permission_catalog(value: Value) -> Result<permission_domain::Catalog, String> {
@@ -579,7 +580,6 @@ struct HarnessShell {
     busy_enter: String,
     action_cards_enabled: bool,
     developer_tools_failed: bool,
-    session_log_notice: Option<&'static str>,
     agent_presets: Option<Value>,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
@@ -884,7 +884,6 @@ impl HarnessShell {
             busy_enter: "queue".into(),
             action_cards_enabled: true,
             developer_tools_failed: false,
-            session_log_notice: None,
             agent_presets: None,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
@@ -1081,9 +1080,6 @@ impl HarnessShell {
                                     .update(cx, |picker, cx| picker.settle(&mutation, cx));
                                 self.permission_mutation = None;
                             }
-                            if active_ns.as_deref() == Some("session-log-deepseek") {
-                                self.session_log_notice = Some("saved");
-                            }
                             if active_ns.as_deref() == Some("ui-settings") {
                                 self.developer_tools_failed = false;
                                 self.track_developer_tools_toggle();
@@ -1098,9 +1094,6 @@ impl HarnessShell {
                             self.permission_picker
                                 .update(cx, |picker, cx| picker.settle(&mutation, cx));
                             self.permission_mutation = None;
-                        }
-                        if active_ns.as_deref() == Some("session-log-deepseek") {
-                            self.session_log_notice = Some("failed");
                         }
                         if active_ns.as_deref() == Some("ui-settings") {
                             self.developer_tools_failed = true;
