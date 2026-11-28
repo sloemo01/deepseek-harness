@@ -526,3 +526,32 @@ pub(super) fn message(locale: Locale, key: &str) -> &'static str {
     };
     row[locale as usize]
 }
+
+/// Shared action-card frame copy needed when this unit renders the frame's
+/// summary outside the still-unintegrated native registry.
+pub(super) fn frame_message(locale: Locale, key: &str) -> &'static str {
+    let row = match key {
+        "expandBrief" => [
+            "Show more",
+            "展开",
+            "すべて表示",
+            "Mostrar más",
+            "Afficher plus",
+            "Mehr anzeigen",
+            "Показать больше",
+            "Mostrar mais",
+        ],
+        "collapseBrief" => [
+            "Show less",
+            "收起",
+            "折りたたむ",
+            "Mostrar menos",
+            "Afficher moins",
+            "Weniger anzeigen",
+            "Показать меньше",
+            "Mostrar menos",
+        ],
+        _ => return "",
+    };
+    row[locale as usize]
+}
