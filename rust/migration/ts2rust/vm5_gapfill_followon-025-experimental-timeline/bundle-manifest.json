@@ -1,0 +1,15 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-025-experimental-timeline",
+  "file_count": 1,
+  "files": [
+    "packages/experimental/timeline/src/client/locales.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

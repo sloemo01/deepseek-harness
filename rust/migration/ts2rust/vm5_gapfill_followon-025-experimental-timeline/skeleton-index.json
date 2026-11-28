@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/timeline/src/client/locales.ts",
+      "lines": 1839,
+      "bytes": 102077
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "TimelineKey"
+  ],
+  "functions": [],
+  "jsxRoots": 0
+}
