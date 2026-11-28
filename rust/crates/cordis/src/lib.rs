@@ -1,18 +1,17 @@
-//! Rust scaffold for the vendored Cordis composition model.
-//!
-//! Cordis' defining constraint is reversible composition: registrations are
-//! effects owned by the plugin lifecycle. This module starts with a small
-//! lifecycle/effect substrate that migration units can extend instead of
-//! introducing global mutable plugin state.
+//! Scoped plugin activation and teardown, based on `vendor/cordis/src/fiber.ts`.
 
-use dsh_prelude::async_trait;
+use dsh_prelude::{async_trait, futures::FutureExt, tokio::sync::watch};
 use std::{
     any::Any,
     collections::HashMap,
     future::Future,
+    panic::AssertUnwindSafe,
     pin::Pin,
     sync::{Arc, Mutex},
 };
+
+mod waterfall;
+pub use waterfall::{Next, Waterfall, WaterfallListener};
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type BoxedEffect = Box<dyn FnOnce() -> BoxFuture<'static, ()> + Send>;
@@ -31,105 +30,256 @@ impl EffectBag {
         self.disposers.push(Box::new(move || Box::pin(dispose())));
     }
 
+    /// Await nested disposers last-in, first-out; a panicking disposer does not
+    /// prevent the remaining effects from being attempted.
     pub async fn dispose(self) {
         for disposer in self.disposers.into_iter().rev() {
-            disposer().await;
+            if AssertUnwindSafe(async { disposer().await })
+                .catch_unwind()
+                .await
+                .is_err()
+            {
+                tracing::error!("plugin effect panicked during disposal");
+            }
         }
     }
 }
 
-#[derive(Default)]
-pub struct ServiceStore {
-    services: Mutex<HashMap<&'static str, Arc<dyn Any + Send + Sync>>>,
+#[derive(Debug, PartialEq, Eq)]
+pub enum ContextError {
+    InactiveEffect,
+    ServiceOccupied(&'static str),
 }
 
-impl ServiceStore {
-    pub fn insert<T>(
-        &self,
-        key: &'static str,
-        service: Arc<T>,
-    ) -> Option<Arc<dyn Any + Send + Sync>>
-    where
-        T: Any + Send + Sync,
-    {
-        self.services
-            .lock()
-            .expect("service store poisoned")
-            .insert(key, service)
-    }
-
-    pub fn get<T>(&self, key: &'static str) -> Option<Arc<T>>
-    where
-        T: Any + Send + Sync,
-    {
-        self.services
-            .lock()
-            .expect("service store poisoned")
-            .get(key)
-            .cloned()
-            .and_then(|service| service.downcast::<T>().ok())
+impl std::fmt::Display for ContextError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InactiveEffect => f.write_str("INACTIVE_EFFECT"),
+            Self::ServiceOccupied(key) => write!(f, "service {key} already has a provider"),
+        }
     }
 }
 
+impl std::error::Error for ContextError {}
+
+/// Read-only handle to the lifetime of one plugin activation.
+#[derive(Clone)]
+pub struct Cancellation(watch::Receiver<bool>);
+
+impl Cancellation {
+    pub fn is_cancelled(&self) -> bool {
+        *self.0.borrow()
+    }
+
+    pub async fn cancelled(&self) {
+        let mut receiver = self.0.clone();
+        let _ = receiver.wait_for(|cancelled| *cancelled).await;
+    }
+}
+
+type Services = Mutex<HashMap<&'static str, Arc<dyn Any + Send + Sync>>>;
+type OwnedEffects = Arc<Mutex<Option<EffectBag>>>;
+
+/// A plugin's shared service view and its privately owned effects.
+#[derive(Clone)]
 pub struct Context {
-    pub services: Arc<ServiceStore>,
+    services: Arc<Services>,
+    effects: OwnedEffects,
+    cancellation: Cancellation,
 }
 
 impl Context {
-    pub fn new() -> Self {
-        Self {
-            services: Arc::new(ServiceStore::default()),
-        }
+    pub fn get<T: Any + Send + Sync>(&self, key: &'static str) -> Option<Arc<T>> {
+        self.services
+            .lock()
+            .expect("services poisoned")
+            .get(key)
+            .cloned()?
+            .downcast()
+            .ok()
     }
 
-    pub fn effect(&self) -> EffectBag {
-        EffectBag::default()
+    pub fn cancellation(&self) -> Cancellation {
+        self.cancellation.clone()
     }
-}
 
-impl Default for Context {
-    fn default() -> Self {
-        Self::new()
+    /// Register a cleanup immediately, before any fallible or async work follows.
+    pub fn effect<F, Fut>(&self, dispose: F) -> Result<(), ContextError>
+    where
+        F: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
+        self.install(|effects| {
+            effects.push(dispose);
+            Ok(())
+        })
+    }
+
+    fn install<R>(
+        &self,
+        install: impl FnOnce(&mut EffectBag) -> Result<R, ContextError>,
+    ) -> Result<R, ContextError> {
+        let mut effects = self.effects.lock().expect("effects poisoned");
+        install(effects.as_mut().ok_or(ContextError::InactiveEffect)?)
+    }
+
+    /// Publish one service for this activation and remove it at teardown.
+    pub fn provide<T: Any + Send + Sync>(
+        &self,
+        key: &'static str,
+        value: Arc<T>,
+    ) -> Result<(), ContextError> {
+        self.install(|effects| {
+            let mut services = self.services.lock().expect("services poisoned");
+            if services.contains_key(key) {
+                return Err(ContextError::ServiceOccupied(key));
+            }
+            services.insert(key, value);
+            let services = self.services.clone();
+            effects.push(move || async move {
+                let removed = services.lock().expect("services poisoned").remove(key);
+                drop(removed);
+            });
+            Ok(())
+        })
     }
 }
 
 #[async_trait]
 pub trait Plugin: Send + Sync {
     fn name(&self) -> &'static str;
-    async fn apply(&self, ctx: &Context) -> anyhow::Result<EffectBag>;
+    async fn apply(&self, ctx: &Context) -> anyhow::Result<()>;
 }
 
-pub struct Runtime {
-    pub ctx: Context,
-    effects: Vec<EffectBag>,
+struct Activation {
+    effects: OwnedEffects,
+    cancel: watch::Sender<bool>,
 }
 
-impl Runtime {
-    pub fn new() -> Self {
-        Self {
-            ctx: Context::new(),
-            effects: Vec::new(),
-        }
-    }
-
-    pub async fn mount<P>(&mut self, plugin: P) -> anyhow::Result<()>
-    where
-        P: Plugin,
-    {
-        let effects = plugin.apply(&self.ctx).await?;
-        self.effects.push(effects);
-        Ok(())
-    }
-
-    pub async fn shutdown(self) {
-        for effects in self.effects.into_iter().rev() {
+impl Activation {
+    async fn dispose(self) {
+        let effects = self.effects.lock().expect("effects poisoned").take();
+        self.cancel.send_replace(true);
+        if let Some(effects) = effects {
             effects.dispose().await;
         }
     }
 }
 
-impl Default for Runtime {
-    fn default() -> Self {
-        Self::new()
+/// Mount providers before consumers; shutdown unwinds consumers first so their
+/// disposers can still read the provider services.
+#[derive(Default)]
+pub struct Runtime {
+    services: Arc<Services>,
+    activations: Vec<Activation>,
+}
+
+impl Runtime {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Roll back effects registered by a failed activation before returning.
+    /// If the caller drops the mount future, the activation remains owned by
+    /// the runtime and must be shut down before using the runtime further.
+    pub async fn mount<P: Plugin + ?Sized>(&mut self, plugin: &P) -> anyhow::Result<()> {
+        let (cancel, cancellation) = watch::channel(false);
+        let effects = Arc::new(Mutex::new(Some(EffectBag::default())));
+        let ctx = Context {
+            services: self.services.clone(),
+            effects: effects.clone(),
+            cancellation: Cancellation(cancellation),
+        };
+        self.activations.push(Activation { effects, cancel });
+        if let Err(error) = plugin.apply(&ctx).await {
+            self.activations
+                .pop()
+                .expect("activation just installed")
+                .dispose()
+                .await;
+            return Err(error.context(format!("mount plugin {}", plugin.name())));
+        }
+        Ok(())
+    }
+
+    /// Cancel each activation before awaiting its effects, newest first.
+    pub async fn shutdown(mut self) {
+        while let Some(activation) = self.activations.pop() {
+            activation.dispose().await;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Provider;
+    struct Consumer {
+        log: Arc<Mutex<Vec<&'static str>>>,
+        fail: bool,
+    }
+
+    #[async_trait]
+    impl Plugin for Provider {
+        fn name(&self) -> &'static str {
+            "provider"
+        }
+        async fn apply(&self, ctx: &Context) -> anyhow::Result<()> {
+            ctx.provide("data", Arc::new(7_u32))?;
+            Ok(())
+        }
+    }
+
+    #[async_trait]
+    impl Plugin for Consumer {
+        fn name(&self) -> &'static str {
+            "consumer"
+        }
+        async fn apply(&self, ctx: &Context) -> anyhow::Result<()> {
+            ctx.provide("consumer", Arc::new(()))?;
+            for label in ["first", "last"] {
+                let ctx = ctx.clone();
+                let cleanup = ctx.clone();
+                let log = self.log.clone();
+                ctx.effect(move || async move {
+                    assert!(cleanup.cancellation().is_cancelled());
+                    assert_eq!(*cleanup.get::<u32>("data").unwrap(), 7);
+                    assert_eq!(
+                        cleanup.effect(|| async {}),
+                        Err(ContextError::InactiveEffect)
+                    );
+                    log.lock().unwrap().push(label);
+                })?;
+            }
+            anyhow::ensure!(!self.fail, "activation rejected");
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn partial_activation_rolls_back_then_can_be_mounted_again() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut runtime = Runtime::new();
+        runtime.mount(&Provider).await.unwrap();
+        assert!(
+            runtime
+                .mount(&Consumer {
+                    log: log.clone(),
+                    fail: true
+                })
+                .await
+                .is_err()
+        );
+        assert_eq!(*log.lock().unwrap(), ["last", "first"]);
+        runtime
+            .mount(&Consumer {
+                log: log.clone(),
+                fail: false,
+            })
+            .await
+            .unwrap();
+        runtime.shutdown().await;
+        assert_eq!(*log.lock().unwrap(), ["last", "first", "last", "first"]);
     }
 }
