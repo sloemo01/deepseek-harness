@@ -1,3 +1,7 @@
-//! Migration unit `u015d`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Desktop update-dialog coordination and welcome Host RPC backend.
+
+pub mod update_dialog;
+pub mod welcome_backend;
+
+pub use update_dialog::*;
+pub use welcome_backend::*;

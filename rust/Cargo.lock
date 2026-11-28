@@ -1735,14 +1735,11 @@ dependencies = [
  "dsh-host",
  "dsh-prelude",
  "dsh-ui-prelude",
- "hex",
- "md5",
- "regex",
- "semver",
- "serde",
- "serde_json",
+ "dsh-util-atomic-write",
+ "dsh-util-file-drag",
+ "rustix 1.1.6",
  "sha2 0.10.9",
- "sysinfo",
+ "tokio",
  "url",
 ]
 

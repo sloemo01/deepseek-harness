@@ -10,12 +10,9 @@ dsh-prelude = { path = "../../crates/prelude" }
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 dsh-host = { path = "../../crates/host", default-features = false }
 url = "2"
-semver = "1"
-regex = "1"
+dsh-util-file-drag = { path = "../../crates/util/file-drag" }
+dsh-util-atomic-write = { path = "../../crates/util/atomic-write" }
 sha2 = "0.10"
-md5 = "0.7"
-hex = "0.4"
 base64 = "0.22"
-sysinfo = "0.31"
-serde = { workspace = true }
-serde_json = { workspace = true }
+rustix = { version = "1", features = ["process"] }
+tokio = { workspace = true }
