@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/shell/pwsh-local/src/index.ts",
+      "lines": 450,
+      "bytes": 20303
+    },
+    {
+      "path": "packages/shell/pwsh-local/src/resolve.ts",
+      "lines": 80,
+      "bytes": 3300
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "finalOutput",
+    "assertPositiveFinite",
+    "assertServiceablePwshConfig",
+    "candidatePwshPaths",
+    "candidateExists",
+    "resolvePwshPath"
+  ],
+  "jsxRoots": 0
+}

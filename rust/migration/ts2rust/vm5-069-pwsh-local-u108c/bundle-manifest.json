@@ -1,0 +1,16 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-069-pwsh-local-u108c",
+  "file_count": 2,
+  "files": [
+    "packages/shell/pwsh-local/src/index.ts",
+    "packages/shell/pwsh-local/src/resolve.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
