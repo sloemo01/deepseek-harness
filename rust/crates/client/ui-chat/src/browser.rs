@@ -24,7 +24,7 @@ use crate::units::u120d::events::{
 };
 use crate::units::u120d::{assistant, tool};
 
-const SEQ_SCALE: f64 = 1024.0;
+pub(crate) const SEQ_SCALE: f64 = 1024.0;
 const MAX_PREPARING_ARGUMENT_BYTES: usize = 256 * 1024;
 const MAX_PREPARING_TOTAL_BYTES: usize = 1024 * 1024;
 const MAX_REQUEST_CONFIGS: usize = 64;
