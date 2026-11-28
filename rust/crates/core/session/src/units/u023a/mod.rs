@@ -35,6 +35,107 @@ pub use surface::{
 };
 pub use tool_history::{ToolHistoryProjection, ToolHistorySnapshot, ToolHistoryUpdate};
 
+/// Release callback owned by a session provider while its prepared session is unpublished.
+pub type SessionPreparationRelease = Box<dyn FnOnce() + Send + Sync + 'static>;
+
+/// Options for a preparation whose provider retains unpublished state.
+#[derive(Default)]
+pub struct SessionPreparationOptions {
+    release: Option<SessionPreparationRelease>,
+}
+
+impl SessionPreparationOptions {
+    /// Construct empty options, matching `SessionPreparation.create(session)` in the oracle.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Construct options whose release callback runs once if the preparation is dropped unpublished.
+    pub fn with_release(release: SessionPreparationRelease) -> Self {
+        Self {
+            release: Some(release),
+        }
+    }
+}
+
+impl std::fmt::Debug for SessionPreparationOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SessionPreparationOptions")
+            .field("release", &self.release.as_ref().map(|_| "<release>"))
+            .finish()
+    }
+}
+
+/// One exact unpublished Session and the provider state that keeps it usable.
+///
+/// This is the Rust lifetime analogue of the oracle's synchronous `Disposable`:
+/// [`SessionPreparation::dispose`] is idempotent, and dropping the preparation
+/// disposes it. Publication paths that consume provider state do so through
+/// their own ownership transaction; the release callback remains the single
+/// rollback edge and therefore runs at most once.
+pub struct SessionPreparation {
+    session: LiveSession,
+    release: Option<SessionPreparationRelease>,
+}
+
+impl SessionPreparation {
+    /// Wrap an unpublished Session in one preparation lifetime.
+    pub fn create(session: LiveSession) -> Self {
+        Self::with_options(session, SessionPreparationOptions::new())
+    }
+
+    /// Wrap an unpublished Session with provider release behavior.
+    pub fn with_options(session: LiveSession, options: SessionPreparationOptions) -> Self {
+        Self {
+            session,
+            release: options.release,
+        }
+    }
+
+    /// The exact Session to use for setup and publication.
+    pub fn session(&self) -> &LiveSession {
+        &self.session
+    }
+
+    /// Release provider state once when this preparation leaves its caller.
+    pub fn dispose(&mut self) {
+        if let Some(release) = self.release.take() {
+            release();
+        }
+    }
+
+    /// Consume the preparation without invoking its rollback release.
+    ///
+    /// This is the explicit native handoff used after a publication transaction
+    /// has taken ownership of the provider state. The oracle instead relies on
+    /// the provider's release closure becoming a no-op after that consumption;
+    /// making the handoff explicit preserves the same at-most-once guarantee
+    /// without a hidden global owner.
+    pub fn into_published_session(mut self) -> LiveSession {
+        let session = self.session.clone();
+        // `release` is deliberately dropped without invocation. A boxed FnOnce
+        // has no effect when dropped, which is exactly the consumed-publication
+        // no-op described by the oracle contract.
+        self.release.take();
+        session
+    }
+}
+
+impl Drop for SessionPreparation {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
+impl std::fmt::Debug for SessionPreparation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SessionPreparation")
+            .field("session", &self.session.id().as_str())
+            .field("release", &self.release.as_ref().map(|_| "<release>"))
+            .finish()
+    }
+}
+
 /// Error codes for session runtime operations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SessionRuntimeError {
@@ -667,6 +768,38 @@ mod tests {
             delegation_depth: Some(0),
             agent_preset: None,
         }
+    }
+
+    #[test]
+    fn preparation_release_is_synchronous_idempotent_and_publication_can_consume_it() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let releases = Arc::new(AtomicUsize::new(0));
+        let release_count = releases.clone();
+        let session = LiveSession::new(test_header("prepared"), vec![]).unwrap();
+        let mut preparation = SessionPreparation::with_options(
+            session,
+            SessionPreparationOptions::with_release(Box::new(move || {
+                release_count.fetch_add(1, Ordering::SeqCst);
+            })),
+        );
+        preparation.dispose();
+        preparation.dispose();
+        drop(preparation);
+        assert_eq!(releases.load(Ordering::SeqCst), 1);
+
+        let releases = Arc::new(AtomicUsize::new(0));
+        let release_count = releases.clone();
+        let session = LiveSession::new(test_header("published"), vec![]).unwrap();
+        let preparation = SessionPreparation::with_options(
+            session,
+            SessionPreparationOptions::with_release(Box::new(move || {
+                release_count.fetch_add(1, Ordering::SeqCst);
+            })),
+        );
+        let published = preparation.into_published_session();
+        assert_eq!(published.id().as_str(), "published");
+        assert_eq!(releases.load(Ordering::SeqCst), 0);
     }
 
     #[test]
