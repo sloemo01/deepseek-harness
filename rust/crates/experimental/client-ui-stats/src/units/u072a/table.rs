@@ -258,7 +258,7 @@ impl From<&StatsStepMetrics> for MetricsValues {
             cache_read: value.cache_read,
             cache_write: value.cache_write,
             cache_context: value.context,
-            ttft_pending: None,
+            ttft_pending: value.ttft_pending,
             model_pending: None,
             tool_pending: Some(value.tool_pending),
         }
@@ -814,6 +814,7 @@ impl CopyStatus {
 /// Metadata and copy text of one call accordion block.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CallBlockModel {
+    pub call_id: String,
     pub name: Option<String>,
     pub hint: Option<String>,
     pub meta: Vec<String>,
@@ -855,6 +856,7 @@ pub fn call_block_model(call: &StatsCall, raw: bool) -> CallBlockModel {
         call.text.clone().unwrap_or(fallback)
     };
     CallBlockModel {
+        call_id: call.call_id.clone(),
         name: call.name.clone(),
         hint: call.hint.clone(),
         meta,
@@ -1250,6 +1252,41 @@ pub fn prompt_cell_text(turn: &StatsTurnMetrics) -> String {
     parts.join(" · ")
 }
 
+/// Exact visual parts of the prompt column: automation pill label, unframed
+/// body text, and the cell tooltip. Image count is intentionally not folded
+/// into the body because the native view renders it as its own interactive pill.
+pub fn prompt_cell_parts(turn: &StatsTurnMetrics) -> (String, String, String) {
+    let prompt = turn.prompt.as_deref().unwrap_or("");
+    if let Some(source) = turn
+        .prompt_source
+        .as_deref()
+        .filter(|source| *source != "user")
+    {
+        let mut label = trigger_label_of(prompt, source);
+        if let Some(sender) = turn.prompt_sender.as_deref() {
+            label.push_str(" · ");
+            label.push_str(sender);
+        }
+        let body = trigger_body_of(prompt);
+        let title = if prompt.is_empty() {
+            label.clone()
+        } else {
+            prompt.to_owned()
+        };
+        return (label, body, title);
+    }
+    let body = prompt.to_owned();
+    let title = if body.is_empty() && !turn.prompt_images.is_empty() {
+        translate(
+            "turn.images",
+            &params(&[("count", format_number(turn.prompt_images.len() as f64))]),
+        )
+    } else {
+        body.clone()
+    };
+    (String::new(), body, title)
+}
+
 /// Display name of one prompt image: its recorded name, otherwise its position.
 pub fn image_name(
     attachment: &super::contract::ImageAttachmentRef,
@@ -1480,6 +1517,19 @@ pub enum RowKind {
     Event,
 }
 
+/// Structured content of one expanded step detail row.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StepDetailModel {
+    pub answer_body: Option<String>,
+    pub answer_truncated: bool,
+    pub answer_chars: f64,
+    pub all_calls: f64,
+    pub output_chars: f64,
+    pub hidden_calls: f64,
+    pub wrap: bool,
+    pub blocks: Vec<CallBlockModel>,
+}
+
 /// Platform-neutral row: eleven logical table columns plus rendering state.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StatsRowModel {
@@ -1489,7 +1539,11 @@ pub struct StatsRowModel {
     pub step: Option<f64>,
     pub scope: String,
     pub prompt: String,
+    pub prompt_label: String,
+    pub prompt_title: String,
     pub did: String,
+    pub did_tools: Vec<super::contract::StatsToolCount>,
+    pub did_output: Option<f64>,
     pub context: String,
     pub context_delta: Option<String>,
     pub metrics: Vec<MetricCell>,
@@ -1500,6 +1554,8 @@ pub struct StatsRowModel {
     pub error: bool,
     pub markers: Vec<(String, &'static str)>,
     pub actions: Vec<StepControlModel>,
+    pub detail: Option<StepDetailModel>,
+    pub prompt_images: Vec<super::contract::ImageAttachmentRef>,
 }
 
 fn blank_time() -> TimeBreakdown {
@@ -1561,7 +1617,11 @@ pub fn compaction_row_model(
         step: None,
         scope: format!("{} · {}", translate("compaction.label", &[]), range),
         prompt: model,
+        prompt_label: String::new(),
+        prompt_title: String::new(),
         did: parts.join(" · "),
+        did_tools: Vec::new(),
+        did_output: None,
         context: cells
             .first()
             .map(|cell| cell.text.clone())
@@ -1580,6 +1640,8 @@ pub fn compaction_row_model(
         error: compaction.error.is_some(),
         markers: Vec::new(),
         actions: Vec::new(),
+        detail: None,
+        prompt_images: Vec::new(),
     }
 }
 
@@ -1612,7 +1674,11 @@ pub fn event_row_model(turn: f64, event: &StatsEventMetrics) -> StatsRowModel {
             format_clock(Some(event.time))
         ),
         prompt: side,
+        prompt_label: String::new(),
+        prompt_title: String::new(),
         did: event_detail(event),
+        did_tools: Vec::new(),
+        did_output: None,
         context: DASH.to_owned(),
         context_delta: None,
         metrics: metrics_strings(&cells),
@@ -1623,6 +1689,8 @@ pub fn event_row_model(turn: f64, event: &StatsEventMetrics) -> StatsRowModel {
         error: event.error.is_some(),
         markers: Vec::new(),
         actions: Vec::new(),
+        detail: None,
+        prompt_images: Vec::new(),
     }
 }
 
@@ -1641,14 +1709,20 @@ pub fn turn_row_model(
         scope.push_str(" · ");
         scope.push_str(&format_date_time_short(turn.start_time));
     }
+    let (prompt_label, prompt_body, prompt_title) = prompt_cell_parts(turn);
     StatsRowModel {
         kind: RowKind::Turn,
         key: format!("turn:{}", turn.turn),
         turn: turn.turn,
         step: None,
         scope,
-        prompt: prompt_cell_text(turn),
+        prompt: prompt_body,
+        prompt_label,
+        prompt_title,
+        prompt_images: turn.prompt_images.clone(),
         did: turn_did_text(turn),
+        did_tools: turn.tools.clone(),
+        did_output: Some(turn.tool_output),
         context: format_tokens_short(turn_context(turn, context_mode)),
         context_delta: context_delta
             .filter(|delta| *delta != 0.0)
@@ -1667,6 +1741,7 @@ pub fn turn_row_model(
             turn.cache_hit,
         ),
         actions: Vec::new(),
+        detail: None,
     }
 }
 
@@ -1716,7 +1791,11 @@ pub fn step_row_model(
         step: Some(step.step),
         scope,
         prompt,
+        prompt_label: String::new(),
+        prompt_title: String::new(),
         did: step_did_text(step),
+        did_tools: Vec::new(),
+        did_output: None,
         context: format_tokens_short(step.context),
         context_delta: context_delta
             .filter(|delta| *delta != 0.0)
@@ -1744,11 +1823,17 @@ pub fn step_row_model(
             step.cache_hit,
         ),
         actions: Vec::new(),
+        detail: None,
+        prompt_images: Vec::new(),
     }
 }
 
 /// Detail row text and visibility facts for one expanded step.
-pub fn step_detail_model(turn: &StatsTurnMetrics, step: &StatsStepMetrics) -> StatsRowModel {
+pub fn step_detail_model(
+    turn: &StatsTurnMetrics,
+    step: &StatsStepMetrics,
+    state: &StepViewState,
+) -> StatsRowModel {
     let total: f64 = step.calls.iter().filter_map(|call| call.chars).sum();
     let all_calls = if !step.tools.is_empty() {
         step.tools.iter().map(|item| item.count).sum()
@@ -1796,6 +1881,23 @@ pub fn step_detail_model(turn: &StatsTurnMetrics, step: &StatsStepMetrics) -> St
             ));
         }
     }
+    let wrap = state.wrap.unwrap_or(false);
+    let detail = StepDetailModel {
+        answer_body: step.answer_body.clone(),
+        answer_truncated: step.answer_truncated,
+        answer_chars: step.answer_body.as_deref().map(js_len_value).unwrap_or(0.0),
+        all_calls,
+        output_chars: total,
+        hidden_calls: hidden,
+        wrap,
+        blocks: step
+            .calls
+            .iter()
+            .map(|call| {
+                call_block_model(call, state.raw.get(&call.call_id).copied().unwrap_or(false))
+            })
+            .collect(),
+    };
     StatsRowModel {
         kind: RowKind::StepDetail,
         key: format!("detail:{}:{}", turn.turn, step.step),
@@ -1803,7 +1905,11 @@ pub fn step_detail_model(turn: &StatsTurnMetrics, step: &StatsStepMetrics) -> St
         step: Some(step.step),
         scope: String::new(),
         prompt: String::new(),
+        prompt_label: String::new(),
+        prompt_title: String::new(),
         did: parts.join("\n"),
+        did_tools: Vec::new(),
+        did_output: None,
         context: String::new(),
         context_delta: None,
         metrics: Vec::new(),
@@ -1814,6 +1920,8 @@ pub fn step_detail_model(turn: &StatsTurnMetrics, step: &StatsStepMetrics) -> St
         error: step.tool_errors > 0.0,
         markers: Vec::new(),
         actions: Vec::new(),
+        detail: Some(detail),
+        prompt_images: Vec::new(),
     }
 }
 
@@ -1886,7 +1994,11 @@ pub fn step_controls_model(
         step: None,
         scope: String::new(),
         prompt: String::new(),
+        prompt_label: String::new(),
+        prompt_title: String::new(),
         did: parts.join(" · "),
+        did_tools: Vec::new(),
+        did_output: None,
         context: String::new(),
         context_delta: None,
         metrics: Vec::new(),
@@ -1897,6 +2009,8 @@ pub fn step_controls_model(
         error: false,
         markers: Vec::new(),
         actions,
+        detail: None,
+        prompt_images: Vec::new(),
     })
 }
 
@@ -1979,7 +2093,7 @@ pub fn turn_row_models(
             deltas.get(&key(step.step)).copied(),
         ));
         if state.open.get(&key(step.step)).copied().unwrap_or(false) {
-            rows.push(step_detail_model(turn, step));
+            rows.push(step_detail_model(turn, step, state));
         }
     }
     while next_compaction < compactions.len() {
@@ -2022,7 +2136,11 @@ pub fn totals_row_model(totals: &StatsTotals, full: bool, now: f64) -> StatsRowM
             )
         ),
         prompt: String::new(),
+        prompt_label: String::new(),
+        prompt_title: String::new(),
         did: String::new(),
+        did_tools: Vec::new(),
+        did_output: None,
         context: format_tokens_short(totals.context),
         context_delta: None,
         metrics: metrics_strings(&cells),
@@ -2045,6 +2163,8 @@ pub fn totals_row_model(totals: &StatsTotals, full: bool, now: f64) -> StatsRowM
         error: false,
         markers: Vec::new(),
         actions: Vec::new(),
+        detail: None,
+        prompt_images: Vec::new(),
     }
 }
 

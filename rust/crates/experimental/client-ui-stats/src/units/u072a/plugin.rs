@@ -16,6 +16,7 @@ use dsh_prelude::async_trait;
 use super::contract::{ImageAttachmentRef, LoadOlderResult, StatsSnapshot};
 use super::definition::{STAT_DEFINITIONS, StatsDefinitionDescriptor};
 use super::locale::NS;
+use super::snapshot_builder::{STATS_VIEW_DEFINITION, StatsViewDefinition};
 
 /// Slot registration order of the Statistics tab.
 pub const SLOT_ORDER: i32 = 40;
@@ -36,6 +37,7 @@ pub struct StatsPluginPlan {
     pub namespace: &'static str,
     pub dictionaries: Vec<&'static str>,
     pub definitions: Vec<StatsDefinitionDescriptor>,
+    pub view: StatsViewDefinition,
     pub target: &'static str,
     pub slot_id: &'static str,
     pub slot_order: i32,
@@ -49,6 +51,7 @@ pub fn stats_plugin_plan() -> StatsPluginPlan {
         namespace: NS,
         dictionaries: DICTIONARY_IDS.to_vec(),
         definitions: STAT_DEFINITIONS.to_vec(),
+        view: STATS_VIEW_DEFINITION,
         target: SLOT_ID,
         slot_id: SLOT_ID,
         slot_order: SLOT_ORDER,
@@ -268,6 +271,22 @@ impl<'a> StatsViewInjected<'a> {
         self.images.image_url(attachment)
     }
 }
+
+/// Exact loud failure produced when a slot is injected for an unknown Session.
+pub fn session_unavailable_error(session_id: &str) -> String {
+    format!(r#"client-ui-stats: session "{session_id}" is unavailable"#)
+}
+
+/// Host entrypoint parity with `src/index.ts`: this package contributes no
+/// host-side behavior. The function remains as the explicit native equivalent
+/// rather than silently dropping that contract.
+pub fn apply_host() {}
+
+/// Bundle metadata parity with `tsdown.config.ts`: the client bundle external
+/// is the generated type-only index path in the TypeScript artifact. Native
+/// Rust has no bundler, but integration tests can still assert this migration
+/// contract instead of retyping it at the composition boundary.
+pub const CLIENT_BUNDLE_EXTERNALS: [&str; 1] = ["lib/types/index.js"];
 
 #[cfg(test)]
 mod tests {

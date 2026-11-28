@@ -7,35 +7,43 @@
 //! expand/collapse, and the footer owns totals/event/delta/context controls.
 
 use std::collections::BTreeSet;
+use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle,
-    SharedString, Styled, Window, div, prelude::*, px, relative, rgb,
+    AnyElement, App, ClipboardItem, Context, IntoElement, KeyDownEvent, ObjectFit, ParentElement,
+    Render, ScrollHandle, SharedString, Styled, Timer, Window, div, img, prelude::*, px, relative,
+    rgb,
 };
 
 use crate::units::u055c::COLUMN_WIDTHS_PERCENT;
 
-use super::aggregate::{ContextMode, aggregate_totals, turn_context};
-use super::contract::{LoadOlderResult, StatsSnapshot};
+use super::aggregate::{
+    ContextMode, SessionStatsProjectionLike, TokenUsageProjectionLike, aggregate_totals,
+    totals_from_projections, turn_context,
+};
+use super::contract::{ImageAttachmentRef, LoadOlderResult, StatsSnapshot};
 use super::locale::translate;
 use super::table::{
-    LOAD_OLDER_THRESHOLD, RowKind, StatsRowModel, StepControlAction, StepListMode, StepViewState,
-    TimeBreakdown, TimeValues, ViewMode, ViewState, create_view_state, default_turn_open,
-    empty_step_view, is_time_running, total_span, totals_row_model, turn_row_models,
+    COPY_FEEDBACK_MS, CallBodyModel, CopyStatus, IMAGE_PREVIEW_DELAY_MS, ImagePreviewState,
+    LOAD_OLDER_THRESHOLD, LightboxImage, RowKind, StatsRowModel, StepControlAction,
+    StepDetailModel, StepListMode, StepViewState, TimeBreakdown, TimeValues, ViewMode, ViewState,
+    cap_code_lines, create_view_state, default_turn_open, empty_step_view, is_time_running,
+    tone_index, total_span, totals_row_model, turn_row_models,
 };
 use super::usage::is_number;
 
-const BG_LAYER_1: u32 = 0x17191d;
-const BG_LAYER_2: u32 = 0x1f2228;
-const BORDER_L1: u32 = 0x2b2f36;
-const BORDER_L2: u32 = 0x3a3f48;
-const LABEL_PRIMARY: u32 = 0xe7e9ed;
-const LABEL_SECONDARY: u32 = 0xa8adb7;
-const LABEL_TERTIARY: u32 = 0x777e8b;
-const BUSINESS_PRIMARY: u32 = 0x4c8dff;
-const TOOL_ORANGE: u32 = 0xd88943;
-const TTFT_BLUE: u32 = 0x85bfff;
-const GRAY_REST: u32 = 0x565c66;
+const BG_LAYER_1: u32 = 0x232324;
+const BG_LAYER_2: u32 = 0x2c2c2e;
+const BORDER_L1: u32 = 0x303031;
+const BORDER_L2: u32 = 0x3d3d3e;
+const LABEL_PRIMARY: u32 = 0xf9fafb;
+const LABEL_SECONDARY: u32 = 0xcfd3d6;
+const LABEL_TERTIARY: u32 = 0xadb2b8;
+const BUSINESS_PRIMARY: u32 = 0x7aaaff;
+const TOOL_ORANGE: u32 = 0xf59e0b;
+const TTFT_BLUE: u32 = 0x7aaaff;
+const GRAY_REST: u32 = 0x81838c;
 
 struct StatsTooltip(SharedString);
 
@@ -84,6 +92,18 @@ pub struct StatsView {
     auto_loaded: bool,
     pending_prepend: Option<PendingPrepend>,
     requested_older: bool,
+    copy_states: std::collections::BTreeMap<String, CopyStatus>,
+    copy_epochs: std::collections::BTreeMap<String, u64>,
+    image_preview_epoch: u64,
+    projection_stats: Option<SessionStatsProjectionLike>,
+    projection_usage: Option<TokenUsageProjectionLike>,
+    image_urls: std::collections::BTreeMap<String, String>,
+    image_failures: std::collections::BTreeSet<String>,
+    image_loading: std::collections::BTreeSet<String>,
+    image_loader: Option<Rc<dyn Fn(ImageAttachmentRef)>>,
+    older_loader: Option<Rc<dyn Fn()>>,
+    image_previews: std::collections::BTreeMap<i64, ImagePreviewState>,
+    lightbox: Option<LightboxImage>,
 }
 
 impl StatsView {
@@ -100,7 +120,33 @@ impl StatsView {
             auto_loaded: false,
             pending_prepend: None,
             requested_older: false,
+            copy_states: std::collections::BTreeMap::new(),
+            copy_epochs: std::collections::BTreeMap::new(),
+            image_preview_epoch: 0,
+            projection_stats: None,
+            projection_usage: None,
+            image_urls: std::collections::BTreeMap::new(),
+            image_failures: std::collections::BTreeSet::new(),
+            image_loading: std::collections::BTreeSet::new(),
+            image_loader: None,
+            older_loader: None,
+            image_previews: std::collections::BTreeMap::new(),
+            lightbox: None,
         }
+    }
+
+    /// Attach the injected Conversation image-cache loader. The callback owns
+    /// the asynchronous object-URL/cache lifetime and reports back through
+    /// [`Self::set_image_result`].
+    pub fn set_image_loader(&mut self, loader: Rc<dyn Fn(ImageAttachmentRef)>) {
+        self.image_loader = Some(loader);
+    }
+
+    /// Attach the injected older-page loader. It is invoked synchronously when
+    /// the scroll/button gesture commits; the async owner reports the outcome
+    /// through [`Self::finish_load_older`].
+    pub fn set_older_loader(&mut self, loader: Rc<dyn Fn()>) {
+        self.older_loader = Some(loader);
     }
 
     /// Replace the published snapshot. Reference equality is intentionally not
@@ -112,6 +158,18 @@ impl StatsView {
             self.page_status = OlderPageStatus::Ready;
         }
         self.snapshot = snapshot;
+        cx.notify();
+    }
+
+    /// Publish the host projections used for the whole-session totals row.
+    pub fn update_projections(
+        &mut self,
+        stats: Option<SessionStatsProjectionLike>,
+        usage: Option<TokenUsageProjectionLike>,
+        cx: &mut Context<Self>,
+    ) {
+        self.projection_stats = stats;
+        self.projection_usage = usage;
         cx.notify();
     }
 
@@ -227,6 +285,150 @@ impl StatsView {
         cx.notify();
     }
 
+    /// Toggle monospace wrapping in one step detail.
+    pub fn toggle_detail_wrap(&mut self, turn_number: f64, cx: &mut Context<Self>) {
+        let mut state = self.step_view(turn_number);
+        state.wrap = Some(!state.wrap.unwrap_or(false));
+        self.view.step_views.insert(turn_number as i64, state);
+        cx.notify();
+    }
+
+    /// Toggle raw arguments of one call.
+    pub fn toggle_call_raw(&mut self, turn_number: f64, call_id: String, cx: &mut Context<Self>) {
+        let mut state = self.step_view(turn_number);
+        let next = !state.raw.get(&call_id).copied().unwrap_or(false);
+        state.raw.insert(call_id, next);
+        self.view.step_views.insert(turn_number as i64, state);
+        cx.notify();
+    }
+
+    /// Publish the outcome of the injected Conversation image cache lookup.
+    pub fn set_image_result(
+        &mut self,
+        attachment_id: String,
+        result: Result<String, ()>,
+        cx: &mut Context<Self>,
+    ) {
+        match result {
+            Ok(url) => {
+                self.image_loading.remove(&attachment_id);
+                self.image_failures.remove(&attachment_id);
+                self.image_urls.insert(attachment_id, url);
+            }
+            Err(()) => {
+                self.image_loading.remove(&attachment_id);
+                self.image_urls.remove(&attachment_id);
+                self.image_failures.insert(attachment_id);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Open or close the delayed hover preview of one turn's prompt images.
+    pub fn set_image_preview_open(&mut self, turn: f64, open: bool, cx: &mut Context<Self>) {
+        self.image_preview_epoch = self.image_preview_epoch.wrapping_add(1);
+        let epoch = self.image_preview_epoch;
+        let state = self.image_previews.entry(turn as i64).or_default();
+        if open {
+            state.hover_open();
+            if let Some(loader) = self.image_loader.clone() {
+                if let Some(turn_metrics) = self
+                    .snapshot
+                    .turns
+                    .iter()
+                    .find(|candidate| candidate.turn == turn)
+                {
+                    for attachment in &turn_metrics.prompt_images {
+                        self.image_loading.insert(attachment.attachment_id.clone());
+                        loader(attachment.clone());
+                    }
+                }
+            }
+            cx.spawn(async move |view, cx| {
+                Timer::after(Duration::from_millis(IMAGE_PREVIEW_DELAY_MS)).await;
+                let _ = view.update(cx, |this, cx| {
+                    if this.image_preview_epoch == epoch {
+                        if let Some(state) = this.image_previews.get_mut(&(turn as i64)) {
+                            state.open = true;
+                        }
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
+        } else {
+            state.close_preview();
+        }
+        cx.notify();
+    }
+
+    /// Open the first prompt image full size when its cached URL is present.
+    pub fn open_prompt_image(
+        &mut self,
+        turn: f64,
+        attachment: &ImageAttachmentRef,
+        cx: &mut Context<Self>,
+    ) {
+        let count = self
+            .snapshot
+            .turns
+            .iter()
+            .find(|candidate| candidate.turn == turn)
+            .map(|candidate| candidate.prompt_images.len())
+            .unwrap_or(1);
+        if let Some(src) = self.image_urls.get(&attachment.attachment_id) {
+            self.lightbox = Some(LightboxImage {
+                src: src.clone(),
+                alt: super::table::image_name(attachment, 1, count),
+            });
+        } else {
+            self.image_loading.insert(attachment.attachment_id.clone());
+            if let Some(loader) = self.image_loader.clone() {
+                loader(attachment.clone());
+            } else {
+                self.image_failures.insert(attachment.attachment_id.clone());
+            }
+        }
+        cx.notify();
+    }
+
+    /// Close the full image dialog.
+    pub fn close_lightbox(&mut self, cx: &mut Context<Self>) {
+        self.lightbox = None;
+        cx.notify();
+    }
+
+    /// Copy exactly the displayed call body through GPUI's native clipboard.
+    pub fn copy_detail_text(&mut self, key: String, text: String, cx: &mut Context<Self>) {
+        cx.write_to_clipboard(ClipboardItem::new_string(text));
+        self.copy_states.insert(key.clone(), CopyStatus::Copied);
+        let epoch = self
+            .copy_epochs
+            .get(&key)
+            .copied()
+            .unwrap_or(0)
+            .wrapping_add(1);
+        self.copy_epochs.insert(key.clone(), epoch);
+        cx.spawn(async move |view, cx| {
+            Timer::after(Duration::from_millis(COPY_FEEDBACK_MS)).await;
+            let _ = view.update(cx, |this, cx| {
+                if this.copy_epochs.get(&key).copied() == Some(epoch) {
+                    this.copy_states.remove(&key);
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Reset copy feedback after the host's COPY_FEEDBACK_MS timer settles.
+    pub fn reset_copy_feedback(&mut self, key: &str, cx: &mut Context<Self>) {
+        if self.copy_states.remove(key).is_some() {
+            cx.notify();
+        }
+    }
+
     /// Apply one exact step-control action from the controls row.
     pub fn apply_step_control(
         &mut self,
@@ -281,6 +483,9 @@ impl StatsView {
         });
         self.page_status = OlderPageStatus::Loading;
         self.requested_older = true;
+        if let Some(loader) = self.older_loader.clone() {
+            loader();
+        }
         true
     }
 
@@ -386,6 +591,12 @@ impl StatsView {
         if !self.view.show_totals || self.snapshot.turns.is_empty() {
             return None;
         }
+        if let Some(full) = totals_from_projections(
+            self.projection_stats.as_ref(),
+            self.projection_usage.as_ref(),
+        ) {
+            return Some(totals_row_model(&full, true, self.now));
+        }
         Some(totals_row_model(
             &aggregate_totals(&self.snapshot.turns),
             false,
@@ -424,13 +635,130 @@ impl StatsView {
             .child(text.into())
     }
 
-    fn time_cell(breakdown: &TimeBreakdown, width_percent: f32) -> AnyElement {
+    fn tool_tone_color(tone: usize) -> u32 {
+        match tone % 8 {
+            0 => BUSINESS_PRIMARY,
+            1 => 0x22c55e,
+            2 => 0xf59e0b,
+            3 => 0xf25a5a,
+            4 => 0x5686fe,
+            5 => 0x4ed17e,
+            6 => 0xdd8629,
+            _ => 0x81838c,
+        }
+    }
+
+    fn did_cell_element(row: &StatsRowModel, width: f32, strong: bool) -> AnyElement {
+        if row.did_tools.is_empty() {
+            return Self::cell(row.did.clone(), width, strong).into_any_element();
+        }
+        let mut pills = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(6.))
+            .max_w(px(380.));
+        for item in &row.did_tools {
+            let color = Self::tool_tone_color(tone_index(Some(item.name.as_str())));
+            pills = pills.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(4.))
+                    .child(div().size(px(6.)).rounded_full().bg(rgb(color)))
+                    .child(format!(
+                        "{} ×{}",
+                        item.name,
+                        super::locale::format_number(item.count)
+                    )),
+            );
+        }
+        let mut content = div()
+            .flex()
+            .flex_col()
+            .min_w_0()
+            .text_size(px(11.))
+            .line_height(px(15.))
+            .text_color(rgb(if strong {
+                LABEL_PRIMARY
+            } else {
+                LABEL_SECONDARY
+            }))
+            .child(pills);
+        if let Some(output) = row.did_output.filter(|output| *output > 0.0) {
+            content = content.child(div().text_color(rgb(LABEL_TERTIARY)).child(translate(
+                "did.output",
+                &[("chars", super::format::format_chars(Some(output)))],
+            )));
+        }
+        let total = row
+            .did_tools
+            .iter()
+            .fold(0.0, |sum, item| sum + item.count.max(0.0));
+        if total > 0.0 {
+            let mut mix = div()
+                .h(px(4.))
+                .max_w(px(380.))
+                .mt(px(5.))
+                .rounded(px(2.))
+                .bg(rgb(BG_LAYER_2))
+                .overflow_hidden()
+                .flex();
+            for item in &row.did_tools {
+                mix = mix.child(
+                    div()
+                        .h_full()
+                        .w(relative((item.count.max(0.0) / total) as f32))
+                        .bg(rgb(Self::tool_tone_color(tone_index(Some(
+                            item.name.as_str(),
+                        ))))),
+                );
+            }
+            content = content.child(mix);
+        }
+        div()
+            .w(relative(width / 100.0))
+            .min_w_0()
+            .overflow_hidden()
+            .px(px(8.))
+            .py(px(6.))
+            .child(content)
+            .into_any_element()
+    }
+
+    fn time_cell(breakdown: &TimeBreakdown, width_percent: f32, turn_like: bool) -> AnyElement {
+        let cell = div()
+            .w(relative(width_percent / 100.0))
+            .min_w_0()
+            .px(px(8.))
+            .flex()
+            .items_center()
+            .gap(px(6.));
+        if breakdown.total.is_none() || breakdown.total <= Some(0.0) {
+            return cell
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(px(11.))
+                        .text_color(rgb(LABEL_SECONDARY))
+                        .child(breakdown.text.clone()),
+                )
+                .into_any_element();
+        }
         let total = breakdown.total.unwrap_or(0.0).max(0.000_001);
-        let mut bar = div()
+        let mut track = div()
+            .flex_1()
+            .min_w(px(if turn_like { 40. } else { 32. }))
+            .h(px(if turn_like { 14. } else { 6. }))
+            .rounded(px(2.))
+            .bg(rgb(BG_LAYER_2))
+            .overflow_hidden();
+        if turn_like {
+            track = track.border(px(0.5)).border_color(rgb(BORDER_L2));
+        }
+        let mut fill = div()
+            .h_full()
             .w(relative(breakdown.share.clamp(0.0, 1.0) as f32))
-            .min_w(px(2.))
-            .h(px(6.))
-            .rounded(px(3.))
             .overflow_hidden()
             .flex();
         for segment in &breakdown.segments {
@@ -440,29 +768,472 @@ impl StatsView {
                 "tool" => TOOL_ORANGE,
                 _ => GRAY_REST,
             };
-            bar = bar.child(
+            fill = fill.child(
                 div()
                     .h_full()
                     .w(relative((segment.weight / total) as f32))
-                    .bg(rgb(color)),
+                    .bg(rgb(color))
+                    .when(segment.kind == "ttft", |element| element.opacity(0.5)),
             );
         }
-        div()
-            .w(relative(width_percent / 100.0))
-            .min_w_0()
-            .px(px(8.))
-            .flex()
-            .items_center()
-            .gap(px(6.))
-            .child(bar)
+        track = track.child(fill);
+        cell.child(track)
             .child(
                 div()
                     .flex_none()
+                    .min_w(px(58.))
                     .text_size(px(11.))
-                    .text_color(rgb(LABEL_SECONDARY))
-                    .child(breakdown.text.clone()),
+                    .text_color(rgb(if breakdown.running {
+                        BUSINESS_PRIMARY
+                    } else {
+                        LABEL_SECONDARY
+                    }))
+                    .child(if breakdown.running {
+                        format!("≥ {}", breakdown.text)
+                    } else {
+                        breakdown.text.clone()
+                    }),
             )
             .into_any_element()
+    }
+
+    fn prompt_cell_element(
+        &self,
+        row: &StatsRowModel,
+        strong: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let width = COLUMN_WIDTHS_PERCENT[1];
+        if row.prompt_images.is_empty() && row.prompt_label.is_empty() {
+            return Self::cell(row.prompt.clone(), width, strong).into_any_element();
+        }
+        let turn = row.turn;
+        let count = row.prompt_images.len();
+        let preview_open = self
+            .image_previews
+            .get(&(turn as i64))
+            .is_some_and(|state| state.open);
+        let first = row.prompt_images[0].clone();
+        let ready = self.image_urls.contains_key(&first.attachment_id);
+        let failed = self.image_failures.contains(&first.attachment_id);
+        let loading = self.image_loading.contains(&first.attachment_id);
+        let pill_text = if failed {
+            translate("imagePreview.failed", &[])
+        } else if loading {
+            translate("imagePreview.loading", &[])
+        } else {
+            translate("turn.images", &[("count", count.to_string())])
+        };
+        let trigger_pill = (!row.prompt_label.is_empty()).then(|| {
+            div()
+                .px(px(4.))
+                .h(px(18.))
+                .rounded(px(4.))
+                .border(px(0.5))
+                .border_color(rgb(BORDER_L2))
+                .text_color(rgb(LABEL_SECONDARY))
+                .text_size(px(11.))
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .child(row.prompt_label.clone())
+        });
+        let pill = div()
+            .id(SharedString::from(format!("images:{}", row.key)))
+            .px(px(4.))
+            .h(px(18.))
+            .rounded_full()
+            .border(px(0.5))
+            .border_color(rgb(if failed { 0xf25a5a } else { BORDER_L2 }))
+            .text_color(rgb(if ready {
+                LABEL_PRIMARY
+            } else {
+                LABEL_SECONDARY
+            }))
+            .cursor_pointer()
+            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                this.set_image_preview_open(turn, *over, cx);
+            }))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.open_prompt_image(turn, &first, cx);
+                cx.stop_propagation();
+            }))
+            .child(pill_text);
+        let mut cell = div()
+            .id(SharedString::from(format!("prompt:{}", row.key)))
+            .w(relative(width / 100.0))
+            .min_w_0()
+            .overflow_hidden()
+            .px(px(8.))
+            .flex()
+            .items_center()
+            .gap(px(4.))
+            .text_size(px(12.))
+            .line_height(px(15.))
+            .text_color(rgb(if strong {
+                LABEL_PRIMARY
+            } else {
+                LABEL_SECONDARY
+            }))
+            .children(trigger_pill)
+            .child(pill);
+        if !row.prompt.is_empty() {
+            cell = cell.child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .whitespace_nowrap()
+                    .child(row.prompt.clone()),
+            );
+        }
+        if preview_open {
+            let mut strip = div().flex().items_center().gap(px(3.));
+            for (index, attachment) in row.prompt_images.iter().enumerate() {
+                if let Some(src) = self.image_urls.get(&attachment.attachment_id) {
+                    strip = strip.child(
+                        img(SharedString::from(src.clone()))
+                            .size(px(28.))
+                            .rounded(px(3.))
+                            .object_fit(ObjectFit::Cover),
+                    );
+                } else {
+                    strip = strip.child(
+                        div()
+                            .size(px(28.))
+                            .rounded(px(3.))
+                            .bg(rgb(BG_LAYER_2))
+                            .child(if self.image_failures.contains(&attachment.attachment_id) {
+                                "!"
+                            } else {
+                                "…"
+                            }),
+                    );
+                }
+                let _ = index;
+            }
+            cell = cell.child(strip);
+        }
+        if !row.prompt_title.is_empty() {
+            let title = SharedString::from(row.prompt_title.clone());
+            cell = cell.tooltip(move |_window, cx| cx.new(|_| StatsTooltip(title.clone())).into());
+        }
+        cell.into_any_element()
+    }
+
+    fn code_lines_element(lines: &[super::table::CodeLine], wrap: bool, id: &str) -> AnyElement {
+        let (shown, cap) = cap_code_lines(lines);
+        let mut pre = div()
+            .id(SharedString::from(format!("code:{id}")))
+            .w_full()
+            .min_w_0()
+            .px(px(8.))
+            .py(px(6.))
+            .max_h(px(320.))
+            .overflow_y_scroll()
+            .font_family("monospace")
+            .text_size(px(12.))
+            .line_height(px(18.))
+            .flex()
+            .flex_col();
+        if wrap {
+            pre = pre.whitespace_normal();
+        } else {
+            pre = pre.whitespace_nowrap();
+        }
+        for line in shown {
+            let (color, text) = match line.sign {
+                '+' => (0x22c55e, format!("+ {}", line.text)),
+                '−' => (0xf25a5a, format!("− {}", line.text)),
+                _ => (LABEL_SECONDARY, line.text.clone()),
+            };
+            pre = pre.child(div().text_color(rgb(color)).child(text));
+        }
+        if let Some((shown, total)) = cap {
+            pre = pre.child(div().text_color(rgb(LABEL_TERTIARY)).child(translate(
+                "detail.lineCap",
+                &[("shown", shown.to_string()), ("total", total.to_string())],
+            )));
+        }
+        pre.into_any_element()
+    }
+
+    fn call_body_element(body: &CallBodyModel, wrap: bool, id: &str) -> AnyElement {
+        match body {
+            CallBodyModel::RawArguments { lines } => div()
+                .flex()
+                .flex_col()
+                .gap(px(4.))
+                .child(
+                    div()
+                        .text_color(rgb(LABEL_TERTIARY))
+                        .child(translate("detail.args", &[])),
+                )
+                .child(Self::code_lines_element(lines, true, id))
+                .into_any_element(),
+            CallBodyModel::Diff { lines } => div()
+                .flex()
+                .flex_col()
+                .gap(px(4.))
+                .child(
+                    div()
+                        .text_color(rgb(LABEL_TERTIARY))
+                        .child(translate("detail.diff", &[])),
+                )
+                .child(Self::code_lines_element(lines, wrap, id))
+                .into_any_element(),
+            CallBodyModel::File { path, lines } => div()
+                .flex()
+                .flex_col()
+                .gap(px(4.))
+                .child(div().text_color(rgb(LABEL_TERTIARY)).child(format!(
+                        "{} · {}",
+                        path.clone()
+                            .unwrap_or_else(|| translate("detail.file", &[])),
+                        translate(
+                            "detail.lines",
+                            &[(
+                                "lines",
+                                super::format::format_tokens(Some(lines.len() as f64))
+                            )]
+                        ),
+                    )))
+                .child(Self::code_lines_element(lines, wrap, id))
+                .into_any_element(),
+            CallBodyModel::Text {
+                lines,
+                truncated_chars,
+            } => {
+                let mut element = div().flex().flex_col().gap(px(4.));
+                if let Some(chars) = truncated_chars {
+                    element =
+                        element.child(div().text_color(rgb(LABEL_TERTIARY)).child(translate(
+                            "detail.truncated",
+                            &[("chars", super::format::format_tokens(Some(*chars)))],
+                        )));
+                }
+                element
+                    .child(Self::code_lines_element(lines, wrap, id))
+                    .into_any_element()
+            }
+            CallBodyModel::Empty => div()
+                .text_color(rgb(LABEL_TERTIARY))
+                .child(translate("detail.emptyBody", &[]))
+                .into_any_element(),
+        }
+    }
+
+    fn detail_element(
+        &self,
+        row: &StatsRowModel,
+        detail: &StepDetailModel,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let turn_number = row.turn;
+        let mut container = div()
+            .w_full()
+            .min_w_0()
+            .pl(px(22.))
+            .pr(px(8.))
+            .pt(px(6.))
+            .pb(px(12.))
+            .border_b(px(0.5))
+            .border_color(rgb(BORDER_L1))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .text_size(px(13.))
+            .line_height(px(18.))
+            .text_color(rgb(LABEL_SECONDARY));
+        if let Some(answer) = detail.answer_body.as_ref() {
+            let mut section = div()
+                .flex()
+                .flex_col()
+                .gap(px(4.))
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(4.))
+                        .child(translate("detail.answer", &[]))
+                        .child(div().text_color(rgb(LABEL_TERTIARY)).child(translate(
+                            "detail.chars",
+                            &[(
+                                "chars",
+                                super::format::format_tokens(Some(detail.answer_chars)),
+                            )],
+                        ))),
+                )
+                .child(
+                    div()
+                        .id(SharedString::from(format!("answer:{}", row.key)))
+                        .px(px(8.))
+                        .py(px(8.))
+                        .rounded(px(6.))
+                        .bg(rgb(BG_LAYER_2))
+                        .max_h(px(420.))
+                        .overflow_y_scroll()
+                        .text_color(rgb(LABEL_PRIMARY))
+                        .whitespace_normal()
+                        .child(answer.clone()),
+                );
+            if detail.answer_truncated {
+                section = section.child(
+                    div()
+                        .text_color(rgb(LABEL_TERTIARY))
+                        .child(translate("detail.answer.truncated", &[])),
+                );
+            }
+            container = container.child(section);
+        }
+        if detail.all_calls > 0.0 || detail.hidden_calls > 0.0 {
+            let wrap = detail.wrap;
+            let wrap_button = div()
+                .id(SharedString::from(format!("wrap:{}", row.key)))
+                .px(px(6.))
+                .h(px(18.))
+                .rounded_full()
+                .border(px(0.5))
+                .border_color(rgb(if wrap { BUSINESS_PRIMARY } else { BORDER_L2 }))
+                .cursor_pointer()
+                .on_click(
+                    cx.listener(move |this, _, _, cx| this.toggle_detail_wrap(turn_number, cx)),
+                )
+                .child(translate("detail.wrap", &[]));
+            let mut head = div()
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .child(translate(
+                    "detail.calls",
+                    &[("count", super::locale::format_number(detail.all_calls))],
+                ))
+                .child(wrap_button);
+            if detail.output_chars > 0.0 {
+                head = head.child(div().text_color(rgb(LABEL_TERTIARY)).child(translate(
+                    "detail.chars",
+                    &[(
+                        "chars",
+                        super::format::format_tokens(Some(detail.output_chars)),
+                    )],
+                )));
+            }
+            container = container.child(head);
+        }
+        for (index, block) in detail.blocks.iter().enumerate() {
+            let call_id = row.key.clone() + ":" + &index.to_string();
+            let raw_active = matches!(block.body, CallBodyModel::RawArguments { .. });
+            let copy_key = format!("copy:{call_id}");
+            let copy_status = self
+                .copy_states
+                .get(&copy_key)
+                .copied()
+                .unwrap_or(CopyStatus::Idle);
+            let copy_text = block.clipboard_value.clone();
+            let mut head = div().flex().items_center().gap(px(5.)).child(
+                div()
+                    .text_color(rgb(BUSINESS_PRIMARY))
+                    .child(block.name.clone().unwrap_or_else(|| "?".into())),
+            );
+            if let Some(hint) = block.hint.as_ref() {
+                head = head.child(div().text_color(rgb(LABEL_SECONDARY)).child(hint.clone()));
+            }
+            if !block.meta.is_empty() {
+                head = head.child(
+                    div()
+                        .text_color(rgb(LABEL_TERTIARY))
+                        .child(format!("· {}", block.meta.join(" · "))),
+                );
+            }
+            if block.error {
+                head = head.child(
+                    div()
+                        .h(px(19.))
+                        .px(px(6.))
+                        .rounded(px(2.))
+                        .bg(rgb(0xf25a5a))
+                        .text_color(rgb(0x151517))
+                        .text_size(px(10.))
+                        .font_weight(gpui::FontWeight::BOLD)
+                        .flex()
+                        .items_center()
+                        .child(translate("tool.failed", &[("count", "1".into())])),
+                );
+            }
+            if block.has_raw {
+                let raw_id = SharedString::from(format!("raw:{call_id}"));
+                let raw_call_id = block.call_id.clone();
+                head = head.child(
+                    div()
+                        .id(raw_id)
+                        .px(px(4.))
+                        .rounded(px(3.))
+                        .border(px(0.5))
+                        .border_color(rgb(if raw_active {
+                            BUSINESS_PRIMARY
+                        } else {
+                            BORDER_L2
+                        }))
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.toggle_call_raw(turn_number, raw_call_id.clone(), cx);
+                        }))
+                        .child("{}"),
+                );
+            }
+            if !copy_text.is_empty() {
+                let id = SharedString::from(copy_key.clone());
+                head = head.child(
+                    div()
+                        .id(id)
+                        .px(px(4.))
+                        .rounded(px(3.))
+                        .cursor_pointer()
+                        .text_color(rgb(if copy_status == CopyStatus::Copied {
+                            0x22c55e
+                        } else {
+                            LABEL_SECONDARY
+                        }))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.copy_detail_text(copy_key.clone(), copy_text.clone(), cx);
+                        }))
+                        .child(copy_status.label()),
+                );
+            }
+            container = container.child(
+                div()
+                    .mb(px(10.))
+                    .border(px(0.5))
+                    .border_color(rgb(BORDER_L2))
+                    .rounded(px(6.))
+                    .overflow_hidden()
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .h(px(26.))
+                            .px(px(8.))
+                            .bg(rgb(BG_LAYER_2))
+                            .flex()
+                            .items_center()
+                            .child(head),
+                    )
+                    .child(Self::call_body_element(
+                        &block.body,
+                        detail.wrap,
+                        &block.call_id,
+                    )),
+            );
+        }
+        if detail.hidden_calls > 0.0 {
+            container = container.child(div().text_color(rgb(LABEL_TERTIARY)).child(translate(
+                "detail.hidden",
+                &[
+                    ("count", super::locale::format_number(detail.hidden_calls)),
+                    ("limit", super::fold::CALL_LIMIT.to_string()),
+                ],
+            )));
+        }
+        container.into_any_element()
     }
 
     fn row_element(&self, row: StatsRowModel, cx: &mut Context<Self>) -> AnyElement {
@@ -470,7 +1241,7 @@ impl StatsView {
         let detail = matches!(row.kind, RowKind::StepDetail | RowKind::StepControls);
         let bg = match row.kind {
             RowKind::Compaction | RowKind::Event => rgb(BG_LAYER_2),
-            _ if row.error => rgb(0x312226),
+            _ if row.error => rgb(0x342728),
             _ => rgb(BG_LAYER_1),
         };
         let scope_text = if row.markers.is_empty() {
@@ -516,26 +1287,46 @@ impl StatsView {
                     let id = SharedString::from(format!("control:{}:{:?}", row.key, action.action));
                     let caption = action.caption.clone();
                     let active = action.active;
+                    let tool_tone = match &action.action {
+                        StepControlAction::ToggleFilter(tool) => {
+                            Some(Self::tool_tone_color(tone_index(Some(tool.as_str()))))
+                        }
+                        _ => None,
+                    };
                     let turn_number = row.turn;
                     controls = controls.child(
                         div()
                             .id(id)
                             .px(px(6.))
-                            .h(px(20.))
-                            .rounded_full()
+                            .h(px(19.))
+                            .rounded(px(2.))
                             .border(px(0.5))
                             .border_color(rgb(if active { BUSINESS_PRIMARY } else { BORDER_L2 }))
-                            .bg(rgb(if active { 0x24344d } else { BG_LAYER_1 }))
+                            .bg(rgb(BG_LAYER_2))
                             .flex()
                             .items_center()
+                            .gap(px(5.))
                             .cursor_pointer()
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.apply_step_control(turn_number, &action.action, cx);
+                            }))
+                            .children(tool_tone.map(|color| {
+                                div()
+                                    .size(px(6.))
+                                    .rounded_full()
+                                    .bg(rgb(color))
+                                    .into_any_element()
                             }))
                             .child(caption),
                     );
                 }
                 element = element.child(controls);
+            } else if row.kind == RowKind::StepDetail {
+                if let Some(detail) = row.detail.as_ref() {
+                    element = element.child(self.detail_element(&row, detail, cx));
+                } else {
+                    element = element.child(div().w_full().child(row.did.clone()));
+                }
             } else {
                 element = element.child(
                     div()
@@ -550,30 +1341,36 @@ impl StatsView {
                 );
             }
         } else {
-            element = element
-                .child(Self::cell(
-                    scope_text.clone(),
-                    COLUMN_WIDTHS_PERCENT[0],
-                    strong,
-                ))
-                .child(Self::cell(
-                    row.prompt.clone(),
-                    COLUMN_WIDTHS_PERCENT[1],
-                    strong,
-                ))
-                .child(Self::cell(
-                    row.did.clone(),
-                    COLUMN_WIDTHS_PERCENT[2],
-                    strong,
-                ))
-                .child(Self::cell(
-                    match row.context_delta.as_ref() {
-                        Some(delta) => format!("{} {}", row.context, delta),
-                        None => row.context.clone(),
-                    },
-                    COLUMN_WIDTHS_PERCENT[3],
-                    strong,
-                ));
+            if row.kind == RowKind::Totals {
+                element = element
+                    .child(Self::cell(
+                        scope_text.clone(),
+                        COLUMN_WIDTHS_PERCENT[0] + COLUMN_WIDTHS_PERCENT[1],
+                        strong,
+                    ))
+                    .child(Self::cell("", COLUMN_WIDTHS_PERCENT[2], strong));
+            } else {
+                element = element
+                    .child(Self::cell(
+                        scope_text.clone(),
+                        COLUMN_WIDTHS_PERCENT[0],
+                        strong,
+                    ))
+                    .child(self.prompt_cell_element(&row, strong, cx))
+                    .child(Self::did_cell_element(
+                        &row,
+                        COLUMN_WIDTHS_PERCENT[2],
+                        strong,
+                    ));
+            }
+            element = element.child(Self::cell(
+                match row.context_delta.as_ref() {
+                    Some(delta) => format!("{} {}", row.context, delta),
+                    None => row.context.clone(),
+                },
+                COLUMN_WIDTHS_PERCENT[3],
+                strong,
+            ));
             for (index, metric) in row.metrics.iter().enumerate() {
                 element = element.child(Self::cell(
                     metric.text.clone(),
@@ -581,7 +1378,11 @@ impl StatsView {
                     strong,
                 ));
             }
-            element = element.child(Self::time_cell(&row.time, COLUMN_WIDTHS_PERCENT[10]));
+            element = element.child(Self::time_cell(
+                &row.time,
+                COLUMN_WIDTHS_PERCENT[10],
+                row.kind == RowKind::Turn || row.kind == RowKind::Totals,
+            ));
         }
         if row.clickable {
             let row_kind = row.kind;
@@ -827,7 +1628,7 @@ impl Render for StatsView {
                 div()
                     .flex()
                     .justify_center()
-                    .pt(px(12.))
+                    .pt(px(14.))
                     .pb(px(10.))
                     .child(button)
                     .into_any_element(),
@@ -844,7 +1645,6 @@ impl Render for StatsView {
                     .into_any_element(),
             );
         } else {
-            rows.push(header.into_any_element());
             for row in self.rows() {
                 rows.push(self.row_element(row, cx));
             }
@@ -949,6 +1749,7 @@ impl Render for StatsView {
             ));
 
         div()
+            .relative()
             .flex()
             .flex_col()
             .h_full()
@@ -957,20 +1758,49 @@ impl Render for StatsView {
             .overflow_hidden()
             .text_color(rgb(LABEL_PRIMARY))
             .text_size(px(12.))
+            .children((!self.snapshot.turns.is_empty()).then(|| {
+                div()
+                    .flex_none()
+                    .px(px(20.))
+                    .pt(px(12.))
+                    .bg(rgb(BG_LAYER_1))
+                    .child(header)
+                    .into_any_element()
+            }))
             .child(content)
             .child(
                 div()
-                    .h(px(34.))
                     .flex_none()
                     .flex()
                     .items_center()
                     .justify_between()
-                    .px(px(20.))
+                    .mx(px(20.))
+                    .mt(px(8.))
+                    .py(px(8.))
                     .border_t(px(0.5))
                     .border_color(rgb(BORDER_L1))
                     .child(div().text_color(rgb(LABEL_SECONDARY)).child(summary))
                     .child(controls),
             )
+            .children(self.lightbox.as_ref().map(|image| {
+                div()
+                    .id("stats-lightbox")
+                    .absolute()
+                    .inset_0()
+                    .bg(rgb(0x00000099))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _, _, cx| this.close_lightbox(cx)))
+                    .child(
+                        img(SharedString::from(image.src.clone()))
+                            .max_w(relative(0.9))
+                            .max_h(relative(0.9))
+                            .object_fit(ObjectFit::Contain),
+                    )
+                    .into_any_element()
+            }))
     }
 }
 

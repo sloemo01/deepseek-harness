@@ -10,13 +10,15 @@ pub mod fold;
 pub mod format;
 pub mod locale;
 pub mod plugin;
+pub mod snapshot_builder;
 pub mod table;
 pub mod text;
 pub mod usage;
 pub mod view;
 
 pub use aggregate::{
-    ContextMode, StatsTotals, aggregate_totals, aggregate_turn, build_turns, turn_context,
+    ContextMode, SessionStatsProjectionLike, StatsTotals, TokenUsageProjectionLike,
+    aggregate_totals, aggregate_turn, build_turns, totals_from_projections, turn_context,
 };
 pub use compaction::{
     compaction_event_id, compaction_metrics, fold_compaction, new_compaction_state,
@@ -33,6 +35,7 @@ pub use fold::{
 };
 pub use format::*;
 pub use plugin::*;
+pub use snapshot_builder::*;
 pub use table::*;
 pub use usage::{
     cache_hit_rate, cache_read_tokens, cache_write_tokens, context_tokens, is_number, output_tokens,

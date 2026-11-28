@@ -621,6 +621,67 @@ pub fn aggregate_totals(turns: &[StatsTurnMetrics]) -> StatsTotals {
     }
 }
 
+/// Narrow native facade for the whole-session stats projection owned by the
+/// session-stats lane. Field names mirror its published projection exactly.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionStatsProjectionLike {
+    pub turns: f64,
+    pub steps: f64,
+    pub llm_ms: f64,
+    pub tool_ms: f64,
+    pub ttft_steps: f64,
+    pub ttft_ms: f64,
+    pub decode_ms: f64,
+    pub decode_tokens: f64,
+}
+
+/// Narrow native facade for the whole-session token usage projection owned by
+/// the token-meter lane.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TokenUsageProjectionLike {
+    pub uncached_input_tokens: f64,
+    pub cache_read_tokens: f64,
+    pub cache_write_tokens: f64,
+    pub output_tokens: f64,
+}
+
+/// Map whole-session stats and token-usage projections onto the totals row.
+/// Unlike the paged turn aggregate this survives client paging.
+pub fn totals_from_projections(
+    stats: Option<&SessionStatsProjectionLike>,
+    usage: Option<&TokenUsageProjectionLike>,
+) -> Option<StatsTotals> {
+    let (stats, usage) = (stats?, usage?);
+    let context = usage.uncached_input_tokens + usage.cache_read_tokens + usage.cache_write_tokens;
+    let active = if stats.steps == 0.0 {
+        None
+    } else {
+        Some(stats.llm_ms + stats.tool_ms)
+    };
+    Some(StatsTotals {
+        turn_count: stats.turns,
+        step_count: stats.steps,
+        context: (stats.steps != 0.0).then_some(context),
+        output: (stats.steps != 0.0).then_some(usage.output_tokens),
+        cache_hit: (context > 0.0).then_some((usage.cache_read_tokens / context).min(1.0)),
+        cache_read: (stats.steps != 0.0).then_some(usage.cache_read_tokens),
+        cache_write: (stats.steps != 0.0).then_some(usage.cache_write_tokens),
+        cache_context: (stats.steps != 0.0).then_some(context),
+        ttft: (stats.ttft_steps != 0.0).then_some(stats.ttft_ms),
+        ttft_pending: 0.0,
+        model: (stats.steps != 0.0).then_some(stats.llm_ms),
+        model_pending: 0.0,
+        tps: (stats.steps > 0.0 && stats.decode_ms > 0.0)
+            .then_some(stats.decode_tokens / (stats.decode_ms / 1_000.0)),
+        tool: (stats.steps != 0.0).then_some(stats.tool_ms),
+        tool_pending: 0.0,
+        tool_wall: (stats.steps != 0.0).then_some(stats.tool_ms),
+        wall: active,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -760,5 +821,32 @@ mod tests {
         assert_eq!(turns[0].steps[0].calls.len(), 1);
         assert_eq!(turns[0].steps[0].calls[0].name.as_deref(), Some("read"));
         assert_eq!(turns[0].steps[0].tool_output, Some(4.0));
+    }
+
+    #[test]
+    fn whole_session_projection_totals_use_complete_log() {
+        let stats = SessionStatsProjectionLike {
+            turns: 4.0,
+            steps: 8.0,
+            llm_ms: 1_000.0,
+            tool_ms: 250.0,
+            ttft_steps: 5.0,
+            ttft_ms: 300.0,
+            decode_ms: 2_000.0,
+            decode_tokens: 100.0,
+        };
+        let usage = TokenUsageProjectionLike {
+            uncached_input_tokens: 100.0,
+            cache_read_tokens: 60.0,
+            cache_write_tokens: 40.0,
+            output_tokens: 20.0,
+        };
+        let totals = totals_from_projections(Some(&stats), Some(&usage)).unwrap();
+        assert_eq!(totals.turn_count, 4.0);
+        assert_eq!(totals.context, Some(200.0));
+        assert_eq!(totals.cache_hit, Some(0.3));
+        assert_eq!(totals.tps, Some(50.0));
+        assert_eq!(totals.wall, Some(1_250.0));
+        assert!(totals_from_projections(Some(&stats), None).is_none());
     }
 }
