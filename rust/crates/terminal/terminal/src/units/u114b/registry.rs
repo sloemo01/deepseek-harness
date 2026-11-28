@@ -26,7 +26,7 @@ struct Pending {
     id: SessionId,
     owner: OwnerId,
     name: Option<String>,
-    cancellation: CancellationToken,
+    signal: TerminalAbortSignal,
     internal_abort: Mutex<Option<Error>>,
     cleanup_failure: Mutex<Option<Error>>,
     settled: watch::Sender<bool>,
@@ -37,10 +37,14 @@ impl Pending {
         {
             let mut internal = self.internal_abort.lock().expect("terminal spawn abort");
             if internal.is_none() {
-                *internal = Some(reason);
+                *internal = Some(reason.clone());
             }
         }
-        self.cancellation.cancel();
+        self.signal.abort(reason);
+    }
+
+    fn abort_from_caller(&self) {
+        self.signal.abort(TerminalError::aborted());
     }
 
     fn internal_abort_reason(&self) -> Option<Error> {
@@ -357,7 +361,7 @@ impl TerminalService {
                 id: SessionId::mint(state.next_id),
                 owner: owner.clone(),
                 name: request.name.clone(),
-                cancellation: cancellation.child_token(),
+                signal: TerminalAbortSignal::new(),
                 internal_abort: Mutex::new(None),
                 cleanup_failure: Mutex::new(None),
                 settled,
@@ -366,6 +370,13 @@ impl TerminalService {
             (backend, pending)
         };
 
+        if cancellation.is_cancelled() {
+            pending.abort_from_caller();
+        }
+        tokio::spawn(forward_caller_cancellation(
+            pending.clone(),
+            cancellation.clone(),
+        ));
         let abort_on_drop = SpawnAbortOnDrop::new(pending.clone());
         let caller = cancellation.clone();
         let driver_state = self.0.clone();
@@ -480,6 +491,21 @@ impl TerminalService {
         signal: Signal,
     ) -> Result<u32, Error> {
         self.owned(owner, id)?.session.signal(signal).await
+    }
+
+    /// Deliver a signal and return the source-compatible result object.
+    ///
+    /// `signal` keeps the legacy compact Rust return; this adapter is the exact
+    /// integration representation with `delivered: true` and `targetPgid`.
+    pub async fn signal_result(
+        &self,
+        owner: &OwnerId,
+        id: SessionId,
+        signal: Signal,
+    ) -> Result<TerminalSignalResult, Error> {
+        self.signal(owner, id, signal)
+            .await
+            .map(TerminalSignalResult::delivered)
     }
 
     /// Close one owned session and remove it only after quiescent backend cleanup.
@@ -690,6 +716,14 @@ impl TerminalService {
     }
 }
 
+async fn forward_caller_cancellation(pending: Arc<Pending>, caller: CancellationToken) {
+    tokio::select! {
+        biased;
+        () = caller.cancelled() => pending.abort_from_caller(),
+        () = pending.wait_settled() => {},
+    }
+}
+
 async fn run_spawn(
     state: Arc<Mutex<State>>,
     backend: Arc<dyn Backend>,
@@ -700,11 +734,14 @@ async fn run_spawn(
     let mut settlement = SpawnSettlement::new(state.clone(), pending.clone());
     let backend_kind = request.backend.clone();
     let spec = SpawnSpec {
-        id: pending.id,
+        session_id: pending.id,
         owner: pending.owner.clone(),
-        request,
+        r#type: request.backend,
+        name: request.name,
+        cwd: request.cwd,
+        signal: pending.signal.clone(),
     };
-    match backend.spawn(spec, &pending.cancellation).await {
+    match backend.spawn(spec, pending.signal.token()).await {
         Ok(session) => {
             let publication = {
                 let mut state = state.lock().expect("terminal registry");
@@ -801,6 +838,7 @@ mod tests {
         closed: Mutex<Vec<String>>,
         close_gate: Mutex<Option<Arc<Notify>>>,
         reject_close: AtomicBool,
+        reject_send: AtomicBool,
         send_tokens: Mutex<Vec<CancellationToken>>,
         spawns: AtomicUsize,
     }
@@ -837,6 +875,9 @@ mod tests {
         }
 
         fn start_send(&self, _: SendRequest) -> Result<Arc<dyn SendOperation>, Error> {
+            if self.reject_send.load(Ordering::Acquire) {
+                return Ok(Arc::new(FailedSend));
+            }
             let token = CancellationToken::new();
             self.send_tokens
                 .lock()
@@ -890,6 +931,23 @@ mod tests {
                 token.cancel();
             }
             Ok(())
+        }
+    }
+
+    struct FailedSend;
+
+    #[async_trait]
+    impl SendOperation for FailedSend {
+        async fn done(&self) -> SendOutcome {
+            Err(TerminalError::plain("send failed"))
+        }
+
+        fn read_output(&self) -> SendRead {
+            SendRead::default()
+        }
+
+        fn cancel(&self) -> bool {
+            false
         }
     }
 
@@ -1020,7 +1078,7 @@ mod tests {
                 .code,
             error_codes::NO_BACKEND
         );
-        let (backend, _fixture) = fixture("stub");
+        let (backend, fixture) = fixture("stub");
         let _registration = service.register_backend(backend).unwrap();
         let created = service
             .spawn(&owner, spawn_request(Some("main")), &token)
@@ -1072,6 +1130,18 @@ mod tests {
             .unwrap();
         next.cancel();
         next.done().await.unwrap();
+
+        fixture.reject_send.store(true, Ordering::Release);
+        let failed = service
+            .start_send(&owner, created.session.id, send())
+            .unwrap();
+        assert_eq!(failed.done().await.unwrap_err().message, "send failed");
+        fixture.reject_send.store(false, Ordering::Release);
+        let recovered = service
+            .start_send(&owner, created.session.id, send())
+            .unwrap();
+        recovered.cancel();
+        recovered.done().await.unwrap();
     }
 
     #[tokio::test]
@@ -1165,10 +1235,12 @@ mod tests {
         let started = Arc::new(Notify::new());
         let release = Arc::new(Notify::new());
         let fixture = Arc::new(Fixture::default());
+        let signal_slot = Arc::new(Mutex::new(None));
         struct Slow {
             started: Arc<Notify>,
             release: Arc<Notify>,
             fixture: Arc<Fixture>,
+            signal_slot: Arc<Mutex<Option<TerminalAbortSignal>>>,
         }
         #[async_trait]
         impl Backend for Slow {
@@ -1178,9 +1250,10 @@ mod tests {
 
             async fn spawn(
                 &self,
-                _: SpawnSpec,
+                spec: SpawnSpec,
                 _: &CancellationToken,
             ) -> Result<Arc<dyn BackendSession>, Error> {
+                *self.signal_slot.lock().expect("slow signal") = Some(spec.signal);
                 self.started.notify_one();
                 self.release.notified().await;
                 Ok(self.fixture.clone())
@@ -1191,6 +1264,7 @@ mod tests {
                 started: started.clone(),
                 release: release.clone(),
                 fixture: fixture.clone(),
+                signal_slot: signal_slot.clone(),
             }))
             .unwrap();
         let owner = owner();
@@ -1237,6 +1311,18 @@ mod tests {
             async move { service.dispose_owner(&owner).await }
         });
         tokio::task::yield_now().await;
+        let signal = signal_slot
+            .lock()
+            .expect("slow signal")
+            .clone()
+            .expect("backend received a spawn signal");
+        tokio::time::timeout(std::time::Duration::from_secs(1), signal.cancelled())
+            .await
+            .expect("owner disposal cancels unpublished setup");
+        assert_eq!(
+            signal.reason().expect("cancelled signal has a reason").code,
+            error_codes::OWNER_NOT_LIVE
+        );
         release.notify_one();
         let error = pending.await.unwrap().unwrap_err();
         assert_eq!(error.code, error_codes::OWNER_NOT_LIVE);
@@ -1358,5 +1444,141 @@ mod tests {
                 .code,
             error_codes::SERVICE_DISPOSING
         );
+    }
+
+    #[tokio::test]
+    async fn backend_cleanup_failures_retain_activity_without_reserving_the_name() {
+        struct CleanupFailing {
+            spawns: AtomicUsize,
+        }
+        #[async_trait]
+        impl Backend for CleanupFailing {
+            fn kind(&self) -> &str {
+                "cleanup-failing"
+            }
+
+            async fn spawn(
+                &self,
+                _: SpawnSpec,
+                _: &CancellationToken,
+            ) -> Result<Arc<dyn BackendSession>, Error> {
+                self.spawns.fetch_add(1, Ordering::Relaxed);
+                Err(TerminalBackendCleanupError::new(
+                    TerminalError::plain("startup failed"),
+                    TerminalError::plain("backend cleanup failed"),
+                )
+                .into())
+            }
+        }
+
+        let service = TerminalService::default();
+        let backend = Arc::new(CleanupFailing {
+            spawns: AtomicUsize::new(0),
+        });
+        let spawn_count = backend.spawns.load(Ordering::Relaxed);
+        assert_eq!(spawn_count, 0);
+        let _registration = service.register_backend(backend.clone()).unwrap();
+        let owner = owner();
+        service.register_owner(owner.clone()).unwrap();
+        let token = CancellationToken::new();
+        let request = || SpawnRequest {
+            backend: "cleanup-failing".into(),
+            name: Some("reused".into()),
+            cwd: None,
+        };
+
+        let first = service.spawn(&owner, request(), &token).await.unwrap_err();
+        assert_eq!(first.name, "TerminalBackendCleanupError");
+        assert_eq!(first.code, error_codes::CLEANUP_FAILED);
+        assert!(service.has_owner_activity(&owner));
+        let second = service.spawn(&owner, request(), &token).await.unwrap_err();
+        assert_eq!(second.code, error_codes::CLEANUP_FAILED);
+        assert_eq!(backend.spawns.load(Ordering::Relaxed), 2);
+
+        let disposal = service.dispose().await.unwrap_err();
+        assert_eq!(disposal.message, "failed to clean up PTY lifecycle");
+        let rollback = &disposal.errors()[0];
+        assert_eq!(
+            rollback.message,
+            "failed to roll back unpublished PTY setup"
+        );
+        assert_eq!(rollback.errors().len(), 2);
+        assert!(
+            rollback
+                .errors()
+                .iter()
+                .all(|error| error.message == "backend cleanup failed")
+        );
+        assert!(!service.has_owner_activity(&owner));
+    }
+
+    #[test]
+    fn source_wire_names_and_session_id_format_are_preserved() {
+        use dsh_prelude::serde_json::{json, to_value};
+
+        let id = terminal_session_id("pty-7").unwrap();
+        assert_eq!(id.to_string(), "pty-7");
+        assert_eq!(to_value(id).unwrap(), json!("pty-7"));
+        assert_eq!(
+            to_value(WaitReason::StdinRead).unwrap(),
+            json!("stdin_read")
+        );
+        assert_eq!(to_value(Signal::Tstp).unwrap(), json!("SIGTSTP"));
+        assert_eq!(
+            to_value(Status::Running).unwrap(),
+            json!({"kind":"running"})
+        );
+        assert_eq!(
+            to_value(Status::Exited {
+                exit_code: None,
+                signal: Some("SIGTERM".into()),
+            })
+            .unwrap(),
+            json!({"kind":"exited","exitCode":null,"signal":"SIGTERM"})
+        );
+        assert_eq!(
+            to_value(TerminalSignalResult::delivered(42)).unwrap(),
+            json!({"delivered":true,"targetPgid":42})
+        );
+
+        let snapshot = SessionSnapshot {
+            id,
+            name: Some("main".into()),
+            backend: "stub".into(),
+            pid: None,
+            status: Status::Running,
+        };
+        assert_eq!(
+            to_value(snapshot.clone()).unwrap(),
+            json!({
+                "sessionId":"pty-7",
+                "name":"main",
+                "type":"stub",
+                "status":{"kind":"running"},
+            })
+        );
+        assert_eq!(
+            to_value(SpawnResult {
+                session: snapshot,
+                motd: "ready".into(),
+            })
+            .unwrap(),
+            json!({
+                "sessionId":"pty-7",
+                "name":"main",
+                "type":"stub",
+                "status":{"kind":"running"},
+                "motd":"ready",
+            })
+        );
+
+        let cleanup = TerminalBackendCleanupError::new(
+            TerminalError::plain("setup failed"),
+            TerminalError::plain("cleanup failed"),
+        );
+        assert_eq!(cleanup.spawn_error().message, "setup failed");
+        assert_eq!(cleanup.cleanup_error().message, "cleanup failed");
+        let error: TerminalError = cleanup.into();
+        assert_eq!(error.name, "TerminalBackendCleanupError");
     }
 }

@@ -5,7 +5,12 @@ pub use registry::{BackendRegistration, TerminalService};
 pub use dsh_fs_fs::units::u113a::tool_facade::CancellationToken;
 use dsh_prelude::async_trait;
 use dsh_prelude::serde::{Deserialize, Serialize};
-use std::{fmt, path::PathBuf, str::FromStr, sync::Arc};
+use std::{
+    fmt,
+    path::PathBuf,
+    str::FromStr,
+    sync::{Arc, Mutex},
+};
 
 /// Machine-routable PTY service and backend failure codes.
 pub mod error_codes {
@@ -132,6 +137,58 @@ impl std::error::Error for TerminalError {
         self.cause
             .as_deref()
             .map(|cause| cause as &(dyn std::error::Error + 'static))
+    }
+}
+
+/// Backend-reported failure to clean partial resources after unpublished setup
+/// failed. This wrapper preserves the source error class as a distinct public
+/// type while converting to the cloneable service error carried by trait results.
+#[derive(Debug, Clone)]
+pub struct TerminalBackendCleanupError {
+    inner: TerminalError,
+}
+
+impl TerminalBackendCleanupError {
+    pub fn new(spawn_error: TerminalError, cleanup_error: TerminalError) -> Self {
+        Self {
+            inner: TerminalError::backend_cleanup(spawn_error, cleanup_error),
+        }
+    }
+
+    pub fn spawn_error(&self) -> &TerminalError {
+        &self.inner.errors()[0]
+    }
+
+    pub fn cleanup_error(&self) -> &TerminalError {
+        self.inner
+            .cleanup_error()
+            .expect("backend cleanup errors always retain the cleanup failure")
+    }
+
+    pub fn errors(&self) -> &[TerminalError] {
+        self.inner.errors()
+    }
+
+    pub fn as_terminal_error(&self) -> &TerminalError {
+        &self.inner
+    }
+
+    pub fn into_terminal_error(self) -> TerminalError {
+        self.inner
+    }
+}
+
+impl fmt::Display for TerminalBackendCleanupError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.inner.fmt(out)
+    }
+}
+
+impl std::error::Error for TerminalBackendCleanupError {}
+
+impl From<TerminalBackendCleanupError> for TerminalError {
+    fn from(error: TerminalBackendCleanupError) -> Self {
+        error.into_terminal_error()
     }
 }
 
@@ -277,11 +334,81 @@ pub struct SpawnRequest {
     pub cwd: Option<PathBuf>,
 }
 
+/// Cancellation signal passed to unpublished backend setup.
+///
+/// This mirrors the parts of `AbortSignal` that backend implementations rely
+/// on: cancellation observation plus the first abort reason. The legacy Rust
+/// token parameter remains available beside it for migration consumers whose
+/// cancellation plumbing is reasonless.
+#[derive(Clone)]
+pub struct TerminalAbortSignal {
+    state: Arc<AbortSignalState>,
+}
+
+struct AbortSignalState {
+    token: CancellationToken,
+    reason: Mutex<Option<TerminalError>>,
+}
+
+impl TerminalAbortSignal {
+    fn new() -> Self {
+        Self {
+            state: Arc::new(AbortSignalState {
+                token: CancellationToken::new(),
+                reason: Mutex::new(None),
+            }),
+        }
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.state.token.is_cancelled()
+    }
+
+    pub(crate) fn token(&self) -> &CancellationToken {
+        &self.state.token
+    }
+
+    pub async fn cancelled(&self) {
+        self.state.token.cancelled().await;
+    }
+
+    /// First reason used to abort unpublished backend setup.
+    pub fn reason(&self) -> Option<TerminalError> {
+        self.state
+            .reason
+            .lock()
+            .expect("terminal abort reason")
+            .clone()
+    }
+
+    fn abort(&self, reason: TerminalError) {
+        {
+            let mut stored = self.state.reason.lock().expect("terminal abort reason");
+            if stored.is_none() {
+                *stored = Some(reason);
+            }
+        }
+        self.state.token.cancel();
+    }
+}
+
 /// Fully identified request handed from the registry to a backend.
+///
+/// The fields are flattened exactly as in the source backend contract; `type`
+/// uses Rust's raw-identifier spelling because it is a keyword.
 pub struct SpawnSpec {
-    pub id: SessionId,
+    /// Registry-minted session identity.
+    pub session_id: SessionId,
+    /// Exact live owner for authority-aware backend setup.
     pub owner: OwnerId,
-    pub request: SpawnRequest,
+    /// Registered backend type selected by the caller.
+    pub r#type: String,
+    /// Optional owner-local display name.
+    pub name: Option<String>,
+    /// Optional initial working directory interpreted by the backend.
+    pub cwd: Option<PathBuf>,
+    /// Combined caller/registry cancellation signal, including the first abort reason.
+    pub signal: TerminalAbortSignal,
 }
 
 /// Input for one line-oriented terminal interaction.
@@ -342,6 +469,27 @@ pub struct ReadResult {
     pub line_end: usize,
     /// Whether older retained output or the requested result exceeded a bound.
     pub truncated: bool,
+}
+
+/// Result of delivering a signal to a verified foreground process group.
+///
+/// In the service and backend traits an `Ok` result is the `delivered: true`
+/// proof, so the fallible Rust methods return only the target process-group id.
+/// This value is the exact wire/state representation for integration layers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct TerminalSignalResult {
+    pub delivered: bool,
+    pub target_pgid: u32,
+}
+
+impl TerminalSignalResult {
+    pub fn delivered(target_pgid: u32) -> Self {
+        Self {
+            delivered: true,
+            target_pgid,
+        }
+    }
 }
 
 /// Owner-visible summary of one published PTY session.
@@ -420,6 +568,8 @@ pub trait Backend: Send + Sync {
 }
 
 // Source-compatible names for integration surfaces that mirror TypeScript.
+pub type TerminalErrorCode = &'static str;
+pub type TerminalSessionIdValue = SessionId;
 pub type TerminalSpawnRequest = SpawnRequest;
 pub type TerminalBackendSpawnSpec = SpawnSpec;
 pub type TerminalSendRequest = SendRequest;
