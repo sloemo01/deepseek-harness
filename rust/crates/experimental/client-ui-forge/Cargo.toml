@@ -7,3 +7,10 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-ui-prelude = { path = "../../ui-prelude" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+regex = "1"
+sha2 = "0.10"
+hex = "0.4"
+chrono = { workspace = true }
