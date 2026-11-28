@@ -1,0 +1,145 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/session-controller/src/index.ts",
+      "lines": 626,
+      "bytes": 27007,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/api/settings-controller/src/index.ts",
+      "lines": 271,
+      "bytes": 11130,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-agent-preset/src/client/index.ts",
+      "lines": 292,
+      "bytes": 14155,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-agent-preset/src/index.ts",
+      "lines": 10,
+      "bytes": 381,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-plugin-manager/src/client/PluginsSettingsLink.tsx",
+      "lines": 29,
+      "bytes": 1236,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-plugin-manager/src/client/index.ts",
+      "lines": 193,
+      "bytes": 9687,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-models/src/client/ModelsSection.tsx",
+      "lines": 760,
+      "bytes": 35123,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-models/src/client/index.ts",
+      "lines": 168,
+      "bytes": 7652,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
+      "lines": 2670,
+      "bytes": 134095,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings/src/index.ts",
+      "lines": 26,
+      "bytes": 929,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "SessionControllerInternals",
+    "SettingsControllerInternals",
+    "SettingsConflict",
+    "PluginsSettingsLinkInjected",
+    "ModelsSectionInjected",
+    "ProviderIdentity",
+    "EditorTarget",
+    "AddableRow",
+    "CatalogDraft",
+    "ProviderEditorRenderProps",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ResolvedConfig",
+    "PluginsSettingsLinkProps",
+    "AddMode",
+    "ModelsChildSlots",
+    "ModelsRenderSlot",
+    "ModelsSectionProps",
+    "ModelsSectionFace",
+    "RefusalCode",
+    "PageContext",
+    "RenderSlotCall"
+  ],
+  "classes": [
+    "SessionController",
+    "SettingsController"
+  ],
+  "functions": [
+    "isAborted",
+    "namespaceView",
+    "messageOf",
+    "settingsConflictOf",
+    "rejected",
+    "apply",
+    "apply",
+    "PluginsSettingsLink",
+    "apply",
+    "renderProviderEditor",
+    "removeProviderProfile",
+    "needsSetup",
+    "keyConfiguredOf",
+    "targetOf",
+    "providerTargetLabel",
+    "providerCopy",
+    "ModelsSection",
+    "Loaded",
+    "refreshIfLoaded",
+    "apply",
+    "t",
+    "openaiCopy",
+    "deepSeekCopy",
+    "expandRow",
+    "capacityInputs",
+    "wireNamespaces",
+    "remoteOk",
+    "REFUSALS_'credential/rejected'",
+    "REFUSALS_'gateway/internal'",
+    "REFUSALS_'settings/conflict'",
+    "REFUSALS_'settings/rejected'",
+    "remoteFail",
+    "scriptedFace",
+    "ctxWith",
+    "operationsWith",
+    "piAiNamespaceWith",
+    "renderPiAiEditor",
+    "authHelpText",
+    "stubRenderSlot",
+    "cardSeatCalls",
+    "mountFace",
+    "mountSection",
+    "mountFirstRun",
+    "mountDeepSeekCard",
+    "apply"
+  ],
+  "jsxRoots": 28,
+  "typeConversionNotes": 40
+}

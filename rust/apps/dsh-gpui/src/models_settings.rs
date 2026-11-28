@@ -33,9 +33,8 @@ use dsh_ui_prelude::gpui::{
 };
 use dsh_ui_prelude::serde_json::{Map, Value, json};
 use dsh_ui_prelude::{ActiveTheme, div, icon, metrics::radius, px};
-use futures::channel::oneshot;
 
-use crate::{HostBridge, RpcFailure, host_rpc_full};
+use crate::{HostBridge, HostRpcError};
 
 const PI_AI: &str = "llm-pi-ai";
 const DEEPSEEK: &str = "llm-deepseek";
@@ -48,23 +47,8 @@ struct NativeHost {
 }
 
 impl NativeHost {
-    async fn rpc(&self, method: &'static str, args: Vec<Value>) -> Result<Value, RpcFailure> {
-        let Some(backend) = self.bridge.backend.clone() else {
-            return Err(RpcFailure::new(
-                "gateway/internal",
-                "desktop backend is unavailable",
-            ));
-        };
-        let (send, receive) = oneshot::channel();
-        self.bridge.runtime.spawn(async move {
-            let _ = send.send(host_rpc_full(&backend, method, args).await);
-        });
-        receive.await.unwrap_or_else(|_| {
-            Err(RpcFailure::new(
-                "gateway/internal",
-                format!("Host task for {method} was dropped"),
-            ))
-        })
+    async fn rpc(&self, method: &'static str, args: Vec<Value>) -> Result<Value, HostRpcError> {
+        self.bridge.rpc_local(method, args).await
     }
 }
 
@@ -2531,8 +2515,13 @@ impl Render for NativeModelsSection {
             body = body.child(error_text(error.clone(), cx));
         }
 
+        // Render copies stay bounded no matter how large the joined provider
+        // catalog is: rows past the budget are retained only in the redacted
+        // Host projection, never as per-frame GPUI elements.
+        const PROVIDER_ROW_BUDGET: usize = 64;
+        let configured_total = configured.len();
         let mut list = div().flex().flex_col().gap(px(10.)).w_full();
-        for row in configured {
+        for row in configured.into_iter().take(PROVIDER_ROW_BUDGET) {
             let target = target_of(&row);
             let namespace = self.state.namespaces.get(&target.settings_ns).cloned();
             let is_setup = needs_setup(&row, any_usable)
@@ -2660,6 +2649,15 @@ impl Render for NativeModelsSection {
                 card = card.child(self.editor.clone().expect("checked"));
             }
             list = list.child(card);
+        }
+        if configured_total > PROVIDER_ROW_BUDGET {
+            list = list.child(hint(
+                format!(
+                    "+{} more providers retained only on the Host",
+                    configured_total - PROVIDER_ROW_BUDGET
+                ),
+                cx,
+            ));
         }
         body = body.child(list);
 
