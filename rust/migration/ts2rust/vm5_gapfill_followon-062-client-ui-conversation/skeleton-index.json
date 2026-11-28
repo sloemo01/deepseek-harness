@@ -1,0 +1,50 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-conversation/src/client/conversation/location-index.ts",
+      "lines": 656,
+      "bytes": 25657
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/input/facade.ts",
+      "lines": 981,
+      "bytes": 42537
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/skeleton/InputBar.tsx",
+      "lines": 607,
+      "bytes": 31808
+    }
+  ],
+  "interfaces": [
+    "OwnedLocationData",
+    "ConversationLocationDataChange",
+    "Coordinates",
+    "StepDraft",
+    "TurnDraft",
+    "PopupDismissFace",
+    "SessionInputDeps",
+    "LoadedPrompt"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "InputBarProps"
+  ],
+  "functions": [
+    "payloadCoordinates",
+    "sameReferences",
+    "sameStep",
+    "sameTurn",
+    "sameLocation",
+    "stepDataKey",
+    "requireStep",
+    "guardOf",
+    "frozen",
+    "sameSummary",
+    "projectionContentChanged",
+    "errorText",
+    "loadedPrompts"
+  ],
+  "jsxRoots": 1
+}
