@@ -3535,7 +3535,14 @@ dependencies = [
 name = "dsh-extensions-cordis-client-runner"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "dsh-extensions-tool-cordis",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -3574,7 +3581,12 @@ dependencies = [
 name = "dsh-extensions-tool-cordis"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
