@@ -8,8 +8,10 @@ use crate::units::u078b::instant::{
 
 /// Latest admitted occurrence and the first future occurrence, if one exists.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RecurrenceOccurrence {
     pub occurrence_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub next_scheduled_at: Option<String>,
 }
 
@@ -62,7 +64,8 @@ impl std::fmt::Display for RecurrenceInputError {
 impl std::error::Error for RecurrenceInputError {}
 
 /// A parsed recurrence or its validation refusal.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RecurrenceResult<T> {
     Accepted {
         rule: T,
@@ -70,6 +73,7 @@ pub enum RecurrenceResult<T> {
     Rejected {
         reason: RecurrenceRejection,
         detail: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
         cause: Option<String>,
     },
 }

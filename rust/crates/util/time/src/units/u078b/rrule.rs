@@ -22,6 +22,8 @@ const MAX_RRULE_COUNT: i64 = 1_000;
 const MAX_PERIOD_CANDIDATES: i64 = 10_080;
 const MAX_SET_POSITIONS: usize = 31;
 const MIN_RRULE_YEAR: i32 = 100;
+const MAX_RRULE_DAY: i64 = 2_932_896;
+const LAST_RRULE_WALL_MS: i64 = 253_402_300_799_000;
 const WEEKDAY_NAMES: [&str; 7] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -673,20 +675,40 @@ fn yearday_matches(day: Date, values: &[i32]) -> bool {
     })
 }
 
-fn iso_week_number(day: Date) -> (i32, i32) {
-    // ISO week-numbering year and week. WKST variants are still validated, while
-    // week arithmetic follows the RFC/rrule-package ISO behavior used by consumers.
-    let iso = i32::from(day.iso_weekday());
-    let thursday = day.add_days(i64::from(4 - iso));
-    let year = thursday.year;
-    let jan1 = Date::new(year, 1, 1).expect("valid year");
-    let week = ((thursday.days() - jan1.days()) / 7 + 1) as i32;
-    (year, week)
+fn week_start_day(day: Date, week_start: i32) -> i64 {
+    let weekday = i32::from(day.iso_weekday()) - 1;
+    day.days() - i64::from((weekday - week_start).rem_euclid(7))
 }
 
-fn weekno_matches(day: Date, values: &[i32]) -> bool {
-    let (year, week) = iso_week_number(day);
-    let year_len_weeks = iso_week_number(Date::new(year, 12, 28).expect("valid date")).1;
+fn week_number_with_start(day: Date, week_start: i32) -> (i32, i32) {
+    // RFC 5545 week numbers use the WKST-oriented week that contains January 4.
+    let jan4 = Date::new(day.year, 1, 4).expect("January 4 exists");
+    let week_one = week_start_day(jan4, week_start);
+    let current = week_start_day(day, week_start);
+    let week = ((current - week_one) / 7 + 1) as i32;
+    (day.year, week)
+}
+
+fn weeks_in_year(year: i32, week_start: i32) -> i32 {
+    let jan4 = Date::new(year, 1, 4).expect("January 4 exists");
+    let week_one = week_start_day(jan4, week_start);
+    let next_jan4 = Date::new(year + 1, 1, 4).expect("January 4 exists");
+    let next_week_one = week_start_day(next_jan4, week_start);
+    ((next_week_one - week_one) / 7) as i32
+}
+
+fn weekno_matches(day: Date, values: &[i32], week_start: i32) -> bool {
+    let (year, raw_week) = week_number_with_start(day, week_start);
+    let current_year_weeks = weeks_in_year(year, week_start);
+    let (week_year, week) = if raw_week < 1 {
+        let previous = year - 1;
+        (previous, weeks_in_year(previous, week_start) + raw_week)
+    } else if raw_week > current_year_weeks {
+        (year + 1, raw_week - current_year_weeks)
+    } else {
+        (year, raw_week)
+    };
+    let year_len_weeks = weeks_in_year(week_year, week_start);
     values.iter().any(|value| {
         if *value > 0 {
             week == *value
@@ -728,29 +750,70 @@ fn period_candidates(prepared: &PreparedRRule, period_index: i64) -> Vec<i64> {
     let mut dates: Vec<Date> = Vec::new();
     match values.frequency {
         Frequency::Minutely => {
-            return vec![
-                prepared
-                    .start_wall
-                    .saturating_add(period_index.saturating_mul(interval).saturating_mul(60_000)),
-            ];
+            let Some(step) = period_index
+                .checked_mul(interval)
+                .and_then(|value| value.checked_mul(60_000))
+            else {
+                return Vec::new();
+            };
+            let Some(wall) = prepared.start_wall.checked_add(step) else {
+                return Vec::new();
+            };
+            return if wall <= LAST_RRULE_WALL_MS {
+                vec![wall]
+            } else {
+                Vec::new()
+            };
         }
         Frequency::Hourly => {
-            return vec![
-                prepared.start_wall.saturating_add(
-                    period_index
-                        .saturating_mul(interval)
-                        .saturating_mul(3_600_000),
-                ),
-            ];
+            let Some(step) = period_index
+                .checked_mul(interval)
+                .and_then(|value| value.checked_mul(3_600_000))
+            else {
+                return Vec::new();
+            };
+            let Some(wall) = prepared.start_wall.checked_add(step) else {
+                return Vec::new();
+            };
+            return if wall <= LAST_RRULE_WALL_MS {
+                vec![wall]
+            } else {
+                Vec::new()
+            };
         }
         Frequency::Daily => {
-            dates.push(start.date.add_days(period_index * interval));
+            let Some(offset) = period_index.checked_mul(interval) else {
+                return Vec::new();
+            };
+            let day = start.date.days().saturating_add(offset);
+            if day > MAX_RRULE_DAY {
+                return Vec::new();
+            }
+            let date = Date::from_days(day);
+            if values.byday.as_ref().is_none_or(|selectors| {
+                selectors.iter().any(|selector| {
+                    selector.ordinal.is_none()
+                        && i32::from(date.iso_weekday()) - 1 == selector.weekday
+                })
+            }) {
+                dates.push(date);
+            }
         }
         Frequency::Weekly => {
             let weekday = i32::from(start.date.iso_weekday()) - 1;
             let week_start_delta = (weekday - values.week_start).rem_euclid(7);
             let first_week = start.date.add_days(-i64::from(week_start_delta));
-            let week = first_week.add_days(period_index * interval * 7);
+            let Some(offset) = period_index
+                .checked_mul(interval)
+                .and_then(|value| value.checked_mul(7))
+            else {
+                return Vec::new();
+            };
+            let week_day = first_week.days().saturating_add(offset);
+            if week_day > MAX_RRULE_DAY {
+                return Vec::new();
+            }
+            let week = Date::from_days(week_day);
             let selectors = values.byday.clone().unwrap_or_else(|| {
                 vec![ByDay {
                     ordinal: None,
@@ -766,9 +829,12 @@ fn period_candidates(prepared: &PreparedRRule, period_index: i64) -> Vec<i64> {
             }
         }
         Frequency::Monthly => {
-            let absolute = i64::from(start.date.year) * 12
-                + i64::from(start.date.month - 1)
-                + period_index * interval;
+            let absolute = i128::from(start.date.year) * 12
+                + i128::from(start.date.month - 1)
+                + i128::from(period_index) * i128::from(interval);
+            if absolute.div_euclid(12) > 9_999 {
+                return Vec::new();
+            }
             let year = absolute.div_euclid(12) as i32;
             let month = absolute.rem_euclid(12) as u8 + 1;
             let days = month_days(year, month);
@@ -810,7 +876,7 @@ fn period_candidates(prepared: &PreparedRRule, period_index: i64) -> Vec<i64> {
                 all_days.retain(|day| yearday_matches(*day, yeardays));
             }
             if let Some(weeknos) = &values.byweekno {
-                all_days.retain(|day| weekno_matches(*day, weeknos));
+                all_days.retain(|day| weekno_matches(*day, weeknos, values.week_start));
             }
             if let Some(monthdays) = &values.bymonthday {
                 all_days.retain(|day| monthday_matches(*day, monthdays));
@@ -942,6 +1008,47 @@ fn occurrence_stream_window(prepared: &PreparedRRule, decision: i64) -> (Option<
     (latest, next)
 }
 
+fn latest_occurrence_backward(
+    prepared: &PreparedRRule,
+    decision: i64,
+    zone_data: &tz::ZoneData,
+) -> Option<i64> {
+    let limit = prepared.values.until.unwrap_or(MAX_FOUR_DIGIT_YEAR_MS);
+    let mut period_index =
+        period_index_containing(prepared, wall_of_with_data(decision, zone_data)).saturating_add(1);
+    let max_periods = match prepared.values.frequency {
+        Frequency::Minutely => 4_000_i64,
+        Frequency::Hourly => 10_000,
+        Frequency::Daily => 200_000,
+        Frequency::Weekly => 50_000,
+        Frequency::Monthly => 120_000,
+        Frequency::Yearly => 10_000,
+    };
+    for _ in 0..max_periods {
+        let candidates = period_candidates(prepared, period_index);
+        let mut best = None;
+        for wall in candidates {
+            if wall < prepared.start_wall {
+                continue;
+            }
+            let Some(instant) = zone_data.resolve_local(local_from_wall(wall)) else {
+                continue;
+            };
+            if instant <= decision && instant <= limit {
+                best = Some(best.map_or(instant, |old: i64| old.max(instant)));
+            }
+        }
+        if best.is_some() {
+            return best;
+        }
+        if period_index == 0 {
+            break;
+        }
+        period_index -= 1;
+    }
+    None
+}
+
 fn next_occurrence(prepared: &PreparedRRule, after: i64) -> Option<String> {
     let (_, next) = occurrence_stream_window(prepared, after);
     next.and_then(format_utc_instant)
@@ -1022,7 +1129,16 @@ impl RRule {
         accepted_at: f64,
     ) -> Result<RecurrenceOccurrence, String> {
         let saved_target = recurrence_decision(scheduled_at, accepted_at)?;
-        let (latest, next) = occurrence_stream_window(&self.prepared, accepted_at as i64);
+        let accepted = accepted_at as i64;
+        let zone_data = tz::zone_data(&self.prepared.time_zone);
+        let latest = if self.prepared.values.count.is_some() {
+            occurrence_stream_window(&self.prepared, accepted).0
+        } else {
+            zone_data
+                .as_ref()
+                .and_then(|data| latest_occurrence_backward(&self.prepared, accepted, data))
+        };
+        let (_, next) = occurrence_stream_window(&self.prepared, accepted);
         let occurrence_epoch = latest.unwrap_or(saved_target).max(saved_target);
         let occurrence_at = format_utc_instant(occurrence_epoch)
             .ok_or_else(|| "resolved RRULE occurrence is not representable".to_owned())?;

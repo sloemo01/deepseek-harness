@@ -243,6 +243,184 @@ mod tests {
     }
 
     #[test]
+    fn rrule_resolve_finds_sparse_latest_and_future() {
+        let rule = rrule("DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY");
+        let resolved = rule
+            .resolve(
+                "2026-09-16T01:00:00.000Z",
+                epoch("2026-12-01T00:00:00.000Z"),
+            )
+            .unwrap();
+        assert_eq!(resolved.occurrence_at, "2026-09-16T01:00:00.000Z");
+        assert_eq!(
+            resolved.next_scheduled_at.as_deref(),
+            Some("2027-09-16T01:00:00.000Z")
+        );
+    }
+
+    #[test]
+    fn rrule_gap_does_not_count_missing_wall_time() {
+        let rule = rrule("DTSTART;TZID=America/New_York:20260307T023000\nRRULE:FREQ=DAILY;COUNT=3");
+        let resolved = rule
+            .resolve(
+                "2026-03-07T07:30:00.000Z",
+                epoch("2026-03-08T12:00:00.000Z"),
+            )
+            .unwrap();
+        assert_eq!(resolved.occurrence_at, "2026-03-07T07:30:00.000Z");
+        assert_eq!(
+            resolved.next_scheduled_at.as_deref(),
+            Some("2026-03-09T06:30:00.000Z")
+        );
+    }
+
+    #[test]
+    fn rrule_largest_interval_has_only_dtstart_in_range() {
+        for frequency in ["MINUTELY", "HOURLY", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"] {
+            let rule = rrule(&format!(
+                "DTSTART:20260916T010000Z\nRRULE:FREQ={frequency};INTERVAL=9007199254740991"
+            ));
+            assert_eq!(
+                rule.next(epoch("2026-09-16T00:00:00.000Z"))
+                    .unwrap()
+                    .as_deref(),
+                Some("2026-09-16T01:00:00.000Z"),
+                "{frequency}"
+            );
+            assert_eq!(
+                rule.next(epoch("2026-09-16T01:00:00.000Z")).unwrap(),
+                None,
+                "{frequency}"
+            );
+        }
+    }
+
+    #[test]
+    fn instant_profiles_match_oracle_rejections() {
+        for value in [
+            "2026-03-08T02:30:00Z",
+            "2026-03-08T02:30:00.000+00:00",
+            "2026-03-08T02:30:00.00Z",
+            "0000-01-01T00:00:00.000Z",
+            "2026-3-08T02:30:00.000Z",
+        ] {
+            assert_eq!(
+                four_digit_year_epoch(value),
+                InstantResult::Rejected {
+                    reason: InstantRejection::NotRfc3339
+                },
+                "{value}"
+            );
+        }
+        assert_eq!(
+            four_digit_year_epoch("2026-02-30T02:30:00.000Z"),
+            InstantResult::Rejected {
+                reason: InstantRejection::NotACalendarDate
+            }
+        );
+        assert_eq!(
+            parse_offset_instant("2026-03-08T02:30:00-00:00"),
+            InstantResult::Rejected {
+                reason: InstantRejection::InvalidNumericOffset
+            }
+        );
+        assert_eq!(
+            format_four_digit_year_instant(MIN_FOUR_DIGIT_YEAR_MS as f64).as_deref(),
+            Some("0001-01-01T00:00:00.000Z")
+        );
+        assert_eq!(
+            format_four_digit_year_instant(MAX_FOUR_DIGIT_YEAR_MS as f64).as_deref(),
+            Some("9999-12-31T23:59:59.999Z")
+        );
+    }
+
+    #[test]
+    fn canonical_zone_aliases_match_tzdata() {
+        assert_eq!(
+            canonical_client_time_zone("US/Eastern").as_deref(),
+            Some("America/New_York")
+        );
+        assert_eq!(canonical_client_time_zone("UTC").as_deref(), Some("UTC"));
+        assert_eq!(canonical_client_time_zone("Not/A_Real_Zone"), None);
+        assert_eq!(canonical_client_time_zone("Asia"), None);
+    }
+
+    #[test]
+    fn rrule_validation_messages_match_oracle() {
+        let vectors = [
+            (
+                "RRULE:FREQ=DAILY",
+                "rrule must contain one DTSTART line followed by one RRULE line.",
+            ),
+            (
+                "DTSTART:20260916T010000\nRRULE:FREQ=DAILY",
+                "DTSTART must use UTC with Z or a local date-time with an explicit TZID.",
+            ),
+            (
+                "DTSTART:00991231T000000Z\nRRULE:FREQ=DAILY",
+                "DTSTART must be a real calendar date and time in years 0100 through 9999.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY;FREQ=WEEKLY",
+                "RRULE fields must be non-empty and unique.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:freq=daily",
+                "RRULE supports only FREQ, INTERVAL, COUNT, UNTIL, WKST, BYSECOND, BYMINUTE, BYHOUR, BYDAY, BYMONTHDAY, BYYEARDAY, BYWEEKNO, BYMONTH, BYSETPOS.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:INTERVAL=2",
+                "RRULE must contain FREQ.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY;INTERVAL=0",
+                "INTERVAL must be a positive safe integer.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY;COUNT=1001",
+                "COUNT must be an integer from 1 to 1000; use UNTIL for a longer finite recurrence.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY;UNTIL=20260917T010000",
+                "UNTIL must be an absolute UTC date-time ending in Z.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY;BYSECOND=-1",
+                "BYSECOND values must be integers from 0 to 59.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY;BYHOUR=12,12",
+                "BYHOUR values must be unique.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=MONTHLY;BYWEEKNO=1",
+                "BYWEEKNO requires FREQ=YEARLY.",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=SECONDLY;INTERVAL=300",
+                "FREQ=SECONDLY is not supported; occurrences must be at least 60 seconds apart.",
+            ),
+        ];
+        for (input, detail) in vectors {
+            let RecurrenceResult::Rejected {
+                reason,
+                detail: actual,
+                ..
+            } = RRule::parse(input)
+            else {
+                panic!("accepted invalid fixture {input}")
+            };
+            let expected_reason = if input.contains("SECONDLY") {
+                RecurrenceRejection::Density
+            } else {
+                RecurrenceRejection::Syntax
+            };
+            assert_eq!(reason, expected_reason, "{input}");
+            assert_eq!(actual, detail, "{input}");
+        }
+    }
+
+    #[test]
     fn cron_canonicalizes_oracle_field_vectors() {
         let vectors = [
             ("30,10,20 * * * *", "10-30/10 * * * *"),

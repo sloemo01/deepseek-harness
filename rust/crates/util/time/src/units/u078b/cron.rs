@@ -66,6 +66,7 @@ struct ParsedCronField {
 
 /// Parsed five-field cron rule: canonical text plus every field's matched values.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CronFields {
     pub expression: String,
     pub minutes: Vec<i32>,

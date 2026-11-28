@@ -70,7 +70,8 @@ pub enum TimeZoneRejection {
 }
 
 /// Result of parsing one RFC 3339 instant.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum InstantResult {
     Accepted { epoch: i64 },
     Rejected { reason: InstantRejection },
@@ -90,20 +91,23 @@ impl InstantResult {
 }
 
 /// Result of parsing local calendar fields.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LocalCalendarResult {
     Accepted { time: LocalCalendarTime },
     Rejected { reason: LocalCalendarRejection },
 }
 
 /// Result of resolving one raw IANA zone selector.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum TimeZoneResult {
     Accepted {
         time_zone: String,
     },
     Rejected {
         reason: TimeZoneRejection,
+        #[serde(skip_serializing_if = "Option::is_none")]
         cause: Option<String>,
     },
 }
@@ -205,7 +209,7 @@ pub fn parse_offset_instant(value: &str) -> InstantResult {
     let zone_pos = if value.ends_with('Z') {
         value.len() - 1
     } else {
-        if value.len() < 26 {
+        if value.len() < 25 {
             return rejected(InstantRejection::NotRfc3339);
         }
         let pos = value.len() - 6;
@@ -258,21 +262,35 @@ fn safe_integral(epoch: f64) -> bool {
 
 /// Validate canonical `YYYY-MM-DDTHH:mm:ss.sssZ` spelling and calendar reality.
 pub fn four_digit_year_epoch(value: &str) -> InstantResult {
-    if value.len() != 24 || !value.ends_with('Z') || value.as_bytes().get(19) != Some(&b'.') {
+    let profile = value.len() == 24
+        && value.ends_with('Z')
+        && value.as_bytes().get(4) == Some(&b'-')
+        && value.as_bytes().get(7) == Some(&b'-')
+        && value.as_bytes().get(10) == Some(&b'T')
+        && value.as_bytes().get(13) == Some(&b':')
+        && value.as_bytes().get(16) == Some(&b':')
+        && value.as_bytes().get(19) == Some(&b'.')
+        && value.bytes().enumerate().all(|(index, byte)| {
+            if matches!(index, 4 | 7 | 10 | 13 | 16 | 19 | 23) {
+                true
+            } else {
+                byte.is_ascii_digit()
+            }
+        })
+        && digits(value, 0..4).is_some_and(|year| year != 0)
+        && digits(value, 5..7).is_some_and(|month| (1..=12).contains(&month))
+        && digits(value, 8..10).is_some_and(|day| (1..=31).contains(&day))
+        && digits(value, 11..13).is_some_and(|hour| hour <= 23)
+        && digits(value, 14..16).is_some_and(|minute| minute <= 59)
+        && digits(value, 17..19).is_some_and(|second| second <= 59);
+    if !profile {
         return InstantResult::Rejected {
             reason: InstantRejection::NotRfc3339,
         };
     }
     let parsed = parse_offset_instant(value);
     let InstantResult::Accepted { epoch } = parsed else {
-        return match parsed {
-            InstantResult::Rejected {
-                reason: InstantRejection::OutOfRange,
-            } => InstantResult::Rejected {
-                reason: InstantRejection::NotRfc3339,
-            },
-            other => other,
-        };
+        return parsed;
     };
     if calendar::format_utc_instant(epoch).as_deref() != Some(value) {
         return InstantResult::Rejected {
