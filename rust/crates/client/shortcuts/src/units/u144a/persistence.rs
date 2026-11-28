@@ -9,7 +9,7 @@ use serde_json;
 
 use super::binding::{ShortcutCommandId, ShortcutPlatform, ShortcutRuntime};
 use super::configuration::{
-    BindingIssue, ShortcutDefinition, ShortcutDocument, ShortcutEdit, DocumentReadError,
+    BindingIssue, DocumentReadError, ShortcutDefinition, ShortcutDocument, ShortcutEdit,
     edit_shortcut_document, effective_shortcuts, parse_shortcut_document,
 };
 
@@ -138,11 +138,18 @@ impl ShortcutPersistence {
 
     /// Stop accepting edits or publishing late completions.
     pub fn dispose(&self) {
-        self.state.lock().expect("shortcut persistence poisoned").active = false;
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .active = false;
     }
 
     pub fn snapshot(&self) -> ShortcutConfigSnapshot {
-        self.state.lock().expect("shortcut persistence poisoned").snapshot.clone()
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .snapshot
+            .clone()
     }
 
     /// Read the current file; failures retain the last accepted document and disable ordinary writes.
@@ -159,7 +166,11 @@ impl ShortcutPersistence {
         }
         let (snapshot, definitions, active) = {
             let state = self.state.lock().expect("shortcut persistence poisoned");
-            (state.snapshot.clone(), state.definitions.clone(), state.active)
+            (
+                state.snapshot.clone(),
+                state.definitions.clone(),
+                state.active,
+            )
         };
         let result = |status| ShortcutSaveResult {
             status,
@@ -179,20 +190,24 @@ impl ShortcutPersistence {
         let definitions = definitions.expect("checked above");
         match &edit {
             ShortcutEdit::Set { id, .. } | ShortcutEdit::Reset { id }
-                if !definitions.iter().any(|row| row.id == *id && row.fixed.is_none()) =>
+                if !definitions
+                    .iter()
+                    .any(|row| row.id == *id && row.fixed.is_none()) =>
             {
                 return result(ShortcutSaveStatus::NotReady);
             }
             _ => {}
         }
-        let document = edit_shortcut_document(&snapshot.document, &edit, self.runtime, self.platform);
+        let document =
+            edit_shortcut_document(&snapshot.document, &edit, self.runtime, self.platform);
         let rows = effective_shortcuts(&definitions, &document, self.runtime, self.platform);
         let invalid = rows.iter().find(|row| {
             (matches!(edit, ShortcutEdit::ResetAll) || row.id == edit_id(&edit))
                 && (row.issue.is_some() || !row.conflicts.is_empty())
         });
         let displaced = if let ShortcutEdit::Set { id, .. } = &edit {
-            rows.iter().find(|row| row.conflicts.iter().any(|conflict| conflict == id))
+            rows.iter()
+                .find(|row| row.conflicts.iter().any(|conflict| conflict == id))
         } else {
             None
         };
@@ -229,7 +244,12 @@ impl ShortcutPersistence {
             Self::accept_locked(&mut state, next)
         };
         self.publish_if_active(snapshot.clone());
-        ShortcutSaveResult { status: ShortcutSaveStatus::Saved, snapshot, issue: None, conflicts: Vec::new() }
+        ShortcutSaveResult {
+            status: ShortcutSaveStatus::Saved,
+            snapshot,
+            issue: None,
+            conflicts: Vec::new(),
+        }
     }
 
     async fn read(&self) -> ShortcutConfigSnapshot {
@@ -251,7 +271,9 @@ impl ShortcutPersistence {
                     }
                 }
                 Ok(raw) => {
-                    if state.raw.as_ref() == Some(&raw) && state.snapshot.error != Some(ShortcutConfigError::Read) {
+                    if state.raw.as_ref() == Some(&raw)
+                        && state.snapshot.error != Some(ShortcutConfigError::Read)
+                    {
                         state.snapshot.clone()
                     } else {
                         state.raw = Some(raw.clone());
@@ -286,7 +308,10 @@ impl ShortcutPersistence {
         snapshot
     }
 
-    fn accept_locked(state: &mut PersistenceState, mut snapshot: ShortcutConfigSnapshot) -> ShortcutConfigSnapshot {
+    fn accept_locked(
+        state: &mut PersistenceState,
+        mut snapshot: ShortcutConfigSnapshot,
+    ) -> ShortcutConfigSnapshot {
         snapshot.sequence = state.snapshot.sequence.saturating_add(1);
         snapshot.revision = uuid::Uuid::new_v4().to_string();
         state.snapshot = snapshot.clone();
@@ -294,9 +319,14 @@ impl ShortcutPersistence {
     }
 
     fn publish_if_active(&self, snapshot: ShortcutConfigSnapshot) {
-        let active = self.state.lock().expect("shortcut persistence poisoned").active;
+        let active = self
+            .state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .active;
         if active {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (self.publish)(snapshot)));
+            let result =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (self.publish)(snapshot)));
             if result.is_err() {
                 dsh_ui_prelude::tracing::error!("Shortcut configuration subscriber failed");
             }

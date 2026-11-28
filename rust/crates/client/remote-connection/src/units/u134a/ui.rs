@@ -4,17 +4,22 @@ use std::sync::Arc;
 
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing,
-    gpui::{self, Context, FocusHandle, Render, Window, div, px, prelude::*},
+    gpui::{self, Context, FocusHandle, Render, Window, div, prelude::*, px},
     icon,
 };
 
-use super::types::{PairingDecision, PendingPairingRequest, RemoteConnectionStatus, RemoteLoginState, RemoteLoginTicket};
+use super::types::{
+    PairingDecision, PendingPairingRequest, RemoteConnectionStatus, RemoteLoginState,
+    RemoteLoginTicket,
+};
 
 pub fn t(key: &str) -> &'static str {
     match key {
         "title" => "Remote connection",
         "addressTitle" => "Access address",
-        "addressDescription" => "Other devices can sign in to this Harness through the address below.",
+        "addressDescription" => {
+            "Other devices can sign in to this Harness through the address below."
+        }
         "qrTitle" => "QR code sign-in",
         "generate" => "Generate",
         "regenerate" => "Regenerate",
@@ -22,7 +27,9 @@ pub fn t(key: &str) -> &'static str {
         "copyLink" => "Copy link",
         "retry" => "Retry",
         "pairing.title" => "Pairing requests",
-        "pairing.description" => "Compare the code shown on the requesting device before approving access.",
+        "pairing.description" => {
+            "Compare the code shown on the requesting device before approving access."
+        }
         "pairing.permission" => "Only approve a request you started yourself.",
         "pairing.code" => "Code",
         "pairing.sourceIp" => "Source IP",
@@ -57,7 +64,15 @@ pub struct RemoteConnectionViewState {
 
 impl Default for RemoteConnectionViewState {
     fn default() -> Self {
-        Self { deployment: None, ticket: None, phase: RemoteLoginState::None, remaining_seconds: 0, error: None, pairing_requests: Vec::new(), pairing_busy: false }
+        Self {
+            deployment: None,
+            ticket: None,
+            phase: RemoteLoginState::None,
+            remaining_seconds: 0,
+            error: None,
+            pairing_requests: Vec::new(),
+            pairing_busy: false,
+        }
     }
 }
 
@@ -76,11 +91,25 @@ pub struct RemoteConnectionSection {
 }
 
 impl RemoteConnectionSection {
-    pub fn new(state: RemoteConnectionViewState, actions: Arc<dyn RemoteConnectionActions>, cx: &mut Context<Self>) -> Self {
-        Self { state, actions, focus: cx.focus_handle() }
+    pub fn new(
+        state: RemoteConnectionViewState,
+        actions: Arc<dyn RemoteConnectionActions>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self {
+            state,
+            actions,
+            focus: cx.focus_handle(),
+        }
     }
 
-    fn button(&self, label: &'static str, primary: bool, cx: &mut Context<Self>, action: impl Fn(&mut Self, &mut Context<Self>) + 'static) -> impl gpui::IntoElement {
+    fn button(
+        &self,
+        label: &'static str,
+        primary: bool,
+        cx: &mut Context<Self>,
+        action: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+    ) -> impl gpui::IntoElement {
         let palette = cx.theme().palette;
         div()
             .id(gpui::SharedString::from(format!("remote-button-{label}")))
@@ -95,9 +124,25 @@ impl RemoteConnectionSection {
             .text_size(px(13.0))
             .line_height(px(20.0))
             .cursor_pointer()
-            .when(primary, |style| style.bg(palette.alias_state_business_primary).text_color(palette.alias_label_on_color))
-            .when(!primary, |style| style.bg(palette.alias_bg_module_platform).text_color(palette.alias_label_primary).border(px(0.5)).border_color(palette.alias_border_l2))
-            .hover(|style| style.bg(if primary { palette.alias_state_business_primary } else { palette.alias_interactive_bg_hover }))
+            .when(primary, |style| {
+                style
+                    .bg(palette.alias_state_business_primary)
+                    .text_color(palette.alias_label_on_color)
+            })
+            .when(!primary, |style| {
+                style
+                    .bg(palette.alias_bg_module_platform)
+                    .text_color(palette.alias_label_primary)
+                    .border(px(0.5))
+                    .border_color(palette.alias_border_l2)
+            })
+            .hover(|style| {
+                style.bg(if primary {
+                    palette.alias_state_business_primary
+                } else {
+                    palette.alias_interactive_bg_hover
+                })
+            })
             .on_click(cx.listener(move |this, _, _, cx| action(this, cx)))
             .child(label)
     }
@@ -112,8 +157,19 @@ impl RemoteConnectionSection {
             .border(px(0.5))
             .border_color(palette.alias_state_warn_primary)
             .bg(palette.alias_state_warn_tertiary)
-            .child(icon("warning-outline").size(16.0).color(palette.alias_state_warn_primary))
-            .child(div().flex_1().text_size(px(13.0)).line_height(px(20.0)).text_color(palette.alias_label_primary).child(text))
+            .child(
+                icon("warning-outline")
+                    .size(16.0)
+                    .color(palette.alias_state_warn_primary),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .text_size(px(13.0))
+                    .line_height(px(20.0))
+                    .text_color(palette.alias_label_primary)
+                    .child(text),
+            )
     }
 
     fn card(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -132,9 +188,20 @@ impl RemoteConnectionSection {
 
     fn access_card(&self, cx: &mut Context<Self>) -> impl gpui::IntoElement {
         let palette = cx.theme().palette;
-        let url = self.state.deployment.as_ref().map(|deployment| deployment.url.clone()).unwrap_or_default();
+        let url = self
+            .state
+            .deployment
+            .as_ref()
+            .map(|deployment| deployment.url.clone())
+            .unwrap_or_default();
         self.card(cx)
-            .child(div().text_size(px(14.0)).line_height(px(22.0)).font_weight(gpui::FontWeight::MEDIUM).child(t("addressTitle")))
+            .child(
+                div()
+                    .text_size(px(14.0))
+                    .line_height(px(22.0))
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .child(t("addressTitle")),
+            )
             .child(
                 div()
                     .flex()
@@ -154,28 +221,45 @@ impl RemoteConnectionSection {
                             .overflow_hidden()
                             .child(div().text_size(px(13.0)).line_height(px(20.0)).child(url)),
                     )
-                    .child(self.button(t("copyLink"), false, cx, |this, _| this.actions.copy_link())),
+                    .child(
+                        self.button(t("copyLink"), false, cx, |this, _| this.actions.copy_link()),
+                    ),
             )
     }
 
     fn qr_card(&self, cx: &mut Context<Self>) -> impl gpui::IntoElement {
         let palette = cx.theme().palette;
-        let has_ticket = self.state.ticket.is_some() && self.state.phase == RemoteLoginState::Pending;
-        let label = if has_ticket || self.state.phase != RemoteLoginState::None { t("regenerate") } else { t("generate") };
-        let mut card = self.card(cx)
-            .child(
+        let has_ticket =
+            self.state.ticket.is_some() && self.state.phase == RemoteLoginState::Pending;
+        let label = if has_ticket || self.state.phase != RemoteLoginState::None {
+            t("regenerate")
+        } else {
+            t("generate")
+        };
+        let mut card =
+            self.card(cx).child(
                 div()
                     .flex()
                     .items_center()
                     .justify_between()
                     .gap(px(12.0))
-                    .child(div().text_size(px(14.0)).line_height(px(22.0)).font_weight(gpui::FontWeight::MEDIUM).child(t("qrTitle")))
+                    .child(
+                        div()
+                            .text_size(px(14.0))
+                            .line_height(px(22.0))
+                            .font_weight(gpui::FontWeight::MEDIUM)
+                            .child(t("qrTitle")),
+                    )
                     .child(
                         div()
                             .flex()
                             .gap(px(8.0))
                             .child(self.button(label, true, cx, |this, _| this.actions.create()))
-                            .when(self.state.ticket.is_some(), |row| row.child(self.button(t("cancel"), false, cx, |this, _| this.actions.cancel()))),
+                            .when(self.state.ticket.is_some(), |row| {
+                                row.child(self.button(t("cancel"), false, cx, |this, _| {
+                                    this.actions.cancel()
+                                }))
+                            }),
                     ),
             );
         if has_ticket {
@@ -194,22 +278,60 @@ impl RemoteConnectionSection {
                         .text_color(palette.alias_label_tertiary)
                         .child("QR"),
                 )
-                .child(div().flex().justify_center().text_size(px(13.0)).line_height(px(20.0)).text_color(palette.alias_label_secondary).child(format!("Expires in {seconds}s")))
+                .child(
+                    div()
+                        .flex()
+                        .justify_center()
+                        .text_size(px(13.0))
+                        .line_height(px(20.0))
+                        .text_color(palette.alias_label_secondary)
+                        .child(format!("Expires in {seconds}s")),
+                )
                 .child(self.notice(t("warning"), cx));
         }
-        if self.state.phase == RemoteLoginState::Expired { card = card.child(self.notice(t("expired"), cx)); }
-        if matches!(self.state.phase, RemoteLoginState::Used | RemoteLoginState::Replaced) {
-            card = card.child(div().text_size(px(13.0)).line_height(px(20.0)).text_color(palette.alias_label_secondary).child(if self.state.phase == RemoteLoginState::Used { t("used") } else { t("replaced") }));
+        if self.state.phase == RemoteLoginState::Expired {
+            card = card.child(self.notice(t("expired"), cx));
+        }
+        if matches!(
+            self.state.phase,
+            RemoteLoginState::Used | RemoteLoginState::Replaced
+        ) {
+            card = card.child(
+                div()
+                    .text_size(px(13.0))
+                    .line_height(px(20.0))
+                    .text_color(palette.alias_label_secondary)
+                    .child(if self.state.phase == RemoteLoginState::Used {
+                        t("used")
+                    } else {
+                        t("replaced")
+                    }),
+            );
         }
         card
     }
 
     fn pairing_card(&self, cx: &mut Context<Self>) -> impl gpui::IntoElement {
         let palette = cx.theme().palette;
-        let mut card = self.card(cx)
-            .child(div().text_size(px(14.0)).line_height(px(22.0)).font_weight(gpui::FontWeight::MEDIUM).child(t("pairing.title")))
-            .child(div().text_size(px(13.0)).line_height(px(20.0)).text_color(palette.alias_label_secondary).child(t("pairing.description")));
-        if !self.state.pairing_requests.is_empty() { card = card.child(self.notice(t("pairing.permission"), cx)); }
+        let mut card = self
+            .card(cx)
+            .child(
+                div()
+                    .text_size(px(14.0))
+                    .line_height(px(22.0))
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .child(t("pairing.title")),
+            )
+            .child(
+                div()
+                    .text_size(px(13.0))
+                    .line_height(px(20.0))
+                    .text_color(palette.alias_label_secondary)
+                    .child(t("pairing.description")),
+            );
+        if !self.state.pairing_requests.is_empty() {
+            card = card.child(self.notice(t("pairing.permission"), cx));
+        }
         for request in &self.state.pairing_requests {
             let id = request.id.clone();
             let allow_id = id.clone();
@@ -225,12 +347,52 @@ impl RemoteConnectionSection {
                     .child(
                         div()
                             .flex_1()
-                            .child(div().flex().gap(px(8.0)).child(div().text_size(px(13.0)).text_color(palette.alias_label_secondary).child(t("pairing.code"))).child(div().text_size(px(16.0)).font_weight(gpui::FontWeight::SEMIBOLD).child(format!("{} {}", &request.code[..4], &request.code[4..]))))
-                            .child(div().text_size(px(13.0)).text_color(palette.alias_label_tertiary).child(format!("{}: {}", t("pairing.sourceIp"), request.source_ip.as_deref().unwrap_or(t("pairing.sourceIpUnknown"))))),
+                            .child(
+                                div()
+                                    .flex()
+                                    .gap(px(8.0))
+                                    .child(
+                                        div()
+                                            .text_size(px(13.0))
+                                            .text_color(palette.alias_label_secondary)
+                                            .child(t("pairing.code")),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(16.0))
+                                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                                            .child(format!(
+                                                "{} {}",
+                                                &request.code[..4],
+                                                &request.code[4..]
+                                            )),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(13.0))
+                                    .text_color(palette.alias_label_tertiary)
+                                    .child(format!(
+                                        "{}: {}",
+                                        t("pairing.sourceIp"),
+                                        request
+                                            .source_ip
+                                            .as_deref()
+                                            .unwrap_or(t("pairing.sourceIpUnknown"))
+                                    )),
+                            ),
                     )
-                    .child(div().flex().gap(px(8.0))
-                        .child(self.button(t("pairing.approve"), true, cx, move |this, _| this.actions.decide(&allow_id, PairingDecision::Allow)))
-                        .child(self.button(t("pairing.deny"), false, cx, move |this, _| this.actions.decide(&deny_id, PairingDecision::Deny)))),
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(8.0))
+                            .child(self.button(t("pairing.approve"), true, cx, move |this, _| {
+                                this.actions.decide(&allow_id, PairingDecision::Allow)
+                            }))
+                            .child(self.button(t("pairing.deny"), false, cx, move |this, _| {
+                                this.actions.decide(&deny_id, PairingDecision::Deny)
+                            })),
+                    ),
             );
         }
         card
@@ -240,7 +402,11 @@ impl RemoteConnectionSection {
 impl Render for RemoteConnectionSection {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
         let palette = cx.theme().palette;
-        let available = self.state.deployment.as_ref().is_some_and(RemoteConnectionStatus::available);
+        let available = self
+            .state
+            .deployment
+            .as_ref()
+            .is_some_and(RemoteConnectionStatus::available);
         let mut section = div()
             .flex()
             .flex_col()
@@ -249,10 +415,24 @@ impl Render for RemoteConnectionSection {
             .max_w(px(720.0))
             .min_w_0()
             .text_color(palette.alias_label_primary)
-            .child(div().text_size(px(16.0)).line_height(px(24.0)).font_weight(gpui::FontWeight::MEDIUM).child(t("title")))
-            .child(div().text_size(px(14.0)).line_height(px(22.0)).text_color(palette.alias_label_tertiary).child(t("addressDescription")))
+            .child(
+                div()
+                    .text_size(px(16.0))
+                    .line_height(px(24.0))
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .child(t("title")),
+            )
+            .child(
+                div()
+                    .text_size(px(14.0))
+                    .line_height(px(22.0))
+                    .text_color(palette.alias_label_tertiary)
+                    .child(t("addressDescription")),
+            )
             .child(self.access_card(cx));
-        if available { section = section.child(self.qr_card(cx)); }
+        if available {
+            section = section.child(self.qr_card(cx));
+        }
         section.child(self.pairing_card(cx))
     }
 }

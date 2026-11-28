@@ -83,7 +83,10 @@ pub const COMMON_EN: &[(&str, &str)] = &[
     ("truncated", "Truncated"),
     ("json.label", "JSON"),
     ("markdown.footnotes", "Footnotes"),
-    ("markdown.truncatedCharacters", "… truncated at {total} characters"),
+    (
+        "markdown.truncatedCharacters",
+        "… truncated at {total} characters",
+    ),
     ("number.thousand", "{value}K"),
     ("number.million", "{value}M"),
 ];
@@ -103,7 +106,10 @@ pub const COMMON_JA: &[(&str, &str)] = &[
     ("copy.path", "プロパティパスをコピー"),
     ("copy.prettyJson", "整形JSONをコピー"),
     ("copy.compactJson", "コンパクトJSONをコピー"),
-    ("copy.optionsHint", "{action}。右クリックでコピーオプションを表示"),
+    (
+        "copy.optionsHint",
+        "{action}。右クリックでコピーオプションを表示",
+    ),
     ("retry", "再試行"),
     ("loading", "読み込み中…"),
     ("load.failed", "読み込みに失敗しました"),
@@ -147,7 +153,10 @@ pub const COMMON_ES: &[(&str, &str)] = &[
     ("copy.path", "Copiar ruta de propiedad"),
     ("copy.prettyJson", "Copiar JSON con formato"),
     ("copy.compactJson", "Copiar JSON compacto"),
-    ("copy.optionsHint", "{action}; haga clic derecho para opciones de copia"),
+    (
+        "copy.optionsHint",
+        "{action}; haga clic derecho para opciones de copia",
+    ),
     ("retry", "Reintentar"),
     ("loading", "Cargando…"),
     ("load.failed", "No se pudo cargar"),
@@ -171,7 +180,10 @@ pub const COMMON_ES: &[(&str, &str)] = &[
     ("truncated", "Truncado"),
     ("json.label", "JSON"),
     ("markdown.footnotes", "Notas a pie de página"),
-    ("markdown.truncatedCharacters", "… truncado a {total} caracteres"),
+    (
+        "markdown.truncatedCharacters",
+        "… truncado a {total} caracteres",
+    ),
     ("number.thousand", "{value}K"),
     ("number.million", "{value}M"),
 ];
@@ -191,7 +203,10 @@ pub const COMMON_FR: &[(&str, &str)] = &[
     ("copy.path", "Copier le chemin de la propriété"),
     ("copy.prettyJson", "Copier le JSON formaté"),
     ("copy.compactJson", "Copier le JSON compact"),
-    ("copy.optionsHint", "{action}; clic droit pour les options de copie"),
+    (
+        "copy.optionsHint",
+        "{action}; clic droit pour les options de copie",
+    ),
     ("retry", "Réessayer"),
     ("loading", "Chargement…"),
     ("load.failed", "Échec du chargement"),
@@ -215,7 +230,10 @@ pub const COMMON_FR: &[(&str, &str)] = &[
     ("truncated", "Tronqué"),
     ("json.label", "JSON"),
     ("markdown.footnotes", "Notes de bas de page"),
-    ("markdown.truncatedCharacters", "… tronqué à {total} caractères"),
+    (
+        "markdown.truncatedCharacters",
+        "… tronqué à {total} caractères",
+    ),
     ("number.thousand", "{value}K"),
     ("number.million", "{value}M"),
 ];
@@ -235,7 +253,10 @@ pub const COMMON_DE: &[(&str, &str)] = &[
     ("copy.path", "Eigenschaftspfad kopieren"),
     ("copy.prettyJson", "Formatiertes JSON kopieren"),
     ("copy.compactJson", "Kompaktes JSON kopieren"),
-    ("copy.optionsHint", "{action}; Klicken Sie mit der rechten Maustaste, um die Kopieroptionen anzuzeigen"),
+    (
+        "copy.optionsHint",
+        "{action}; Klicken Sie mit der rechten Maustaste, um die Kopieroptionen anzuzeigen",
+    ),
     ("retry", "Erneut versuchen"),
     ("loading", "Laden…"),
     ("load.failed", "Laden fehlgeschlagen"),
@@ -259,7 +280,10 @@ pub const COMMON_DE: &[(&str, &str)] = &[
     ("truncated", "Abgeschnitten"),
     ("json.label", "JSON"),
     ("markdown.footnotes", "Fußnoten"),
-    ("markdown.truncatedCharacters", "… nach {total} Zeichen abgeschnitten"),
+    (
+        "markdown.truncatedCharacters",
+        "… nach {total} Zeichen abgeschnitten",
+    ),
     ("number.thousand", "{value}K"),
     ("number.million", "{value}M"),
 ];
@@ -279,7 +303,10 @@ pub const COMMON_RU: &[(&str, &str)] = &[
     ("copy.path", "Копировать путь к свойству"),
     ("copy.prettyJson", "Копировать форматированный JSON"),
     ("copy.compactJson", "Копировать компактный JSON"),
-    ("copy.optionsHint", "{action}; щелкните правой кнопкой мыши, чтобы просмотреть параметры копирования"),
+    (
+        "copy.optionsHint",
+        "{action}; щелкните правой кнопкой мыши, чтобы просмотреть параметры копирования",
+    ),
     ("retry", "Повторить"),
     ("loading", "Загрузка…"),
     ("load.failed", "Не удалось загрузить"),
@@ -303,7 +330,10 @@ pub const COMMON_RU: &[(&str, &str)] = &[
     ("truncated", "Усечено"),
     ("json.label", "JSON"),
     ("markdown.footnotes", "Сноски"),
-    ("markdown.truncatedCharacters", "… обрезано до {total} символов"),
+    (
+        "markdown.truncatedCharacters",
+        "… обрезано до {total} символов",
+    ),
     ("number.thousand", "{value}K"),
     ("number.million", "{value}M"),
 ];
@@ -323,7 +353,10 @@ pub const COMMON_PT: &[(&str, &str)] = &[
     ("copy.path", "Copiar caminho da propriedade"),
     ("copy.prettyJson", "Copiar JSON formatado"),
     ("copy.compactJson", "Copiar JSON compacto"),
-    ("copy.optionsHint", "{action}; clique com o botão direito para opções de cópia"),
+    (
+        "copy.optionsHint",
+        "{action}; clique com o botão direito para opções de cópia",
+    ),
     ("retry", "Tentar novamente"),
     ("loading", "Carregando…"),
     ("load.failed", "Falha ao carregar"),
@@ -347,40 +380,26 @@ pub const COMMON_PT: &[(&str, &str)] = &[
     ("truncated", "Truncado"),
     ("json.label", "JSON"),
     ("markdown.footnotes", "Notas de rodapé"),
-    ("markdown.truncatedCharacters", "… truncado em {total} caracteres"),
+    (
+        "markdown.truncatedCharacters",
+        "… truncado em {total} caracteres",
+    ),
     ("number.thousand", "{value}K"),
     ("number.million", "{value}M"),
 ];
 
-pub const SETTINGS_ZH: &[(&str, &str)] = &[
-    ("language.title", "语言"),
-];
+pub const SETTINGS_ZH: &[(&str, &str)] = &[("language.title", "语言")];
 
-pub const SETTINGS_EN: &[(&str, &str)] = &[
-    ("language.title", "Language"),
-];
+pub const SETTINGS_EN: &[(&str, &str)] = &[("language.title", "Language")];
 
-pub const SETTINGS_JA: &[(&str, &str)] = &[
-    ("language.title", "言語"),
-];
+pub const SETTINGS_JA: &[(&str, &str)] = &[("language.title", "言語")];
 
-pub const SETTINGS_ES: &[(&str, &str)] = &[
-    ("language.title", "Idioma"),
-];
+pub const SETTINGS_ES: &[(&str, &str)] = &[("language.title", "Idioma")];
 
-pub const SETTINGS_FR: &[(&str, &str)] = &[
-    ("language.title", "Langue"),
-];
+pub const SETTINGS_FR: &[(&str, &str)] = &[("language.title", "Langue")];
 
-pub const SETTINGS_DE: &[(&str, &str)] = &[
-    ("language.title", "Sprache"),
-];
+pub const SETTINGS_DE: &[(&str, &str)] = &[("language.title", "Sprache")];
 
-pub const SETTINGS_RU: &[(&str, &str)] = &[
-    ("language.title", "Язык"),
-];
+pub const SETTINGS_RU: &[(&str, &str)] = &[("language.title", "Язык")];
 
-pub const SETTINGS_PT: &[(&str, &str)] = &[
-    ("language.title", "Idioma"),
-];
-
+pub const SETTINGS_PT: &[(&str, &str)] = &[("language.title", "Idioma")];

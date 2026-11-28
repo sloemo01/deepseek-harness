@@ -5,7 +5,10 @@ use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 
-use super::settings::{FontFamilies, FontRole, FontSizes, ThemePreference, ThemeSettings, is_font_size, normalize_font_family};
+use super::settings::{
+    FontFamilies, FontRole, FontSizes, ThemePreference, ThemeSettings, is_font_size,
+    normalize_font_family,
+};
 
 pub const SETTINGS_NS: &str = "settings.theme";
 
@@ -21,7 +24,10 @@ pub type ThemeTokenOverrides = BTreeMap<String, ThemeTokenModes>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum ColorScheme { Light, Dark }
+pub enum ColorScheme {
+    Light,
+    Dark,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ThemeDefinition {
@@ -78,11 +84,25 @@ pub struct ThemeRuntime {
 }
 
 impl ThemeRuntime {
-    pub fn new(host: Option<Arc<dyn ThemeSettingsStore>>, system_dark: bool, bootstrap: Option<ThemeSettings>) -> Arc<Self> {
+    pub fn new(
+        host: Option<Arc<dyn ThemeSettingsStore>>,
+        system_dark: bool,
+        bootstrap: Option<ThemeSettings>,
+    ) -> Arc<Self> {
         let bootstrap = bootstrap.unwrap_or_default();
         let themes = vec![
-            ThemeDefinition { id: "light".into(), color_scheme: ColorScheme::Light, tokens: ThemeTokens::new(), icons: BTreeMap::new() },
-            ThemeDefinition { id: "dark".into(), color_scheme: ColorScheme::Dark, tokens: ThemeTokens::new(), icons: BTreeMap::new() },
+            ThemeDefinition {
+                id: "light".into(),
+                color_scheme: ColorScheme::Light,
+                tokens: ThemeTokens::new(),
+                icons: BTreeMap::new(),
+            },
+            ThemeDefinition {
+                id: "dark".into(),
+                color_scheme: ColorScheme::Dark,
+                tokens: ThemeTokens::new(),
+                icons: BTreeMap::new(),
+            },
         ];
         let mut inner = ThemeInner {
             themes,
@@ -94,7 +114,12 @@ impl ThemeRuntime {
                 preference: ThemePreference::System,
                 font_sizes: FontSizes::default(),
                 font_families: FontFamilies::default(),
-                active: ThemeDefinition { id: "light".into(), color_scheme: ColorScheme::Light, tokens: ThemeTokens::new(), icons: BTreeMap::new() },
+                active: ThemeDefinition {
+                    id: "light".into(),
+                    color_scheme: ColorScheme::Light,
+                    tokens: ThemeTokens::new(),
+                    icons: BTreeMap::new(),
+                },
                 themes: Vec::new(),
                 revision: 0,
             },
@@ -117,23 +142,44 @@ impl ThemeRuntime {
     }
 
     pub fn snapshot(&self) -> ThemeSnapshot {
-        self.inner.lock().expect("theme runtime poisoned").snapshot.clone()
+        self.inner
+            .lock()
+            .expect("theme runtime poisoned")
+            .snapshot
+            .clone()
     }
 
-    pub fn subscribe(&self, listener: impl Fn(ThemeSnapshot) + Send + Sync + 'static) -> Box<dyn FnOnce() + Send> {
+    pub fn subscribe(
+        &self,
+        listener: impl Fn(ThemeSnapshot) + Send + Sync + 'static,
+    ) -> Box<dyn FnOnce() + Send> {
         let listener: Arc<dyn Fn(ThemeSnapshot) + Send + Sync> = Arc::new(listener);
-        self.listeners.lock().expect("theme listeners poisoned").push(Arc::clone(&listener));
+        self.listeners
+            .lock()
+            .expect("theme listeners poisoned")
+            .push(Arc::clone(&listener));
         let listeners = Arc::clone(&self.listeners);
-        Box::new(move || listeners.lock().expect("theme listeners poisoned").retain(|candidate| !Arc::ptr_eq(candidate, &listener)))
+        Box::new(move || {
+            listeners
+                .lock()
+                .expect("theme listeners poisoned")
+                .retain(|candidate| !Arc::ptr_eq(candidate, &listener))
+        })
     }
 
     pub fn set_system_dark(&self, dark: bool) {
         let changed = {
             let mut inner = self.inner.lock().expect("theme runtime poisoned");
             inner.system_dark = dark;
-            if inner.preference == ThemePreference::System { Some(publish_locked(&mut inner)) } else { None }
+            if inner.preference == ThemePreference::System {
+                Some(publish_locked(&mut inner))
+            } else {
+                None
+            }
         };
-        if let Some(snapshot) = changed { self.notify(snapshot); }
+        if let Some(snapshot) = changed {
+            self.notify(snapshot);
+        }
     }
 
     pub fn set_theme(&self, id: &str) -> Result<(), String> {
@@ -146,9 +192,13 @@ impl ThemeRuntime {
                 // Custom themes resolve as their color scheme but the durable product
                 // preference schema accepts only light/dark/system. Keep the live id
                 // out of the durable field, matching the TypeScript registry boundary.
-                return Err(format!("theme \"{id}\" is not a built-in persistable preference"));
+                return Err(format!(
+                    "theme \"{id}\" is not a built-in persistable preference"
+                ));
             };
-            if inner.preference == preference { return Ok(()); }
+            if inner.preference == preference {
+                return Ok(());
+            }
             inner.preference = preference;
             (publish_locked(&mut inner), preference.as_str())
         };
@@ -162,11 +212,18 @@ impl ThemeRuntime {
     pub fn set_font_size(&self, role: FontRole, px: u32) -> Result<(), String> {
         let spec = role.spec();
         if !is_font_size(role, px) {
-            return Err(format!("{} font size {px} is outside {}..{}", role.as_str(), spec.min, spec.max));
+            return Err(format!(
+                "{} font size {px} is outside {}..{}",
+                role.as_str(),
+                spec.min,
+                spec.max
+            ));
         }
         let snapshot = {
             let mut inner = self.inner.lock().expect("theme runtime poisoned");
-            if inner.font_sizes.get(role) == px { return Ok(()); }
+            if inner.font_sizes.get(role) == px {
+                return Ok(());
+            }
             inner.font_sizes = inner.font_sizes.with(role, px);
             publish_locked(&mut inner)
         };
@@ -193,12 +250,16 @@ impl ThemeRuntime {
                     changed = true;
                 }
             }
-            if !changed { return; }
+            if !changed {
+                return;
+            }
             inner.font_sizes = sizes;
             publish_locked(&mut inner)
         };
         if let Some(host) = &self.host {
-            for (field, value) in writes { let _ = host.set_field(field, serde_json::json!(value)); }
+            for (field, value) in writes {
+                let _ = host.set_field(field, serde_json::json!(value));
+            }
         }
         self.notify(snapshot);
     }
@@ -207,7 +268,9 @@ impl ThemeRuntime {
         let normalized = normalize_font_family(value);
         let snapshot = {
             let mut inner = self.inner.lock().expect("theme runtime poisoned");
-            if inner.font_families.get(role) == normalized { return; }
+            if inner.font_families.get(role) == normalized {
+                return;
+            }
             inner.font_families = inner.font_families.with(role, normalized.clone());
             publish_locked(&mut inner)
         };
@@ -222,7 +285,12 @@ impl ThemeRuntime {
             let mut inner = self.inner.lock().expect("theme runtime poisoned");
             let sizes = section.font_sizes();
             let families = section.font_families();
-            if inner.preference == section.preference && inner.font_sizes == sizes && inner.font_families == families { return; }
+            if inner.preference == section.preference
+                && inner.font_sizes == sizes
+                && inner.font_families == families
+            {
+                return;
+            }
             inner.preference = section.preference;
             inner.font_sizes = sizes;
             inner.font_families = families;
@@ -231,8 +299,13 @@ impl ThemeRuntime {
         self.notify(snapshot);
     }
 
-    pub fn register(self: &Arc<Self>, mut definition: ThemeDefinition) -> Result<impl FnOnce(), String> {
-        if definition.id == "system" { return Err("\"system\" is a preference, not a registrable theme id".into()); }
+    pub fn register(
+        self: &Arc<Self>,
+        mut definition: ThemeDefinition,
+    ) -> Result<impl FnOnce(), String> {
+        if definition.id == "system" {
+            return Err("\"system\" is a preference, not a registrable theme id".into());
+        }
         validate_icons(&definition.id, &definition.icons)?;
         let snapshot = {
             let mut inner = self.inner.lock().expect("theme runtime poisoned");
@@ -250,7 +323,9 @@ impl ThemeRuntime {
             if let Some(this) = this.upgrade() {
                 let snapshot = {
                     let mut inner = this.inner.lock().expect("theme runtime poisoned");
-                    if !inner.themes.iter().any(|theme| theme.id == id) { return; }
+                    if !inner.themes.iter().any(|theme| theme.id == id) {
+                        return;
+                    }
                     inner.themes.retain(|theme| theme.id != id);
                     publish_locked(&mut inner)
                 };
@@ -259,7 +334,11 @@ impl ThemeRuntime {
         })
     }
 
-    pub fn override_tokens(self: &Arc<Self>, source: &str, tokens: ThemeTokenOverrides) -> Result<impl FnOnce(), String> {
+    pub fn override_tokens(
+        self: &Arc<Self>,
+        source: &str,
+        tokens: ThemeTokenOverrides,
+    ) -> Result<impl FnOnce(), String> {
         validate_overrides(source, &tokens)?;
         let seq = {
             let mut inner = self.inner.lock().expect("theme runtime poisoned");
@@ -277,7 +356,13 @@ impl ThemeRuntime {
             if let Some(this) = this.upgrade() {
                 let snapshot = {
                     let mut inner = this.inner.lock().expect("theme runtime poisoned");
-                    if inner.overrides.get(&source).is_none_or(|(existing, _)| *existing != seq) { return; }
+                    if inner
+                        .overrides
+                        .get(&source)
+                        .is_none_or(|(existing, _)| *existing != seq)
+                    {
+                        return;
+                    }
                     inner.overrides.remove(&source);
                     publish_locked(&mut inner)
                 };
@@ -288,28 +373,50 @@ impl ThemeRuntime {
 
     pub fn export_inspect_tokens(&self) -> Vec<ThemeTokenInspection> {
         const BUILTIN: &[&str] = &[
-            "--dsw-alias-bg-base", "--dsw-alias-bg-layer-1", "--dsw-alias-bg-layer-2", "--dsw-alias-bg-overlay",
-            "--dsw-alias-border-l1", "--dsw-alias-label-primary", "--dsw-alias-label-secondary", "--dsw-alias-label-tertiary",
-            "--dsw-alias-state-business-primary", "--dsw-alias-state-business-danger", "--dsw-specific-sidebar-fill",
+            "--dsw-alias-bg-base",
+            "--dsw-alias-bg-layer-1",
+            "--dsw-alias-bg-layer-2",
+            "--dsw-alias-bg-overlay",
+            "--dsw-alias-border-l1",
+            "--dsw-alias-label-primary",
+            "--dsw-alias-label-secondary",
+            "--dsw-alias-label-tertiary",
+            "--dsw-alias-state-business-primary",
+            "--dsw-alias-state-business-danger",
+            "--dsw-specific-sidebar-fill",
         ];
         let inner = self.inner.lock().expect("theme runtime poisoned");
         let mut names: Vec<String> = BUILTIN.iter().map(|s| (*s).to_owned()).collect();
-        for theme in &inner.themes { names.extend(theme.tokens.keys().cloned()); }
-        for (_, tokens) in inner.overrides.values() { names.extend(tokens.keys().cloned()); }
+        for theme in &inner.themes {
+            names.extend(theme.tokens.keys().cloned());
+        }
+        for (_, tokens) in inner.overrides.values() {
+            names.extend(tokens.keys().cloned());
+        }
         names.sort();
         names.dedup();
-        names.into_iter().map(|name| ThemeTokenInspection {
-            css_variable: name.starts_with("--").then(|| name.clone()),
-            name,
-            description: "Theme token registered by the current Client composition.".into(),
-            value_type: "CSS value".into(),
-            requires_light_and_dark: true,
-        }).collect()
+        names
+            .into_iter()
+            .map(|name| ThemeTokenInspection {
+                css_variable: name.starts_with("--").then(|| name.clone()),
+                name,
+                description: "Theme token registered by the current Client composition.".into(),
+                value_type: "CSS value".into(),
+                requires_light_and_dark: true,
+            })
+            .collect()
     }
 
     fn notify(&self, snapshot: ThemeSnapshot) {
-        for listener in self.listeners.lock().expect("theme listeners poisoned").clone() {
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener(snapshot.clone())));
+        for listener in self
+            .listeners
+            .lock()
+            .expect("theme listeners poisoned")
+            .clone()
+        {
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                listener(snapshot.clone())
+            }));
         }
     }
 }
@@ -322,17 +429,34 @@ fn publish_locked(inner: &mut ThemeInner) -> ThemeSnapshot {
 
 fn build_snapshot(inner: &ThemeInner) -> ThemeSnapshot {
     let resolved = match inner.preference {
-        ThemePreference::System => if inner.system_dark { "dark" } else { "light" },
+        ThemePreference::System => {
+            if inner.system_dark {
+                "dark"
+            } else {
+                "light"
+            }
+        }
         ThemePreference::Light => "light",
         ThemePreference::Dark => "dark",
     };
-    let active = inner.themes.iter().find(|theme| theme.id == resolved).cloned().unwrap_or_else(|| inner.themes[0].clone());
+    let active = inner
+        .themes
+        .iter()
+        .find(|theme| theme.id == resolved)
+        .cloned()
+        .unwrap_or_else(|| inner.themes[0].clone());
     let mut tokens = active.tokens.clone();
     let mut layers: Vec<_> = inner.overrides.values().collect();
     layers.sort_by_key(|(seq, _)| *seq);
     for (_, layer) in layers {
         for (name, modes) in layer {
-            tokens.insert(name.clone(), match active.color_scheme { ColorScheme::Light => modes.light.clone(), ColorScheme::Dark => modes.dark.clone() });
+            tokens.insert(
+                name.clone(),
+                match active.color_scheme {
+                    ColorScheme::Light => modes.light.clone(),
+                    ColorScheme::Dark => modes.dark.clone(),
+                },
+            );
         }
     }
     let active = ThemeDefinition { tokens, ..active };
@@ -349,7 +473,9 @@ fn build_snapshot(inner: &ThemeInner) -> ThemeSnapshot {
 fn validate_overrides(source: &str, tokens: &ThemeTokenOverrides) -> Result<(), String> {
     for (name, modes) in tokens {
         if modes.light.is_empty() || modes.dark.is_empty() {
-            return Err(format!("theme override \"{name}\" from \"{source}\" must map to a {{ light, dark }} pair of strings — one value per color scheme"));
+            return Err(format!(
+                "theme override \"{name}\" from \"{source}\" must map to a {{ light, dark }} pair of strings — one value per color scheme"
+            ));
         }
     }
     Ok(())
@@ -358,12 +484,22 @@ fn validate_overrides(source: &str, tokens: &ThemeTokenOverrides) -> Result<(), 
 fn validate_icons(theme: &str, icons: &BTreeMap<String, String>) -> Result<(), String> {
     for (name, markup) in icons {
         let fail = |problem: &str| format!("theme \"{theme}\" icon \"{name}\" {problem}");
-        if !markup.trim_start().starts_with("<svg") { return Err(fail("is not a well-formed SVG-namespace <svg> document")); }
-        if !markup.contains("viewBox") { return Err(fail("needs a viewBox")); }
-        if markup.contains("<style") || markup.contains("<script") { return Err(fail("must not contain <style> or <script>")); }
+        if !markup.trim_start().starts_with("<svg") {
+            return Err(fail("is not a well-formed SVG-namespace <svg> document"));
+        }
+        if !markup.contains("viewBox") {
+            return Err(fail("needs a viewBox"));
+        }
+        if markup.contains("<style") || markup.contains("<script") {
+            return Err(fail("must not contain <style> or <script>"));
+        }
         for part in markup.split("id=\"").skip(1) {
             if let Some(id) = part.split('\"').next() {
-                if !id.starts_with(&format!("{name}-")) { return Err(fail(&format!("element id \"{id}\" must start with \"{name}-\""))); }
+                if !id.starts_with(&format!("{name}-")) {
+                    return Err(fail(&format!(
+                        "element id \"{id}\" must start with \"{name}-\""
+                    )));
+                }
             }
         }
     }

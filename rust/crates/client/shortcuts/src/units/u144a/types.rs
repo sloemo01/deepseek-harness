@@ -161,7 +161,12 @@ pub struct ShortcutFixedCatalogEntry {
 /// Dispatch consumption is independent of later business-operation success.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ShortcutDispatch {
-    Handled { command_id: ShortcutCommandId },
-    Blocked { command_id: ShortcutCommandId, reason: String },
+    Handled {
+        command_id: ShortcutCommandId,
+    },
+    Blocked {
+        command_id: ShortcutCommandId,
+        reason: String,
+    },
     Pass,
 }

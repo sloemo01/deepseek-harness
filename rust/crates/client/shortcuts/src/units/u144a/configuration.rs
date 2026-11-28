@@ -6,9 +6,8 @@ use dsh_ui_prelude::serde::{Deserialize, Serialize};
 use dsh_ui_prelude::serde_json::{self, Value};
 
 use super::binding::{
-    NormalizedBinding, PhysicalModifier, ShortcutBinding, ShortcutCommandId,
-    ShortcutPlatform, ShortcutRuntime, binding_key, is_web_binding_allowed, normalize_binding,
-    shortcut_profile,
+    NormalizedBinding, PhysicalModifier, ShortcutBinding, ShortcutCommandId, ShortcutPlatform,
+    ShortcutRuntime, binding_key, is_web_binding_allowed, normalize_binding, shortcut_profile,
 };
 
 /// Overrides are platform-local; absent commands inherit defaults and null explicitly unbinds.
@@ -22,7 +21,10 @@ pub struct ShortcutDocument {
 
 impl Default for ShortcutDocument {
     fn default() -> Self {
-        Self { schema_version: 1, profiles: BTreeMap::new() }
+        Self {
+            schema_version: 1,
+            profiles: BTreeMap::new(),
+        }
     }
 }
 
@@ -62,18 +64,27 @@ pub struct EffectiveShortcut {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum ShortcutEdit {
-    Set { id: ShortcutCommandId, binding: Option<ShortcutBinding> },
-    Reset { id: ShortcutCommandId },
+    Set {
+        id: ShortcutCommandId,
+        binding: Option<ShortcutBinding>,
+    },
+    Reset {
+        id: ShortcutCommandId,
+    },
     ResetAll,
 }
 
 /// Whether a string obeys the stable command-id grammar.
 pub fn valid_command_id(id: &str) -> bool {
     let mut segments = id.split('.');
-    let Some(first) = segments.next() else { return false };
+    let Some(first) = segments.next() else {
+        return false;
+    };
     if first.is_empty()
         || !first.as_bytes()[0].is_ascii_lowercase()
-        || !first.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        || !first
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
     {
         return false;
     }
@@ -82,7 +93,9 @@ pub fn valid_command_id(id: &str) -> bool {
         count += 1;
         if segment.is_empty()
             || !segment.as_bytes()[0].is_ascii_alphabetic()
-            || !segment.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            || !segment
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
         {
             return false;
         }
@@ -108,8 +121,8 @@ pub fn parse_binding(value: &Value) -> Result<Option<ShortcutBinding>, String> {
     if value.is_null() {
         return Ok(None);
     }
-    let binding: ShortcutBinding = serde_json::from_value(value.clone())
-        .map_err(|_| "Invalid shortcut binding".to_owned())?;
+    let binding: ShortcutBinding =
+        serde_json::from_value(value.clone()).map_err(|_| "Invalid shortcut binding".to_owned())?;
     normalize_binding(&binding, ShortcutPlatform::Windows)
         .map_err(|_| "Invalid shortcut binding".to_owned())?;
     Ok(Some(binding))
@@ -117,40 +130,60 @@ pub fn parse_binding(value: &Value) -> Result<Option<ShortcutBinding>, String> {
 
 /// Decode the complete document while preserving dormant command overrides.
 pub fn parse_shortcut_document(raw: Option<&str>) -> Result<ShortcutDocument, DocumentReadError> {
-    let Some(raw) = raw else { return Ok(ShortcutDocument::default()) };
+    let Some(raw) = raw else {
+        return Ok(ShortcutDocument::default());
+    };
     let value: Value = serde_json::from_str(raw).map_err(|_| DocumentReadError::Invalid)?;
     let object = value.as_object().ok_or(DocumentReadError::Invalid)?;
-    if object.keys().any(|key| key != "schemaVersion" && key != "profiles") {
+    if object
+        .keys()
+        .any(|key| key != "schemaVersion" && key != "profiles")
+    {
         return Err(DocumentReadError::Invalid);
     }
-    let schema = value.get("schemaVersion").and_then(Value::as_u64).ok_or(DocumentReadError::Invalid)?;
+    let schema = value
+        .get("schemaVersion")
+        .and_then(Value::as_u64)
+        .ok_or(DocumentReadError::Invalid)?;
     if schema > 2 {
         return Err(DocumentReadError::Future);
     }
     if schema != 1 && schema != 2 {
         return Err(DocumentReadError::Invalid);
     }
-    let profiles_value = value.get("profiles").and_then(Value::as_object).ok_or(DocumentReadError::Invalid)?;
+    let profiles_value = value
+        .get("profiles")
+        .and_then(Value::as_object)
+        .ok_or(DocumentReadError::Invalid)?;
     let mut profiles = BTreeMap::new();
     for (profile, overrides_value) in profiles_value {
         if !valid_profile(profile) {
             return Err(DocumentReadError::Invalid);
         }
-        let overrides_object = overrides_value.as_object().ok_or(DocumentReadError::Invalid)?;
+        let overrides_object = overrides_value
+            .as_object()
+            .ok_or(DocumentReadError::Invalid)?;
         let mut overrides = BTreeMap::new();
         for (id, binding_value) in overrides_object {
             if !valid_command_id(id) {
                 return Err(DocumentReadError::Invalid);
             }
             let parsed = parse_binding(binding_value).map_err(|_| DocumentReadError::Invalid)?;
-            if schema == 1 && parsed.as_ref().is_some_and(|binding| binding.second_code.is_some()) {
+            if schema == 1
+                && parsed
+                    .as_ref()
+                    .is_some_and(|binding| binding.second_code.is_some())
+            {
                 return Err(DocumentReadError::Invalid);
             }
             overrides.insert(id.clone(), parsed);
         }
         profiles.insert(profile.clone(), overrides);
     }
-    Ok(ShortcutDocument { schema_version: schema as u8, profiles })
+    Ok(ShortcutDocument {
+        schema_version: schema as u8,
+        profiles,
+    })
 }
 
 /// Classified preference document read failure.
@@ -170,21 +203,35 @@ pub fn binding_issue(
     let code = binding.code.as_str();
     let modifiers = &binding.modifiers;
     if runtime == ShortcutRuntime::Desktop
-        && matches!(platform, ShortcutPlatform::Windows | ShortcutPlatform::Macos)
+        && matches!(
+            platform,
+            ShortcutPlatform::Windows | ShortcutPlatform::Macos
+        )
     {
         return None;
     }
     if binding.second_code.is_some() {
         return Some(BindingIssue::UnsupportedKey);
     }
-    if modifiers.is_empty() || modifiers.iter().all(|modifier| *modifier == PhysicalModifier::Shift) {
+    if modifiers.is_empty()
+        || modifiers
+            .iter()
+            .all(|modifier| *modifier == PhysicalModifier::Shift)
+    {
         return Some(BindingIssue::ModifierRequired);
     }
-    if matches!(platform, ShortcutPlatform::Windows | ShortcutPlatform::Macos) && modifiers.len() >= 3 {
+    if matches!(
+        platform,
+        ShortcutPlatform::Windows | ShortcutPlatform::Macos
+    ) && modifiers.len() >= 3
+    {
         return None;
     }
     if runtime == ShortcutRuntime::Web
-        && matches!(platform, ShortcutPlatform::Windows | ShortcutPlatform::Macos)
+        && matches!(
+            platform,
+            ShortcutPlatform::Windows | ShortcutPlatform::Macos
+        )
         && is_web_binding_allowed(binding, platform)
     {
         return None;
@@ -195,19 +242,34 @@ pub fn binding_issue(
         PhysicalModifier::Control
     });
     let navigation = [
-        "Escape", "Tab", "Space", "Backspace", "Delete", "ArrowUp", "ArrowDown", "ArrowLeft",
+        "Escape",
+        "Tab",
+        "Space",
+        "Backspace",
+        "Delete",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
         "ArrowRight",
     ]
     .contains(&code);
-    let editing = primary && ["KeyC", "KeyV", "KeyX", "KeyZ", "KeyY", "KeyQ", "KeyH"].contains(&code);
+    let editing =
+        primary && ["KeyC", "KeyV", "KeyX", "KeyZ", "KeyY", "KeyQ", "KeyH"].contains(&code);
     let select_all = primary && code == "KeyA" && !modifiers.contains(&PhysicalModifier::Shift);
     let non_mac_reserved = platform != ShortcutPlatform::Macos
         && (modifiers.contains(&PhysicalModifier::Meta)
             || (modifiers.contains(&PhysicalModifier::Alt) && ["F4", "F2"].contains(&code)));
     let mac_reserved = platform == ShortcutPlatform::Macos
-        && ((modifiers.contains(&PhysicalModifier::Control) && modifiers.contains(&PhysicalModifier::Meta))
+        && ((modifiers.contains(&PhysicalModifier::Control)
+            && modifiers.contains(&PhysicalModifier::Meta))
             || (modifiers.contains(&PhysicalModifier::Alt) && !primary));
-    if navigation || (code == "Enter" && !modifiers.contains(&PhysicalModifier::Alt)) || editing || select_all || non_mac_reserved || mac_reserved {
+    if navigation
+        || (code == "Enter" && !modifiers.contains(&PhysicalModifier::Alt))
+        || editing
+        || select_all
+        || non_mac_reserved
+        || mac_reserved
+    {
         return Some(BindingIssue::Reserved);
     }
     if runtime == ShortcutRuntime::Web && !is_web_binding_allowed(binding, platform) {
@@ -222,7 +284,9 @@ pub fn resolve_shortcut_default<'a>(
     runtime: ShortcutRuntime,
     platform: ShortcutPlatform,
 ) -> Option<&'a ShortcutBinding> {
-    definition.defaults.get(&shortcut_profile(runtime, platform))
+    definition
+        .defaults
+        .get(&shortcut_profile(runtime, platform))
 }
 
 #[derive(Clone, Debug)]
@@ -247,10 +311,18 @@ pub fn effective_shortcuts(
     let fixed: Vec<(ShortcutCommandId, NormalizedBinding)> = definitions
         .iter()
         .flat_map(|row| {
-            row.fixed.clone().unwrap_or_default().into_iter().filter_map({
-                let id = row.id.clone();
-                move |binding| normalize_binding(&binding, platform).ok().map(|normalized| (id.clone(), normalized))
-            })
+            row.fixed
+                .clone()
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map({
+                    let id = row.id.clone();
+                    move |binding| {
+                        normalize_binding(&binding, platform)
+                            .ok()
+                            .map(|normalized| (id.clone(), normalized))
+                    }
+                })
         })
         .collect();
     let seeds: Vec<EffectiveRowSeed> = definitions
@@ -259,7 +331,9 @@ pub fn effective_shortcuts(
         .map(|definition| {
             let modified = overrides.contains_key(&definition.id.0);
             let candidate = if modified {
-                overrides.get(&definition.id.0).and_then(|binding| binding.as_ref())
+                overrides
+                    .get(&definition.id.0)
+                    .and_then(|binding| binding.as_ref())
             } else {
                 resolve_shortcut_default(definition, runtime, platform)
             };
@@ -267,7 +341,12 @@ pub fn effective_shortcuts(
             let issue = binding
                 .as_ref()
                 .and_then(|binding| binding_issue(binding, runtime, platform));
-            EffectiveRowSeed { id: definition.id.clone(), binding, modified, issue }
+            EffectiveRowSeed {
+                id: definition.id.clone(),
+                binding,
+                modified,
+                issue,
+            }
         })
         .collect();
     seeds
@@ -280,7 +359,9 @@ pub fn effective_shortcuts(
                         continue;
                     }
                     if let Some(other_binding) = &other.binding {
-                        if overlapping_bindings(other_binding, binding) && (!row.modified || other.modified) {
+                        if overlapping_bindings(other_binding, binding)
+                            && (!row.modified || other.modified)
+                        {
                             conflicts.push(other.id.clone());
                         }
                     }
@@ -315,7 +396,13 @@ pub fn overlapping_bindings(left: &NormalizedBinding, right: &NormalizedBinding)
     [Some(&left.code), left.second_code.as_ref()]
         .into_iter()
         .flatten()
-        .any(|code| *code == right.code || right.second_code.as_ref().is_some_and(|second| code == second))
+        .any(|code| {
+            *code == right.code
+                || right
+                    .second_code
+                    .as_ref()
+                    .is_some_and(|second| code == second)
+        })
 }
 
 /// Apply an edit without modifying other profiles or dormant overrides.
@@ -326,8 +413,10 @@ pub fn edit_shortcut_document(
     platform: ShortcutPlatform,
 ) -> ShortcutDocument {
     let schema_version = if runtime == ShortcutRuntime::Desktop
-        && matches!(platform, ShortcutPlatform::Macos | ShortcutPlatform::Windows)
-    {
+        && matches!(
+            platform,
+            ShortcutPlatform::Macos | ShortcutPlatform::Windows
+        ) {
         2
     } else {
         document.schema_version
@@ -345,16 +434,24 @@ pub fn edit_shortcut_document(
         ShortcutEdit::ResetAll => overrides.clear(),
     }
     profiles.insert(profile, overrides);
-    ShortcutDocument { schema_version, profiles }
+    ShortcutDocument {
+        schema_version,
+        profiles,
+    }
 }
 
 /// Validate a preference edit at the Desktop IPC boundary.
 pub fn parse_shortcut_edit(value: &Value) -> Result<ShortcutEdit, String> {
-    let object = value.as_object().ok_or_else(|| "Invalid shortcut edit".to_owned())?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| "Invalid shortcut edit".to_owned())?;
     if value.get("type").and_then(Value::as_str) == Some("reset-all") && object.len() == 1 {
         return Ok(ShortcutEdit::ResetAll);
     }
-    let id = value.get("id").and_then(Value::as_str).ok_or_else(|| "Invalid shortcut command".to_owned())?;
+    let id = value
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "Invalid shortcut command".to_owned())?;
     if !valid_command_id(id) {
         return Err("Invalid shortcut command".to_owned());
     }
@@ -362,7 +459,11 @@ pub fn parse_shortcut_edit(value: &Value) -> Result<ShortcutEdit, String> {
         (Some("reset"), 2) => Ok(ShortcutEdit::Reset { id: id.into() }),
         (Some("set"), 3) => Ok(ShortcutEdit::Set {
             id: id.into(),
-            binding: parse_binding(value.get("binding").ok_or_else(|| "Invalid shortcut edit".to_owned())?)?,
+            binding: parse_binding(
+                value
+                    .get("binding")
+                    .ok_or_else(|| "Invalid shortcut edit".to_owned())?,
+            )?,
         }),
         _ => Err("Invalid shortcut edit".to_owned()),
     }
@@ -370,7 +471,9 @@ pub fn parse_shortcut_edit(value: &Value) -> Result<ShortcutEdit, String> {
 
 /// Validate the trusted product's serializable command catalog at IPC ingress.
 pub fn parse_shortcut_definitions(value: &Value) -> Result<Vec<ShortcutDefinition>, String> {
-    let entries = value.as_array().ok_or_else(|| "Invalid shortcut catalog".to_owned())?;
+    let entries = value
+        .as_array()
+        .ok_or_else(|| "Invalid shortcut catalog".to_owned())?;
     let mut ids = HashSet::new();
     let mut definitions = Vec::new();
     for entry in entries {
@@ -398,13 +501,21 @@ pub fn parse_shortcut_definitions(value: &Value) -> Result<Vec<ShortcutDefinitio
         definitions.push(definition);
     }
     for runtime in [ShortcutRuntime::Desktop, ShortcutRuntime::Web] {
-        for platform in [ShortcutPlatform::Macos, ShortcutPlatform::Windows, ShortcutPlatform::Linux] {
+        for platform in [
+            ShortcutPlatform::Macos,
+            ShortcutPlatform::Windows,
+            ShortcutPlatform::Linux,
+        ] {
             let mut bindings: Vec<NormalizedBinding> = Vec::new();
             for entry in &definitions {
-                let Some(binding) = resolve_shortcut_default(entry, runtime, platform) else { continue };
+                let Some(binding) = resolve_shortcut_default(entry, runtime, platform) else {
+                    continue;
+                };
                 let normalized = normalize_binding(binding, platform)
                     .map_err(|_| "Conflicting or reserved shortcut default".to_owned())?;
-                if bindings.iter().any(|other| overlapping_bindings(other, &normalized))
+                if bindings
+                    .iter()
+                    .any(|other| overlapping_bindings(other, &normalized))
                     || binding_issue(&normalized, runtime, platform).is_some()
                 {
                     return Err("Conflicting or reserved shortcut default".to_owned());
@@ -428,12 +539,15 @@ pub fn definitions_from_parts(
             defaults: defaults.into_iter().collect(),
             fixed: None,
         })
-        .chain(fixed.into_iter().map(|id| {
-            (id.0, id.1)
-        }).map(|(id, bindings)| ShortcutDefinition {
-            id,
-            defaults: BTreeMap::new(),
-            fixed: Some(bindings),
-        }))
+        .chain(
+            fixed
+                .into_iter()
+                .map(|id| (id.0, id.1))
+                .map(|(id, bindings)| ShortcutDefinition {
+                    id,
+                    defaults: BTreeMap::new(),
+                    fixed: Some(bindings),
+                }),
+        )
         .collect()
 }

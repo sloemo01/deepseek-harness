@@ -4,11 +4,15 @@ use std::sync::Arc;
 
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing,
-    gpui::{self, Context, FocusHandle, Render, Window, div, px, prelude::*},
+    gpui::{self, Context, FocusHandle, Render, Window, div, prelude::*, px},
     icon,
 };
 
-use super::{locales, runtime::ThemeRuntime, settings::{FontRole, ThemePreference}};
+use super::{
+    locales,
+    runtime::ThemeRuntime,
+    settings::{FontRole, ThemePreference},
+};
 
 fn key(role: FontRole, suffix: &str) -> String {
     format!("fontSize.{}.{}", role.as_str(), suffix)
@@ -23,8 +27,16 @@ pub struct AppearanceRow {
 }
 
 impl AppearanceRow {
-    pub fn new(runtime: Arc<ThemeRuntime>, locale: impl Into<String>, cx: &mut Context<Self>) -> Self {
-        Self { runtime, locale: locale.into(), focus: cx.focus_handle() }
+    pub fn new(
+        runtime: Arc<ThemeRuntime>,
+        locale: impl Into<String>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self {
+            runtime,
+            locale: locale.into(),
+            focus: cx.focus_handle(),
+        }
     }
 
     pub fn sync(&mut self, cx: &mut Context<Self>) {
@@ -99,21 +111,36 @@ pub struct FontSettingsGroup {
 }
 
 impl FontSettingsGroup {
-    pub fn new(runtime: Arc<ThemeRuntime>, locale: impl Into<String>, cx: &mut Context<Self>) -> Self {
-        Self { runtime, locale: locale.into(), open: false, focus: cx.focus_handle() }
+    pub fn new(
+        runtime: Arc<ThemeRuntime>,
+        locale: impl Into<String>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self {
+            runtime,
+            locale: locale.into(),
+            open: false,
+            focus: cx.focus_handle(),
+        }
     }
 
     fn adjust(&mut self, role: FontRole, delta: i32, cx: &mut Context<Self>) {
         let snapshot = self.runtime.snapshot();
         let spec = role.spec();
-        let next = (snapshot.font_sizes.get(role) as i32 + delta).clamp(spec.min as i32, spec.max as i32) as u32;
+        let next = (snapshot.font_sizes.get(role) as i32 + delta)
+            .clamp(spec.min as i32, spec.max as i32) as u32;
         if let Err(error) = self.runtime.set_font_size(role, next) {
             dsh_ui_prelude::tracing::error!(%error, "font size write failed");
         }
         cx.notify();
     }
 
-    fn size_row(&self, role: FontRole, cx: &mut Context<Self>, expander: bool) -> impl gpui::IntoElement {
+    fn size_row(
+        &self,
+        role: FontRole,
+        cx: &mut Context<Self>,
+        expander: bool,
+    ) -> impl gpui::IntoElement {
         let palette = &cx.theme().palette;
         let snapshot = self.runtime.snapshot();
         let value = snapshot.font_sizes.get(role);
@@ -135,8 +162,21 @@ impl FontSettingsGroup {
                     .flex_1()
                     .min_w_0()
                     .pr(px(48.0))
-                    .child(div().text_size(px(14.0)).line_height(px(22.0)).text_color(palette.alias_label_primary).child(title))
-                    .child(div().mt(px(4.0)).text_size(px(12.0)).line_height(px(18.0)).text_color(palette.alias_label_tertiary).child(description)),
+                    .child(
+                        div()
+                            .text_size(px(14.0))
+                            .line_height(px(22.0))
+                            .text_color(palette.alias_label_primary)
+                            .child(title),
+                    )
+                    .child(
+                        div()
+                            .mt(px(4.0))
+                            .text_size(px(12.0))
+                            .line_height(px(18.0))
+                            .text_color(palette.alias_label_tertiary)
+                            .child(description),
+                    ),
             )
             .child(
                 div()
@@ -163,7 +203,9 @@ impl FontSettingsGroup {
                                             .id(gpui::SharedString::from(up_id))
                                             .cursor_pointer()
                                             .when(value >= spec.max, |style| style.opacity(0.35))
-                                            .on_click(cx.listener(move |this, _, _, cx| this.adjust(role, 1, cx)))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.adjust(role, 1, cx)
+                                            }))
                                             .child(icon("chevron-up-outline").size(9.0)),
                                     )
                                     .child(
@@ -171,12 +213,19 @@ impl FontSettingsGroup {
                                             .id(gpui::SharedString::from(down_id))
                                             .cursor_pointer()
                                             .when(value <= spec.min, |style| style.opacity(0.35))
-                                            .on_click(cx.listener(move |this, _, _, cx| this.adjust(role, -1, cx)))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.adjust(role, -1, cx)
+                                            }))
                                             .child(icon("chevron-down-outline").size(9.0)),
                                     ),
                             ),
                     )
-                    .child(div().text_size(px(14.0)).text_color(palette.alias_label_secondary).child(locales::t(&locale, "fontSize.unit")))
+                    .child(
+                        div()
+                            .text_size(px(14.0))
+                            .text_color(palette.alias_label_secondary)
+                            .child(locales::t(&locale, "fontSize.unit")),
+                    )
                     .when(expander, |control| {
                         control.child(
                             div()
@@ -194,7 +243,11 @@ impl FontSettingsGroup {
                                     this.open = !this.open;
                                     cx.notify();
                                 }))
-                                .child(icon("chevron-down-outline").size(12.0).color(palette.alias_label_secondary)),
+                                .child(
+                                    icon("chevron-down-outline")
+                                        .size(12.0)
+                                        .color(palette.alias_label_secondary),
+                                ),
                         )
                     }),
             )
@@ -217,8 +270,26 @@ impl FontSettingsGroup {
                     .flex_1()
                     .min_w_0()
                     .pr(px(48.0))
-                    .child(div().text_size(px(14.0)).line_height(px(22.0)).child(locales::t(&locale, &format!("fontFamily.{}.title", role.as_str()))))
-                    .child(div().mt(px(4.0)).text_size(px(12.0)).line_height(px(18.0)).text_color(palette.alias_label_tertiary).child(locales::t(&locale, &format!("fontFamily.{}.description", role.as_str())))),
+                    .child(
+                        div()
+                            .text_size(px(14.0))
+                            .line_height(px(22.0))
+                            .child(locales::t(
+                                &locale,
+                                &format!("fontFamily.{}.title", role.as_str()),
+                            )),
+                    )
+                    .child(
+                        div()
+                            .mt(px(4.0))
+                            .text_size(px(12.0))
+                            .line_height(px(18.0))
+                            .text_color(palette.alias_label_tertiary)
+                            .child(locales::t(
+                                &locale,
+                                &format!("fontFamily.{}.description", role.as_str()),
+                            )),
+                    ),
             )
             .child(
                 div()
@@ -230,15 +301,26 @@ impl FontSettingsGroup {
                     .flex()
                     .items_center()
                     .text_size(px(14.0))
-                    .text_color(if value.is_empty() { palette.alias_label_tertiary } else { palette.alias_label_primary })
-                    .child(if value.is_empty() { locales::t(&locale, "fontFamily.placeholder") } else { value }),
+                    .text_color(if value.is_empty() {
+                        palette.alias_label_tertiary
+                    } else {
+                        palette.alias_label_primary
+                    })
+                    .child(if value.is_empty() {
+                        locales::t(&locale, "fontFamily.placeholder")
+                    } else {
+                        value
+                    }),
             )
     }
 }
 
 impl Render for FontSettingsGroup {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
-        let mut group = div().flex().flex_col().child(self.size_row(FontRole::Text, cx, true));
+        let mut group = div()
+            .flex()
+            .flex_col()
+            .child(self.size_row(FontRole::Text, cx, true));
         if self.open {
             group = group.child(
                 div()

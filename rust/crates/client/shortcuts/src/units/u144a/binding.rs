@@ -261,7 +261,10 @@ pub fn present_binding(
     platform: ShortcutPlatform,
 ) -> PresentedBinding {
     let Some(binding) = binding else {
-        return PresentedBinding { keys: Vec::new(), aria: None };
+        return PresentedBinding {
+            keys: Vec::new(),
+            aria: None,
+        };
     };
     let key = key_label(&binding.code);
     let mut keys: Vec<String> = binding
@@ -329,7 +332,10 @@ pub fn is_web_binding_allowed(binding: &NormalizedBinding, platform: ShortcutPla
     if binding.second_code.is_some() {
         return false;
     }
-    if matches!(platform, ShortcutPlatform::Windows | ShortcutPlatform::Macos) {
+    if matches!(
+        platform,
+        ShortcutPlatform::Windows | ShortcutPlatform::Macos
+    ) {
         if binding.modifiers.len() >= 3 {
             return true;
         }
@@ -341,7 +347,8 @@ pub fn is_web_binding_allowed(binding: &NormalizedBinding, platform: ShortcutPla
         if binding.modifiers.len() == 1
             && ((["Comma", "Backslash"].contains(&binding.code.as_str())
                 && binding.modifiers[0] == primary)
-                || (binding.code == "Backquote" && binding.modifiers[0] == PhysicalModifier::Control))
+                || (binding.code == "Backquote"
+                    && binding.modifiers[0] == PhysicalModifier::Control))
         {
             return true;
         }
@@ -389,7 +396,10 @@ mod tests {
         let normalized = normalize_binding(&binding, ShortcutPlatform::Macos).unwrap();
         assert_eq!(normalized.code, "KeyA");
         assert_eq!(normalized.second_code.as_deref(), Some("KeyB"));
-        assert_eq!(normalized.modifiers, [PhysicalModifier::Shift, PhysicalModifier::Meta]);
+        assert_eq!(
+            normalized.modifiers,
+            [PhysicalModifier::Shift, PhysicalModifier::Meta]
+        );
     }
 
     #[test]

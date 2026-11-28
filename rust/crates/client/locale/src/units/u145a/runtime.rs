@@ -23,7 +23,9 @@ pub const SETTINGS_NS: &str = "settings.locale";
 /// Accepted BCP 47-style language ids.
 pub fn valid_locale_id(id: &str) -> bool {
     let mut segments = id.split('-');
-    let Some(first) = segments.next() else { return false };
+    let Some(first) = segments.next() else {
+        return false;
+    };
     if !(2..=8).contains(&first.len()) || !first.bytes().all(|b| b.is_ascii_alphabetic()) {
         return false;
     }
@@ -53,7 +55,8 @@ pub struct LocaleBootstrap {
 
 /// Validate initialization data returned over a shell IPC boundary.
 pub fn parse_locale_bootstrap(value: serde_json::Value) -> Result<LocaleBootstrap, String> {
-    serde_json::from_value(value).map_err(|_| "locale: invalid native initialization data".to_owned())
+    serde_json::from_value(value)
+        .map_err(|_| "locale: invalid native initialization data".to_owned())
 }
 
 /// Locale dictionary: flat key to template string (`{name}` placeholders).
@@ -98,18 +101,27 @@ pub trait LocalePreferenceStore: Send + Sync {
 #[derive(Default)]
 pub struct MemoryLocalePreferenceStore {
     value: Mutex<Option<String>>,
-    listeners: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
+    listeners: Arc<Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>>,
 }
 
 impl LocalePreferenceStore for MemoryLocalePreferenceStore {
     fn preference(&self) -> Option<String> {
-        self.value.lock().expect("locale preference poisoned").clone()
+        self.value
+            .lock()
+            .expect("locale preference poisoned")
+            .clone()
     }
 
     fn set_preference(&self, preference: String) -> Result<(), String> {
         *self.value.lock().expect("locale preference poisoned") = Some(preference);
-        let listeners = self.listeners.lock().expect("locale preference listeners poisoned").clone();
-        drop(listeners.iter().for_each(|listener| listener()));
+        let listeners = self
+            .listeners
+            .lock()
+            .expect("locale preference listeners poisoned")
+            .clone();
+        for listener in listeners {
+            listener();
+        }
         Ok(())
     }
 
@@ -119,9 +131,12 @@ impl LocalePreferenceStore for MemoryLocalePreferenceStore {
             .lock()
             .expect("locale preference listeners poisoned")
             .push(Arc::clone(&listener));
-        let listeners = Arc::new(Mutex::new(true));
+        let listeners = Arc::clone(&self.listeners);
         Box::new(move || {
-            *listeners.lock().expect("locale preference unsubscribe poisoned") = false;
+            listeners
+                .lock()
+                .expect("locale preference unsubscribe poisoned")
+                .retain(|candidate| !Arc::ptr_eq(candidate, &listener));
         })
     }
 }
@@ -159,16 +174,30 @@ impl LocaleRuntime {
         let mut catalog = HashMap::new();
         catalog.insert(
             "zh".to_owned(),
-            LocaleDefinition { id: "zh".into(), label: "中文".into(), fallback: Some("en".into()) },
+            LocaleDefinition {
+                id: "zh".into(),
+                label: "中文".into(),
+                fallback: Some("en".into()),
+            },
         );
         catalog.insert(
             "en".to_owned(),
-            LocaleDefinition { id: "en".into(), label: "English".into(), fallback: None },
+            LocaleDefinition {
+                id: "en".into(),
+                label: "English".into(),
+                fallback: None,
+            },
         );
         let catalog_order = vec!["zh".to_owned(), "en".to_owned()];
-        let locales = catalog_order.iter().map(|key| catalog[key].clone()).collect::<Vec<_>>();
-        let provisional = resolve_initial_locale(&locales, bootstrap.as_ref().map(|b| b.languages.as_slice()));
-        let preference = bootstrap.as_ref().and_then(|bootstrap| bootstrap.preference.clone());
+        let locales = catalog_order
+            .iter()
+            .map(|key| catalog[key].clone())
+            .collect::<Vec<_>>();
+        let provisional =
+            resolve_initial_locale(&locales, bootstrap.as_ref().map(|b| b.languages.as_slice()));
+        let preference = bootstrap
+            .as_ref()
+            .and_then(|bootstrap| bootstrap.preference.clone());
         let active = preference
             .as_ref()
             .and_then(|id| catalog.get(&locale_key(id)).map(|locale| locale.id.clone()))
@@ -179,7 +208,11 @@ impl LocaleRuntime {
                 catalog,
                 catalog_order,
                 fallback_chains: HashMap::new(),
-                snapshot: LocaleSnapshot { active, locales, revision: 0 },
+                snapshot: LocaleSnapshot {
+                    active,
+                    locales,
+                    revision: 0,
+                },
                 provisional,
                 preference,
             }),
@@ -207,7 +240,10 @@ impl LocaleRuntime {
             ("ru", dictionaries::COMMON_RU),
             ("pt", dictionaries::COMMON_PT),
         ] {
-            let dict = entries.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
+            let dict = entries
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect();
             self.register_dictionary_unchecked(COMMON_NS, locale, dict);
         }
         for (locale, entries) in [
@@ -220,7 +256,10 @@ impl LocaleRuntime {
             ("ru", dictionaries::SETTINGS_RU),
             ("pt", dictionaries::SETTINGS_PT),
         ] {
-            let dict = entries.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
+            let dict = entries
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect();
             self.register_dictionary_unchecked(SETTINGS_NS, locale, dict);
         }
         // Register the remaining selectable languages exactly as the browser plugin does.
@@ -242,11 +281,18 @@ impl LocaleRuntime {
 
     /// Read the current immutable locale snapshot.
     pub fn snapshot(&self) -> LocaleSnapshot {
-        self.inner.lock().expect("locale runtime poisoned").snapshot.clone()
+        self.inner
+            .lock()
+            .expect("locale runtime poisoned")
+            .snapshot
+            .clone()
     }
 
     /// LocaleFace subscribe: notified on every snapshot change.
-    pub fn subscribe(&self, listener: impl Fn() + Send + Sync + 'static) -> Box<dyn FnOnce() + Send> {
+    pub fn subscribe(
+        &self,
+        listener: impl Fn() + Send + Sync + 'static,
+    ) -> Box<dyn FnOnce() + Send> {
         let listener: Arc<dyn Fn() + Send + Sync> = Arc::new(listener);
         self.listeners
             .lock()
@@ -323,7 +369,10 @@ impl LocaleRuntime {
 
     /// Add one selectable language. The fallback must already be registered and
     /// the complete chain must terminate at English.
-    pub fn add_language(self: &Arc<Self>, input: LanguageRegistration) -> Result<impl FnOnce(), String> {
+    pub fn add_language(
+        self: &Arc<Self>,
+        input: LanguageRegistration,
+    ) -> Result<impl FnOnce(), String> {
         let key = self.add_language_detached(input)?;
         let this = Arc::downgrade(self);
         Ok(move || {
@@ -335,13 +384,19 @@ impl LocaleRuntime {
 
     fn add_language_detached(&self, input: LanguageRegistration) -> Result<String, String> {
         if !valid_locale_id(&input.id) {
-            return Err(format!("locale id \"{}\" is not a BCP 47-style tag", input.id));
+            return Err(format!(
+                "locale id \"{}\" is not a BCP 47-style tag",
+                input.id
+            ));
         }
         if input.label.trim().is_empty() {
             return Err("locale label must not be empty".to_owned());
         }
         if !valid_locale_id(&input.fallback) {
-            return Err(format!("locale fallback \"{}\" is not a BCP 47-style tag", input.fallback));
+            return Err(format!(
+                "locale fallback \"{}\" is not a BCP 47-style tag",
+                input.fallback
+            ));
         }
         let key = locale_key(&input.id);
         let mut inner = self.inner.lock().expect("locale runtime poisoned");
@@ -349,7 +404,10 @@ impl LocaleRuntime {
             return Err(format!("locale \"{}\" is already registered", input.id));
         }
         let Some(fallback) = inner.catalog.get(&locale_key(&input.fallback)).cloned() else {
-            return Err(format!("locale fallback \"{}\" is not registered", input.fallback));
+            return Err(format!(
+                "locale fallback \"{}\" is not registered",
+                input.fallback
+            ));
         };
         let language = LocaleDefinition {
             id: input.id,
@@ -363,9 +421,10 @@ impl LocaleRuntime {
             inner.catalog_order.retain(|candidate| candidate != &key);
             return Err(error);
         }
+        let previous_active = inner.snapshot.active.clone();
         let snapshot = publish_catalog_locked(&mut inner);
         drop(inner);
-        self.notify(snapshot.clone(), snapshot.active != self.snapshot().active);
+        self.notify(snapshot.clone(), snapshot.active != previous_active);
         Ok(key)
     }
 
@@ -373,14 +432,20 @@ impl LocaleRuntime {
         let mut inner = self.inner.lock().expect("locale runtime poisoned");
         if inner.catalog.remove(key).is_some() {
             inner.catalog_order.retain(|candidate| candidate != key);
+            let previous_active = inner.snapshot.active.clone();
             let snapshot = publish_catalog_locked(&mut inner);
             drop(inner);
-            self.notify(snapshot, true);
+            self.notify(snapshot.clone(), snapshot.active != previous_active);
         }
     }
 
     /// Register a single-locale dictionary. Duplicate `(namespace, locale)` occupants throw.
-    pub fn register(self: &Arc<Self>, ns: &str, locale: &str, dict: LocaleDict) -> Result<impl FnOnce(), String> {
+    pub fn register(
+        self: &Arc<Self>,
+        ns: &str,
+        locale: &str,
+        dict: LocaleDict,
+    ) -> Result<impl FnOnce(), String> {
         if !valid_locale_id(locale) {
             return Err(format!("locale id \"{locale}\" is not a BCP 47-style tag"));
         }
@@ -389,7 +454,9 @@ impl LocaleRuntime {
             let mut inner = self.inner.lock().expect("locale runtime poisoned");
             let locales = inner.dicts.entry(ns.to_owned()).or_default();
             if locales.contains_key(&key) {
-                return Err(format!("locale namespace \"{ns}\" already has locale \"{locale}\""));
+                return Err(format!(
+                    "locale namespace \"{ns}\" already has locale \"{locale}\""
+                ));
             }
             locales.insert(key.clone(), dict);
             let active = inner.snapshot.active.clone();
@@ -425,11 +492,17 @@ impl LocaleRuntime {
     }
 
     /// Bind a namespace to a stable callable translate face.
-    pub fn bind(self: &Arc<Self>, ns: &str) -> impl Fn(&str, Option<&[(&str, &str)]>) -> String + Send + Sync {
+    pub fn bind(
+        self: &Arc<Self>,
+        ns: &str,
+    ) -> impl Fn(&str, Option<&[(&str, &str)]>) -> String + Send + Sync {
         let this = Arc::downgrade(self);
         let ns = ns.to_owned();
         move |key, params| {
-            this.upgrade().map_or_else(|| key.to_owned(), |runtime| runtime.translate(&ns, key, params))
+            this.upgrade().map_or_else(
+                || key.to_owned(),
+                |runtime| runtime.translate(&ns, key, params),
+            )
         }
     }
 
@@ -489,14 +562,26 @@ impl LocaleRuntime {
 
     fn notify(&self, snapshot: LocaleSnapshot, locale_changed: bool) {
         if locale_changed {
-            for listener in self.change_listeners.lock().expect("locale change listeners poisoned").clone() {
-                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener(snapshot.clone())));
+            for listener in self
+                .change_listeners
+                .lock()
+                .expect("locale change listeners poisoned")
+                .clone()
+            {
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    listener(snapshot.clone())
+                }));
                 if result.is_err() {
                     dsh_ui_prelude::tracing::error!("locale change subscriber crashed");
                 }
             }
         }
-        for listener in self.listeners.lock().expect("locale listeners poisoned").clone() {
+        for listener in self
+            .listeners
+            .lock()
+            .expect("locale listeners poisoned")
+            .clone()
+        {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener()));
             if result.is_err() {
                 dsh_ui_prelude::tracing::error!("locale subscriber crashed");
@@ -508,7 +593,10 @@ impl LocaleRuntime {
 fn lookup_locked(inner: &LocaleInner, ns: &str, key: &str, chain: &[String]) -> Option<String> {
     let locales = inner.dicts.get(ns)?;
     for locale in chain {
-        if let Some(value) = locales.get(&locale_key(locale)).and_then(|dict| dict.get(key)) {
+        if let Some(value) = locales
+            .get(&locale_key(locale))
+            .and_then(|dict| dict.get(key))
+        {
             return Some(value.clone());
         }
     }
@@ -527,7 +615,12 @@ fn resolve_active_locked(inner: &LocaleInner) -> String {
     inner
         .preference
         .as_ref()
-        .and_then(|preference| inner.catalog.get(&locale_key(preference)).map(|locale| locale.id.clone()))
+        .and_then(|preference| {
+            inner
+                .catalog
+                .get(&locale_key(preference))
+                .map(|locale| locale.id.clone())
+        })
         .unwrap_or_else(|| inner.provisional.clone())
 }
 
@@ -546,7 +639,10 @@ fn assert_fallback_chain(inner: &LocaleInner, start: &str) -> Result<(), String>
     while let Some(language) = current {
         let key = locale_key(&language.id);
         if seen.contains(&key) {
-            return Err(format!("locale fallback cycle includes \"{}\"", language.id));
+            return Err(format!(
+                "locale fallback cycle includes \"{}\"",
+                language.id
+            ));
         }
         seen.insert(key.clone());
         if key == FALLBACK_LOCALE {
@@ -597,7 +693,10 @@ fn fallback_chain_locked(inner: &LocaleInner, start: &str) -> Vec<String> {
 pub fn detect_system_locale(locales: &[LocaleDefinition], languages: &[String]) -> Option<String> {
     for tag in languages {
         let requested = locale_key(tag);
-        if let Some(exact) = locales.iter().find(|locale| locale_key(&locale.id) == requested) {
+        if let Some(exact) = locales
+            .iter()
+            .find(|locale| locale_key(&locale.id) == requested)
+        {
             return Some(exact.id.clone());
         }
         let primary = requested.split('-').next().unwrap_or_default();

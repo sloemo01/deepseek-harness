@@ -11,7 +11,9 @@ const REVISION_LENGTH: usize = 12;
 pub fn package_asset_media_type(asset_path: &str) -> Option<&'static str> {
     let name = asset_path.rsplit(['/', '\\']).next().unwrap_or(asset_path);
     let dot = name.rfind('.')?;
-    if dot == 0 { return None; }
+    if dot == 0 {
+        return None;
+    }
     match &name[dot..].to_ascii_lowercase()[..] {
         ".svg" => Some("image/svg+xml"),
         ".png" => Some("image/png"),
@@ -51,6 +53,10 @@ fn encode_segment(segment: &str) -> String {
 }
 
 pub fn package_asset_reference(package_name: &str, emitted_path: &str) -> String {
-    let path = emitted_path.split('/').map(encode_segment).collect::<Vec<_>>().join("/");
+    let path = emitted_path
+        .split('/')
+        .map(encode_segment)
+        .collect::<Vec<_>>()
+        .join("/");
     format!("plugins/{package_name}/{PACKAGE_ASSET_SEGMENT}/{path}")
 }

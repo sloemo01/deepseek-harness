@@ -7,8 +7,8 @@ use dsh_client_store::units::u139b::{FlushMode, ObservableSnapshot, SnapshotStor
 use dsh_ui_prelude::serde::{Deserialize, Serialize};
 
 use super::binding::{
-    PhysicalModifier, ShortcutCommandId, ShortcutPlatform, ShortcutRuntime,
-    binding_key, is_web_binding_allowed, normalize_binding, present_binding,
+    PhysicalModifier, ShortcutCommandId, ShortcutPlatform, ShortcutRuntime, binding_key,
+    is_web_binding_allowed, normalize_binding, present_binding,
 };
 use super::configuration::{
     ShortcutDefinition, binding_issue, effective_shortcuts, overlapping_bindings,
@@ -16,8 +16,8 @@ use super::configuration::{
 };
 use super::persistence::{ShortcutConfigSnapshot, ShortcutConfigStatus, initial_shortcut_config};
 use super::types::{
-    ShortcutCatalogEntry, ShortcutCommand, ShortcutContext, ShortcutDispatch, ShortcutFixedCatalogEntry,
-    ShortcutFixedCommand, ShortcutGesture, ShortcutResolution,
+    ShortcutCatalogEntry, ShortcutCommand, ShortcutContext, ShortcutDispatch,
+    ShortcutFixedCatalogEntry, ShortcutFixedCommand, ShortcutGesture, ShortcutResolution,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -58,7 +58,10 @@ impl ShortcutRegistry {
             conflicts: Mutex::new(HashMap::new()),
             bindings: Mutex::new(HashMap::new()),
             state: Arc::new(SnapshotStore::new(
-                RegistryState { catalog: Vec::new(), config },
+                RegistryState {
+                    catalog: Vec::new(),
+                    config,
+                },
                 FlushMode::Sync,
                 None,
             )),
@@ -85,7 +88,10 @@ impl ShortcutRegistry {
     /// Return the serializable active catalog for storage validation.
     pub fn definitions(&self) -> Vec<ShortcutDefinition> {
         let commands = self.commands.lock().expect("shortcut commands poisoned");
-        let fixed = self.fixed_commands.lock().expect("fixed shortcut commands poisoned");
+        let fixed = self
+            .fixed_commands
+            .lock()
+            .expect("fixed shortcut commands poisoned");
         commands
             .values()
             .map(|command| ShortcutDefinition {
@@ -102,11 +108,21 @@ impl ShortcutRegistry {
     }
 
     /// Register a read-only input action whose keys cannot be assigned to editable commands.
-    pub fn register_fixed(self: &Arc<Self>, command: ShortcutFixedCommand) -> Result<impl FnOnce() + use<>, String> {
+    pub fn register_fixed(
+        self: &Arc<Self>,
+        command: ShortcutFixedCommand,
+    ) -> Result<impl FnOnce() + use<>, String> {
         {
-            let mut fixed = self.fixed_commands.lock().expect("fixed shortcut commands poisoned");
+            let mut fixed = self
+                .fixed_commands
+                .lock()
+                .expect("fixed shortcut commands poisoned");
             if fixed.contains_key(&command.id)
-                || self.commands.lock().expect("shortcut commands poisoned").contains_key(&command.id)
+                || self
+                    .commands
+                    .lock()
+                    .expect("shortcut commands poisoned")
+                    .contains_key(&command.id)
             {
                 return Err(format!("Duplicate shortcut command: {}", command.id));
             }
@@ -133,43 +149,74 @@ impl ShortcutRegistry {
     /// Publish accepted preferences and all derived labels atomically.
     pub fn configure(&self, config: ShortcutConfigSnapshot) {
         let current = self.config();
-        if config.revision == current.revision && config.status == current.status && config.error == current.error {
+        if config.revision == current.revision
+            && config.status == current.status
+            && config.error == current.error
+        {
             return;
         }
         self.refresh_labels(Some(config));
     }
 
     /// Register atomically after checking defaults for all supported platforms and shells.
-    pub fn register(self: &Arc<Self>, command: ShortcutCommand) -> Result<impl FnOnce() + use<>, String> {
+    pub fn register(
+        self: &Arc<Self>,
+        command: ShortcutCommand,
+    ) -> Result<impl FnOnce() + use<>, String> {
         {
-            if self.commands.lock().expect("shortcut commands poisoned").contains_key(&command.id)
-                || self.fixed_commands.lock().expect("fixed shortcut commands poisoned").contains_key(&command.id)
+            if self
+                .commands
+                .lock()
+                .expect("shortcut commands poisoned")
+                .contains_key(&command.id)
+                || self
+                    .fixed_commands
+                    .lock()
+                    .expect("fixed shortcut commands poisoned")
+                    .contains_key(&command.id)
             {
                 return Err(format!("Duplicate shortcut command: {}", command.id));
             }
             for runtime in [ShortcutRuntime::Desktop, ShortcutRuntime::Web] {
-                for platform in [ShortcutPlatform::Macos, ShortcutPlatform::Windows, ShortcutPlatform::Linux] {
+                for platform in [
+                    ShortcutPlatform::Macos,
+                    ShortcutPlatform::Windows,
+                    ShortcutPlatform::Linux,
+                ] {
                     let definition = ShortcutDefinition {
                         id: command.id.clone(),
                         defaults: command.defaults.clone(),
                         fixed: None,
                     };
-                    let Some(candidate) = resolve_shortcut_default(&definition, runtime, platform) else { continue };
+                    let Some(candidate) = resolve_shortcut_default(&definition, runtime, platform)
+                    else {
+                        continue;
+                    };
                     let binding = normalize_binding(candidate, platform)?;
-                    if runtime == ShortcutRuntime::Web && !is_web_binding_allowed(&binding, platform) {
+                    if runtime == ShortcutRuntime::Web
+                        && !is_web_binding_allowed(&binding, platform)
+                    {
                         return Err(format!("Unsupported Web shortcut: {}", command.id));
                     }
                     if binding_issue(&binding, runtime, platform).is_some() {
                         return Err(format!("Reserved shortcut default: {}", command.id));
                     }
-                    for existing in self.commands.lock().expect("shortcut commands poisoned").values() {
+                    for existing in self
+                        .commands
+                        .lock()
+                        .expect("shortcut commands poisoned")
+                        .values()
+                    {
                         let existing_definition = ShortcutDefinition {
                             id: existing.id.clone(),
                             defaults: existing.defaults.clone(),
                             fixed: None,
                         };
-                        if let Some(other) = resolve_shortcut_default(&existing_definition, runtime, platform) {
-                            if overlapping_bindings(&binding, &normalize_binding(other, platform)?) {
+                        if let Some(other) =
+                            resolve_shortcut_default(&existing_definition, runtime, platform)
+                        {
+                            if overlapping_bindings(&binding, &normalize_binding(other, platform)?)
+                            {
                                 return Err(format!(
                                     "Conflicting shortcut defaults: {} and {} ({}:{})",
                                     command.id,
@@ -192,7 +239,11 @@ impl ShortcutRegistry {
         let registry = Arc::downgrade(self);
         Ok(move || {
             if let Some(registry) = registry.upgrade() {
-                registry.commands.lock().expect("shortcut commands poisoned").remove(&id);
+                registry
+                    .commands
+                    .lock()
+                    .expect("shortcut commands poisoned")
+                    .remove(&id);
                 registry.refresh_labels(None);
             }
         })
@@ -201,13 +252,26 @@ impl ShortcutRegistry {
     /// Recompute effective bindings when preferences, commands, or locale change.
     pub fn refresh_labels(&self, config: Option<ShortcutConfigSnapshot>) {
         let config = config.unwrap_or_else(|| self.config());
-        self.bindings.lock().expect("shortcut bindings poisoned").clear();
-        self.conflicts.lock().expect("shortcut conflicts poisoned").clear();
-        let rows = effective_shortcuts(&self.definitions(), &config.document, self.runtime, self.platform);
+        self.bindings
+            .lock()
+            .expect("shortcut bindings poisoned")
+            .clear();
+        self.conflicts
+            .lock()
+            .expect("shortcut conflicts poisoned")
+            .clear();
+        let rows = effective_shortcuts(
+            &self.definitions(),
+            &config.document,
+            self.runtime,
+            self.platform,
+        );
         let commands = self.commands.lock().expect("shortcut commands poisoned");
         let mut catalog = Vec::new();
         for row in rows {
-            let Some(command) = commands.get(&row.id) else { continue };
+            let Some(command) = commands.get(&row.id) else {
+                continue;
+            };
             let enabled = config.status != ShortcutConfigStatus::Loading
                 && row.issue.is_none()
                 && row.conflicts.is_empty();
@@ -228,7 +292,10 @@ impl ShortcutRegistry {
                 self.conflicts
                     .lock()
                     .expect("shortcut conflicts poisoned")
-                    .insert(binding_key(row.binding.as_ref().expect("checked")), command.clone());
+                    .insert(
+                        binding_key(row.binding.as_ref().expect("checked")),
+                        command.clone(),
+                    );
             }
             catalog.push(ShortcutCatalogEntry {
                 id: row.id,
@@ -270,9 +337,18 @@ impl ShortcutRegistry {
 
     /// Invoke a native menu selection independently of its optional key binding.
     pub fn invoke(&self, id: &ShortcutCommandId, context: &ShortcutContext) {
-        let command = self.commands.lock().expect("shortcut commands poisoned").get(id).cloned();
+        let command = self
+            .commands
+            .lock()
+            .expect("shortcut commands poisoned")
+            .get(id)
+            .cloned();
         let Some(command) = command else { return };
-        if context.modal.as_ref().is_some_and(|modal| !command.modals.contains(modal)) {
+        if context
+            .modal
+            .as_ref()
+            .is_some_and(|modal| !command.modals.contains(modal))
+        {
             return;
         }
         let mut context = context.clone();
@@ -317,8 +393,16 @@ impl ShortcutRegistry {
             second_code: None,
             modifiers,
         });
-        let key = if self.bindings.lock().expect("shortcut bindings poisoned").contains_key(&pair_key)
-            || self.conflicts.lock().expect("shortcut conflicts poisoned").contains_key(&pair_key)
+        let key = if self
+            .bindings
+            .lock()
+            .expect("shortcut bindings poisoned")
+            .contains_key(&pair_key)
+            || self
+                .conflicts
+                .lock()
+                .expect("shortcut conflicts poisoned")
+                .contains_key(&pair_key)
         {
             pair_key
         } else {
@@ -330,10 +414,21 @@ impl ShortcutRegistry {
             .expect("shortcut bindings poisoned")
             .get(&key)
             .cloned()
-            .or_else(|| self.conflicts.lock().expect("shortcut conflicts poisoned").get(&key).cloned());
+            .or_else(|| {
+                self.conflicts
+                    .lock()
+                    .expect("shortcut conflicts poisoned")
+                    .get(&key)
+                    .cloned()
+            });
         let priority = self.runtime == ShortcutRuntime::Desktop
-            && matches!(self.platform, ShortcutPlatform::Windows | ShortcutPlatform::Macos);
-        let Some(command) = command else { return ShortcutDispatch::Pass };
+            && matches!(
+                self.platform,
+                ShortcutPlatform::Windows | ShortcutPlatform::Macos
+            );
+        let Some(command) = command else {
+            return ShortcutDispatch::Pass;
+        };
         if !priority && !command.regions.contains(&context.region) {
             return ShortcutDispatch::Pass;
         }
@@ -347,28 +442,47 @@ impl ShortcutRegistry {
         {
             return ShortcutDispatch::Pass;
         }
-        if !self.bindings.lock().expect("shortcut bindings poisoned").contains_key(&key) {
-            consume();
-            return ShortcutDispatch::Blocked { command_id: command.id.clone(), reason: "conflict".into() };
-        }
-        if !priority
-            && context.modal.as_ref().is_some_and(|modal| !command.modals.contains(modal))
+        if !self
+            .bindings
+            .lock()
+            .expect("shortcut bindings poisoned")
+            .contains_key(&key)
         {
             consume();
-            return ShortcutDispatch::Blocked { command_id: command.id.clone(), reason: "modal".into() };
+            return ShortcutDispatch::Blocked {
+                command_id: command.id.clone(),
+                reason: "conflict".into(),
+            };
+        }
+        if !priority
+            && context
+                .modal
+                .as_ref()
+                .is_some_and(|modal| !command.modals.contains(modal))
+        {
+            consume();
+            return ShortcutDispatch::Blocked {
+                command_id: command.id.clone(),
+                reason: "modal".into(),
+            };
         }
         match (command.resolve)(context) {
             ShortcutResolution::Pass => ShortcutDispatch::Pass,
             ShortcutResolution::Blocked { reason } => {
                 consume();
-                ShortcutDispatch::Blocked { command_id: command.id.clone(), reason }
+                ShortcutDispatch::Blocked {
+                    command_id: command.id.clone(),
+                    reason,
+                }
             }
             ShortcutResolution::Handled(run) => {
                 consume();
                 if !gesture.repeat {
                     run();
                 }
-                ShortcutDispatch::Handled { command_id: command.id.clone() }
+                ShortcutDispatch::Handled {
+                    command_id: command.id.clone(),
+                }
             }
         }
     }
@@ -376,9 +490,15 @@ impl ShortcutRegistry {
 
 /// Detect the visiting device. In a native shell the runtime is Desktop unless
 /// explicitly embedding the legacy browser-compatibility surface.
-pub fn detect_environment(explicit_platform: Option<ShortcutPlatform>) -> (ShortcutRuntime, ShortcutPlatform) {
+pub fn detect_environment(
+    explicit_platform: Option<ShortcutPlatform>,
+) -> (ShortcutRuntime, ShortcutPlatform) {
     (
-        if explicit_platform.is_some() { ShortcutRuntime::Desktop } else { ShortcutRuntime::Web },
+        if explicit_platform.is_some() {
+            ShortcutRuntime::Desktop
+        } else {
+            ShortcutRuntime::Web
+        },
         explicit_platform.unwrap_or_else(ShortcutPlatform::current),
     )
 }

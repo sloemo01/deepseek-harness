@@ -3,9 +3,8 @@
 use std::sync::Arc;
 
 use dsh_ui_prelude::{
-    FocusRing,
+    ActiveTheme, FocusRing,
     gpui::prelude::*,
-    ActiveTheme,
     gpui::{self, Context, FocusHandle, Render, Window, div, px},
     icon,
 };
@@ -25,7 +24,12 @@ impl LanguageRow {
     pub fn new(runtime: Arc<LocaleRuntime>, cx: &mut Context<Self>) -> Self {
         let snapshot = runtime.snapshot();
         let focus = cx.focus_handle();
-        Self { runtime, snapshot, open: false, focus }
+        Self {
+            runtime,
+            snapshot,
+            open: false,
+            focus,
+        }
     }
 
     /// Mirror a locale snapshot after a service notification.
@@ -61,33 +65,34 @@ impl Render for LanguageRow {
         let title = self.runtime.translate(SETTINGS_NS, "language.title", None);
         let active = self.snapshot.active.clone();
         let active_label = self.active_label();
-        let mut control = div()
-            .relative()
-            .flex_none()
-            .child(
-                div()
-                    .id("language-selector")
-                    .track_focus(&self.focus)
-                    .focus_ring(cx)
-                    .flex()
-                    .items_center()
-                    .gap(px(12.0))
-                    .h(px(36.0))
-                    .px(px(14.0))
-                    .rounded(px(8.0))
-                    .bg(palette.alias_bg_module_platform)
-                    .hover(|style| style.bg(palette.alias_interactive_bg_hover))
-                    .cursor_pointer()
-                    .text_size(px(14.0))
-                    .line_height(px(22.0))
-                    .text_color(palette.alias_label_primary)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.open = !this.open;
-                        cx.notify();
-                    }))
-                    .child(active_label)
-                    .child(icon("chevron-down-outline").size(16.0).color(palette.alias_label_secondary)),
-            );
+        let mut control = div().relative().flex_none().child(
+            div()
+                .id("language-selector")
+                .track_focus(&self.focus)
+                .focus_ring(cx)
+                .flex()
+                .items_center()
+                .gap(px(12.0))
+                .h(px(36.0))
+                .px(px(14.0))
+                .rounded(px(8.0))
+                .bg(palette.alias_bg_module_platform)
+                .hover(|style| style.bg(palette.alias_interactive_bg_hover))
+                .cursor_pointer()
+                .text_size(px(14.0))
+                .line_height(px(22.0))
+                .text_color(palette.alias_label_primary)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.open = !this.open;
+                    cx.notify();
+                }))
+                .child(active_label)
+                .child(
+                    icon("chevron-down-outline")
+                        .size(16.0)
+                        .color(palette.alias_label_secondary),
+                ),
+        );
         if self.open {
             control = control.child(
                 div()
@@ -105,7 +110,10 @@ impl Render for LanguageRow {
                         let id = option.id.clone();
                         let selected = option.id == active;
                         div()
-                            .id(gpui::SharedString::from(format!("language-option-{}", option.id)))
+                            .id(gpui::SharedString::from(format!(
+                                "language-option-{}",
+                                option.id
+                            )))
                             .flex()
                             .items_center()
                             .justify_between()
@@ -118,15 +126,17 @@ impl Render for LanguageRow {
                             .line_height(px(20.0))
                             .text_color(palette.alias_label_primary)
                             .hover(|style| style.bg(palette.alias_interactive_bg_hover))
-                            .on_click(cx.listener(move |this, _, _, cx| this.choose(id.clone(), cx)))
-                            .child(option.label.clone())
-                            .child(
-                                div()
-                                    .w(px(16.0))
-                                    .when(selected, |check| {
-                                        check.child(icon("check-outline").size(16.0).color(palette.alias_label_secondary))
-                                    }),
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| this.choose(id.clone(), cx)),
                             )
+                            .child(option.label.clone())
+                            .child(div().w(px(16.0)).when(selected, |check| {
+                                check.child(
+                                    icon("check-outline")
+                                        .size(16.0)
+                                        .color(palette.alias_label_secondary),
+                                )
+                            }))
                     })),
             );
         }

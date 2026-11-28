@@ -19,7 +19,10 @@ use std::{
     time::Duration,
 };
 
-use dsh_ui_prelude::{serde::{Serialize, de::DeserializeOwned}, serde_json, tracing};
+use dsh_ui_prelude::{
+    serde::{Serialize, de::DeserializeOwned},
+    serde_json, tracing,
+};
 
 /// Minimal observable snapshot source shared by controllers, stores, and render adapters.
 pub trait ObservableSnapshot<T>: Send + Sync {
@@ -48,7 +51,9 @@ pub struct StoreError {
 
 impl StoreError {
     pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into() }
+        Self {
+            message: message.into(),
+        }
     }
 }
 
@@ -68,7 +73,12 @@ pub struct MemoryKeyValueStorage {
 
 impl KeyValueStorage for MemoryKeyValueStorage {
     fn get(&self, key: &str) -> Result<Option<String>, StoreError> {
-        Ok(self.values.lock().expect("memory storage poisoned").get(key).cloned())
+        Ok(self
+            .values
+            .lock()
+            .expect("memory storage poisoned")
+            .get(key)
+            .cloned())
     }
 
     fn set(&self, key: &str, value: &str) -> Result<(), StoreError> {
@@ -80,7 +90,10 @@ impl KeyValueStorage for MemoryKeyValueStorage {
     }
 
     fn remove(&self, key: &str) -> Result<(), StoreError> {
-        self.values.lock().expect("memory storage poisoned").remove(key);
+        self.values
+            .lock()
+            .expect("memory storage poisoned")
+            .remove(key);
         Ok(())
     }
 }
@@ -208,7 +221,9 @@ where
     }
 
     fn persist_current(&self) {
-        let (Some(key), Some(storage)) = (&self.persist_key, &self.storage) else { return };
+        let (Some(key), Some(storage)) = (&self.persist_key, &self.storage) else {
+            return;
+        };
         let raw = {
             let state = self.state.read().expect("snapshot state poisoned");
             serde_json::to_string(&*state)
@@ -219,7 +234,9 @@ where
                     tracing::error!(store = key, %error, "snapshot store persistence failed");
                 }
             }
-            Err(error) => tracing::error!(store = key, %error, "snapshot store serialization failed"),
+            Err(error) => {
+                tracing::error!(store = key, %error, "snapshot store serialization failed")
+            }
         }
     }
 
@@ -228,7 +245,10 @@ where
             FlushMode::Sync => notify(&self.listeners, "[client-store]"),
             FlushMode::Frame => {
                 {
-                    let mut pending = self.frame_pending.lock().expect("frame flush state poisoned");
+                    let mut pending = self
+                        .frame_pending
+                        .lock()
+                        .expect("frame flush state poisoned");
                     if *pending {
                         return;
                     }
@@ -249,7 +269,9 @@ where
 
     /// Remove this instance's persisted value. Scope teardown deliberately does not call this.
     pub fn clear_persisted(&self) {
-        let (Some(key), Some(storage)) = (&self.persist_key, &self.storage) else { return };
+        let (Some(key), Some(storage)) = (&self.persist_key, &self.storage) else {
+            return;
+        };
         if let Err(error) = storage.remove(key) {
             // Storage teardown races have the same non-fatal contract as browser localStorage.
             tracing::error!(store = key, %error, "snapshot store persistence cleanup failed");
@@ -362,7 +384,10 @@ where
 }
 
 /// Construct a store declaration handle.
-pub fn define_store<T>(spec: StoreSpec<T>, storage: Option<Arc<dyn KeyValueStorage>>) -> StoreHandle<T>
+pub fn define_store<T>(
+    spec: StoreSpec<T>,
+    storage: Option<Arc<dyn KeyValueStorage>>,
+) -> StoreHandle<T>
 where
     T: Clone + Serialize + DeserializeOwned + Send + Sync + 'static,
 {
@@ -386,7 +411,11 @@ where
             })
         });
         StoreInstance {
-            store: Arc::new(SnapshotStore::new((self.spec.init)(), FlushMode::Sync, persist)),
+            store: Arc::new(SnapshotStore::new(
+                (self.spec.init)(),
+                FlushMode::Sync,
+                persist,
+            )),
             actions: self.spec.actions.clone(),
         }
     }
@@ -402,7 +431,9 @@ pub fn shallow_equal(a: &serde_json::Value, b: &serde_json::Value) -> bool {
         }
         (Value::Object(left), Value::Object(right)) => {
             left.len() == right.len()
-                && left.iter().all(|(key, value)| right.get(key).is_some_and(|other| other == value))
+                && left
+                    .iter()
+                    .all(|(key, value)| right.get(key).is_some_and(|other| other == value))
         }
         _ => a == b,
     }
@@ -419,7 +450,10 @@ mod tests {
         let store = SnapshotStore::new(
             serde_json::json!({"count": 0}),
             FlushMode::Sync,
-            Some(Persistence { name: "settings".into(), storage }),
+            Some(Persistence {
+                name: "settings".into(),
+                storage,
+            }),
         );
         assert_eq!(store.get_snapshot()["count"], 2);
     }
@@ -446,6 +480,9 @@ mod tests {
             &serde_json::json!({"a": 1, "b": [1]}),
             &serde_json::json!({"a": 1, "b": [1]})
         ));
-        assert!(!shallow_equal(&serde_json::json!({"a": 1}), &serde_json::json!({"a": 2})));
+        assert!(!shallow_equal(
+            &serde_json::json!({"a": 1}),
+            &serde_json::json!({"a": 2})
+        ));
     }
 }

@@ -29,6 +29,8 @@ pub struct ShortcutsConfig {
 
 impl Default for ShortcutsConfig {
     fn default() -> Self {
-        Self { stop_sequence_ms: 500 }
+        Self {
+            stop_sequence_ms: 500,
+        }
     }
 }

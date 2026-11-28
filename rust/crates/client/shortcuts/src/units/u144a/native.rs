@@ -97,7 +97,10 @@ pub struct FileShortcutStorage {
 
 impl FileShortcutStorage {
     pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self { path: path.into(), write_lock: tokio::sync::Mutex::new(()) }
+        Self {
+            path: path.into(),
+            write_lock: tokio::sync::Mutex::new(()),
+        }
     }
 
     pub fn path(&self) -> &std::path::Path {

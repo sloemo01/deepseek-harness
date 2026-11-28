@@ -14,7 +14,10 @@ pub struct PairingCredential {
 
 impl PairingCredential {
     pub fn generate() -> Self {
-        Self { id: uuid::Uuid::new_v4().to_string(), secret: super::base64::encode_base64_url(&rand::random::<[u8; 32]>()) }
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+            secret: super::base64::encode_base64_url(&rand::random::<[u8; 32]>()),
+        }
     }
 }
 
@@ -40,11 +43,18 @@ pub struct PairingTicket {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum PairingDecision { Allow, Deny }
+pub enum PairingDecision {
+    Allow,
+    Deny,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum PairingDecisionResult { Approved, Denied, Unavailable }
+pub enum PairingDecisionResult {
+    Approved,
+    Denied,
+    Unavailable,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PairingRequestsValue {
@@ -55,15 +65,33 @@ pub struct PairingRequestsValue {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum PairingStatus { Pending, Denied, Cancelled, Expired, SlowDown, Completed, Unavailable }
+pub enum PairingStatus {
+    Pending,
+    Denied,
+    Cancelled,
+    Expired,
+    SlowDown,
+    Completed,
+    Unavailable,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum RemoteConnectionUnavailable { UnreachableHost, UntrustedHost }
+pub enum RemoteConnectionUnavailable {
+    UnreachableHost,
+    UntrustedHost,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum RemoteLoginState { None, Pending, Used, Expired, Cancelled, Replaced }
+pub enum RemoteLoginState {
+    None,
+    Pending,
+    Used,
+    Expired,
+    Cancelled,
+    Replaced,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RemoteConnectionStatus {
@@ -77,7 +105,9 @@ pub struct RemoteConnectionStatus {
 }
 
 impl RemoteConnectionStatus {
-    pub fn available(&self) -> bool { self.availability.is_ok() }
+    pub fn available(&self) -> bool {
+        self.availability.is_ok()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

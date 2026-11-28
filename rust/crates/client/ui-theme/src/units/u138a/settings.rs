@@ -17,31 +17,70 @@ pub enum ThemePreference {
 
 impl ThemePreference {
     pub fn as_str(self) -> &'static str {
-        match self { Self::Light => "light", Self::Dark => "dark", Self::System => "system" }
+        match self {
+            Self::Light => "light",
+            Self::Dark => "dark",
+            Self::System => "system",
+        }
     }
     pub fn parse(value: &str) -> Option<Self> {
-        match value { "light" => Some(Self::Light), "dark" => Some(Self::Dark), "system" => Some(Self::System), _ => None }
+        match value {
+            "light" => Some(Self::Light),
+            "dark" => Some(Self::Dark),
+            "system" => Some(Self::System),
+            _ => None,
+        }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum FontRole { Text, Code, Terminal }
+pub enum FontRole {
+    Text,
+    Code,
+    Terminal,
+}
 
 impl FontRole {
     pub const ALL: [Self; 3] = [Self::Text, Self::Code, Self::Terminal];
     pub fn as_str(self) -> &'static str {
-        match self { Self::Text => "text", Self::Code => "code", Self::Terminal => "terminal" }
+        match self {
+            Self::Text => "text",
+            Self::Code => "code",
+            Self::Terminal => "terminal",
+        }
     }
     pub fn spec(self) -> FontSizeSpec {
         match self {
-            Self::Text => FontSizeSpec { field: "fontSize", variable: "--dsh-content-font-size", min: 10, max: 22, default: 14 },
-            Self::Code => FontSizeSpec { field: "codeFontSize", variable: "--dsh-code-font-size", min: 10, max: 16, default: 11 },
-            Self::Terminal => FontSizeSpec { field: "terminalFontSize", variable: "--dsh-terminal-font-size", min: 10, max: 20, default: 13 },
+            Self::Text => FontSizeSpec {
+                field: "fontSize",
+                variable: "--dsh-content-font-size",
+                min: 10,
+                max: 22,
+                default: 14,
+            },
+            Self::Code => FontSizeSpec {
+                field: "codeFontSize",
+                variable: "--dsh-code-font-size",
+                min: 10,
+                max: 16,
+                default: 11,
+            },
+            Self::Terminal => FontSizeSpec {
+                field: "terminalFontSize",
+                variable: "--dsh-terminal-font-size",
+                min: 10,
+                max: 20,
+                default: 13,
+            },
         }
     }
     pub fn family_field(self) -> &'static str {
-        match self { Self::Text => "textFontFamily", Self::Code => "codeFontFamily", Self::Terminal => "terminalFontFamily" }
+        match self {
+            Self::Text => "textFontFamily",
+            Self::Code => "codeFontFamily",
+            Self::Terminal => "terminalFontFamily",
+        }
     }
 }
 
@@ -63,17 +102,29 @@ pub struct FontSizes {
 
 impl Default for FontSizes {
     fn default() -> Self {
-        Self { text: 14, code: 11, terminal: 13 }
+        Self {
+            text: 14,
+            code: 11,
+            terminal: 13,
+        }
     }
 }
 
 impl FontSizes {
     pub fn get(&self, role: FontRole) -> u32 {
-        match role { FontRole::Text => self.text, FontRole::Code => self.code, FontRole::Terminal => self.terminal }
+        match role {
+            FontRole::Text => self.text,
+            FontRole::Code => self.code,
+            FontRole::Terminal => self.terminal,
+        }
     }
     pub fn with(&self, role: FontRole, value: u32) -> Self {
         let mut next = *self;
-        match role { FontRole::Text => next.text = value, FontRole::Code => next.code = value, FontRole::Terminal => next.terminal = value }
+        match role {
+            FontRole::Text => next.text = value,
+            FontRole::Code => next.code = value,
+            FontRole::Terminal => next.terminal = value,
+        }
         next
     }
 }
@@ -87,11 +138,19 @@ pub struct FontFamilies {
 
 impl FontFamilies {
     pub fn get(&self, role: FontRole) -> &str {
-        match role { FontRole::Text => &self.text, FontRole::Code => &self.code, FontRole::Terminal => &self.terminal }
+        match role {
+            FontRole::Text => &self.text,
+            FontRole::Code => &self.code,
+            FontRole::Terminal => &self.terminal,
+        }
     }
     pub fn with(&self, role: FontRole, value: String) -> Self {
         let mut next = self.clone();
-        match role { FontRole::Text => next.text = value, FontRole::Code => next.code = value, FontRole::Terminal => next.terminal = value }
+        match role {
+            FontRole::Text => next.text = value,
+            FontRole::Code => next.code = value,
+            FontRole::Terminal => next.terminal = value,
+        }
         next
     }
 }
@@ -130,7 +189,11 @@ impl Default for ThemeSettings {
 
 impl ThemeSettings {
     pub fn font_sizes(&self) -> FontSizes {
-        FontSizes { text: self.font_size, code: self.code_font_size, terminal: self.terminal_font_size }
+        FontSizes {
+            text: self.font_size,
+            code: self.code_font_size,
+            terminal: self.terminal_font_size,
+        }
     }
     pub fn font_families(&self) -> FontFamilies {
         FontFamilies {
@@ -155,9 +218,21 @@ pub fn is_font_size(role: FontRole, px: u32) -> bool {
 /// is double quoted so the result is safe in inline CSS and boot scripts.
 pub fn normalize_font_family(value: &str) -> String {
     const GENERIC: &[&str] = &[
-        "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif",
-        "ui-sans-serif", "ui-monospace", "ui-rounded", "emoji", "math", "fangsong",
-        "-apple-system", "blinkmacsystemfont",
+        "serif",
+        "sans-serif",
+        "monospace",
+        "cursive",
+        "fantasy",
+        "system-ui",
+        "ui-serif",
+        "ui-sans-serif",
+        "ui-monospace",
+        "ui-rounded",
+        "emoji",
+        "math",
+        "fangsong",
+        "-apple-system",
+        "blinkmacsystemfont",
     ];
     value
         .split(',')
@@ -171,7 +246,11 @@ pub fn normalize_font_family(value: &str) -> String {
         })
         .filter(|name| !name.is_empty())
         .map(|name| {
-            if GENERIC.contains(&name.to_ascii_lowercase().as_str()) { name } else { format!("\"{name}\"") }
+            if GENERIC.contains(&name.to_ascii_lowercase().as_str()) {
+                name
+            } else {
+                format!("\"{name}\"")
+            }
         })
         .collect::<Vec<_>>()
         .join(", ")
