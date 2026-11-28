@@ -94,14 +94,6 @@ pub struct TurnProcessPresentation<'a> {
     pub always_open: bool,
 }
 
-/// Structured completed-Turn footer text. `duration` retains numeric/unit
-/// fragments because completed elapsed digits use the code font with tabular
-/// numerals; cancellation and failure variants intentionally carry no duration.
-#[derive(Clone, Debug, PartialEq)]
-pub struct TurnProcessFooterModel {
-    pub label: String,
-    pub duration: Vec<RunDurationPart>,
-    pub can_collapse: bool,
 /// Localized footer copy plus duration fragments that need numeric styling.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TurnProcessFooterContent {
@@ -124,27 +116,26 @@ impl TurnProcessFooterContent {
     }
 }
 
-/// Footer visibility, collapse affordance, stopped/failed/worked label and exact
-/// one-second-minimum duration rule.
-pub fn turn_process_footer_model(
-pub fn turn_process_footer_content(
-    input: &TurnProcessPresentation<'_>,
+fn closed_turn_footer_content(
+    turn_status: Option<TurnStatus>,
+    end_reason: Option<TurnEndReason>,
+    start_time_ms: Option<i64>,
+    end_time_ms: Option<i64>,
+    can_collapse: bool,
     locale: Locale,
-) -> Option<TurnProcessFooterModel> {
 ) -> Option<TurnProcessFooterContent> {
-    if input.turn_status != Some(TurnStatus::Closed) {
+    if turn_status != Some(TurnStatus::Closed) {
         return None;
     }
     let stopped = matches!(
-        input.end_reason,
+        end_reason,
         Some(TurnEndReason::Aborted | TurnEndReason::Interrupted)
     );
-    let elapsed = match (input.start_time_ms, input.end_time_ms) {
+    let elapsed = match (start_time_ms, end_time_ms) {
         (Some(start), Some(end)) => Some((end - start).max(1000)),
         _ => None,
     };
-    let duration = match (elapsed, stopped, input.end_reason) {
-    let duration_parts = match (elapsed, stopped, input.end_reason) {
+    let duration_parts = match (elapsed, stopped, end_reason) {
         (Some(ms), false, reason) if reason != Some(TurnEndReason::Error) => {
             format_run_duration(ms, locale)
         }
@@ -152,40 +143,66 @@ pub fn turn_process_footer_content(
     };
     let label = if stopped {
         t(locale, "message.stopped")
-    } else if input.end_reason == Some(TurnEndReason::Error) {
+    } else if end_reason == Some(TurnEndReason::Error) {
         t(locale, "message.turnProcess.failed")
-    } else if duration.is_empty() {
     } else if duration_parts.is_empty() {
         t(locale, "message.turnProcess.worked")
     } else {
         t(locale, "message.turnProcess.took")
     };
-    let can_collapse = input.foldable && input.has_content && !input.always_open;
-    Some(TurnProcessFooterModel {
+    Some(TurnProcessFooterContent {
         label,
-        duration,
+        duration_parts,
         can_collapse,
     })
 }
 
-/// Compatibility string form used by non-styled projections.
+/// Footer visibility, collapse affordance, stopped/failed/worked label and exact
+/// one-second-minimum duration rule.
+pub fn turn_process_footer_content(
+    input: &TurnProcessPresentation<'_>,
+    locale: Locale,
+) -> Option<TurnProcessFooterContent> {
+    closed_turn_footer_content(
+        input.turn_status,
+        input.end_reason,
+        input.start_time_ms,
+        input.end_time_ms,
+        input.foldable && input.has_content && !input.always_open,
+        locale,
+    )
+}
+
+/// Compatibility plain-text form of [`turn_process_footer_content`].
 pub fn turn_process_footer_text(
     input: &TurnProcessPresentation<'_>,
     locale: Locale,
 ) -> Option<(String, bool)> {
-    let model = turn_process_footer_model(input, locale)?;
-    let duration = model
-        .duration
-        .iter()
-        .map(|part| part.text.as_str())
-        .collect::<String>();
-    Some((format!("{}{duration}", model.label), model.can_collapse))
+    let content = turn_process_footer_content(input, locale)?;
+    Some((content.text(), content.can_collapse))
+}
+
+fn raw_turn_end_reason(event: &SessionEventLike) -> Option<TurnEndReason> {
+    match event
+        .data
+        .get("reason")
+        .and_then(|reason| reason.get("kind"))
+        .and_then(serde_json::Value::as_str)
+    {
+        Some("aborted") => Some(TurnEndReason::Aborted),
+        Some("interrupted") => Some(TurnEndReason::Interrupted),
+        Some("error") => Some(TurnEndReason::Error),
+        Some("max-tokens" | "maxTokens") => Some(TurnEndReason::MaxTokens),
+        Some("completed") => Some(TurnEndReason::Completed),
+        _ => None,
+    }
 }
 
 /// Bridge raw durable session events into the terminal Turn status rows shown
 /// by the flat native transcript. Only a turn with both its real start and end
 /// publishes a row; omitted starts withhold elapsed time rather than inferring
-/// it from later loaded content.
+/// it from later loaded content. Evidence is scalar per turn rather than a clone
+/// of the source event payloads.
 pub fn transcript_turn_status_rows(
     events: &[SessionEventLike],
     locale: Locale,
@@ -194,8 +211,14 @@ pub fn transcript_turn_status_rows(
 
     #[derive(Default)]
     struct TurnEvidence {
-        start: Option<SessionEventLike>,
-        end: Option<SessionEventLike>,
+        start_time_ms: Option<u64>,
+        end: Option<TurnEndEvidence>,
+    }
+
+    struct TurnEndEvidence {
+        seq: u64,
+        time_ms: u64,
+        reason: Option<TurnEndReason>,
     }
 
     let mut order = Vec::new();
@@ -209,8 +232,16 @@ pub fn transcript_turn_status_rows(
             TurnEvidence::default()
         });
         match event.event_type.as_str() {
-            "turn/start" if evidence.start.is_none() => evidence.start = Some(event.clone()),
-            "turn/end" if evidence.end.is_none() => evidence.end = Some(event.clone()),
+            "turn/start" if evidence.start_time_ms.is_none() => {
+                evidence.start_time_ms = Some(event.time);
+            }
+            "turn/end" if evidence.end.is_none() => {
+                evidence.end = Some(TurnEndEvidence {
+                    seq: event.seq,
+                    time_ms: event.time,
+                    reason: raw_turn_end_reason(event),
+                });
+            }
             _ => {}
         }
     }
@@ -223,52 +254,28 @@ pub fn transcript_turn_status_rows(
         let Some(end) = &evidence.end else {
             continue;
         };
-        let reason = end
-            .data
-            .get("reason")
-            .and_then(|reason| reason.get("kind"))
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("completed");
-        let stopped = matches!(reason, "aborted" | "interrupted");
-        let failed = reason == "error";
-        let elapsed = evidence.start.as_ref().map(|start| {
-            let elapsed = end.time as i128 - start.time as i128;
-            elapsed.max(1000) as i64
-        });
-        let duration = match (elapsed, stopped, failed) {
-            (Some(ms), false, false) => format_run_duration(ms, locale),
-            _ => Vec::new(),
-        };
-        let label = if stopped {
-            t(locale, "message.stopped")
-        } else if failed {
-            t(locale, "message.turnProcess.failed")
-        } else if duration.is_empty() {
-            t(locale, "message.turnProcess.worked")
-        } else {
-            t(locale, "message.turnProcess.took")
+        let start_time_ms = evidence
+            .start_time_ms
+            .and_then(|time| i64::try_from(time).ok());
+        let end_time_ms = i64::try_from(end.time_ms).ok();
+        let content = closed_turn_footer_content(
+            Some(TurnStatus::Closed),
+            end.reason,
+            start_time_ms,
+            end_time_ms,
+            false,
+            locale,
+        );
+        let Some(content) = content else {
+            continue;
         };
         rows.push(crate::units::u115a::transcript::Row::TurnStatus {
             seq: end.seq,
-            label,
-            duration,
+            label: content.label,
+            duration: content.duration_parts,
         });
     }
     rows
-    Some(TurnProcessFooterContent {
-        label,
-        duration_parts,
-        can_collapse,
-    })
-}
-
-/// Compatibility plain-text form of [`turn_process_footer_content`].
-pub fn turn_process_footer_text(
-    input: &TurnProcessPresentation<'_>,
-    locale: Locale,
-) -> Option<(String, bool)> {
-    let content = turn_process_footer_content(input, locale)?;
-    Some((content.text(), content.can_collapse))
 }
 
 fn count_part(key: &'static str, count: u32, locale: Locale) -> String {
@@ -317,53 +324,10 @@ pub fn render_turn_process_footer(
     locale: Locale,
     cx: &App,
 ) -> AnyElement {
-    let Some(model) = turn_process_footer_model(input, locale) else {
     let Some(content) = turn_process_footer_content(input, locale) else {
         return div().into_any_element();
     };
-    let can_collapse = model.can_collapse;
     let p = cx.theme().palette;
-    let row_body = || {
-        let mut label = div()
-            .flex()
-            .flex_row()
-            .min_w_0()
-            .overflow_hidden()
-            .whitespace_nowrap()
-            .text_ellipsis()
-            .child(model.label.clone());
-        for part in &model.duration {
-            let fragment = div().child(part.text.clone());
-            label = label.child(if part.numeric {
-                fragment
-                    .font_family("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
-                    .into_any_element()
-            } else {
-                fragment.into_any_element()
-            });
-        }
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .h(px(33.0))
-            .gap(px(6.0))
-            .text_size(px(13.0))
-            .line_height(px(20.0))
-            .text_color(p.alias_label_tertiary)
-            .child(label)
-            .when(can_collapse, |this| {
-                this.child(
-                    icon(if open {
-                        "chevron-down-outline"
-                    } else {
-                        "chevron-right-outline"
-                    })
-                    .size(14.0),
-                )
-            })
-    };
-    let row: AnyElement = if can_collapse {
     let mut label = div()
         .flex()
         .flex_row()
@@ -443,6 +407,10 @@ mod tests {
         message_count: 1,
         tool_call_count: 1,
         subagent_count: 0,
+        turn_status: Some(TurnStatus::Closed),
+        end_reason: None,
+        start_time_ms: None,
+        end_time_ms: None,
     };
 
     fn presentation(
@@ -497,10 +465,24 @@ mod tests {
     }
 
     #[test]
+    fn other_end_reasons_retain_elapsed_time() {
+        let input = presentation(Some(TurnEndReason::MaxTokens), Some(1_000), Some(49_000));
+        let content = turn_process_footer_content(&input, Locale::En).expect("closed footer");
+        assert_eq!(content.text(), "Completed in 48s");
+    }
+
+    #[test]
     fn footer_is_hidden_until_the_turn_closes() {
         let mut input = presentation(Some(TurnEndReason::Completed), Some(1_000), Some(49_000));
         input.turn_status = Some(TurnStatus::Open);
         assert_eq!(turn_process_footer_content(&input, Locale::En), None);
+    }
+
+    #[test]
+    fn missing_start_uses_completed_without_elapsed_time() {
+        let input = presentation(Some(TurnEndReason::Completed), None, Some(49_000));
+        let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
+        assert_eq!(label, "Completed");
     }
 
     #[test]
@@ -519,73 +501,6 @@ mod tests {
         assert!(title.contains("searched"));
     }
 
-    fn process_data() -> TurnProcessChatData {
-        TurnProcessChatData {
-            turn: 1,
-            control_anchor_seq: 0,
-            process_start_seq: 0,
-            answer_anchor_seq: None,
-            answer_step: None,
-            inline_reasoning: false,
-            message_count: 1,
-            tool_call_count: 0,
-            subagent_count: 0,
-            turn_status: Some(TurnStatus::Closed),
-            end_reason: None,
-            start_time_ms: Some(0),
-            end_time_ms: Some(48_999),
-        }
-    }
-
-    fn presentation<'a>(
-        data: &'a TurnProcessChatData,
-        reason: Option<TurnEndReason>,
-    ) -> TurnProcessPresentation<'a> {
-        TurnProcessPresentation {
-            data,
-            turn_status: Some(TurnStatus::Closed),
-            end_reason: reason,
-            start_time_ms: data.start_time_ms,
-            end_time_ms: data.end_time_ms,
-            foldable: true,
-            has_content: true,
-            always_open: false,
-        }
-    }
-
-    #[test]
-    fn completed_footer_uses_whole_seconds_without_leading_zeroes() {
-        let model =
-            turn_process_footer_model(&presentation(&process_data(), None), Locale::En).unwrap();
-        assert_eq!(model.label, "Completed in ");
-        assert_eq!(
-            model
-                .duration
-                .iter()
-                .map(|part| part.text.as_str())
-                .collect::<String>(),
-            "48s"
-        );
-        assert!(model.duration.iter().any(|part| part.numeric));
-    }
-
-    #[test]
-    fn stopped_and_failed_footer_variants_replace_duration() {
-        for reason in [TurnEndReason::Aborted, TurnEndReason::Interrupted] {
-            let model =
-                turn_process_footer_model(&presentation(&process_data(), Some(reason)), Locale::En)
-                    .unwrap();
-            assert_eq!(model.label, "Stopped");
-            assert!(model.duration.is_empty());
-        }
-        let model = turn_process_footer_model(
-            &presentation(&process_data(), Some(TurnEndReason::Error)),
-            Locale::En,
-        )
-        .unwrap();
-        assert_eq!(model.label, "Failed");
-        assert!(model.duration.is_empty());
-    }
     #[test]
     fn raw_turn_events_project_completed_status_row() {
         let rows = transcript_turn_status_rows(
@@ -616,78 +531,37 @@ mod tests {
                 .collect::<String>(),
             "48s"
         );
-    fn presentation<'a>(
-        data: &'a TurnProcessChatData,
-        end_reason: Option<TurnEndReason>,
-        start_time_ms: Option<i64>,
-        end_time_ms: Option<i64>,
-    ) -> TurnProcessPresentation<'a> {
-        TurnProcessPresentation {
-            data,
-            turn_status: Some(TurnStatus::Closed),
-            end_reason,
-            start_time_ms,
-            end_time_ms,
-            foldable: true,
-            has_content: true,
-            always_open: false,
-        }
-    }
-
-    fn process_data() -> TurnProcessChatData {
-        TurnProcessChatData {
-            turn: 1,
-            control_anchor_seq: 1,
-            process_start_seq: 1,
-            answer_anchor_seq: None,
-            answer_step: None,
-            inline_reasoning: false,
-            message_count: 1,
-            tool_call_count: 0,
-            subagent_count: 0,
-        }
     }
 
     #[test]
-    fn footer_completed_elapsed_matches_oracle_text() {
-        let data = process_data();
-        let input = presentation(
-            &data,
-            Some(TurnEndReason::Completed),
-            Some(10_000),
-            Some(58_000),
-        );
-        let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
-        assert_eq!(label, "Completed in 48s");
-    }
-
-    #[test]
-    fn footer_stopped_and_failed_variants_match_oracle() {
-        let data = process_data();
-        for reason in [TurnEndReason::Aborted, TurnEndReason::Interrupted] {
-            let input = presentation(&data, Some(reason), Some(10_000), Some(58_000));
-            let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
-            assert_eq!(label, "Stopped");
+    fn raw_turn_events_project_replacement_statuses() {
+        for (kind, expected) in [
+            ("aborted", "Stopped"),
+            ("interrupted", "Stopped"),
+            ("error", "Failed"),
+        ] {
+            let rows = transcript_turn_status_rows(
+                &[
+                    SessionEventLike::new("turn/start", 1, 1_000, serde_json::json!({"turn": 1})),
+                    SessionEventLike::new(
+                        "turn/end",
+                        2,
+                        49_000,
+                        serde_json::json!({"turn": 1, "reason": {"kind": kind}}),
+                    ),
+                ],
+                Locale::En,
+            );
+            let [
+                crate::units::u115a::transcript::Row::TurnStatus {
+                    label, duration, ..
+                },
+            ] = rows.as_slice()
+            else {
+                panic!("expected one turn-status row");
+            };
+            assert_eq!(label.as_str(), expected);
+            assert!(duration.is_empty());
         }
-        let input = presentation(
-            &data,
-            Some(TurnEndReason::Error),
-            Some(10_000),
-            Some(58_000),
-        );
-        let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
-        assert_eq!(label, "Failed");
-    }
-
-    #[test]
-    fn footer_open_turns_and_missing_timing_follow_oracle_rules() {
-        let data = process_data();
-        let mut open = presentation(&data, Some(TurnEndReason::Completed), Some(1), Some(2));
-        open.turn_status = Some(TurnStatus::Open);
-        assert!(turn_process_footer_text(&open, Locale::En).is_none());
-        // End loaded but start absent: no elapsed duration, per the oracle.
-        let input = presentation(&data, Some(TurnEndReason::Completed), None, Some(58_000));
-        let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
-        assert_eq!(label, "Completed");
     }
 }
