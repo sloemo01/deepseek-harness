@@ -27,11 +27,11 @@ pub use engine::{
 pub use guest::{ProgressPump, WorkflowExecutionFactory, WorkflowGuestHost, run_workflow_guest};
 pub use guest_source::WORKFLOW_GUEST_SOURCE;
 pub use host::{
-    ParentAgent, PtcBindingFunction, PtcBindingNamespace, PtcRunError, PtcRunOutcome, PtcRunSpec,
-    PtcWorkflowRun, SandboxExecutionPolicy, SubagentActivation, SubagentAgentOptions,
-    SubagentResult, SubagentStartRequest, WorkflowPtcRuntime, WorkflowSubagentRuntime,
-    WorkflowWorkingDirectory, child_request, encode_uri_component, guest_url, progress_batch,
-    workflow_program, workflow_result,
+    ParentAgent, PtcBindingFunction, PtcBindingNamespace, PtcProgramFormat, PtcRunError,
+    PtcRunOutcome, PtcRunSpec, PtcWorkflowRun, SandboxExecutionPolicy, SubagentActivation,
+    SubagentAgentOptions, SubagentResult, SubagentStartRequest, WorkflowPtcRuntime,
+    WorkflowSubagentRuntime, WorkflowWorkingDirectory, child_request, encode_uri_component,
+    guest_url, progress_batch, workflow_program, workflow_program_for_format, workflow_result,
 };
 pub use meta::validate_meta;
 pub use realm::{MaterializeError, materialize_from_realm, materialize_json, render_thrown_value};

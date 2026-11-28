@@ -72,12 +72,21 @@ pub struct PtcRunOutcome {
     pub error: Option<PtcRunError>,
 }
 
+/// Evaluation syntax expected by a PTC runtime.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PtcProgramFormat {
+    FunctionBody,
+    Repl,
+    Script,
+    ScopedRepl,
+}
+
 /// The narrow PTC runtime surface consumed by workflow execution.
 #[async_trait]
 pub trait WorkflowPtcRuntime: Send + Sync {
     fn language(&self) -> &str;
     fn sandbox_mode(&self) -> Option<&str>;
-    fn program_format(&self) -> &str;
+    fn program_format(&self) -> PtcProgramFormat;
 
     fn resolve(&self, spec: PtcRunSpec) -> PtcRunSpec {
         spec
@@ -208,6 +217,18 @@ pub fn workflow_program() -> String {
         "const {{ runWorkflowGuest }} = await import({}); return await runWorkflowGuest(workflowHost);",
         serde_json::to_string(&guest_url()).expect("data URL is JSON string data")
     )
+}
+
+/// Render the workflow program in the runtime's declared evaluation syntax.
+pub fn workflow_program_for_format(format: PtcProgramFormat) -> String {
+    let base_program = workflow_program();
+    match format {
+        PtcProgramFormat::FunctionBody => base_program,
+        PtcProgramFormat::Repl | PtcProgramFormat::ScopedRepl => {
+            format!("await (async () => {{\n{base_program}\n}})()")
+        }
+        PtcProgramFormat::Script => format!("(async () => {{\n{base_program}\n}})()"),
+    }
 }
 
 fn object(value: &Value) -> Result<&Map<String, Value>, String> {
@@ -764,10 +785,11 @@ impl RunState {
         }
         let base_program = workflow_program();
         let program = match self.runtime.program_format() {
-            "function-body" => base_program,
-            "repl" | "scoped-repl" => format!("await (async () => {{\n{base_program}\n}})()"),
-            "script" => format!("(async () => {{\n{base_program}\n}})()"),
-            _ => base_program,
+            PtcProgramFormat::FunctionBody => base_program,
+            PtcProgramFormat::Repl | PtcProgramFormat::ScopedRepl => {
+                format!("await (async () => {{\n{base_program}\n}})()")
+            }
+            PtcProgramFormat::Script => format!("(async () => {{\n{base_program}\n}})()"),
         };
         let outcome = self
             .runtime
@@ -1070,7 +1092,8 @@ impl PtcWorkflowRun {
 mod tests {
     use super::serde_json::json;
     use super::{
-        child_request, encode_uri_component, progress_batch, workflow_program, workflow_result,
+        child_request, encode_uri_component, progress_batch, workflow_program,
+        workflow_program_for_format, workflow_result,
     };
 
     #[test]
@@ -1155,10 +1178,30 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn program_formats_match_ptc_evaluation_syntax() {
+        let base = workflow_program();
+        assert_eq!(
+            workflow_program_for_format(PtcProgramFormat::FunctionBody),
+            base
+        );
+        for format in [PtcProgramFormat::Repl, PtcProgramFormat::ScopedRepl] {
+            assert_eq!(
+                workflow_program_for_format(format),
+                format!("await (async () => {{\n{base}\n}})()")
+            );
+        }
+        assert_eq!(
+            workflow_program_for_format(PtcProgramFormat::Script),
+            format!("(async () => {{\n{base}\n}})()")
+        );
+    }
+
     use super::{
-        ParentAgent, PtcRunOutcome, PtcRunSpec, PtcWorkflowRun, SandboxExecutionPolicy,
-        SubagentActivation, SubagentAgentOptions, SubagentResult, SubagentStartRequest,
-        WorkflowPtcRuntime, WorkflowSubagentRuntime, WorkflowWorkingDirectory,
+        ParentAgent, PtcProgramFormat, PtcRunOutcome, PtcRunSpec, PtcWorkflowRun,
+        SandboxExecutionPolicy, SubagentActivation, SubagentAgentOptions, SubagentResult,
+        SubagentStartRequest, WorkflowPtcRuntime, WorkflowSubagentRuntime,
+        WorkflowWorkingDirectory,
     };
     use crate::units::u038c::cancellation::CancellationToken;
     use crate::units::u038c::runtime::ExecutionObserver;
@@ -1189,8 +1232,8 @@ mod tests {
             Some("read-only")
         }
 
-        fn program_format(&self) -> &str {
-            "function-body"
+        fn program_format(&self) -> PtcProgramFormat {
+            PtcProgramFormat::FunctionBody
         }
 
         async fn run(&self, spec: PtcRunSpec) -> Result<PtcRunOutcome, String> {
