@@ -1,0 +1,111 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-plan/src/client/PlanCard.tsx",
+      "lines": 84,
+      "bytes": 4435
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/PlanModeControl.tsx",
+      "lines": 71,
+      "bytes": 2604
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/PlanPreview.tsx",
+      "lines": 55,
+      "bytes": 2940
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/failure-line.ts",
+      "lines": 19,
+      "bytes": 824
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/index.ts",
+      "lines": 130,
+      "bytes": 6495
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/locales.ts",
+      "lines": 165,
+      "bytes": 8615
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/plan-definition.ts",
+      "lines": 35,
+      "bytes": 1607
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/plan-resource.ts",
+      "lines": 78,
+      "bytes": 3435
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/plan.ts",
+      "lines": 88,
+      "bytes": 3919
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/review-preview.ts",
+      "lines": 30,
+      "bytes": 1269
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/review-store.ts",
+      "lines": 24,
+      "bytes": 765
+    },
+    {
+      "path": "packages/client/ui-plan/src/css-modules.d.ts",
+      "lines": 5,
+      "bytes": 99
+    },
+    {
+      "path": "packages/client/ui-plan/src/index.ts",
+      "lines": 12,
+      "bytes": 541
+    },
+    {
+      "path": "packages/client/ui-plan/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "PlanOpenInjected",
+    "PlanCardsInjected",
+    "PlanReviewOpenInjected",
+    "PlanChipInjected",
+    "PlanDocument",
+    "SubmittedPlan",
+    "PlanAddress",
+    "PlanReviewState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PlanChipProps",
+    "PlanPreviewProps",
+    "PlanKey",
+    "PlanReviewActions"
+  ],
+  "functions": [
+    "PlanCards",
+    "PlanReviewOpen",
+    "PlanChip",
+    "PlanPreview",
+    "PlanTitle",
+    "planFailureLine",
+    "apply",
+    "planResourceProvider",
+    "record",
+    "submittedPlan",
+    "planAddress",
+    "parsePlanAddress",
+    "reviewPreviewAddress",
+    "isReviewPreviewAddress",
+    "createPlanReviewStore",
+    "apply"
+  ],
+  "jsxRoots": 6
+}
