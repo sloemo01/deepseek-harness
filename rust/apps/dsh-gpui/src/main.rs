@@ -918,6 +918,7 @@ struct HarnessShell {
     shortcut_projection: Option<u64>,
     shortcut_settlements: Vec<(ShortcutWrite, shortcut_ui::SaveResult)>,
     shortcut_open_requested: bool,
+    shortcut_recording_acknowledge: bool,
     shortcut_held: BTreeSet<String>,
     _shortcut_registry_unsubscribe: Box<dyn Fn() + Send + Sync>,
     _subscriptions: Vec<Subscription>,
@@ -1199,15 +1200,24 @@ impl HarnessShell {
             conflicts.retain(|conflict| conflict != id);
             (issue, conflicts)
         });
+        let recording_events = host_events.clone();
+        let recording_hook: Rc<dyn Fn(bool)> = Rc::new(move |active| {
+            let _ = recording_events.send(HostEvent {
+                method: "shortcuts/recording",
+                result: Ok(Value::Bool(active)),
+            });
+        });
         let shortcut_reference = cx.new(|cx| {
-            ReferenceView::new(
+            let mut reference = ReferenceView::new(
                 locale,
                 shortcuts::ui_platform(shortcut_registry.platform),
                 Rc::new(gpui_key_identity),
                 describe,
                 validate,
                 cx,
-            )
+            );
+            reference.set_recording_hook(recording_hook);
+            reference
         });
         let shortcut_write_events = cx.subscribe(&shortcut_reference, |this, _, event, cx| {
             this.handle_shortcut_write(event.write.clone(), cx);
@@ -1332,6 +1342,7 @@ impl HarnessShell {
             shortcut_projection: None,
             shortcut_settlements: Vec::new(),
             shortcut_open_requested: false,
+            shortcut_recording_acknowledge: false,
             shortcut_held: BTreeSet::new(),
             _shortcut_registry_unsubscribe: shortcut_registry_unsubscribe,
             _subscriptions: vec![
@@ -1521,6 +1532,15 @@ impl HarnessShell {
             }
             "settings/close-shortcut" => {
                 self.settings_state.close();
+            }
+            "shortcuts/recording" => {
+                if let Ok(value) = event.result
+                    && let Some(active) = value.as_bool()
+                {
+                    cx.clear_key_bindings();
+                    cx.bind_keys(shell_key_bindings(!active));
+                    self.shortcut_recording_acknowledge |= active;
+                }
             }
             "shortcuts/changed" => {}
             _ => {}
@@ -2079,6 +2099,12 @@ impl HarnessShell {
                 .set_locale(locale);
             self.shortcut_system.registry.refresh_labels(None);
         }
+        if self.shortcut_recording_acknowledge {
+            self.shortcut_recording_acknowledge = false;
+            self.shortcut_reference.update(cx, |reference, cx| {
+                reference.recording_acknowledged(true, window, cx);
+            });
+        }
         if self.shortcut_open_requested {
             self.shortcut_open_requested = false;
             self.open_shortcut_reference(window, cx);
@@ -2099,7 +2125,12 @@ impl HarnessShell {
         }
     }
 
-    fn shortcut_key_down(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+    fn shortcut_key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let identity = gpui_key_identity(&event.keystroke);
         if identity.code.is_empty() || identity.composition || identity.alt_graph {
             return;
@@ -2125,6 +2156,7 @@ impl HarnessShell {
             .iter()
             .find(|code| code.as_str() != identity.code)
             .cloned();
+        let is_escape = identity.code == "Escape";
         let modifiers = event.keystroke.modifiers;
         let gesture = gesture_from_native_input(
             identity.code,
@@ -2147,6 +2179,9 @@ impl HarnessShell {
             .registry
             .dispatch(&gesture, &context, || consumed = true);
         if consumed || !matches!(dispatch, ShortcutDispatch::Pass) {
+            cx.stop_propagation();
+        } else if is_escape {
+            self.close_drawer_surface(window, cx);
             cx.stop_propagation();
         }
     }
@@ -2925,6 +2960,10 @@ impl HarnessShell {
     }
 
     fn close_drawer(&mut self, _: &CloseDrawer, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_drawer_surface(window, cx);
+    }
+
+    fn close_drawer_surface(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.settings_state.open {
             self.settings_state.close();
             cx.notify();
@@ -6287,6 +6326,30 @@ fn focus_primary_window(
     cx.activate(true);
 }
 
+fn shell_key_bindings(command_keys: bool) -> Vec<KeyBinding> {
+    let mut bindings = Vec::new();
+    if command_keys {
+        bindings.extend([
+            KeyBinding::new("secondary-b", ToggleSidebar, None),
+            KeyBinding::new("secondary-n", NewSession, None),
+        ]);
+    }
+    bindings.extend([
+        KeyBinding::new("tab", FocusNext, None),
+        KeyBinding::new("shift-tab", FocusPrevious, None),
+    ]);
+    if command_keys {
+        bindings.extend([
+            KeyBinding::new("secondary-j", ToggleTerminal, None),
+            KeyBinding::new("secondary-t", NewTerminal, None),
+            KeyBinding::new("secondary-shift-f", ToggleFiles, None),
+            KeyBinding::new("secondary-comma", OpenSettings, None),
+        ]);
+    }
+    bindings.push(KeyBinding::new("cmd-q", Quit, None));
+    bindings
+}
+
 fn main() {
     let mut launch = match launch::Launch::claim() {
         launch::Startup::Owner(launch) => launch,
@@ -6322,18 +6385,7 @@ fn main() {
         *runtime_slot.borrow_mut() = Some(runtime.clone());
         let system = appearance_from_window(cx.window_appearance());
         dsh_ui_prelude::init(cx, system, Locale::detect());
-        cx.bind_keys([
-            KeyBinding::new("secondary-b", ToggleSidebar, None),
-            KeyBinding::new("secondary-n", NewSession, None),
-            KeyBinding::new("tab", FocusNext, None),
-            KeyBinding::new("shift-tab", FocusPrevious, None),
-            KeyBinding::new("escape", CloseDrawer, None),
-            KeyBinding::new("secondary-j", ToggleTerminal, None),
-            KeyBinding::new("secondary-t", NewTerminal, None),
-            KeyBinding::new("secondary-shift-f", ToggleFiles, None),
-            KeyBinding::new("secondary-comma", OpenSettings, None),
-            KeyBinding::new("cmd-q", Quit, None),
-        ]);
+        cx.bind_keys(shell_key_bindings(true));
         {
             let launch = launch.clone();
             cx.on_action(move |_: &Quit, cx| {
