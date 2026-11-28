@@ -650,7 +650,7 @@ pub async fn install_file_command(
         },
     )
     .await
-    .map_err(|error| anyhow!(error.to_string()))?
+    .map_err(|error| anyhow!(error.to_string()))
 }
 
 /// Remove only a recorded Desktop link and restore its unchanged previous entry.
@@ -763,7 +763,7 @@ pub async fn remove_file_command(
         },
     )
     .await
-    .map_err(|error| anyhow!(error.to_string()))?
+    .map_err(|error| anyhow!(error.to_string()))
 }
 
 #[cfg(test)]

@@ -117,6 +117,7 @@ pub fn chunk_url(row: &BootModuleRow, file_name: &str, rev: &str) -> Result<Stri
     ))
 }
 
+#[derive(Clone)]
 struct RegisteredFactory {
     manifest: ClientBundleRegistration,
     factory: super::manifest::ClientBundleFactory,
@@ -602,7 +603,7 @@ impl ClientModuleSystem {
         }
         let registered = {
             let mut state = self.state.lock().expect("module system poisoned");
-            let Some(registered) = state.factories.get(id) else {
+            let Some(registered) = state.factories.get(id).cloned() else {
                 return Err(format!(
                     "client-modules: no registered factory for \"{id}\""
                 ));
@@ -630,7 +631,7 @@ impl ClientModuleSystem {
             .lock()
             .expect("module system poisoned")
             .materializing
-            .remove(&id);
+            .remove(id);
         let exports = result?;
         let record = ClientModuleRecord {
             id: id.to_owned(),

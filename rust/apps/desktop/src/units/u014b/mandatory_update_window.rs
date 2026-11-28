@@ -145,7 +145,7 @@ pub struct MandatoryNavigationView {
 }
 
 /// Combined view rendered as text by the shell-owned page.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde")]
 pub struct MandatoryUpdateView {
     pub locale: Value,

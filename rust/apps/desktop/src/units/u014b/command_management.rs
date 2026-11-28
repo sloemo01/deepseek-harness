@@ -437,7 +437,10 @@ impl CommandWorker for ProcessCommandWorker {
                     command.env(name, value);
                 }
             }
-            if cfg!(windows) {
+            #[cfg(windows)]
+            {
+                use dsh_prelude::tokio::process::windows::CommandExt;
+
                 command.creation_flags(0x0800_0000);
             }
             tokio::time::timeout(Duration::from_secs(30), command.output()).await??
