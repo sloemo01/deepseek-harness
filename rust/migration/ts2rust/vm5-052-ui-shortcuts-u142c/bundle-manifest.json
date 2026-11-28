@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-052-ui-shortcuts-u142c",
+  "file_count": 11,
+  "files": [
+    "packages/client/ui-shortcuts/src/client/Editor.tsx",
+    "packages/client/ui-shortcuts/src/client/Icons.tsx",
+    "packages/client/ui-shortcuts/src/client/Reference.tsx",
+    "packages/client/ui-shortcuts/src/client/feedback.ts",
+    "packages/client/ui-shortcuts/src/client/fixed.ts",
+    "packages/client/ui-shortcuts/src/client/index.ts",
+    "packages/client/ui-shortcuts/src/client/locales.ts",
+    "packages/client/ui-shortcuts/src/client/store.ts",
+    "packages/client/ui-shortcuts/src/css-modules.d.ts",
+    "packages/client/ui-shortcuts/src/index.ts",
+    "packages/client/ui-shortcuts/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
