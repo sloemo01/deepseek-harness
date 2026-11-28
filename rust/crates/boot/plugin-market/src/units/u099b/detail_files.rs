@@ -8,7 +8,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::units::u099b::detail::{DetailFailure, DetailFiles, FoundFile, encode_path, npm_file_url};
+use crate::units::u099b::detail::{
+    DetailFailure, DetailFiles, FoundFile, encode_path, npm_file_url,
+};
 use crate::units::u099b::repository_cache::RepositoryCache;
 
 /// Redirects followed within one origin; a redirect to another origin is not followed.
@@ -376,4 +378,78 @@ pub async fn readme_by_name(
         }
     }
     Ok(None)
+}
+
+/// An image read beside a detail document.
+pub struct DetailImage {
+    /// The image bytes.
+    pub bytes: Vec<u8>,
+    /// The image media type.
+    pub media_type: String,
+}
+
+/// The shaped HTTP response of the detail-file route.
+pub struct DetailImageResponse {
+    /// HTTP status.
+    pub status: u16,
+    /// Response body bytes.
+    pub body: Vec<u8>,
+    /// `Content-Type` header value.
+    pub content_type: String,
+    /// `Cache-Control` header value.
+    pub cache_control: String,
+}
+
+/// HTTP status of each detail failure.
+pub fn failure_status(reason: &str) -> u16 {
+    match reason {
+        "too-large" => 413,
+        "network" => 502,
+        "denied" => 403,
+        "git-unavailable" => 503,
+        _ => 400,
+    }
+}
+
+/// The response of the image route: the image, 404 when there is none, or the failure's status
+/// with its reason as the body.
+///
+/// Every response carries `X-Content-Type-Options: nosniff` and a sandbox content security policy,
+/// because an SVG opened directly would otherwise run scripts on the authenticated API origin;
+/// only an image gets the route's cache control.
+///
+/// Ported from `detailImageResponse` of `packages/util/plugin-detail/src/response.ts`.
+pub fn detail_image_response(
+    outcome: Option<Result<DetailImage, &str>>,
+    cache_control: &str,
+) -> DetailImageResponse {
+    let (status, body, media) = match outcome {
+        Some(Ok(image)) => (200u16, image.bytes, Some(image.media_type)),
+        None => (404, b"not found".to_vec(), None),
+        Some(Err(reason)) => (failure_status(reason), reason.as_bytes().to_vec(), None),
+    };
+    DetailImageResponse {
+        status,
+        body,
+        content_type: media.unwrap_or_else(|| "text/plain; charset=utf-8".to_string()),
+        cache_control: if status == 200 {
+            cache_control.to_string()
+        } else {
+            "no-store".to_string()
+        },
+    }
+}
+
+/// The constant headers every detail-file response carries beyond content type and cache control.
+pub const DETAIL_IMAGE_EXTRA_HEADERS: [(&str, &str); 2] = [
+    ("X-Content-Type-Options", "nosniff"),
+    (
+        "Content-Security-Policy",
+        "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+    ),
+];
+
+/// The `Cache-Control` value of detail-file images: cached as long as their document's result.
+pub fn detail_image_cache_control(cache_ttl_ms: u64) -> String {
+    format!("private, max-age={}", cache_ttl_ms / 1000)
 }

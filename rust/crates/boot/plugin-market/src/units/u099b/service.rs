@@ -685,3 +685,155 @@ pub enum DetailRepositoryPlan {
     /// Read `repository` from the package's `package.json`.
     Manifest,
 }
+
+impl PluginMarketCore {
+    /// Read the long description of one listed version of a plugin market entry.
+    ///
+    /// Mirrors `readEntryDetail` of `packages/boot/plugin-market/src/index.ts`: the Markdown file
+    /// the package's locale `meta.detail` names in `language` comes first, then the package's
+    /// README, then the README of the entry's `repository`, or for an npm version without one, of
+    /// its `package.json` `repository`, at the default branch.
+    pub async fn read_entry_detail(
+        &self,
+        url: &str,
+        name: &str,
+        version: &str,
+        language: &str,
+        refresh: bool,
+        preferred_npm_sources: &[String],
+        reader: &mut crate::units::u099b::detail::DetailReader,
+    ) -> Result<PluginDetail, RemoteError> {
+        let languages = detail_languages(language)?;
+        let document = self.document(url, false, None).await?;
+        let plugin = document
+            .index
+            .plugins
+            .iter()
+            .find(|candidate| candidate.name == name);
+        let listed = plugin.and_then(|plugin| {
+            plugin
+                .versions
+                .iter()
+                .find(|candidate| candidate.version == version)
+        });
+        let (Some(plugin), Some(listed)) = (plugin, listed) else {
+            return Err(RemoteError::new(
+                "plugin-market/unknown-plugin",
+                format!("{url} lists no {name}@{version}"),
+                dsh_prelude::serde_json::json!({ "name": name, "version": version }),
+            ));
+        };
+        let plan = plan_detail_source(
+            plugin,
+            listed,
+            preferred_npm_sources,
+            &self.config.detail_npm_file_sources,
+        );
+        // Resolve the location into concrete file sources.
+        let gitlab_hosts: Vec<String> = self
+            .config
+            .detail_gitlab_hosts
+            .iter()
+            .map(|host| host.to_lowercase())
+            .collect();
+        let timeout = self.config.fetch_timeout_ms;
+        let cache = self.repositories.clone();
+        let build_repository_files = |repository: crate::units::u099b::detail::RepositoryRef,
+                                      commit: Option<String>| {
+            Arc::new(RepositoryFiles::new(
+                repository,
+                commit,
+                timeout,
+                gitlab_hosts.clone(),
+                cache.clone(),
+            )) as Arc<dyn crate::units::u099b::detail::DetailFiles>
+        };
+        let (files, dir, repository): (
+            Option<Arc<dyn crate::units::u099b::detail::DetailFiles>>,
+            String,
+            crate::units::u099b::detail::DetailRepository,
+        ) = match plan {
+            DetailPlan::None => return Ok(PluginDetail::None),
+            DetailPlan::Npm {
+                sources,
+                repository: fallback,
+            } => {
+                let files: Arc<dyn crate::units::u099b::detail::DetailFiles> =
+                    Arc::new(NpmFiles::new(name, version, sources, timeout));
+                let repository = match fallback {
+                    DetailRepositoryPlan::Manifest => {
+                        crate::units::u099b::detail::DetailRepository::Manifest
+                    }
+                    DetailRepositoryPlan::At(location) => {
+                        crate::units::u099b::detail::DetailRepository::At(location)
+                    }
+                };
+                (Some(files), String::new(), repository)
+            }
+            DetailPlan::Git {
+                files_repository,
+                commit,
+                dir,
+                fallback,
+            } => {
+                let files = build_repository_files(files_repository, Some(commit));
+                match fallback {
+                    Some(location) => (
+                        Some(files),
+                        dir,
+                        crate::units::u099b::detail::DetailRepository::At(location),
+                    ),
+                    None => (
+                        Some(files),
+                        dir,
+                        crate::units::u099b::detail::DetailRepository::None,
+                    ),
+                }
+            }
+            DetailPlan::RepositoryOnly { repository } => match repository {
+                None => (
+                    None,
+                    String::new(),
+                    crate::units::u099b::detail::DetailRepository::None,
+                ),
+                Some(location) => (
+                    None,
+                    String::new(),
+                    crate::units::u099b::detail::DetailRepository::At(location),
+                ),
+            },
+        };
+        let location = crate::units::u099b::detail::DetailLocation {
+            files,
+            dir,
+            repository,
+        };
+        // Cached reads are reused for `cacheTtlMs` unless `refresh` is set.
+        if !refresh {
+            if let Some(cached) = reader.cached(&location, &languages) {
+                return cached.map_err(|failure| detail_remote_error(&failure));
+            }
+        }
+        let repository_files = |repository: &crate::units::u099b::detail::RepositoryRef| {
+            Some(build_repository_files(repository.clone(), None))
+        };
+        let result = crate::units::u099b::detail::resolve_detail(
+            reader,
+            &location,
+            &languages,
+            &repository_files,
+        )
+        .await;
+        reader.remember(&location, &languages, &result);
+        result.map_err(|failure| detail_remote_error(&failure))
+    }
+}
+
+/// Convert a detail failure to the `plugin-market/detail-unavailable` Remote error.
+fn detail_remote_error(failure: &DetailFailure) -> RemoteError {
+    RemoteError::new(
+        "plugin-market/detail-unavailable",
+        failure.message.clone(),
+        dsh_prelude::serde_json::json!({ "reason": failure.reason }),
+    )
+}

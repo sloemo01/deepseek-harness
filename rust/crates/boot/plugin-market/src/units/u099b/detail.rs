@@ -726,8 +726,12 @@ impl DetailReader {
         }
         let now = now_ms();
         let hit = match self.results.get(&key) {
-            Some(CachedRead::Value(value, expires)) if *expires > now => Some(Hit::Value(value.clone())),
-            Some(CachedRead::Failure(failure, expires)) if *expires > now => Some(Hit::Failure(failure.clone())),
+            Some(CachedRead::Value(value, expires)) if *expires > now => {
+                Some(Hit::Value(value.clone()))
+            }
+            Some(CachedRead::Failure(failure, expires)) if *expires > now => {
+                Some(Hit::Failure(failure.clone()))
+            }
             _ => None,
         };
         match hit {
@@ -839,7 +843,7 @@ pub async fn resolve_detail(
     reader: &mut DetailReader,
     location: &DetailLocation,
     languages: &[String],
-    repository_files: Option<std::sync::Arc<dyn DetailFiles>>,
+    repository_files: &dyn Fn(&RepositoryRef) -> Option<std::sync::Arc<dyn DetailFiles>>,
 ) -> Result<PluginDetail, DetailFailure> {
     let mut repository = match &location.repository {
         DetailRepository::At(location) => Some(location.clone()),
@@ -877,7 +881,7 @@ pub async fn resolve_detail(
     let Some(repository) = repository else {
         return Ok(PluginDetail::None);
     };
-    let Some(files) = repository_files else {
+    let Some(files) = repository_files(&repository.repository) else {
         return Ok(PluginDetail::None);
     };
     let readme = files
