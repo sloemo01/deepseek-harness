@@ -7,12 +7,18 @@
 //! compatibility, environment, patch composition, and metadata behavior are
 //! native Rust implementations of `packages/boot/app-boot`.
 
+pub mod boot;
 pub mod compatibility;
 pub mod env;
 pub mod patch;
 pub mod profile;
 pub mod profile_plugins;
 
+pub use boot::{
+    EntryOutcome, FAIL_LOUD_RELEASE_TIMEOUT_MS, FailLoudGuard, FailLoudProcess, FiberState,
+    InactiveEntry, StartupEntryDiagnostic, StartupError, activation_diagnostic,
+    audit_startup_entries, inactive_diagnostic, required_startup_entry_ids, startup_diagnostic,
+};
 pub use compatibility::{
     PROFILE_COMPATIBILITY_FILENAME, PluginCompatibility, ProfileCompatibility,
     evaluate_plugin_compatibility, is_exact_plugin_version, plugin_compatibility_warning,
