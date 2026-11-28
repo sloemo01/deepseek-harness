@@ -10,11 +10,11 @@ use std::sync::{Arc, Mutex};
 
 use super::process::{Completion, StreamTracker, wait_completion};
 use super::signal::tokio_spawn;
-use super::stream::{ChannelReader, CloseNotification, byte_channel};
+use super::stream::{ChannelReader, byte_channel};
 use super::{
     AbortSignal, Error, Result, SshConnection, StreamName, SubprocessOutcome,
     SubprocessTerminalActivity, SubprocessTerminalForeground, SubprocessTerminalSignal,
-    SubprocessTerminalSpawnSpec, parse_done, parse_foreground, parse_null, parse_positive_u32,
+    SubprocessTerminalSpawnSpec, parse_done, parse_foreground, parse_null, parse_positive_u64,
     parse_prepared, parse_terminal_activity, parse_terminal_start, terminal_prepare_payload,
 };
 
@@ -31,7 +31,7 @@ enum TerminalTermination {
 pub(crate) struct TerminalInner {
     ssh: Arc<dyn SshConnection>,
     pub(crate) id: String,
-    pub(crate) pid: u32,
+    pub(crate) pid: u64,
     done: watch::Sender<Completion<SubprocessOutcome>>,
     termination: AsyncMutex<TerminalTermination>,
     stream_close: AbortSignal,
@@ -56,7 +56,7 @@ impl TerminalInner {
 /// One live remote terminal process and its owned OS session.
 pub struct TerminalHandle {
     inner: Arc<TerminalInner>,
-    pub pid: u32,
+    pub pid: u64,
     pub output: ChannelReader,
 }
 
@@ -130,7 +130,7 @@ impl TerminalHandle {
         parse_terminal_activity(value)
     }
 
-    pub async fn signal_foreground(&self, signal: SubprocessTerminalSignal) -> Result<u32> {
+    pub async fn signal_foreground(&self, signal: SubprocessTerminalSignal) -> Result<u64> {
         let value = self
             .inner
             .ssh
@@ -141,7 +141,7 @@ impl TerminalHandle {
                 false,
             )
             .await?;
-        parse_positive_u32(value, "terminal signal")
+        parse_positive_u64(value, "terminal signal")
     }
 
     /// Idempotent while an attempt is pending or after success. A failed
@@ -239,7 +239,7 @@ pub(crate) async fn allocate_terminal(
         Ok(handle) => Ok(handle),
         Err(error) => {
             let cleanup = ssh
-                .request("process.terminate", json!({"id": id}), None, true)
+                .request("process.terminate", json!({"id": id}), None, false)
                 .await
                 .and_then(|value| parse_null(value, "terminal cleanup"));
             match cleanup {
@@ -253,13 +253,6 @@ pub(crate) async fn allocate_terminal(
                 }
             }
         }
-    }
-}
-
-async fn wait_terminal_output_closed(notification: Option<CloseNotification>) {
-    match notification {
-        Some(notification) => notification.wait().await,
-        None => std::future::pending::<()>().await,
     }
 }
 
@@ -320,26 +313,27 @@ async fn finish_terminal_allocation_inner(
         let mut reader = socket_read;
         let mut writer = output_internal;
         let mut chunk = vec![0_u8; TERMINAL_PIPE_CAPACITY];
+        let mut output_open = true;
         loop {
-            if writer.peer_closed() {
-                break;
+            if output_open && writer.peer_closed() {
+                output_open = false;
             }
-            let peer_closed = writer.close_notification();
             tokio::select! {
                 result = reader.read(&mut chunk) => match result {
                     Ok(0) => break,
                     Ok(count) => {
-                        if writer.write_all(&chunk[..count]).await.is_err() {
-                            break;
+                        if output_open && writer.write_all(&chunk[..count]).await.is_err() {
+                            output_open = false;
                         }
                     }
                     Err(error) => {
-                        writer.send_error(error);
+                        if output_open {
+                            writer.send_error(error);
+                        }
                         break;
                     }
                 },
                 _ = close.wait() => break,
-                _ = wait_terminal_output_closed(peer_closed) => break,
             }
         }
         let _ = writer.shutdown().await;

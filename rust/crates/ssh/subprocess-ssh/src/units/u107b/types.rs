@@ -135,7 +135,7 @@ pub struct SubprocessSpawnSpec {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SubprocessOutcome {
-    pub exit_code: Option<i32>,
+    pub exit_code: Option<i64>,
     /// Signal spelling as reported by the remote platform (`SIGTERM`, etc.).
     /// The helper schema admits every string; consumers may recognize only
     /// the platform's Node.js signal vocabulary.
@@ -166,7 +166,7 @@ pub enum TerminalPlatform {
 pub struct SubprocessTerminalSpawnSpec {
     pub argv: Vec<String>,
     pub cwd: String,
-    pub env: Option<BTreeMap<String, Option<String>>>,
+    pub env: Option<BTreeMap<String, String>>,
     pub rows: u32,
     pub cols: u32,
     pub terminal_type: String,
@@ -198,7 +198,7 @@ impl SubprocessTerminalSignal {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SubprocessTerminalForeground {
-    pub process_group_id: u32,
+    pub process_group_id: u64,
     pub input_waiting: bool,
 }
 
@@ -435,9 +435,7 @@ fn parse_outcome(value: &Value) -> Result<SubprocessOutcome> {
             let code = number.as_i64().ok_or_else(|| {
                 Error::protocol("invalid process outcome: exitCode must be an integer or null")
             })?;
-            Some(i32::try_from(code).map_err(|_| {
-                Error::protocol("invalid process outcome: exitCode is outside the integer range")
-            })?)
+            Some(code)
         }
         _ => {
             return Err(Error::protocol(
@@ -537,7 +535,7 @@ pub fn parse_terminal_environment(value: Value) -> Result<SubprocessTerminalEnvi
     })
 }
 
-pub fn parse_terminal_start(value: Value) -> Result<u32> {
+pub fn parse_terminal_start(value: Value) -> Result<u64> {
     let object = value
         .as_object()
         .ok_or_else(|| Error::protocol("invalid terminal start response: expected an object"))?;
@@ -545,12 +543,13 @@ pub fn parse_terminal_start(value: Value) -> Result<u32> {
     let pid = object.get("pid").and_then(Value::as_u64).ok_or_else(|| {
         Error::protocol("invalid terminal start response: pid must be a positive integer")
     })?;
-    u32::try_from(pid)
-        .ok()
-        .filter(|pid| *pid > 0)
-        .ok_or_else(|| {
-            Error::protocol("invalid terminal start response: pid must be a positive integer")
-        })
+    if pid == 0 {
+        Err(Error::protocol(
+            "invalid terminal start response: pid must be a positive integer",
+        ))
+    } else {
+        Ok(pid)
+    }
 }
 
 pub fn parse_foreground(value: Value) -> Result<Option<SubprocessTerminalForeground>> {
@@ -564,7 +563,6 @@ pub fn parse_foreground(value: Value) -> Result<Option<SubprocessTerminalForegro
     let process_group_id = object
         .get("processGroupId")
         .and_then(Value::as_u64)
-        .and_then(|value| u32::try_from(value).ok())
         .filter(|value| *value > 0)
         .ok_or_else(|| {
             Error::protocol(
@@ -610,16 +608,12 @@ pub fn parse_terminal_activity(value: Value) -> Result<SubprocessTerminalActivit
     Ok(SubprocessTerminalActivity { state, revision })
 }
 
-pub fn parse_positive_u32(value: Value, operation: &str) -> Result<u32> {
-    value
-        .as_u64()
-        .and_then(|value| u32::try_from(value).ok())
-        .filter(|value| *value > 0)
-        .ok_or_else(|| {
-            Error::protocol(format!(
-                "invalid {operation} response: expected a positive integer"
-            ))
-        })
+pub fn parse_positive_u64(value: Value, operation: &str) -> Result<u64> {
+    value.as_u64().filter(|value| *value > 0).ok_or_else(|| {
+        Error::protocol(format!(
+            "invalid {operation} response: expected a positive integer"
+        ))
+    })
 }
 
 pub fn environment_json(env: &BTreeMap<String, Option<String>>) -> Value {
@@ -637,6 +631,12 @@ pub fn environment_json(env: &BTreeMap<String, Option<String>>) -> Value {
 
 pub fn output_snapshot_frame_limit(max_bytes: u64) -> u64 {
     (64 * 1024 * 1024).min(max_bytes.saturating_mul(2).saturating_add(1024))
+}
+
+/// JavaScript `undefined` environment values become explicit JSON null
+/// tombstones; an absent environment object remains absent.
+pub fn environment(env: Option<&BTreeMap<String, Option<String>>>) -> Option<Value> {
+    env.map(environment_json)
 }
 
 pub fn ordinary_prepare_payload(spec: &SubprocessSpawnSpec) -> Value {
@@ -677,8 +677,8 @@ pub fn ordinary_prepare_payload(spec: &SubprocessSpawnSpec) -> Value {
         "stdio": Value::Object(stdio),
         "graceMs": spec.grace_ms,
     });
-    if let Some(env) = &spec.env {
-        payload["env"] = environment_json(env);
+    if let Some(env) = environment(spec.env.as_ref()) {
+        payload["env"] = env;
     }
     payload
 }
@@ -699,7 +699,7 @@ pub fn terminal_prepare_payload(spec: &SubprocessTerminalSpawnSpec) -> Value {
         "terminal": terminal,
     });
     if let Some(env) = &spec.env {
-        payload["env"] = environment_json(env);
+        payload["env"] = json!(env);
     }
     payload
 }
