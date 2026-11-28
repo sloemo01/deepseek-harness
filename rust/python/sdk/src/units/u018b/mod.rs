@@ -80,7 +80,10 @@ pub fn runtime_environment(config: &DeepSeekHarnessConfig) -> HashMap<String, St
 }
 
 /// Default launcher argv for the local runtime.
-pub fn default_launch_args(config: &DeepSeekHarnessConfig, bundled: Option<Vec<String>>) -> Vec<String> {
+pub fn default_launch_args(
+    config: &DeepSeekHarnessConfig,
+    bundled: Option<Vec<String>>,
+) -> Vec<String> {
     if let Some(bundled) = bundled {
         return bundled;
     }
@@ -88,7 +91,11 @@ pub fn default_launch_args(config: &DeepSeekHarnessConfig, bundled: Option<Vec<S
         .dsh_bin
         .clone()
         .unwrap_or_else(|| PathBuf::from("dsh"));
-    let mut args = vec![executable.display().to_string(), "--profile".into(), config.profile.clone()];
+    let mut args = vec![
+        executable.display().to_string(),
+        "--profile".into(),
+        config.profile.clone(),
+    ];
     for patch in &config.patches {
         args.push("--patch".into());
         args.push(patch.display().to_string());
@@ -191,7 +198,9 @@ pub fn validate_command_result(value: &Value) -> Result<(), SdkProtocolError> {
     match object.get("kind").and_then(Value::as_str) {
         Some("success") => {
             if object.contains_key("text") && !object.get("text").is_some_and(Value::is_string) {
-                return Err(SdkProtocolError("optional command result fields must be omitted instead of null".into()));
+                return Err(SdkProtocolError(
+                    "optional command result fields must be omitted instead of null".into(),
+                ));
             }
             if let Some(seq) = object.get("sourceEventSeq") {
                 let valid = seq.as_u64().is_some_and(|seq| seq <= MAX_SAFE_EVENT_SEQ);
@@ -203,14 +212,20 @@ pub fn validate_command_result(value: &Value) -> Result<(), SdkProtocolError> {
         }
         Some("error") => {
             let Some(text) = object.get("text").and_then(Value::as_str) else {
-                return Err(SdkProtocolError("command error text must not be blank".into()));
+                return Err(SdkProtocolError(
+                    "command error text must not be blank".into(),
+                ));
             };
             if text.trim().is_empty() {
-                return Err(SdkProtocolError("command error text must not be blank".into()));
+                return Err(SdkProtocolError(
+                    "command error text must not be blank".into(),
+                ));
             }
             Ok(())
         }
-        _ => Err(SdkProtocolError("command result kind must be success or error".into())),
+        _ => Err(SdkProtocolError(
+            "command result kind must be success or error".into(),
+        )),
     }
 }
 
@@ -226,11 +241,12 @@ pub fn parse_command_execution(value: &Value) -> Result<CommandExecution, SdkPro
         .get("commandId")
         .and_then(Value::as_str)
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| SdkProtocolError("session/query returned an invalid command result".into()))?;
-    let result = value
-        .get("result")
-        .cloned()
-        .ok_or_else(|| SdkProtocolError("session/query returned an invalid command result".into()))?;
+        .ok_or_else(|| {
+            SdkProtocolError("session/query returned an invalid command result".into())
+        })?;
+    let result = value.get("result").cloned().ok_or_else(|| {
+        SdkProtocolError("session/query returned an invalid command result".into())
+    })?;
     validate_command_result(&result)?;
     Ok(CommandExecution {
         command_id: command_id.to_owned(),
@@ -295,16 +311,20 @@ pub fn finish_reason(events: &[Value]) -> Result<Option<String>, SdkProtocolErro
             .and_then(|data| data.get("reason"))
             .and_then(|reason| reason.get("kind"))
             .and_then(Value::as_str);
-        return kind
-            .map(|kind| Some(kind.to_owned()))
-            .ok_or_else(|| SdkProtocolError("turn/end event requires a string data.reason.kind".into()));
+        return kind.map(|kind| Some(kind.to_owned())).ok_or_else(|| {
+            SdkProtocolError("turn/end event requires a string data.reason.kind".into())
+        });
     }
     Ok(None)
 }
 
 fn event_of(notification: &Notification, session_id: &str) -> Option<Value> {
     if notification.method != "session.event"
-        || notification.payload.get("sessionId").and_then(Value::as_str) != Some(session_id)
+        || notification
+            .payload
+            .get("sessionId")
+            .and_then(Value::as_str)
+            != Some(session_id)
     {
         return None;
     }
@@ -313,7 +333,9 @@ fn event_of(notification: &Notification, session_id: &str) -> Option<Value> {
 
 /// Inbox receipt matching the exact prompt message id.
 pub fn is_inbox_receipt(notification: &Notification, session_id: &str, message_id: &str) -> bool {
-    let Some(event) = event_of(notification, session_id) else { return false };
+    let Some(event) = event_of(notification, session_id) else {
+        return false;
+    };
     if event.get("type").and_then(Value::as_str) != Some("agent/inbox/spliced") {
         return false;
     }
@@ -322,9 +344,9 @@ pub fn is_inbox_receipt(notification: &Notification, session_id: &str, message_i
         .and_then(|data| data.get("inserted"))
         .and_then(Value::as_array)
         .is_some_and(|inserted| {
-            inserted.iter().any(|message| {
-                message.get("id").and_then(Value::as_str) == Some(message_id)
-            })
+            inserted
+                .iter()
+                .any(|message| message.get("id").and_then(Value::as_str) == Some(message_id))
         })
 }
 
@@ -335,7 +357,9 @@ pub fn is_command_event(
     command_id: &str,
     event_type: &str,
 ) -> bool {
-    let Some(event) = event_of(notification, session_id) else { return false };
+    let Some(event) = event_of(notification, session_id) else {
+        return false;
+    };
     event.get("type").and_then(Value::as_str) == Some(event_type)
         && event
             .get("data")
@@ -424,7 +448,10 @@ impl RunActivity {
         true
     }
 
-    pub fn result(&self, completed: Option<&Map<String, Value>>) -> Result<RunResult, SdkProtocolError> {
+    pub fn result(
+        &self,
+        completed: Option<&Map<String, Value>>,
+    ) -> Result<RunResult, SdkProtocolError> {
         if completed.is_some() && !self.command_done {
             return Err(SdkProtocolError(
                 "Command completion is missing matching lifecycle events".into(),
@@ -502,25 +529,37 @@ pub fn validate_user_question_answers(
     answers: &[Value],
 ) -> Result<(), SdkProtocolError> {
     if answers.is_empty() {
-        return Err(SdkProtocolError("user question answers must not be empty".into()));
+        return Err(SdkProtocolError(
+            "user question answers must not be empty".into(),
+        ));
     }
     let mut seen = HashSet::new();
     for answer in answers {
         let Some(id) = answer.get("id").and_then(Value::as_str) else {
-            return Err(SdkProtocolError("user question answer requires an id".into()));
+            return Err(SdkProtocolError(
+                "user question answer requires an id".into(),
+            ));
         };
         if !question_ids.iter().any(|candidate| candidate == id) {
-            return Err(SdkProtocolError("user question answer names an unknown question".into()));
+            return Err(SdkProtocolError(
+                "user question answer names an unknown question".into(),
+            ));
         }
         if !seen.insert(id.to_owned()) {
-            return Err(SdkProtocolError("user question answer duplicates a question".into()));
+            return Err(SdkProtocolError(
+                "user question answer duplicates a question".into(),
+            ));
         }
         if answer.get("selected").and_then(Value::as_array).is_none() {
-            return Err(SdkProtocolError("user question answer requires selected labels".into()));
+            return Err(SdkProtocolError(
+                "user question answer requires selected labels".into(),
+            ));
         }
     }
     if seen.len() != question_ids.len() {
-        return Err(SdkProtocolError("user question batch requires one answer per question".into()));
+        return Err(SdkProtocolError(
+            "user question batch requires one answer per question".into(),
+        ));
     }
     Ok(())
 }

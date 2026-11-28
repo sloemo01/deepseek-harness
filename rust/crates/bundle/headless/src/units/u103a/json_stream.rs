@@ -308,11 +308,7 @@ impl JsonRunProjection {
     }
 
     fn write(&mut self, event: Value) {
-        let line = bound_json_line_with_event_limit(
-            &event,
-            self.max_string_bytes,
-            MAX_EVENT_BYTES,
-        );
+        let line = bound_json_line_with_event_limit(&event, self.max_string_bytes, MAX_EVENT_BYTES);
         self.lines.push(format!("{line}\n"));
     }
 
@@ -476,7 +472,10 @@ pub fn summarize_events(events: &[Value]) -> (String, Option<Value>) {
                 }
             }
             Some("turn/end") if started => {
-                reason = event.get("data").and_then(|data| data.get("reason")).cloned();
+                reason = event
+                    .get("data")
+                    .and_then(|data| data.get("reason"))
+                    .cloned();
             }
             _ => {}
         }
@@ -501,7 +500,11 @@ mod tests {
 
     #[test]
     fn long_strings_are_flagged() {
-        let line = bound_json_line_with_event_limit(&json!({"type":"text","text":"x".repeat(100)}), 4, 32 * 1024);
+        let line = bound_json_line_with_event_limit(
+            &json!({"type":"text","text":"x".repeat(100)}),
+            4,
+            32 * 1024,
+        );
         assert!(line.contains("truncated"));
         assert!(line.contains("xxxx"));
     }

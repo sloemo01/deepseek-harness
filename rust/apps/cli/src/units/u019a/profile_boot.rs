@@ -104,9 +104,18 @@ pub fn init_profile(dir: &Path, bundles: &[String]) -> io::Result<()> {
 /// Errors from atomic profile replacement.
 #[derive(Debug)]
 pub enum ReplaceProfileError {
-    UnknownTemplate { template: String, expected: Vec<String> },
-    ReservedTarget { name: String, shipped: String },
-    Concurrent { name: String, dir: PathBuf },
+    UnknownTemplate {
+        template: String,
+        expected: Vec<String>,
+    },
+    ReservedTarget {
+        name: String,
+        shipped: String,
+    },
+    Concurrent {
+        name: String,
+        dir: PathBuf,
+    },
     Io(io::Error),
 }
 
@@ -119,7 +128,8 @@ impl std::fmt::Display for ReplaceProfileError {
                 dsh_prelude::serde_json::to_string(template).unwrap_or_else(|_| template.clone()),
                 expected
                     .iter()
-                    .map(|value| dsh_prelude::serde_json::to_string(value).unwrap_or_else(|_| value.clone()))
+                    .map(|value| dsh_prelude::serde_json::to_string(value)
+                        .unwrap_or_else(|_| value.clone()))
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
@@ -261,7 +271,22 @@ pub fn compose_overlay_paths(cwd: &Path, patch_files: &[String]) -> Vec<PathBuf>
 pub fn user_agent_profile(name: &str) -> String {
     fn tchar(byte: u8) -> bool {
         byte.is_ascii_alphanumeric()
-            || matches!(byte, b'!' | b'#' | b'$' | b'&' | b'\'' | b'*' | b'+' | b'-' | b'.' | b'^' | b'_' | b'`' | b'|' | b'~')
+            || matches!(
+                byte,
+                b'!' | b'#'
+                    | b'$'
+                    | b'&'
+                    | b'\''
+                    | b'*'
+                    | b'+'
+                    | b'-'
+                    | b'.'
+                    | b'^'
+                    | b'_'
+                    | b'`'
+                    | b'|'
+                    | b'~'
+            )
     }
     let mut output = String::new();
     for byte in name.as_bytes() {
@@ -332,6 +357,9 @@ mod tests {
     #[test]
     fn overlay_paths_are_absolutized_in_order() {
         let paths = compose_overlay_paths(Path::new("/work"), &["a.yml".into(), "/x.yml".into()]);
-        assert_eq!(paths, [PathBuf::from("/work/a.yml"), PathBuf::from("/x.yml")]);
+        assert_eq!(
+            paths,
+            [PathBuf::from("/work/a.yml"), PathBuf::from("/x.yml")]
+        );
     }
 }

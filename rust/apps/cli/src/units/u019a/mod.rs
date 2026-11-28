@@ -14,9 +14,7 @@ pub mod process_shutdown;
 pub mod profile_boot;
 pub mod startup_diagnostics;
 
-pub use args::{
-    ArgsError, DshInvocation, HELP_EXAMPLES, dsh_help, parse_dsh_args,
-};
+pub use args::{ArgsError, DshInvocation, HELP_EXAMPLES, dsh_help, parse_dsh_args};
 pub use dump_config::{
     ConfigDumpLayer, collect_config_dump_layers, render_config_dump, schema_diagnostic_line,
     schema_exit_code,
@@ -38,8 +36,8 @@ pub use profile_boot::{
     rewrite_profile_root, user_agent_profile, user_agent_suffix_assignment,
 };
 pub use startup_diagnostics::{
-    DiagnosticWriteOutcome, StartupDiagnosticContext, StartupFailureOutput,
-    render_startup_report, report_startup_failure, save_startup_report,
+    DiagnosticWriteOutcome, StartupDiagnosticContext, StartupFailureOutput, render_startup_report,
+    report_startup_failure, save_startup_report,
 };
 
 /// Top-level command selected by `bin.ts` after argument parsing.

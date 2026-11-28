@@ -48,7 +48,10 @@ fn numbered_json_lines(values: &[String], source_index: bool) -> Vec<String> {
         .enumerate()
         .map(|(index, value)| {
             if source_index {
-                format!("{{\"index\":{index},\"source\":{}}}", dsh_prelude::serde_json::to_string(value).unwrap_or_else(|_| "null".into()))
+                format!(
+                    "{{\"index\":{index},\"source\":{}}}",
+                    dsh_prelude::serde_json::to_string(value).unwrap_or_else(|_| "null".into())
+                )
             } else {
                 value.clone()
             }
@@ -72,7 +75,9 @@ pub fn render_startup_sections(metadata: &StartupDiagnosticMetadata) -> Vec<Stri
     if metadata.composition_available {
         sections.push("--- startup composition ---".into());
         sections.push("Provider lists contain observed registrations only; an empty list means the provider is unknown.".into());
-        sections.push("Source identifies the Loader tree, not necessarily the overriding patch.".into());
+        sections.push(
+            "Source identifies the Loader tree, not necessarily the overriding patch.".into(),
+        );
         sections.push(format!(
             "Omitted plugin rows: {}; omitted missing-service observations: {}.",
             metadata.omitted_plugins, metadata.omitted_services
@@ -91,7 +96,10 @@ pub fn render_startup_sections(metadata: &StartupDiagnosticMetadata) -> Vec<Stri
 
 /// Bound the complete diagnostic with an explicit notice. `original` is the
 /// already inspected original error; metadata sections are optional startup data.
-pub fn format_fatal_diagnostic(original: &str, metadata: Option<&StartupDiagnosticMetadata>) -> String {
+pub fn format_fatal_diagnostic(
+    original: &str,
+    metadata: Option<&StartupDiagnosticMetadata>,
+) -> String {
     let mut sections = Vec::new();
     let startup_sections = metadata.map(render_startup_sections).unwrap_or_default();
     if startup_sections.is_empty() || original.chars().count() <= MAX_ORIGINAL_ERROR_CHARS {
@@ -108,7 +116,8 @@ pub fn format_fatal_diagnostic(original: &str, metadata: Option<&StartupDiagnost
     if text.chars().count() <= MAX_FATAL_DIAGNOSTIC_CHARS {
         return text;
     }
-    let notice = format!("\n… (Host diagnostic truncated at {MAX_FATAL_DIAGNOSTIC_CHARS} characters)");
+    let notice =
+        format!("\n… (Host diagnostic truncated at {MAX_FATAL_DIAGNOSTIC_CHARS} characters)");
     let budget_chars = MAX_FATAL_DIAGNOSTIC_CHARS - notice.chars().count();
     let byte_index = text
         .char_indices()

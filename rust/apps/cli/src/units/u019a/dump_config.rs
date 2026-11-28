@@ -54,7 +54,11 @@ pub fn collect_config_dump_layers(
     }
     for file in patches {
         let path = PathBuf::from(file);
-        let absolute = if path.is_absolute() { path } else { cwd.join(path) };
+        let absolute = if path.is_absolute() {
+            path
+        } else {
+            cwd.join(path)
+        };
         if let Some(value) = load_layer(&absolute) {
             layers.push(ConfigDumpLayer {
                 label: absolute.display().to_string(),
@@ -75,7 +79,10 @@ pub fn render_config_dump(root_config: &Path, layers: &[ConfigDumpLayer]) -> Str
     );
     for layer in layers {
         output.push_str(&format!("\n# layer: {}\n", layer.label));
-        output.push_str(&dsh_prelude::serde_json::to_string_pretty(&layer.patches).unwrap_or_else(|_| "null".into()));
+        output.push_str(
+            &dsh_prelude::serde_json::to_string_pretty(&layer.patches)
+                .unwrap_or_else(|_| "null".into()),
+        );
         output.push('\n');
     }
     output
@@ -103,7 +110,13 @@ mod tests {
 
     #[test]
     fn diagnostic_location_is_optional() {
-        assert_eq!(schema_diagnostic_line("dsh", "warning", None, "x"), "dsh: warning: x\n");
-        assert_eq!(schema_diagnostic_line("dsh", "error", Some("p"), "x"), "dsh: error: [p] x\n");
+        assert_eq!(
+            schema_diagnostic_line("dsh", "warning", None, "x"),
+            "dsh: warning: x\n"
+        );
+        assert_eq!(
+            schema_diagnostic_line("dsh", "error", Some("p"), "x"),
+            "dsh: error: [p] x\n"
+        );
     }
 }

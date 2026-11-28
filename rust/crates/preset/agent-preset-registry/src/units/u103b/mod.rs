@@ -24,9 +24,9 @@ pub use display::{
     preset_display_text,
 };
 pub use registry::{
-    AgentPreset, AgentPresetRegistry, AgentPresetRegistryConfig, MountedRevision,
-    PresetGeneration, PresetMountDriver, RegistrationHandle, duplicate_definition_ids,
-    selection_event_data, stringify_entry_yaml,
+    AgentPreset, AgentPresetRegistry, AgentPresetRegistryConfig, MountedRevision, PresetGeneration,
+    PresetMountDriver, RegistrationHandle, duplicate_definition_ids, selection_event_data,
+    stringify_entry_yaml,
 };
 pub use types::{
     AgentPresetDocument, AgentPresetErrorCode, AgentPresetProjectionState, AgentPresetRemoteError,

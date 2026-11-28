@@ -100,7 +100,10 @@ mod tests {
             parse_acp_invocation(&["--help".to_owned()]),
             AcpInvocation::Help(_)
         ));
-        assert_eq!(startup_payload_after_successful_parse(&["--help".to_owned()]), None);
+        assert_eq!(
+            startup_payload_after_successful_parse(&["--help".to_owned()]),
+            None
+        );
     }
 
     #[test]

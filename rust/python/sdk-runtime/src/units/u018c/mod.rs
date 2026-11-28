@@ -54,7 +54,11 @@ impl RuntimePlatform {
     }
 
     pub fn arch(self) -> &'static str {
-        if matches!(self, Self::LinuxArm64 | Self::MacosArm64) { "arm64" } else { "x64" }
+        if matches!(self, Self::LinuxArm64 | Self::MacosArm64) {
+            "arm64"
+        } else {
+            "x64"
+        }
     }
 
     pub fn exe_suffix(self) -> &'static str {
@@ -98,13 +102,19 @@ pub fn exe_carrier_paths(package_dir: &Path, platform: RuntimePlatform) -> ExeCa
     let ripgrep = if platform == RuntimePlatform::WinX64 {
         executable.with_file_name(format!(
             "{}-rg.exe",
-            executable.file_stem().and_then(|stem| stem.to_str()).unwrap_or_default()
+            executable
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or_default()
         ))
     } else {
         PathBuf::from(format!("{}-rg", executable.display()))
     };
-    let spawn_helper = matches!(platform, RuntimePlatform::MacosX64 | RuntimePlatform::MacosArm64)
-        .then(|| PathBuf::from(format!("{}-spawn-helper", executable.display())));
+    let spawn_helper = matches!(
+        platform,
+        RuntimePlatform::MacosX64 | RuntimePlatform::MacosArm64
+    )
+    .then(|| PathBuf::from(format!("{}-spawn-helper", executable.display())));
     ExeCarrierPaths {
         executable,
         ripgrep,
@@ -114,10 +124,16 @@ pub fn exe_carrier_paths(package_dir: &Path, platform: RuntimePlatform) -> ExeCa
 }
 
 /// Validate existence of package metadata and the production exe carrier.
-pub fn validate_exe_carrier(package_dir: &Path, platform: RuntimePlatform) -> Result<ExeCarrierPaths, String> {
+pub fn validate_exe_carrier(
+    package_dir: &Path,
+    platform: RuntimePlatform,
+) -> Result<ExeCarrierPaths, String> {
     let metadata = package_dir.join(PACKAGE_METADATA_FILENAME);
     if !metadata.is_file() {
-        return Err(format!("deepseek-harness-runtime-bin is missing {}", metadata.display()));
+        return Err(format!(
+            "deepseek-harness-runtime-bin is missing {}",
+            metadata.display()
+        ));
     }
     let paths = exe_carrier_paths(package_dir, platform);
     if !paths.executable.is_file() {
@@ -148,7 +164,10 @@ pub fn validate_exe_carrier(package_dir: &Path, platform: RuntimePlatform) -> Re
 }
 
 fn is_hex_64(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
 }
 
 /// Validate the lightweight download manifest carried by one platform wheel.
@@ -158,11 +177,20 @@ pub fn validate_download_manifest(path: &Path, platform: RuntimePlatform) -> Res
     let value: Value = dsh_prelude::serde_json::from_str(&text)
         .map_err(|_| format!("invalid runtime download manifest: {}", path.display()))?;
     let valid = value.get("target").and_then(Value::as_str) == Some(platform.manifest_target())
-        && value.get("identity").and_then(Value::as_str).is_some_and(is_hex_64)
-        && value.get("office").and_then(Value::as_array).is_some_and(|office| !office.is_empty())
+        && value
+            .get("identity")
+            .and_then(Value::as_str)
+            .is_some_and(is_hex_64)
+        && value
+            .get("office")
+            .and_then(Value::as_array)
+            .is_some_and(|office| !office.is_empty())
         && value.get("pnpm").is_some_and(Value::is_object);
     if !valid {
-        return Err(format!("invalid runtime download manifest: {}", path.display()));
+        return Err(format!(
+            "invalid runtime download manifest: {}",
+            path.display()
+        ));
     }
     Ok(value)
 }
@@ -177,17 +205,34 @@ pub fn resolve_bundled_launch_args(
 ) -> Result<Vec<String>, String> {
     let selected = explicit_mode.or(env_mode).unwrap_or("exe");
     match selected {
-        "exe" => Ok(vec![validate_exe_carrier(package_dir, platform)?.executable.display().to_string()]),
+        "exe" => Ok(vec![
+            validate_exe_carrier(package_dir, platform)?
+                .executable
+                .display()
+                .to_string(),
+        ]),
         "node" => {
             let root = package_dir.join("runtime").join("node");
             let bootstrap = root.join("runtime-bootstrap.mjs");
-            let node = root.join("dependencies").join("node").join("bin").join(if platform == RuntimePlatform::WinX64 { "node.exe" } else { "node" });
+            let node = root.join("dependencies").join("node").join("bin").join(
+                if platform == RuntimePlatform::WinX64 {
+                    "node.exe"
+                } else {
+                    "node"
+                },
+            );
             for path in [&bootstrap, &node] {
                 if !path.is_file() {
-                    return Err(format!("dev-only node runtime carrier is missing: {}", path.display()));
+                    return Err(format!(
+                        "dev-only node runtime carrier is missing: {}",
+                        path.display()
+                    ));
                 }
             }
-            Ok(vec![node.display().to_string(), bootstrap.display().to_string()])
+            Ok(vec![
+                node.display().to_string(),
+                bootstrap.display().to_string(),
+            ])
         }
         other => Err(format!(
             "unsupported DeepSeek Harness runtime mode {other:?}: expected 'exe' or 'node' (explicit argument or ${RUNTIME_MODE_ENV_VAR})"
@@ -198,22 +243,39 @@ pub fn resolve_bundled_launch_args(
 /// Validate primary runtime metadata and required interpreter layout.
 pub fn validate_resources(root: &Path, platform: RuntimePlatform) -> Result<(), String> {
     let manifest_path = root.join("primary-runtime/runtime.json");
-    let text = std::fs::read_to_string(&manifest_path)
-        .map_err(|_| format!("runtime authoring resources are missing: {}", manifest_path.display()))?;
-    let manifest: Value = dsh_prelude::serde_json::from_str(&text)
-        .map_err(|_| format!("runtime authoring resources have invalid metadata: {}", manifest_path.display()))?;
+    let text = std::fs::read_to_string(&manifest_path).map_err(|_| {
+        format!(
+            "runtime authoring resources are missing: {}",
+            manifest_path.display()
+        )
+    })?;
+    let manifest: Value = dsh_prelude::serde_json::from_str(&text).map_err(|_| {
+        format!(
+            "runtime authoring resources have invalid metadata: {}",
+            manifest_path.display()
+        )
+    })?;
     if manifest.get("platform").and_then(Value::as_str) != Some(platform.python_platform())
         || manifest.get("arch").and_then(Value::as_str) != Some(platform.arch())
     {
-        return Err(format!("runtime authoring resources do not match target {}", platform.tag()));
+        return Err(format!(
+            "runtime authoring resources do not match target {}",
+            platform.tag()
+        ));
     }
     let version = manifest.get("python").and_then(Value::as_str).unwrap_or("");
     let valid_version = version.split('.').count() == 3
-        && version.split('.').all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()));
+        && version
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()));
     if !valid_version {
         return Err("runtime authoring resources have invalid Python version metadata".into());
     }
-    if manifest.get("pythonPackages").and_then(Value::as_object).is_none_or(|packages| packages.is_empty()) {
+    if manifest
+        .get("pythonPackages")
+        .and_then(Value::as_object)
+        .is_none_or(|packages| packages.is_empty())
+    {
         return Err("runtime authoring resources have no Python distributions".into());
     }
     let python_root = root.join("primary-runtime/dependencies/python");
@@ -222,21 +284,34 @@ pub fn validate_resources(root: &Path, platform: RuntimePlatform) -> Result<(), 
     } else {
         python_root.join("bin/python3")
     };
-    let minor = version.rsplit_once('.').map(|(minor, _)| minor).unwrap_or(version);
+    let minor = version
+        .rsplit_once('.')
+        .map(|(minor, _)| minor)
+        .unwrap_or(version);
     let packages = if platform == RuntimePlatform::WinX64 {
         python_root.join("Lib/site-packages")
     } else {
         python_root.join(format!("lib/python{minor}/site-packages"))
     };
     let node_dir = root.join("primary-runtime/dependencies/node/bin");
-    let node = node_dir.join(if platform == RuntimePlatform::WinX64 { "node.exe" } else { "node" });
+    let node = node_dir.join(if platform == RuntimePlatform::WinX64 {
+        "node.exe"
+    } else {
+        "node"
+    });
     for path in [&python, &node] {
         if !path.is_file() {
-            return Err(format!("runtime authoring resource is missing: {}", path.display()));
+            return Err(format!(
+                "runtime authoring resource is missing: {}",
+                path.display()
+            ));
         }
     }
     if !packages.is_dir() {
-        return Err(format!("runtime Python site-packages is missing: {}", packages.display()));
+        return Err(format!(
+            "runtime Python site-packages is missing: {}",
+            packages.display()
+        ));
     }
     Ok(())
 }
@@ -279,12 +354,21 @@ pub fn office_launch_args(
             }
             let recorded = std::fs::read_to_string(&complete).unwrap_or_default();
             if recorded != identity {
-                return Err(format!("Office cache identity mismatch: {}", office.display()));
+                return Err(format!(
+                    "Office cache identity mismatch: {}",
+                    office.display()
+                ));
             }
             office
         }
     };
-    let node = office.join("node/bin").join(if platform == RuntimePlatform::WinX64 { "node.exe" } else { "node" });
+    let node = office
+        .join("node/bin")
+        .join(if platform == RuntimePlatform::WinX64 {
+            "node.exe"
+        } else {
+            "node"
+        });
     let cli = office.join("node_modules/@deepseek-ai/libreoffice-kit/lib/cli.js");
     for path in [&node, &cli] {
         if !path.is_file() {
@@ -329,7 +413,9 @@ pub fn bootstrap_route(
     }
     match subprocess_runner {
         None => Ok(RuntimeBootstrapRoute::Cli),
-        Some(selection) => Ok(RuntimeBootstrapRoute::SelectedSubprocessRunner(selection.to_owned())),
+        Some(selection) => Ok(RuntimeBootstrapRoute::SelectedSubprocessRunner(
+            selection.to_owned(),
+        )),
     }
 }
 
@@ -338,7 +424,9 @@ pub fn explicit_dsh_home_error(home: Option<&str>) -> Option<&'static str> {
     if home.is_some_and(|value| !value.trim().is_empty()) {
         None
     } else {
-        Some("dsh: the Python runtime command requires an explicit DSH_HOME; it never uses ~/.dsh implicitly")
+        Some(
+            "dsh: the Python runtime command requires an explicit DSH_HOME; it never uses ~/.dsh implicitly",
+        )
     }
 }
 

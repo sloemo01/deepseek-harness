@@ -27,7 +27,10 @@ pub fn parse_version_command(args: &[String]) -> Result<Option<VersionCommand>, 
     let Some(command) = args.first().map(String::as_str) else {
         return Ok(None);
     };
-    if !matches!(command, "allow-version" | "revoke-version" | "version-exemptions") {
+    if !matches!(
+        command,
+        "allow-version" | "revoke-version" | "version-exemptions"
+    ) {
         return Ok(None);
     }
     let rest = &args[1..];
@@ -44,7 +47,11 @@ pub fn parse_version_command(args: &[String]) -> Result<Option<VersionCommand>, 
             if index >= rest.len() {
                 return Err(format!(
                     "usage: dsh plugin {command} <package@version> --dsh-version <exact>{}",
-                    if command == "allow-version" { " --accept-risk" } else { "" }
+                    if command == "allow-version" {
+                        " --accept-risk"
+                    } else {
+                        ""
+                    }
                 ));
             }
             runtime_version = Some(rest[index].clone());
@@ -70,7 +77,11 @@ pub fn parse_version_command(args: &[String]) -> Result<Option<VersionCommand>, 
     let (Some(package_version), Some(runtime_version)) = (package_version, runtime_version) else {
         return Err(format!(
             "usage: dsh plugin {command} <package@version> --dsh-version <exact>{}",
-            if command == "allow-version" { " --accept-risk" } else { "" }
+            if command == "allow-version" {
+                " --accept-risk"
+            } else {
+                ""
+            }
         ));
     };
     Ok(Some(match command {
@@ -146,7 +157,9 @@ pub fn package_result_diagnostics(
 ) -> Vec<String> {
     let mut lines = Vec::new();
     if exit_code == 127 {
-        lines.push("dsh: pnpm was not found; install pnpm and make it available on PATH.\n".to_owned());
+        lines.push(
+            "dsh: pnpm was not found; install pnpm and make it available on PATH.\n".to_owned(),
+        );
     }
     for (name, version, runtime_version) in incompatible {
         lines.push(format!(
@@ -160,7 +173,10 @@ pub fn package_result_diagnostics(
                 log_path.display()
             ));
         }
-        if args.iter().any(|argument| is_git_hosted_plugin_spec(argument)) {
+        if args
+            .iter()
+            .any(|argument| is_git_hosted_plugin_spec(argument))
+        {
             lines.push(format!(
                 "dsh: git-hosted plugins build on install via their prepare script, which pnpm blocks until allowed — add the exact key pnpm printed above under allowBuilds in {}, then re-run\n",
                 PathBuf::from("profiles").join(profile).join("pnpm-workspace.yaml").display()
@@ -186,7 +202,11 @@ mod tests {
     #[test]
     fn parses_allow_version() {
         let parsed = parse_version_command(&strings(&[
-            "allow-version", "pkg@1", "--dsh-version", "2", "--accept-risk",
+            "allow-version",
+            "pkg@1",
+            "--dsh-version",
+            "2",
+            "--accept-risk",
         ]))
         .unwrap()
         .unwrap();
@@ -202,7 +222,10 @@ mod tests {
 
     #[test]
     fn ordinary_pnpm_is_forwarded() {
-        assert_eq!(parse_version_command(&strings(&["add", "pkg"])).unwrap(), None);
+        assert_eq!(
+            parse_version_command(&strings(&["add", "pkg"])).unwrap(),
+            None
+        );
     }
 
     #[test]

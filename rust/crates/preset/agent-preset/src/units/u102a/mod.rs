@@ -47,7 +47,9 @@ pub fn validate_definition(value: &Value) -> Result<AgentPresetDefinition, Strin
         match object.get(name) {
             None | Some(Value::Null) => Ok(None),
             Some(Value::String(value)) => Ok(Some(value.clone())),
-            _ => Err(format!("agent-preset config field `{name}` must be a string")),
+            _ => Err(format!(
+                "agent-preset config field `{name}` must be a string"
+            )),
         }
     };
     let order = match object.get("order") {
@@ -130,8 +132,7 @@ pub const DOC_DECORATION_CLIENT_JS: &str = r#"window.__ModuleLoader__.load({
 "#;
 
 /// Host half of the decoration bundle; rendering belongs to the client module.
-pub const DOC_DECORATION_INDEX_JS: &str =
-    "/** Host half of the decoration bundle; the Client module owns the rendering. */\nexport function apply() {}\n";
+pub const DOC_DECORATION_INDEX_JS: &str = "/** Host half of the decoration bundle; the Client module owns the rendering. */\nexport function apply() {}\n";
 
 #[cfg(test)]
 mod tests {

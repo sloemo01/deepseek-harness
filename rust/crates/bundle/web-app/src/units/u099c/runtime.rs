@@ -95,7 +95,8 @@ pub fn validate_web_mount(
     if config.public_url.is_none() && bind_url_host(&server.host).is_none() {
         return Err(format!(
             "web-app: bind address {} carries an interface zone id, which no URL can express; pass --public-url with the root browsers actually reach it through",
-            dsh_prelude::serde_json::to_string(&server.host).unwrap_or_else(|_| server.host.clone())
+            dsh_prelude::serde_json::to_string(&server.host)
+                .unwrap_or_else(|_| server.host.clone())
         ));
     }
     if server.protocol == "http:" && !is_loopback_host(&server.host) {

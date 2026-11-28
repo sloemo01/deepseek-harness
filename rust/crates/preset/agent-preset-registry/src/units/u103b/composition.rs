@@ -126,7 +126,9 @@ fn flatten_rows(
     found: &mut Vec<AgentPresetCompositionRow>,
 ) {
     for row in rows {
-        let Some(object) = row.as_object() else { continue };
+        let Some(object) = row.as_object() else {
+            continue;
+        };
         let own = disabled_contribution(object.get("disabled"), evaluate_expression);
         let disabled = combine_disabled(outer_disabled, own);
         if object.get("group").and_then(Value::as_bool) == Some(true) {

@@ -53,7 +53,12 @@ impl std::error::Error for WebStartupError {}
 fn is_zero_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(value) => value.octets() == [0, 0, 0, 0],
-        IpAddr::V6(value) => value.segments() == [0; 8] || value.to_ipv4_mapped().is_some_and(|v4| v4.octets() == [0, 0, 0, 0]),
+        IpAddr::V6(value) => {
+            value.segments() == [0; 8]
+                || value
+                    .to_ipv4_mapped()
+                    .is_some_and(|v4| v4.octets() == [0, 0, 0, 0])
+        }
     }
 }
 
@@ -61,9 +66,7 @@ fn is_zero_ip(ip: IpAddr) -> bool {
 /// interface selectors rather than address text and are ignored for parsing.
 pub fn is_wildcard_host(host: &str) -> bool {
     let without_zone = host.split('%').next().unwrap_or(host);
-    without_zone
-        .parse::<IpAddr>()
-        .is_ok_and(is_zero_ip)
+    without_zone.parse::<IpAddr>().is_ok_and(is_zero_ip)
 }
 
 fn take_value(
@@ -121,7 +124,9 @@ pub fn parse_web_args(argv: &[String]) -> Result<WebStartupValues, WebStartupErr
                 index -= 1;
             }
             unknown if unknown.starts_with('-') => {
-                return Err(WebStartupError::usage(format!("unknown option '{unknown}'")));
+                return Err(WebStartupError::usage(format!(
+                    "unknown option '{unknown}'"
+                )));
             }
             positional => {
                 return Err(WebStartupError::usage(format!(
@@ -155,7 +160,10 @@ pub fn parse_web_args(argv: &[String]) -> Result<WebStartupValues, WebStartupErr
         }
     };
     let tls = match (tls_cert, tls_key) {
-        (Some(cert_file), Some(key_file)) => Some(TlsConfig { cert_file, key_file }),
+        (Some(cert_file), Some(key_file)) => Some(TlsConfig {
+            cert_file,
+            key_file,
+        }),
         (None, None) => None,
         _ => {
             return Err(WebStartupError::usage(
@@ -220,7 +228,10 @@ mod tests {
     #[test]
     fn variadic_trusted_hosts_preserve_order() {
         let parsed = parse_web_args(&strings(&[
-            "--trusted-host", "a.example", "b.example:8443", "--no-open",
+            "--trusted-host",
+            "a.example",
+            "b.example:8443",
+            "--no-open",
         ]))
         .unwrap();
         assert_eq!(parsed.trusted_hosts, ["a.example", "b.example:8443"]);

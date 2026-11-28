@@ -154,13 +154,16 @@ impl ReasoningRenderer {
         match frame.get("type").and_then(Value::as_str) {
             Some("start") | Some("end") => self.close(),
             _ => {
-                let Some(chunk) = frame.get("chunk") else { return };
+                let Some(chunk) = frame.get("chunk") else {
+                    return;
+                };
                 if chunk.get("type").and_then(Value::as_str) != Some("reasoning") {
                     return;
                 }
                 if let Some(text) = chunk.get("text").and_then(Value::as_str) {
                     self.open = true;
-                    self.ends_with_newline = text.ends_with('\n') || (text.is_empty() && self.ends_with_newline);
+                    self.ends_with_newline =
+                        text.ends_with('\n') || (text.is_empty() && self.ends_with_newline);
                     self.output.push_str(text);
                 }
             }
@@ -249,20 +252,28 @@ mod tests {
     fn selection_events_advance_preset() {
         let header = AdoptableHeader::default();
         let events = vec![json!({"type":"agent-preset/selected","data":{"agentPreset":"minimal"}})];
-        assert_eq!(current_preset(&header, &events, "s").unwrap(), Some("minimal".into()));
+        assert_eq!(
+            current_preset(&header, &events, "s").unwrap(),
+            Some("minimal".into())
+        );
     }
 
     #[test]
     fn malformed_selection_is_not_no_preset() {
         let header = AdoptableHeader::default();
         let events = vec![json!({"type":"agent-preset/selected","data":{"agentPreset":null}})];
-        assert!(current_preset(&header, &events, "s").unwrap_err().contains("malformed"));
+        assert!(
+            current_preset(&header, &events, "s")
+                .unwrap_err()
+                .contains("malformed")
+        );
     }
 
     #[test]
     fn reasoning_closes_line_once() {
         let mut renderer = ReasoningRenderer::new();
-        renderer.apply_frame(&json!({"type":"content","chunk":{"type":"reasoning","text":"think"}}));
+        renderer
+            .apply_frame(&json!({"type":"content","chunk":{"type":"reasoning","text":"think"}}));
         renderer.apply_frame(&json!({"type":"end"}));
         assert_eq!(renderer.finish(), "think\n");
     }

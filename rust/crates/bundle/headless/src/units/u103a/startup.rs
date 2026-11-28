@@ -260,7 +260,13 @@ mod tests {
     fn joins_task_words_and_deduplicates_dirs() {
         let parsed = parse_headless_args(
             &strings(&[
-                "--add-dir", "/tmp", "--add-dir", "/tmp", "run", "the", "tests",
+                "--add-dir",
+                "/tmp",
+                "--add-dir",
+                "/tmp",
+                "run",
+                "the",
+                "tests",
             ]),
             true,
         )

@@ -81,10 +81,7 @@ pub enum DesktopBootGate {
 impl DesktopBootGate {
     /// Plan the exact ordered script URLs. Injection order is significant.
     pub fn begin(ready: &DesktopBootReady) -> (Self, Vec<String>) {
-        (
-            Self::Applying { loaded: 0 },
-            ready.injections.clone(),
-        )
+        (Self::Applying { loaded: 0 }, ready.injections.clone())
     }
 
     pub fn script_loaded(&mut self, total: usize) {
@@ -142,6 +139,9 @@ mod tests {
 
     #[test]
     fn script_failure_has_exact_diagnostic() {
-        assert_eq!(WebBootError::script_load("x").to_string(), "desktop web: failed to load x");
+        assert_eq!(
+            WebBootError::script_load("x").to_string(),
+            "desktop web: failed to load x"
+        );
     }
 }

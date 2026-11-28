@@ -74,11 +74,7 @@ fn reject_desktop_profile(profile: &str, manage_desktop_profile: bool) -> Result
     }
 }
 
-fn take_value(
-    argv: &[String],
-    index: &mut usize,
-    spelling: &str,
-) -> Result<String, ArgsError> {
+fn take_value(argv: &[String], index: &mut usize, spelling: &str) -> Result<String, ArgsError> {
     *index += 1;
     if *index >= argv.len() {
         return Err(ArgsError::usage(format!(
@@ -118,7 +114,9 @@ fn resolve_boot(
     if from_default_profile.as_deref() == Some("") {
         return Err(ArgsError::usage("--from-default-profile needs a name"));
     }
-    let dumps = usize::from(dump_config) + usize::from(dump_default_config) + usize::from(dump_config_schema);
+    let dumps = usize::from(dump_config)
+        + usize::from(dump_default_config)
+        + usize::from(dump_config_schema);
     if dumps == 0 {
         return Ok(DshInvocation::Profile {
             profile,
@@ -158,10 +156,7 @@ fn resolve_boot(
     })
 }
 
-fn parse_plugin(
-    argv: &[String],
-    manage_desktop_profile: bool,
-) -> Result<DshInvocation, ArgsError> {
+fn parse_plugin(argv: &[String], manage_desktop_profile: bool) -> Result<DshInvocation, ArgsError> {
     let mut profile: Option<String> = None;
     let mut forwarded: Vec<String> = Vec::new();
     let mut index = 1;
@@ -270,7 +265,10 @@ pub fn parse_dsh_args(
     }
 
     let Some(profile) = profile else {
-        if inner.iter().any(|argument| argument == "-h" || argument == "--help") {
+        if inner
+            .iter()
+            .any(|argument| argument == "-h" || argument == "--help")
+        {
             return Ok(DshInvocation::Help(dsh_help(version)));
         }
         return Err(ArgsError::usage("--profile <name> is required"));
@@ -312,7 +310,15 @@ mod tests {
     #[test]
     fn patch_is_repeatable_not_variadic() {
         let parsed = parse_dsh_args(
-            &strings(&["--profile", "tui", "--patch", "a.yml", "--patch", "b.yml", "run"]),
+            &strings(&[
+                "--profile",
+                "tui",
+                "--patch",
+                "a.yml",
+                "--patch",
+                "b.yml",
+                "run",
+            ]),
             "1",
             false,
         )

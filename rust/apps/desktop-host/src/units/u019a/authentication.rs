@@ -190,8 +190,10 @@ mod tests {
 
     #[test]
     fn malformed_envelope_is_rejected() {
-        let error = validate_desktop_auth_message(&json!({"type":"desktop-auth","secret":"bad","extra":true}))
-            .unwrap_err();
+        let error = validate_desktop_auth_message(
+            &json!({"type":"desktop-auth","secret":"bad","extra":true}),
+        )
+        .unwrap_err();
         assert_eq!(error, "Desktop authentication message is invalid");
     }
 

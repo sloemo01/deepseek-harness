@@ -64,7 +64,6 @@ impl ProcessShutdown {
         }
     }
 
-
     fn start(&self, code: i32, force_after_dispose: bool) -> bool {
         {
             let mut state = self.state.lock().expect("process shutdown state poisoned");
@@ -80,7 +79,9 @@ impl ProcessShutdown {
         dsh_prelude::tokio::spawn(async move {
             dsh_prelude::tokio::time::sleep(timeout).await;
             let should_call = {
-                let mut state = timeout_state.lock().expect("process shutdown state poisoned");
+                let mut state = timeout_state
+                    .lock()
+                    .expect("process shutdown state poisoned");
                 if state.force_exited || state.completed {
                     false
                 } else {

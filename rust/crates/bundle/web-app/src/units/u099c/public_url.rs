@@ -11,9 +11,7 @@ pub struct PublicUrl {
 }
 
 fn contains_ascii_control_or_space(value: &str) -> bool {
-    value
-        .bytes()
-        .any(|byte| byte <= 0x20 || byte == 0x7f)
+    value.bytes().any(|byte| byte <= 0x20 || byte == 0x7f)
 }
 
 fn split_authority(rest: &str) -> (&str, &str) {
@@ -115,7 +113,9 @@ pub fn parse_public_url(value: &str, label: &str) -> Result<PublicUrl, String> {
     let rest = &value[scheme_len..];
     let (authority, raw_path) = split_authority(rest);
     if authority.is_empty() {
-        return Err(format!("{label} must name a host after http:// or https://"));
+        return Err(format!(
+            "{label} must name a host after http:// or https://"
+        ));
     }
     if authority.contains('@') {
         return Err(format!(
@@ -163,7 +163,12 @@ mod tests {
 
     #[test]
     fn rejects_credentials_query_and_space() {
-        for value in ["https://@example/", "https://u:p@example/", "https://example/?x", "https://example/ a"] {
+        for value in [
+            "https://@example/",
+            "https://u:p@example/",
+            "https://example/?x",
+            "https://example/ a",
+        ] {
             assert!(parse_public_url(value, "publicUrl").is_err(), "{value}");
         }
     }

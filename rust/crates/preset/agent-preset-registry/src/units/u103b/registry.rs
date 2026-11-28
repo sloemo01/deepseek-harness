@@ -150,7 +150,10 @@ impl AgentPresetRegistry {
         Ok(RegistrationHandle { id })
     }
 
-    fn activate(&mut self, definition: &PresetDefinition) -> (Option<PresetGeneration>, Option<String>) {
+    fn activate(
+        &mut self,
+        definition: &PresetDefinition,
+    ) -> (Option<PresetGeneration>, Option<String>) {
         let plugins = Value::Array(definition.plugins.clone());
         if let Some(problem) = entry_list_problem(&plugins, "") {
             return (None, Some(problem));
@@ -280,7 +283,10 @@ impl AgentPresetRegistry {
     pub fn resolve(&self, id: Option<&str>) -> Result<AgentPreset, AgentPresetRemoteError> {
         let wanted = id.unwrap_or_else(|| self.default_id()).to_owned();
         let Some(record) = self.definitions.get(&wanted) else {
-            return Err(AgentPresetRemoteError::not_found(&wanted, &self.available_ids()));
+            return Err(AgentPresetRemoteError::not_found(
+                &wanted,
+                &self.available_ids(),
+            ));
         };
         Ok(AgentPreset {
             id: wanted,
@@ -295,7 +301,10 @@ impl AgentPresetRegistry {
     pub fn retain(&mut self, id: Option<&str>) -> Result<u64, AgentPresetRemoteError> {
         let wanted = id.unwrap_or_else(|| self.default_id()).to_owned();
         let Some(record) = self.definitions.get(&wanted) else {
-            return Err(AgentPresetRemoteError::not_found(&wanted, &self.available_ids()));
+            return Err(AgentPresetRemoteError::not_found(
+                &wanted,
+                &self.available_ids(),
+            ));
         };
         if let Some(broken) = Self::diagnostic(record) {
             return Err(AgentPresetRemoteError::invalid(&wanted, &broken));
@@ -303,7 +312,10 @@ impl AgentPresetRegistry {
         let Some(generation) = &record.generation else {
             return Err(AgentPresetRemoteError::invalid(
                 &wanted,
-                record.broken.as_deref().unwrap_or("agent preset is not active"),
+                record
+                    .broken
+                    .as_deref()
+                    .unwrap_or("agent preset is not active"),
             ));
         };
         let key = generation.key;
@@ -347,9 +359,13 @@ impl AgentPresetRegistry {
             .map(|record| {
                 let rows = match &record.generation {
                     Some(generation) => mounted_composition_rows(&generation.mount.entries),
-                    None => match inactive_definition_composition(&Value::Array(record.config.plugins.clone())) {
+                    None => match inactive_definition_composition(&Value::Array(
+                        record.config.plugins.clone(),
+                    )) {
                         crate::units::u103b::composition::DefinitionComposition::Rows(rows) => rows,
-                        crate::units::u103b::composition::DefinitionComposition::Broken(_) => Vec::new(),
+                        crate::units::u103b::composition::DefinitionComposition::Broken(_) => {
+                            Vec::new()
+                        }
                     },
                 };
                 AgentPresetComposition {
@@ -364,9 +380,15 @@ impl AgentPresetRegistry {
     }
 
     /// Read one declaration's child plugin list as entry-list YAML.
-    pub fn read_document(&self, agent_preset: &str) -> Result<AgentPresetDocument, AgentPresetRemoteError> {
+    pub fn read_document(
+        &self,
+        agent_preset: &str,
+    ) -> Result<AgentPresetDocument, AgentPresetRemoteError> {
         let Some(record) = self.definitions.get(agent_preset) else {
-            return Err(AgentPresetRemoteError::not_found(agent_preset, &self.available_ids()));
+            return Err(AgentPresetRemoteError::not_found(
+                agent_preset,
+                &self.available_ids(),
+            ));
         };
         Ok(AgentPresetDocument {
             agent_preset: record.config.id.clone(),
@@ -463,7 +485,9 @@ fn write_yaml_value(value: &Value, indent: usize, output: &mut String) {
                             first = false;
                         }
                     }
-                    Value::Array(_) | Value::Object(_) => write_yaml_value(item, indent + 2, output),
+                    Value::Array(_) | Value::Object(_) => {
+                        write_yaml_value(item, indent + 2, output)
+                    }
                     scalar if is_js_expr_value(scalar) => {
                         output.push_str("!!js ");
                         output.push_str(&yaml_quote(js_expr_text(scalar)));
@@ -483,7 +507,9 @@ fn write_yaml_value(value: &Value, indent: usize, output: &mut String) {
                 output.push_str(key);
                 output.push(':');
                 match child {
-                    Value::Array(_) | Value::Object(_) => write_yaml_value(child, indent + 2, output),
+                    Value::Array(_) | Value::Object(_) => {
+                        write_yaml_value(child, indent + 2, output)
+                    }
                     scalar if is_js_expr_value(scalar) => {
                         output.push_str(" !!js ");
                         output.push_str(&yaml_quote(js_expr_text(scalar)));
@@ -500,9 +526,9 @@ fn write_yaml_value(value: &Value, indent: usize, output: &mut String) {
 }
 
 fn is_js_expr_value(value: &Value) -> bool {
-    value
-        .as_object()
-        .is_some_and(|object| object.len() == 1 && object.get("__jsExpr").and_then(Value::as_str).is_some())
+    value.as_object().is_some_and(|object| {
+        object.len() == 1 && object.get("__jsExpr").and_then(Value::as_str).is_some()
+    })
 }
 
 fn js_expr_text(value: &Value) -> &str {
@@ -610,7 +636,12 @@ mod tests {
             selected_default: None,
         });
         registry.register(definition("a", None)).unwrap();
-        assert!(registry.register(definition("a", None)).unwrap_err().contains("Duplicate"));
+        assert!(
+            registry
+                .register(definition("a", None))
+                .unwrap_err()
+                .contains("Duplicate")
+        );
     }
 
     #[test]
@@ -622,7 +653,11 @@ mod tests {
         registry.register(definition("z", None)).unwrap();
         registry.register(definition("b", Some(1.0))).unwrap();
         registry.register(definition("a", Some(1.0))).unwrap();
-        let ids = registry.list().into_iter().map(|row| row.id).collect::<Vec<_>>();
+        let ids = registry
+            .list()
+            .into_iter()
+            .map(|row| row.id)
+            .collect::<Vec<_>>();
         assert_eq!(ids, ["a", "b", "z"]);
     }
 
