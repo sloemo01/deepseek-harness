@@ -5780,6 +5780,7 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
+        let terminal_header_button = self.terminal_header_button(cx);
         let runtime_state = self.runtime.read(cx);
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
@@ -5838,7 +5839,7 @@ impl HarnessShell {
                 )
             })
             .child(div().flex_1())
-            .child(self.terminal_header_button(cx))
+            .child(terminal_header_button)
             .when(!right_expanded, |h| {
                 h.child(
                     icon_button("expand-right-sidebar", "panel-left-outline", 16.0, cx).on_click(
@@ -6008,14 +6009,14 @@ impl HarnessShell {
                 let open = if let (true, Some(summary_seq)) = (available, *summary_event_seq) {
                     let weak = shell_weak.clone();
                     let row_seq = *seq;
-                    std::rc::Rc::new(move |_, cx| {
+                    std::rc::Rc::new(move |_: &mut Window, cx: &mut App| {
                         let _ = weak.update(cx, |this, cx| {
                             this.open_compaction(row_seq, summary_seq, cx);
                         });
                     })
                         as dsh_client_ui_chat::units::u116b::controls::RowCallback
                 } else {
-                    std::rc::Rc::new(|_, _| {})
+                    std::rc::Rc::new(|_: &mut Window, _: &mut App| {})
                         as dsh_client_ui_chat::units::u116b::controls::RowCallback
                 };
                 compaction_bindings.push(Some(CompactionRowBinding {
