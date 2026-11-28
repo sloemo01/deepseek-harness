@@ -542,11 +542,26 @@ fn Sidebar(collapsed: RwSignal<bool>, state: ShellState) -> impl IntoView {
     }
 }
 
+fn spawn_permission_select(state: ShellState, preset: String) {
+    state.current_permission.set(preset.clone());
+    if let Some(session_id) = state.session_id.get_untracked() {
+        wasm_bindgen_futures::spawn_local(async move {
+            let _ = unary_call(
+                "permissionPresets/set",
+                json!({"request":{"sessionId":session_id,"preset":preset}}),
+            )
+            .await;
+        });
+    }
+}
+
 #[component]
 fn Composer(state: ShellState) -> impl IntoView {
     let locale = state.locale;
     let empty = move || state.draft.with(|text| text.trim().is_empty());
     let permission_open = RwSignal::new(false);
+    let permission_confirmation = RwSignal::new(None::<String>);
+    let permission_acknowledged = RwSignal::new(false);
     let model_open = RwSignal::new(false);
     let model_query = RwSignal::new(String::new());
     view! {
@@ -575,12 +590,11 @@ fn Composer(state: ShellState) -> impl IntoView {
                   let select_value = row.value.clone();
                   view! { <button type="button" role="menuitem" data-selected=move || (state.current_permission.get() == value).then_some("true") on:click=move |_| {
                     permission_open.set(false);
-                    state.current_permission.set(select_value.clone());
-                    if let Some(session_id) = state.session_id.get_untracked() {
-                      let requested = select_value.clone();
-                      wasm_bindgen_futures::spawn_local(async move {
-                        let _ = unary_call("permissionPresets/set", json!({"request":{"sessionId":session_id,"preset":requested}})).await;
-                      });
+                    if select_value == "danger-full-access" || select_value == "auto-review" {
+                      permission_acknowledged.set(false);
+                      permission_confirmation.set(Some(select_value.clone()));
+                    } else {
+                      spawn_permission_select(state, select_value.clone());
                     }
                   }><span><strong>{row.label}</strong><br/><small>{row.description.unwrap_or_default()}</small></span></button> }
                 }).collect_view()}
@@ -613,6 +627,23 @@ fn Composer(state: ShellState) -> impl IntoView {
             </div></div><div class="ib-activity"><div style="display: contents"></div></div><button type="button" class="ib-primary" aria-label=move || copy_value(&locale.get(), if state.sending.get() { "conversation:input.sending" } else { "conversation:input.send" }) disabled=move || empty() || state.sending.get() on:click=move |_| wasm_bindgen_futures::spawn_local(send_prompt(state))>{send_icon(16)}</button></div>
           </div>
         </div>
+        <Show when=move || permission_confirmation.get().is_some()><div class="dsh-riskBackdrop"><div class="dsh-riskModal" role="dialog" aria-modal="true">
+          <h2>{move || if permission_confirmation.get().as_deref() == Some("auto-review") { copy_value(&locale.get(), "permission.access:auto.confirm.title") } else { copy_value(&locale.get(), "permission.access:confirm.title") }}</h2>
+          <p>{move || if permission_confirmation.get().as_deref() == Some("auto-review") { copy_value(&locale.get(), "permission.access:auto.confirm.description") } else { copy_value(&locale.get(), "permission.access:confirm.description") }}</p>
+          <label class="dsh-riskAcknowledge"><input type="checkbox" on:change=move |event| {
+            if let Some(target) = event.target() { permission_acknowledged.set(target.unchecked_into::<web_sys::HtmlInputElement>().checked()); }
+          }/><span>{move || if permission_confirmation.get().as_deref() == Some("auto-review") { copy_value(&locale.get(), "permission.access:auto.confirm.acknowledge") } else { copy_value(&locale.get(), "permission.access:confirm.acknowledge") }}</span></label>
+          <div class="dsh-riskActions"><button type="button" class="dsh-riskCancel" on:click=move |_| {
+            permission_acknowledged.set(false);
+            permission_confirmation.set(None);
+          }>{move || copy_value(&locale.get(), "permission.access:confirm.cancel")}</button><button type="button" class="dsh-riskConfirm" disabled=move || !permission_acknowledged.get() on:click=move |_| {
+            if let Some(preset) = permission_confirmation.get() {
+              spawn_permission_select(state, preset);
+            }
+            permission_acknowledged.set(false);
+            permission_confirmation.set(None);
+          }>{move || if permission_confirmation.get().as_deref() == Some("auto-review") { copy_value(&locale.get(), "permission.access:auto.confirm.enable") } else { copy_value(&locale.get(), "permission.access:confirm.enable") }}</button></div>
+        </div></div></Show>
       </div>
     }
 }

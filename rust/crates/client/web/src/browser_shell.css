@@ -5688,3 +5688,18 @@ body {
   height: 12px;
   color: var(--dsw-alias-label-tertiary);
 }
+
+
+/* Risk acknowledgement dialog for composer permission changes. Geometry and
+   copy follow ui-primitives RiskConfirmation; the shell keeps the module local
+   because the first-run composer is the only browser WASM consumer. */
+.dsh-riskBackdrop { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: var(--dsw-alias-bg-mask-1); backdrop-filter: var(--dsw-mask-blur); }
+.dsh-riskModal { box-sizing: border-box; width: min(440px, calc(100vw - 48px)); padding: 20px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-menu-surface-fill); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); }
+.dsh-riskModal h2 { margin: 0 0 10px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.dsh-riskModal p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 14px; line-height: 22px; }
+.dsh-riskAcknowledge { display: flex; align-items: flex-start; gap: 6px; margin-top: 16px; color: var(--dsw-alias-label-secondary); font-size: 14px; line-height: 20px; }
+.dsh-riskAcknowledge input { width: 14px; height: 14px; margin: 3px 0 0; }
+.dsh-riskActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.dsh-riskActions button { min-width: 72px; height: 32px; padding: 0 12px; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-primary); font-size: 13px; cursor: pointer; }
+.dsh-riskActions .dsh-riskConfirm { min-width: 136px; border-color: var(--dsw-alias-state-business-primary); background: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-label-inverse); }
+.dsh-riskActions .dsh-riskConfirm:disabled { opacity: 0.45; cursor: default; }
