@@ -267,15 +267,18 @@ pub struct PresentToolResultObserver {
 }
 
 impl dsh_core_tools::units::u022b::ToolResultObserver for PresentToolResultObserver {
-    fn observe<'a>(
-        &'a self,
-        exec: &'a dsh_core_tools::units::u022b::ToolRunContext,
-        result: &'a dsh_core_tools::units::u022b::ToolExecutionResult,
-    ) -> dsh_core_tools::units::u022b::BoxFuture<'a, Result<(), HarnessError>> {
+    fn observe(
+        &self,
+        exec: &dsh_core_tools::units::u022b::ToolRunContext,
+        result: &dsh_core_tools::units::u022b::ToolExecutionResult,
+    ) -> dsh_core_tools::units::u022b::BoxFuture<'static, Result<(), HarnessError>> {
+        let tool = self.tool.clone();
+        let is_present = exec.name == TOOL_NAME;
+        let call_id = ToolCallId::from(exec.call_id.as_str());
+        let is_error = result.is_error;
         Box::pin(async move {
-            if exec.name == TOOL_NAME {
-                self.tool
-                    .on_tool_result(&ToolCallId::from(exec.call_id.as_str()), result.is_error);
+            if is_present {
+                tool.on_tool_result(&call_id, is_error);
             }
             Ok(())
         })

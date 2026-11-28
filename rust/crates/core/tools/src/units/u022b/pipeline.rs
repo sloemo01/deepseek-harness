@@ -117,11 +117,14 @@ pub trait ApprovalService: Send + Sync {
 /// Observer of one authoritative final result. Failures are logged and cannot
 /// mutate the committed outcome.
 pub trait ToolResultObserver: Send + Sync {
-    fn observe<'a>(
-        &'a self,
-        exec: &'a ToolRunContext,
-        result: &'a ToolExecutionResult,
-    ) -> BoxFuture<'a, Result<(), HarnessError>>;
+    /// Start an independent observer operation. The returned future is
+    /// deliberately not awaited by result settlement, matching the oracle's
+    /// no-mutation/no-error-channel `tools/result` dispatch.
+    fn observe(
+        &self,
+        exec: &ToolRunContext,
+        result: &ToolExecutionResult,
+    ) -> BoxFuture<'static, Result<(), HarnessError>>;
 }
 
 /// Prepared invocation; immediate results carry their post-execute requirement.
@@ -730,7 +733,7 @@ impl ToolExecutionPipeline {
             Ok(result) => self.materialize_final_result(result),
             Err(error) => self.materialize_final_result(tool_error_result(error, None)),
         };
-        self.notify_result(exec, &final_result).await;
+        self.notify_result(exec, &final_result);
         final_result
     }
 
@@ -757,20 +760,36 @@ impl ToolExecutionPipeline {
         }
     }
 
-    async fn notify_result(&self, exec: &ToolRunContext, result: &ToolExecutionResult) {
+    fn notify_result(&self, exec: &ToolRunContext, result: &ToolExecutionResult) {
         let observers = self
             .result_observers
             .lock()
             .expect("tool result observers poisoned")
             .clone();
         for observer in observers {
-            if let Err(error) = observer.observe(exec, result).await {
-                dsh_prelude::tracing::warn!(
-                    "tool \"{}\" ({}): tools/result observer failed: {}",
-                    exec.name,
-                    exec.call_id,
-                    error.message
-                );
+            let tool_name = exec.name.clone();
+            let call_id = exec.call_id.clone();
+            let returned = catch_unwind(AssertUnwindSafe(|| observer.observe(exec, result)));
+            match returned {
+                Ok(observation) => {
+                    dsh_prelude::tokio::spawn(async move {
+                        if let Err(error) = observation.await {
+                            dsh_prelude::tracing::warn!(
+                                "tool \"{}\" ({}): tools/result observer failed: {}",
+                                tool_name,
+                                call_id,
+                                error.message
+                            );
+                        }
+                    });
+                }
+                Err(_) => {
+                    dsh_prelude::tracing::warn!(
+                        "tool \"{}\" ({}): tools/result observer panicked",
+                        tool_name,
+                        call_id
+                    );
+                }
             }
         }
     }
@@ -1221,6 +1240,38 @@ mod tests {
             dsh_prelude::serde_json::to_value(&result.content[0]).unwrap(),
             json!({"type":"text","text":"Error: denied by guard"})
         );
+    }
+
+    struct PendingObserver;
+
+    impl ToolResultObserver for PendingObserver {
+        fn observe(
+            &self,
+            _exec: &ToolRunContext,
+            _result: &ToolExecutionResult,
+        ) -> BoxFuture<'static, Result<(), HarnessError>> {
+            Box::pin(async move { std::future::pending::<Result<(), HarnessError>>().await })
+        }
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn result_observers_do_not_block_authoritative_completion() {
+        let pipeline = ToolExecutionPipeline::new(ResolvedToolSet::new([echo_tool()]));
+        pipeline.add_result_observer(Arc::new(PendingObserver));
+        let input =
+            ToolExecutionInput::root("call-1", "echo", json!({"text":"hello"}), ToolSignal::new());
+        let preparation = pipeline.prepare(input).await;
+        let ScheduledToolPreparation::Dispatch { exec } = preparation else {
+            panic!("expected dispatch")
+        };
+        let dispatched = pipeline.dispatch(exec.clone()).await;
+        let completed = dsh_prelude::tokio::time::timeout(
+            std::time::Duration::from_millis(50),
+            pipeline.complete(exec, dispatched),
+        )
+        .await
+        .expect("completion must not await a pending observer");
+        assert!(!completed.is_error);
     }
 
     #[dsh_prelude::tokio::test]
