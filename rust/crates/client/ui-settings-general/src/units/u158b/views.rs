@@ -641,15 +641,43 @@ pub fn render_host_release_prompt(
 /// the browser full-viewport composition below this width.
 pub const NARROW_PANEL_VIEWPORT: f32 = 768.0;
 const MODAL_FOCUS_SCAN_LIMIT: usize = 512;
+const FRAME_OVERLAY_ADDITION: f32 = 20.0;
+const MAC_FRAME_TOP_CLEARANCE: f32 = 48.0;
+const WINDOWS_FRAME_TOP_CLEARANCE: f32 = 40.0;
+const PANEL_VIEWPORT_AIR: f32 = 24.0;
 
 pub fn uses_compact_panel(viewport_width: f32, platform: Platform) -> bool {
     platform == Platform::Linux && viewport_width < NARROW_PANEL_VIEWPORT
 }
 
-fn wide_panel_size(viewport_width: f32, viewport_height: f32) -> (f32, f32) {
+/// `--dsh-frame-overlay-top`: the native frame clearance plus the overlay's
+/// 20px inset, reduced to 20px in native fullscreen and absent (therefore the
+/// panel's own 24px minimum) for an ordinary Linux frame.
+pub fn frame_overlay_top(platform: Platform, fullscreen: bool) -> f32 {
+    match (platform, fullscreen) {
+        (Platform::MacOs, true) | (Platform::Windows, true) => FRAME_OVERLAY_ADDITION,
+        (Platform::MacOs, false) => MAC_FRAME_TOP_CLEARANCE + FRAME_OVERLAY_ADDITION,
+        (Platform::Windows, false) => WINDOWS_FRAME_TOP_CLEARANCE + FRAME_OVERLAY_ADDITION,
+        (Platform::Linux, _) => PANEL_VIEWPORT_AIR,
+    }
+}
+
+/// `--dsh-frame-chrome-top`: only the custom Windows caption is excluded from
+/// mask painting; fullscreen removes that exclusion.
+pub fn frame_chrome_top(platform: Platform, fullscreen: bool) -> f32 {
+    match (platform, fullscreen) {
+        (Platform::Windows, false) => WINDOWS_FRAME_TOP_CLEARANCE,
+        _ => 0.0,
+    }
+}
+
+fn wide_panel_size(viewport_width: f32, viewport_height: f32, overlay_top: f32) -> (f32, f32) {
+    let vertical_air = PANEL_VIEWPORT_AIR.max(overlay_top);
     (
         (viewport_width - 48.0).max(0.0).min(PANEL_WIDTH),
-        (viewport_height - 48.0).max(0.0).min(PANEL_MAX_HEIGHT),
+        (viewport_height - 2.0 * vertical_air)
+            .max(0.0)
+            .min(PANEL_MAX_HEIGHT),
     )
 }
 
@@ -774,6 +802,7 @@ pub fn render_settings_panel(
     active_section_body: AnyElement,
     viewport_width: f32,
     viewport_height: f32,
+    fullscreen: bool,
     focus: &SettingsPanelFocus,
     locale: Locale,
     dispatch: &Dispatch,
@@ -782,7 +811,9 @@ pub fn render_settings_panel(
     let theme = cx.theme();
     let p = theme.palette;
     let compact = uses_compact_panel(viewport_width, theme.platform);
-    let (panel_width, panel_height) = wide_panel_size(viewport_width, viewport_height);
+    let overlay_top = frame_overlay_top(theme.platform, fullscreen);
+    let chrome_top = frame_chrome_top(theme.platform, fullscreen);
+    let (panel_width, panel_height) = wide_panel_size(viewport_width, viewport_height, overlay_top);
     let active = active_id
         .filter(|id| rows.iter().any(|r| r.id == *id))
         .or_else(|| rows.first().map(|r| r.id.as_str()));
@@ -1026,14 +1057,22 @@ pub fn render_settings_panel(
         .flex()
         .when(!compact, |d| d.items_center().justify_center().p(px(24.0)))
         .when(compact, |d| d.items_start().justify_start())
-        .bg(if compact {
-            p.alias_bg_layer_2
-        } else {
-            p.alias_bg_mask_1
-        })
         .on_mouse_down(MouseButton::Left, move |_, window, cx| {
             close_mask(Gesture::Close, window, cx);
         })
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .bottom_0()
+                .top(px(chrome_top))
+                .bg(if compact {
+                    p.alias_bg_layer_2
+                } else {
+                    p.alias_bg_mask_1
+                }),
+        )
         .child(
             div()
                 .id("settings-modal-panel")
@@ -1138,9 +1177,21 @@ mod tests {
 
     #[test]
     fn wide_panel_size_caps_at_design_size_and_viewport_air() {
-        assert_eq!(wide_panel_size(1_440.0, 900.0), (824.0, 800.0));
-        assert_eq!(wide_panel_size(500.0, 600.0), (452.0, 552.0));
-        assert_eq!(wide_panel_size(24.0, 24.0), (0.0, 0.0));
+        assert_eq!(wide_panel_size(1_440.0, 900.0, 24.0), (824.0, 800.0));
+        assert_eq!(wide_panel_size(500.0, 600.0, 24.0), (452.0, 552.0));
+        assert_eq!(wide_panel_size(1_440.0, 900.0, 68.0), (824.0, 764.0));
+        assert_eq!(wide_panel_size(24.0, 24.0, 24.0), (0.0, 0.0));
+    }
+
+    #[test]
+    fn frame_overlay_matches_the_native_layout_contract() {
+        assert_eq!(frame_overlay_top(Platform::MacOs, false), 68.0);
+        assert_eq!(frame_overlay_top(Platform::Windows, false), 60.0);
+        assert_eq!(frame_overlay_top(Platform::MacOs, true), 20.0);
+        assert_eq!(frame_overlay_top(Platform::Linux, false), 24.0);
+        assert_eq!(frame_chrome_top(Platform::Windows, false), 40.0);
+        assert_eq!(frame_chrome_top(Platform::Windows, true), 0.0);
+        assert_eq!(frame_chrome_top(Platform::MacOs, false), 0.0);
     }
 
     #[test]

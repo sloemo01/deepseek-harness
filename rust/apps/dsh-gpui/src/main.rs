@@ -820,7 +820,7 @@ struct HarnessShell {
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
     settings_sections: settings_composition::SettingsSectionRegistry,
-    settings_section_registrations: Vec<settings_composition::SettingsSectionRegistration>,
+    _settings_section_registrations: Vec<settings_composition::SettingsSectionRegistration>,
     settings_panel_focus: SettingsPanelFocus,
     settings_trigger_focus: FocusHandle,
     settings_previous_focus: Option<FocusHandle>,
@@ -832,7 +832,7 @@ struct HarnessShell {
     settings_writable: bool,
     settings_error: Option<String>,
     models_store: Arc<ModelsSettingsStore>,
-    browser_settings_report: BrowserActivationReport,
+    _browser_settings_report: BrowserActivationReport,
     account_ui: Entity<AccountUi>,
     account_state: Option<Value>,
     account_profile: Option<Value>,
@@ -927,10 +927,10 @@ fn register_settings_sections(
         SettingsSectionLabel,
     };
 
-    fn section_context(
-        host: &mut dyn std::any::Any,
-        cx: &mut dyn std::any::Any,
-    ) -> (&mut HarnessShell, &mut Context<'static, HarnessShell>) {
+    fn section_context<'a>(
+        host: &'a mut dyn std::any::Any,
+        cx: &'a mut dyn std::any::Any,
+    ) -> (&'a mut HarnessShell, &'a mut Context<'static, HarnessShell>) {
         let shell = host
             .downcast_mut::<HarnessShell>()
             .expect("settings section host type");
@@ -1296,7 +1296,7 @@ impl HarnessShell {
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
             settings_sections,
-            settings_section_registrations,
+            _settings_section_registrations: settings_section_registrations,
             settings_panel_focus: SettingsPanelFocus::new(cx),
             settings_trigger_focus: cx.focus_handle().tab_index(0).tab_stop(true),
             settings_previous_focus: None,
@@ -1308,7 +1308,7 @@ impl HarnessShell {
             settings_writable: false,
             settings_error: None,
             models_store,
-            browser_settings_report,
+            _browser_settings_report: browser_settings_report,
             account_ui,
             account_state: None,
             account_profile: None,
@@ -6013,6 +6013,7 @@ impl Render for HarnessShell {
                 body,
                 f32::from(window.viewport_size().width),
                 f32::from(window.viewport_size().height),
+                window.is_fullscreen(),
                 &self.settings_panel_focus,
                 cx.global::<Catalog>().locale(),
                 &self.settings_dispatch,
