@@ -763,6 +763,7 @@ impl ShareCapabilitiesPickerView {
                                     .mb(px(4.0))
                                     .text_size(px(11.0))
                                     .line_height(px(14.85))
+                                    .line_clamp(2)
                                     .text_color(palette.alias_label_secondary)
                                     .overflow_hidden()
                                     .child(description),

@@ -69,7 +69,7 @@ pub fn read_session_mode_value(value: &Value) -> Option<ViewerSessionMode> {
 pub fn read_viewer_capabilities(context: &Value) -> ViewerCapabilities {
     let Some(capabilities) = context
         .get("capabilities")
-        .filter(|value| value.is_object())
+        .filter(|value| value.is_object() || value.is_array())
     else {
         return ViewerCapabilities {
             unconfirmed: Some(true),
@@ -78,7 +78,7 @@ pub fn read_viewer_capabilities(context: &Value) -> ViewerCapabilities {
     };
     let fork_reason = capabilities
         .get("fork")
-        .filter(|value| value.is_object())
+        .filter(|value| value.is_object() || value.is_array())
         .and_then(|fork| read_text(fork, "reason"));
     let reason = read_text(capabilities, "sessionModeReason")
         .or(fork_reason)
@@ -410,7 +410,7 @@ impl<T: ViewerJsonTransport> ViewerContextController<T> {
         };
         let capabilities = answer
             .and_then(|body| body.get("capabilities"))
-            .filter(|value| value.is_object());
+            .filter(|value| value.is_object() || value.is_array());
         let readable = capabilities.is_some();
         state.capabilities =
             answer
@@ -719,6 +719,11 @@ mod tests {
             read_viewer_capabilities(&json!({"capabilities":{"sessionMode":"future"}})).mode,
             ViewerSessionMode::View
         );
+        // JavaScript `typeof` treats arrays as objects here; an array-shaped capabilities field is
+        // therefore a readable empty record, not an unconfirmed answer.
+        let array_capabilities = read_viewer_capabilities(&json!({"capabilities":[]}));
+        assert_eq!(array_capabilities.mode, ViewerSessionMode::View);
+        assert_eq!(array_capabilities.unconfirmed, None);
     }
 
     #[test]
@@ -913,5 +918,74 @@ mod tests {
             connection_feed_failed(ViewerConnectionState::Connecting),
             None
         );
+    }
+
+    struct FakeJsonTransport {
+        share: ViewerJsonAnswer,
+        build: ViewerJsonAnswer,
+    }
+
+    #[async_trait]
+    impl ViewerJsonTransport for FakeJsonTransport {
+        async fn read_json(&self, url: &str) -> ViewerJsonAnswer {
+            if url.contains("/health") {
+                self.build.clone()
+            } else {
+                self.share.clone()
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn context_read_publishes_capabilities_facts_status_and_build() {
+        let controller = ViewerContextController::new(FakeJsonTransport {
+            share: ViewerJsonAnswer::Readable(json!({
+                "ownerDisplayName":"Owner",
+                "ownerSubjectId":"owner-subject",
+                "dshVersion":"1.2.3",
+                "viewer":{"subjectId":"viewer-subject","displayName":"Viewer"},
+                "capabilities":{
+                    "sessionMode":"write",
+                    "sessionModeReason":"share-stopped",
+                    "online":false
+                }
+            })),
+            build: ViewerJsonAnswer::Readable(json!({"release_id":"relay-release"})),
+        });
+        controller.read_context("/team", "share with spaces").await;
+        let state = controller.state.lock().unwrap().clone();
+        assert_eq!(state.capabilities.mode, ViewerSessionMode::Write);
+        assert_eq!(state.capabilities.reason.as_deref(), Some("share-stopped"));
+        assert_eq!(state.status, ViewerDisplayStatus::Stopped);
+        assert_eq!(
+            state.status_facts.get("ownerOnline"),
+            Some(&Value::Bool(false))
+        );
+        assert_eq!(
+            state.status_facts.get("unconfirmed"),
+            Some(&Value::Bool(false))
+        );
+        assert_eq!(state.context_facts.get("owner"), Some(&json!("Owner")));
+        assert_eq!(
+            state.context_facts.get("viewerSubjectId"),
+            Some(&json!("viewer-subject"))
+        );
+        assert_eq!(
+            state.context_facts.get("relay"),
+            Some(&json!("relay-release"))
+        );
+    }
+
+    #[tokio::test]
+    async fn context_refusals_keep_unconfirmed_and_state_their_status() {
+        let controller = ViewerContextController::new(FakeJsonTransport {
+            share: ViewerJsonAnswer::Refused(404),
+            build: ViewerJsonAnswer::Unreadable,
+        });
+        controller.read_context("", "missing").await;
+        let state = controller.state.lock().unwrap().clone();
+        assert_eq!(state.capabilities.unconfirmed, Some(true));
+        assert_eq!(state.status, ViewerDisplayStatus::Invalid);
+        assert_eq!(state.status_facts.get("notFound"), Some(&Value::Bool(true)));
     }
 }

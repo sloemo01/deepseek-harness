@@ -219,18 +219,16 @@ impl ShareCreateFormController {
         owner_identity: &ClientOwnerIdentityStatus,
         locale: Locale,
     ) {
-        if self
-            .creating
-            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
-            .is_err()
-        {
+        // The guard is consulted first, as in the React hook, but the identity refusal happens
+        // before the guard is raised: a refused click is not itself an in-flight create.
+        if self.is_creating() {
             return;
         }
         if !may_create_share(owner_identity) {
             environment.on_error(environment.identity_state_line());
-            self.creating.store(false, Ordering::SeqCst);
             return;
         }
+        self.creating.store(true, Ordering::SeqCst);
         self.update(|state| state.busy = true);
         environment.on_error(String::new());
 

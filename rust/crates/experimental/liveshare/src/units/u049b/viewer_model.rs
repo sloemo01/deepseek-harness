@@ -1,6 +1,10 @@
 //! Viewer composer model seat: stated model and reasoning effort, never selectable.
 
 use std::collections::HashMap;
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicU64, Ordering},
+};
 
 use async_trait::async_trait;
 use dsh_ui_prelude::{
@@ -167,6 +171,74 @@ pub trait ViewerModelCatalogSource: Send + Sync {
     async fn catalog(&self) -> Result<Option<Catalog>, String>;
 }
 
+/// Catalog facts the seat has loaded. A failed catalog read does not clear facts already loaded;
+/// the React effect only assigns them when a readable catalog arrives.
+#[derive(Clone, Debug, Default)]
+pub struct ViewerModelCatalogState {
+    pub names: Option<CatalogNames>,
+    pub reasoning: Option<HashMap<String, CatalogReasoning>>,
+    pub fallback: Option<StatedModel>,
+}
+
+/// Cancellation/generation owner for the one catalog read effect. A new read supersedes an older
+/// one; superseded and failed answers publish nothing.
+pub struct ViewerModelCatalogController {
+    state: Arc<Mutex<ViewerModelCatalogState>>,
+    generation: Arc<AtomicU64>,
+}
+
+impl Clone for ViewerModelCatalogController {
+    fn clone(&self) -> Self {
+        Self {
+            state: self.state.clone(),
+            generation: self.generation.clone(),
+        }
+    }
+}
+
+impl Default for ViewerModelCatalogController {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ViewerModelCatalogController {
+    pub fn new() -> Self {
+        Self {
+            state: Arc::new(Mutex::new(ViewerModelCatalogState::default())),
+            generation: Arc::new(AtomicU64::new(0)),
+        }
+    }
+
+    pub fn snapshot(&self) -> ViewerModelCatalogState {
+        self.state
+            .lock()
+            .expect("viewer model catalog poisoned")
+            .clone()
+    }
+
+    /// Cancel the read effect exactly as the component unmount does.
+    pub fn cancel(&self) {
+        self.generation.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Read and index the Host catalog when this is still the current effect generation.
+    pub async fn load<S: ViewerModelCatalogSource + ?Sized>(&self, source: &S) {
+        let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let answer = source.catalog().await;
+        if self.generation.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        let Ok(Some(catalog)) = answer else {
+            return;
+        };
+        let mut state = self.state.lock().expect("viewer model catalog poisoned");
+        state.names = Some(catalog_names(&catalog.groups));
+        state.reasoning = Some(catalog_reasoning(&catalog.groups));
+        state.fallback = Some(catalog.default);
+    }
+}
+
 /// Native read-only seat. GPUI has no aria attributes; the visible restriction text, disabled
 /// opacity, and absence of click/keyboard handlers carry the same interaction contract.
 pub struct ViewerModelSeatView {
@@ -196,6 +268,16 @@ impl ViewerModelSeatView {
         reasoning: Option<&HashMap<String, CatalogReasoning>>,
     ) {
         self.value = viewer_model_value(fold, fallback, names, reasoning);
+    }
+
+    /// Apply the fold and catalog generation exactly as the React component derives them.
+    pub fn update(&mut self, fold: Option<&SelectionFold>, catalog: &ViewerModelCatalogState) {
+        self.set_fold(
+            fold,
+            catalog.fallback.as_ref(),
+            catalog.names.as_ref(),
+            catalog.reasoning.as_ref(),
+        );
     }
 }
 
@@ -348,5 +430,41 @@ mod tests {
             Some("dsv41f · high".into())
         );
         assert_eq!(viewer_model_value(None, None, None, None), None);
+    }
+
+    struct StaticCatalog {
+        answer: Mutex<Option<Result<Option<Catalog>, String>>>,
+    }
+
+    #[async_trait]
+    impl ViewerModelCatalogSource for StaticCatalog {
+        async fn catalog(&self) -> Result<Option<Catalog>, String> {
+            self.answer.lock().unwrap().take().unwrap_or(Ok(None))
+        }
+    }
+
+    #[tokio::test]
+    async fn catalog_controller_publishes_only_readable_current_answers() {
+        let controller = ViewerModelCatalogController::new();
+        let source = StaticCatalog {
+            answer: Mutex::new(Some(Ok(Some(catalog())))),
+        };
+        controller.load(&source).await;
+        let state = controller.snapshot();
+        assert!(state.names.is_some());
+        assert!(state.reasoning.is_some());
+        assert_eq!(
+            state.fallback.as_ref().map(|model| model.model.as_str()),
+            Some("dsv41f")
+        );
+
+        let failed = StaticCatalog {
+            answer: Mutex::new(Some(Err("offline".into()))),
+        };
+        controller.load(&failed).await;
+        assert!(
+            controller.snapshot().names.is_some(),
+            "a failed read does not clear loaded names"
+        );
     }
 }
