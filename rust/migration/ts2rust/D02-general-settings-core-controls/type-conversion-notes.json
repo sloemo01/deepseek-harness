@@ -1,0 +1,327 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LanguageRowInjected.setLocale"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createLanguageRowStore>> & PropsLocale<'settings.locale'> & LanguageRowInjected",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "LanguageRowComponentProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ t, setLocale, useStore }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "LanguageRow"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Current destination, bound as useLinkOpening. */ linkOpening: ObservableSnapshot<LinkOpening> /** Whether the built-in browser is registered, bound as useBrowserAvailable. */ browserAvailable: ObservableSnapshot<boolean> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LinkOpeningRowInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(destination: LinkOpening) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LinkOpeningRowInjected.setLinkOpening"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsLocale<'chat'> & InjectFace<LinkOpeningRowInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "LinkOpeningRowProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useLinkOpening, useBrowserAvailable, setLinkOpening, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "LinkOpeningRow"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(mode: PerformanceUsageMode) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PerformanceUsageRowInjected.setPerformanceUsage"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsLocale<'chat'> & InjectFace<PerformanceUsageRowInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PerformanceUsageRowProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ usePerformanceUsage, setPerformanceUsage, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PerformanceUsageRow"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Persisted work-details preference bound as useTranscriptView. */ transcriptView: SnapshotStore<TranscriptViewMode> /** Persisted collapse timing bound as useCollapseTiming. */ collapseTiming: SnapshotStore<CollapseTiming> /** Persisted folded-reply choice bound as useFoldedReplies. */ foldedReplies: SnapshotStore<FoldedReplies> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "TranscriptViewRowInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(mode: TranscriptViewMode) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TranscriptViewRowInjected.setTranscriptView"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(timing: CollapseTiming) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TranscriptViewRowInjected.setCollapseTiming"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(replies: FoldedReplies) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TranscriptViewRowInjected.setFoldedReplies"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsLocale<'chat'> & InjectFace<TranscriptViewRowInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "TranscriptViewRowProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  useTranscriptView, setTranscriptView, useCollapseTiming, setCollapseTiming, useFoldedReplies, setFoldedReplies, t,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "TranscriptViewRow"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Persisted busy-state preference bound as useBusyEnter. */ busyEnter: SnapshotStore<BusyEnterBehavior> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "EnterBehaviorRowInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(behavior: BusyEnterBehavior) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "EnterBehaviorRowInjected.setBusyEnter"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsLocale<'conversation'> & InjectFace<EnterBehaviorRowInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "EnterBehaviorRowProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useBusyEnter, setBusyEnter, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "EnterBehaviorRow"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Permission settings snapshot bound by the renderer as usePermission. */ permission: SnapshotStore<PermissionSettingsState> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "PermissionRowInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PermissionRowInjected.load"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(preset: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PermissionRowInjected.select"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsLocale<'settings.permission'> & InjectFace<PermissionRowInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PermissionRowProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ load, select, usePermission, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PermissionRow"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof PERMISSION_ACCESS_NS",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "optionsOf"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ developerTools: ObservableSnapshot<boolean> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "DeveloperToolsRowInjected.hooks"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useDeveloperTools, setEnabled, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DeveloperToolsRow"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & InjectFace<DeveloperToolsRowInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "DeveloperToolsRow"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ upload: ObservableSnapshot<ConfigFormSnapshot<UploadSettings>> mutation: ObservableSnapshot<UploadMutation> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "UploadInjected.hooks"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "InjectFace<UploadInjected> & PropsLocale<'settings.sessionLog'>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "Face"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useUpload, useMutation, setEnabled, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "UploadRow"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & Face",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "UploadRow"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useMutation, dismiss, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "UploadToast"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'shell.overlay'> & Face",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "UploadToast"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: ThemePreference) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AppearanceRowInjected.setTheme"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createAppearanceRowStore>> & PropsLocale<'settings.theme'> & AppearanceRowInjected",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "AppearanceRowComponentProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ t, setTheme, useStore }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "AppearanceRow"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(role: FontRole, value: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FontSettingsInjected.setFontFamily"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(role: FontRole, px: number) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FontSettingsInjected.setFontSize"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createFontRowStore>> & PropsLocale<'settings.theme'> & FontSettingsInjected",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "FontSettingsGroupProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ setFontFamily, setFontSize, ...shared }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "FontSettingsGroup"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(px: number) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FontSizeRowInjected.setFontSize"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createFontRowStore>> & PropsLocale<'settings.theme'> & FontSizeRowInjected & { /** Disclosure button after the unit label; the font settings group passes it for the text row. */ expander?: FontSizeRowExpander | undefined }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "FontSizeRowComponentProps"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FontSizeRowExpander.onToggle"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ t, role, setFontSize, useStore, expander }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "FontSizeRow"
+    }
+  ]
+}

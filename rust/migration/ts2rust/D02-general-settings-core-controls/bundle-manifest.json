@@ -1,0 +1,32 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "D02-general-settings-core-controls",
+  "file_count": 16,
+  "files": [
+    "packages/client/locale/src/client/LanguageRow.tsx",
+    "packages/client/ui-action-cards/src/client/mount.ts",
+    "packages/client/ui-chat/src/client/apply.ts",
+    "packages/client/ui-chat/src/client/settings/LinkOpeningRow.tsx",
+    "packages/client/ui-chat/src/client/settings/PerformanceUsageRow.tsx",
+    "packages/client/ui-chat/src/client/settings/TranscriptViewRow.tsx",
+    "packages/client/ui-conversation/src/client/settings/EnterBehaviorRow.tsx",
+    "packages/client/ui-permission-presets/src/client/PermissionRow.tsx",
+    "packages/client/ui-permission-presets/src/client/index.ts",
+    "packages/client/ui-settings-general/src/client/DeveloperToolsRow.tsx",
+    "packages/client/ui-settings-general/src/client/index.ts",
+    "packages/client/ui-settings-session-log/src/client/UploadRow.tsx",
+    "packages/client/ui-settings-session-log/src/client/index.ts",
+    "packages/client/ui-theme/src/client/AppearanceRow.tsx",
+    "packages/client/ui-theme/src/client/FontSettingsGroup.tsx",
+    "packages/client/ui-theme/src/client/FontSizeRow.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
