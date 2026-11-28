@@ -177,7 +177,7 @@ fn install_browser_theme(
         set_body_property("--dsh-font-family-code", code);
     }
     if let Some(size) = fonts.size_px {
-        set_body_property("--dsw-font-size", &format!("{size}px"));
+        set_body_property("--dsh-content-font-size", &format!("{size}px"));
     }
 }
 

@@ -75,8 +75,10 @@ pub const LIGHT_TOKENS: ThemeTokens = ThemeTokens {
         "--dsw-alias-interactive-bg-hover" = "rgba(38, 49, 72, 0.06)",
         "--dsw-alias-link" = "rgb(65, 118, 230)",
         "--dsw-shadow-lv3" = "0 0 1px 0 rgba(0, 0, 0, 0.2), 0 0 4px 0 rgba(0, 0, 0, 0.02), 0 12px 32px 0 rgba(0, 0, 0, 0.08)",
-        "--dsw-font-family" = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif",
-        "--ds-font-family-code" = "'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas, 'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei'",
+        "--dsh-font-family-text-default" = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+        "--dsh-font-family-code-default" = "'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas, 'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei'",
+        "--dsw-font-family" = "var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)",
+        "--ds-font-family-code" = "var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)",
     ],
 };
 
@@ -99,8 +101,10 @@ pub const DARK_TOKENS: ThemeTokens = ThemeTokens {
         "--dsw-alias-interactive-bg-hover" = "rgba(255, 255, 255, 0.08)",
         "--dsw-alias-link" = "rgb(113, 162, 255)",
         "--dsw-shadow-lv3" = "0 0 1px 0 rgba(0, 0, 0, 0.2), 0 0 4px 0 rgba(0, 0, 0, 0.02), 0 12px 32px 0 rgba(0, 0, 0, 0.08)",
-        "--dsw-font-family" = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif",
-        "--ds-font-family-code" = "'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas, 'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei'",
+        "--dsh-font-family-text-default" = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+        "--dsh-font-family-code-default" = "'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas, 'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei'",
+        "--dsw-font-family" = "var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)",
+        "--ds-font-family-code" = "var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)",
     ],
 };
 
@@ -119,4 +123,33 @@ pub struct FontSettings {
     pub text_family: Option<String>,
     pub code_family: Option<String>,
     pub size_px: Option<f32>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn font_tokens_layer_user_lists_ahead_of_builtin_stacks() {
+        for tokens in [LIGHT_TOKENS, DARK_TOKENS] {
+            let value = |name| {
+                tokens
+                    .variables
+                    .iter()
+                    .find(|variable| variable.name == name)
+                    .map(|variable| variable.value)
+                    .unwrap_or_default()
+            };
+            assert_eq!(
+                value("--dsw-font-family"),
+                "var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)"
+            );
+            assert_eq!(
+                value("--ds-font-family-code"),
+                "var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)"
+            );
+            assert!(value("--dsh-font-family-text-default").contains("-apple-system"));
+            assert!(value("--dsh-font-family-code-default").contains("'SF Mono'"));
+        }
+    }
 }
