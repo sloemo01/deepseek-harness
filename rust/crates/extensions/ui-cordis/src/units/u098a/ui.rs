@@ -420,6 +420,7 @@ impl Render for CordisDefineRowView {
                                     )
                                     .child(
                                         div()
+                                            .id("cordis-define-code-scroll")
                                             .max_h(px(228.0))
                                             .overflow_y_scroll()
                                             .p(px(10.0))
@@ -534,6 +535,7 @@ fn source_tab(
 fn output_block(output: &str, error: bool, label: SharedString, cx: &App) -> impl IntoElement {
     let p = cx.theme().palette;
     div()
+        .id("cordis-define-output-scroll")
         .flex()
         .flex_col()
         .max_h(px(260.0))
@@ -808,6 +810,7 @@ fn message_box(message: String, cx: &App) -> impl IntoElement {
 fn run_output(output: &str, bordered: bool, cx: &App) -> impl IntoElement {
     let p = cx.theme().palette;
     div()
+        .id("cordis-run-output-scroll")
         .px(px(12.0))
         .py(px(10.0))
         .overflow_y_scroll()
@@ -1197,6 +1200,7 @@ impl Render for CordisPanelView {
                     )
                     .child(
                         div()
+                            .id("cordis-panel-scroll")
                             .flex_1()
                             .min_h_0()
                             .overflow_y_scroll()

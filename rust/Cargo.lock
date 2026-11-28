@@ -3730,9 +3730,11 @@ name = "dsh-extensions-ui-cordis"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
  "gpui",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]

@@ -7,7 +7,8 @@ use dsh_ui_prelude::{
     components::truncated,
     gpui::{
         AnyElement, App, Context, EventEmitter, FocusHandle, IntoElement, KeyDownEvent,
-        MouseButton, Pixels, Point, Render, Window, anchored, deferred, div, prelude::*, px,
+        MouseButton, MouseDownEvent, Pixels, Point, Render, Window, anchored, deferred, div,
+        prelude::*, px,
     },
     icon,
 };
@@ -550,7 +551,7 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
             .shadow(shadow)
             .opacity(opacity)
             .on_key_down(cx.listener(Self::key))
-            .on_mouse_down_out(cx.listener(|this, event, window, cx| {
+            .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, window, cx| {
                 if event.button != MouseButton::Right {
                     this.close(window, cx);
                 }
@@ -582,6 +583,7 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
             })
             .child(
                 div()
+                    .id("context-menu-scroll")
                     .flex_col()
                     .min_h_0()
                     .overflow_y_scroll()

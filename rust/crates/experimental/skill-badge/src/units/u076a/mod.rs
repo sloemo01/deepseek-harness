@@ -249,7 +249,7 @@ fn normalize_path(path: &Path) -> PathBuf {
 }
 
 fn package_assets_path() -> PathBuf {
-    normalize_path(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/units/u076a/pkg/assets"))
+    normalize_path(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/units/u076a/pkg/assets"))
 }
 
 /// Absolute directory containing the packaged skill resources, expressed in

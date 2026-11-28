@@ -471,6 +471,6 @@ mod tests {
 pub mod contract;
 
 pub use contract::{
-    DEPLOYMENT_PERSONA_PREFIX_ORDER, DEPLOYMENT_PERSONA_SUFFIX_ORDER, INJECT, PLUGIN_NAME,
-    PersonaConfig, PersonaRegistrations, PromptSectionRegistration, registrations,
+    DEPLOYMENT_PERSONA_PREFIX_ORDER, DEPLOYMENT_PERSONA_SUFFIX_ORDER, PLUGIN_NAME, PersonaConfig,
+    PersonaRegistrations, PromptSectionRegistration, registrations,
 };
