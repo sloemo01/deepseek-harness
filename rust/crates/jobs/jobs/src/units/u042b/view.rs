@@ -22,6 +22,23 @@ impl JobStatus {
     pub fn is_live(self) -> bool {
         matches!(self, Self::Running | Self::Stopping)
     }
+
+    /// Exact lowercase wire/status string.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Running => "running",
+            Self::Stopping => "stopping",
+            Self::Completed => "completed",
+            Self::Killed => "killed",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+impl std::fmt::Display for JobStatus {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.as_str())
+    }
 }
 
 /// Producer-defined job kind. TypeScript declaration merging makes this an
@@ -59,6 +76,23 @@ pub enum JobChannel {
     Stdout,
     Stderr,
     Log,
+}
+
+impl JobChannel {
+    /// Exact lowercase wire/channel string.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Stdout => "stdout",
+            Self::Stderr => "stderr",
+            Self::Log => "log",
+        }
+    }
+}
+
+impl std::fmt::Display for JobChannel {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.as_str())
+    }
 }
 
 fn is_false(value: &bool) -> bool {

@@ -1,5 +1,5 @@
 use super::*;
-use dsh_cordis::{Plugin, Runtime, Waterfall};
+use dsh_cordis::{Context, Plugin, Runtime, Waterfall};
 use dsh_core::ids::SessionId;
 use dsh_prelude::async_trait;
 use dsh_prelude::futures::executor::block_on;
@@ -35,6 +35,7 @@ struct ScriptedRegistry {
     rows: Mutex<Vec<Row>>,
     kills: Mutex<Vec<(JobId, Option<SessionId>, Option<String>)>>,
     refusing: Option<&'static str>,
+    panicking: Option<&'static str>,
 }
 
 impl ScriptedRegistry {
@@ -43,6 +44,7 @@ impl ScriptedRegistry {
             rows: Mutex::new(rows),
             kills: Mutex::new(Vec::new()),
             refusing: None,
+            panicking: None,
         }
     }
 
@@ -70,7 +72,7 @@ impl ScriptedRegistry {
 
 #[async_trait]
 impl JobRegistry for ScriptedRegistry {
-    fn events(&self) -> Arc<dyn JobEvents> {
+    fn events(&self, _ctx: &Context) -> Arc<dyn JobEvents> {
         Arc::new(NoEvents)
     }
 
@@ -126,6 +128,9 @@ impl JobRegistry for ScriptedRegistry {
         caller: Option<&SessionId>,
         reason: Option<&str>,
     ) -> JobResult<JobKillResult> {
+        if self.panicking == Some(id.as_str()) {
+            panic!("producer panics cancel");
+        }
         if self.refusing == Some(id.as_str()) {
             return Err(boxed_error("producer refuses cancel"));
         }
@@ -160,7 +165,7 @@ impl JobRegistry for ScriptedRegistry {
         Ok(())
     }
 
-    fn attach_controller(&self, _name: &str) -> Box<dyn Fn() + Send + 'static> {
+    fn attach_controller(&self, _ctx: &Context, _name: &str) -> Box<dyn Fn() + Send + 'static> {
         Box::new(|| {})
     }
 }
@@ -271,6 +276,8 @@ fn projection_and_durable_record_serialization_use_the_source_wire_shape() {
     assert_eq!(value["producerReported"], json!(true));
     assert!(value.get("registered").is_none());
     assert!(value.get("detail").is_none());
+    let decoded: JobSettledData = dsh_prelude::serde_json::from_value(value).unwrap();
+    assert_eq!(decoded, settled);
 }
 
 #[test]
@@ -360,6 +367,23 @@ fn archive_stop_uses_the_exact_reason_and_continues_after_a_refusing_producer() 
     // A second stop finds the survivor already stopping and asks it again.
     stop_archived_session_jobs(&registry, &owner, |_| {});
     assert_eq!(registry.kills.lock().expect("kills poisoned").len(), 2);
+}
+
+#[test]
+fn archive_stop_contains_a_panicking_cancel_and_still_reaches_later_jobs() {
+    let owner = SessionId::from("owner");
+    let mut registry = ScriptedRegistry::new(vec![
+        row("bash-1", "panics", Some("owner"), JobStatus::Running),
+        row("bash-2", "quiet", Some("owner"), JobStatus::Running),
+    ]);
+    registry.panicking = Some("bash-1");
+    let mut warnings = Vec::new();
+
+    stop_archived_session_jobs(&registry, &owner, |message| warnings.push(message));
+
+    assert_eq!(registry.kills.lock().expect("kills poisoned").len(), 1);
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].ends_with("failed: Error: producer panics cancel"));
 }
 
 #[test]

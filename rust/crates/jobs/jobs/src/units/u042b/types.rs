@@ -4,7 +4,7 @@
 //! `packages/jobs/jobs/src/index.ts`.
 
 use super::brand::JobId;
-use super::view::{JobChannel, JobChunk, JobKind, JobView};
+use super::view::{JobChannel, JobChunk, JobKind, JobStatus, JobView};
 use dsh_cordis::{Context, Plugin};
 use dsh_core::ids::{SessionId, ToolCallId};
 use dsh_prelude::async_trait;
@@ -123,6 +123,29 @@ pub enum JobOutcomeStatus {
     Completed,
     Killed,
     Failed,
+}
+
+impl From<JobOutcomeStatus> for JobStatus {
+    fn from(status: JobOutcomeStatus) -> Self {
+        match status {
+            JobOutcomeStatus::Completed => Self::Completed,
+            JobOutcomeStatus::Killed => Self::Killed,
+            JobOutcomeStatus::Failed => Self::Failed,
+        }
+    }
+}
+
+impl TryFrom<JobStatus> for JobOutcomeStatus {
+    type Error = &'static str;
+
+    fn try_from(status: JobStatus) -> Result<Self, Self::Error> {
+        match status {
+            JobStatus::Completed => Ok(Self::Completed),
+            JobStatus::Killed => Ok(Self::Killed),
+            JobStatus::Failed => Ok(Self::Failed),
+            JobStatus::Running | JobStatus::Stopping => Err("job status is not terminal"),
+        }
+    }
 }
 
 /// Why a job settled.
@@ -430,7 +453,11 @@ pub trait JobEvents: Send + Sync {
 #[async_trait]
 pub trait JobRegistry: Send + Sync {
     /// Lifecycle and output events, filtered per subscription.
-    fn events(&self) -> Arc<dyn JobEvents>;
+    ///
+    /// TypeScript receives the accessing context implicitly through cordis'
+    /// service proxy. Rust passes it explicitly so implementations can scope
+    /// subscription effects and resolve `{ owners: 'scope' }` exactly.
+    fn events(&self, ctx: &Context) -> Arc<dyn JobEvents>;
 
     /// Preflight access, validation, owner cleanup, and admission, then start
     /// and atomically register work.
@@ -474,7 +501,11 @@ pub trait JobRegistry: Send + Sync {
     fn remove(&self, id: &JobId, caller: Option<&SessionId>) -> JobResult<()>;
 
     /// Attach an effect-scoped controller that can read and stop jobs.
-    fn attach_controller(&self, name: &str) -> Box<dyn Fn() + Send + 'static>;
+    ///
+    /// The explicit context plays the role of the TypeScript service proxy's
+    /// implicit accessing context: it determines the controller's owner scope
+    /// and owns the attachment effect.
+    fn attach_controller(&self, ctx: &Context, name: &str) -> Box<dyn Fn() + Send + 'static>;
 }
 
 /// Service key exposed as `ctx.jobs` in the TypeScript composition.
