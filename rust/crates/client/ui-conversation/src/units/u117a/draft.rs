@@ -95,7 +95,10 @@ pub fn validate_draft_snapshot(draft: &DraftSnapshot) -> bool {
 
     let mut end = spelling.map_or(0, utf16_len);
     for reference in &draft.references {
-        if reference.offset < end || reference.length != utf16_len(&reference.clipboard_text) {
+        if reference.length == 0
+            || reference.offset < end
+            || reference.length != utf16_len(&reference.clipboard_text)
+        {
             return false;
         }
         end = reference.offset + reference.length;
@@ -109,7 +112,8 @@ pub fn validate_draft_snapshot(draft: &DraftSnapshot) -> bool {
 
     for quote in draft.quotes.as_deref().unwrap_or(&[]) {
         let formatted = format_quote_text(&quote.text);
-        if quote.text.trim().is_empty()
+        if quote.length == 0
+            || quote.text.trim().is_empty()
             || quote.length != utf16_len(&formatted)
             || utf16_slice(&draft.text, quote.offset, quote.offset + quote.length).as_deref()
                 != Some(formatted.as_str())

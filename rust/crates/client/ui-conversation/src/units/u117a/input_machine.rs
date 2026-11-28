@@ -507,13 +507,8 @@ impl SubmitMachine {
                     .as_ref()
                     .map(|flight| args_after(&flight.attempt.draft_snapshot, &claim.token))
                     .unwrap_or_default();
-                let effect_attempt = self
-                    .inflight
-                    .as_ref()
-                    .map(|flight| flight.attempt.clone())
-                    .unwrap_or_else(|| attempt.clone());
                 vec![InputEffect::BeginSubmit {
-                    attempt: effect_attempt,
+                    attempt: attempt.clone(),
                     claim,
                     args,
                 }]
@@ -528,14 +523,7 @@ impl SubmitMachine {
                 self.phase = InputPhase::Plain;
                 Vec::new()
             }
-            None => {
-                let attempt = self
-                    .inflight
-                    .as_ref()
-                    .map(|flight| flight.attempt.clone())
-                    .expect("inflight checked above");
-                self.send(&attempt)
-            }
+            None => self.send(attempt)
         }
     }
 

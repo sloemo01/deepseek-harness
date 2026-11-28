@@ -51,6 +51,8 @@ pub enum HistoricalImageError {
     UnknownSession(String),
     #[error("ui-conversation image scope was released before loading completed")]
     ScopeReleased,
+    #[error("ui-conversation image attachment is already cached")]
+    AlreadyCached,
     #[error("{0}")]
     Read(String),
 }
@@ -137,7 +139,7 @@ where
         self.begin(session_id, attachment, Some(preview_url.to_owned()))
             .map(|_| true)
             .or_else(|error| match error {
-                HistoricalImageError::Read(message) if message == "already-cached" => Ok(false),
+                HistoricalImageError::AlreadyCached => Ok(false),
                 error => Err(error),
             })
     }
@@ -170,7 +172,7 @@ where
         }
         if let Some(entry) = inner.entries.get(&key) {
             if seeded.is_some() {
-                return Err(HistoricalImageError::Read("already-cached".into()));
+                return Err(HistoricalImageError::AlreadyCached);
             }
             return Ok(entry.receiver.clone());
         }
@@ -217,9 +219,13 @@ where
                 }
                 Err(error) => {
                     let failure = format!("{}: {}", error.code, error.message);
-                    if let Some(entry) = inner.entries.get(&key)
-                        && entry.current.is_none()
-                    {
+                    let remove_entry = inner.entries.get(&key).is_some_and(|entry| {
+                        entry.current.is_none()
+                            || seeded
+                                .as_deref()
+                                .is_some_and(|seed| entry.current.as_deref() == Some(seed))
+                    });
+                    if remove_entry {
                         inner.entries.remove(&key);
                     }
                     let _ = sender.send(LoadState::Failed(failure));
@@ -279,6 +285,21 @@ mod tests {
     use super::*;
 
     struct Reader;
+    struct FailingReader;
+
+    #[async_trait]
+    impl HistoricalAttachmentReader for FailingReader {
+        async fn read_image(
+            &self,
+            _session_id: &str,
+            _attachment: &ImageAttachmentRef,
+        ) -> Result<AttachmentBytes, AttachmentReadFailure> {
+            Err(AttachmentReadFailure {
+                code: "missing".into(),
+                message: "not found".into(),
+            })
+        }
+    }
 
     #[async_trait]
     impl HistoricalAttachmentReader for Reader {
@@ -328,5 +349,15 @@ mod tests {
         let url = cache.resolve("s", &attachment()).await.unwrap();
         assert_eq!(url, "data:image/png;base64,cG5n");
         assert!(!cache.seed("s", &attachment(), "again").unwrap());
+    }
+
+    #[tokio::test]
+    async fn seeded_preview_is_released_when_canonical_read_fails() {
+        let cache = HistoricalImageCache::new(Arc::new(FailingReader));
+        assert!(cache.seed("s", &attachment(), "preview").unwrap());
+        let error = cache.resolve("s", &attachment()).await.unwrap_err();
+        assert!(matches!(error, HistoricalImageError::Read(_)));
+        assert_eq!(cache.peek("s", &attachment()), None);
+        assert!(cache.seed("s", &attachment(), "retry-preview").unwrap());
     }
 }

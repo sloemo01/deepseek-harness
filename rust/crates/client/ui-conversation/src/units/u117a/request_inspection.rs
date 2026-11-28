@@ -187,10 +187,19 @@ pub enum RequestStatus {
     Error,
 }
 
+/// Provider request purpose recorded on request views.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RequestPurpose {
+    Assistant,
+    Compaction,
+}
+
 /// One ordinary assistant generation assembled from durable request events.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssistantRequestView {
+    pub purpose: RequestPurpose,
     #[serde(flatten)]
     pub base: RequestViewBase,
     pub turn: u32,
@@ -211,6 +220,7 @@ pub struct AssistantRequestView {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompactionRequestView {
+    pub purpose: RequestPurpose,
     #[serde(flatten)]
     pub base: RequestViewBase,
     pub turn: Option<u32>,
