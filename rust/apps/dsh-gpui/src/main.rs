@@ -171,6 +171,8 @@ struct HarnessShell {
     settings_loading: bool,
     settings_writable: bool,
     settings_error: Option<String>,
+    agent_presets: Option<Value>,
+    plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
     session_log_upload: bool,
@@ -245,6 +247,8 @@ impl HarnessShell {
             settings_loading: false,
             settings_writable: false,
             settings_error: None,
+            agent_presets: None,
+            plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
             session_log_upload: false,
@@ -326,6 +330,16 @@ impl HarnessShell {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
             }
+            "agentPresets/list" => {
+                if let Ok(value) = event.result {
+                    self.agent_presets = Some(value);
+                }
+            }
+            "pluginManager/listBundles" => {
+                if let Ok(value) = event.result {
+                    self.plugin_bundles = Some(value);
+                }
+            }
             _ => {}
         }
     }
@@ -402,6 +416,22 @@ impl HarnessShell {
             .spawn_rpc("settings/mutate", args, self.host_events.clone());
     }
 
+    fn request_section_data(&mut self, section: &str) {
+        match section {
+            "agent-presets" if self.agent_presets.is_none() => self.host_bridge.spawn_rpc(
+                "agentPresets/list",
+                Vec::new(),
+                self.host_events.clone(),
+            ),
+            "plugins" if self.plugin_bundles.is_none() => self.host_bridge.spawn_rpc(
+                "pluginManager/listBundles",
+                Vec::new(),
+                self.host_events.clone(),
+            ),
+            _ => {}
+        }
+    }
+
     fn handle_sidebar_action(&mut self, action: SidebarAction, cx: &mut Context<Self>) {
         match action {
             SidebarAction::ToggleSidebar => {
@@ -441,9 +471,13 @@ impl HarnessShell {
                 self.request_settings_describe();
             }
             G::Close => self.settings_state.close(),
-            G::SelectSection(id) => self.settings_state.select(id),
+            G::SelectSection(id) => {
+                self.settings_state.select(id.clone());
+                self.request_section_data(&id);
+            }
             G::OpenSection(id) => {
                 self.settings_state.open();
+                self.request_section_data(&id);
                 self.settings_state.select(id);
             }
             G::ToggleDeveloperTools(enabled) => {
@@ -1365,7 +1399,112 @@ impl HarnessShell {
                     .child(detail),
             );
         }
+        if active == "agent-presets" {
+            if let Some(roster) = &self.agent_presets {
+                if let Some(presets) = roster.get("presets").and_then(Value::as_array) {
+                    for preset in presets {
+                        let id = preset.get("id").and_then(Value::as_str).unwrap_or("");
+                        let copy = AgentPresetCopy::new(locale);
+                        let builtin = match id {
+                            "standard" => Some(copy.t("presetStandardName")),
+                            "ptc" => Some(copy.t("presetPtcName")),
+                            "minimal" => Some(copy.t("presetMinimalName")),
+                            "cordis" => Some(copy.t("presetCordisName")),
+                            _ => None,
+                        };
+                        let name = builtin.unwrap_or_else(|| {
+                            SharedString::from(
+                                preset
+                                    .get("name")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or(id)
+                                    .to_owned(),
+                            )
+                        });
+                        let description = preset
+                            .get("description")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| copy.t("noDescription").to_string());
+                        let mut row = self.settings_row(name, Some(description.into()), None, cx);
+                        if preset.get("broken").and_then(Value::as_str).is_some() {
+                            row = row.child(
+                                div()
+                                    .text_size(px(12.0))
+                                    .text_color(p.alias_state_error_primary)
+                                    .child(copy.t("brokenBadge")),
+                            );
+                        }
+                        body = body.child(row);
+                    }
+                }
+            } else {
+                body = body.child(
+                    div()
+                        .text_color(p.alias_label_secondary)
+                        .child(cx.t(ns::COMMON, "loading")),
+                );
+            }
+        }
         if active == "plugins" {
+            if let Some(bundles) = &self.plugin_bundles {
+                if let Some(bundles) = bundles.as_array() {
+                    for bundle in bundles {
+                        let name = bundle.get("name").and_then(Value::as_str).unwrap_or("");
+                        let description = bundle
+                            .get("description")
+                            .and_then(Value::as_str)
+                            .or_else(|| {
+                                bundle
+                                    .pointer("/meta/description/english")
+                                    .and_then(Value::as_str)
+                            });
+                        let enabled = bundle
+                            .get("enabled")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false);
+                        body =
+                            body.child(
+                                self.settings_row(
+                                    SharedString::from(name.to_owned()),
+                                    description.map(|text| SharedString::from(text.to_owned())),
+                                    Some(
+                                        div()
+                                            .text_size(px(12.0))
+                                            .text_color(if enabled {
+                                                p.alias_brand_primary
+                                            } else {
+                                                p.alias_label_tertiary
+                                            })
+                                            .child(
+                                                icon(if enabled {
+                                                    "check-outline"
+                                                } else {
+                                                    "close-outline"
+                                                })
+                                                .size(14.0)
+                                                .color(if enabled {
+                                                    p.alias_brand_primary
+                                                } else {
+                                                    p.alias_label_tertiary
+                                                }),
+                                            )
+                                            .into_any_element(),
+                                    ),
+                                    cx,
+                                ),
+                            );
+                    }
+                }
+            } else {
+                body = body.child(
+                    div()
+                        .text_color(p.alias_label_secondary)
+                        .child(cx.t(ns::COMMON, "loading")),
+                );
+            }
+        }
+        if false {
             body = body.child(
                 div()
                     .id("settings-open-plugins-panel")
