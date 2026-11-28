@@ -115,6 +115,34 @@ fn parse_config(config: Value) -> Result<Definition> {
     Ok(serde_json::from_value(config)?)
 }
 
+/// Reduce an effective config with the inherited Schemastery `simplify` rules.
+///
+/// Unknown object keys and nullable optional fields drop out during validation
+/// or simplification. `plugins` also drops out when empty because array schemas
+/// carry an implicit empty-list default; nonempty child rows remain unevaluated
+/// values owned by their eventual plugins.
+pub fn simplify_config(config: &Config) -> Value {
+    let mut result = Map::new();
+    result.insert("id".to_owned(), Value::String(config.id.clone()));
+    if let Some(name) = &config.name {
+        result.insert("name".to_owned(), Value::String(name.clone()));
+    }
+    if let Some(description) = &config.description {
+        result.insert("description".to_owned(), Value::String(description.clone()));
+    }
+    if let Some(order) = config.order {
+        result.insert("order".to_owned(), serde_json::json!(order));
+    }
+    if config
+        .plugins
+        .as_array()
+        .is_some_and(|rows| !rows.is_empty())
+    {
+        result.insert("plugins".to_owned(), config.plugins.clone());
+    }
+    Value::Object(result)
+}
+
 pub struct Factory([String; 1]);
 
 impl Default for Factory {
@@ -333,6 +361,24 @@ mod tests {
         assert_eq!(definition.description, None);
         assert_eq!(definition.order, None);
         assert_eq!(definition.plugins.as_array().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn simplify_drops_defaults_and_nullable_optional_fields() {
+        let definition = parse_config(json!({"id": "x", "plugins": [], "extra": 1})).unwrap();
+        assert_eq!(simplify_config(&definition), json!({"id": "x"}));
+        let definition = parse_config(json!({
+            "id": "x",
+            "name": null,
+            "description": null,
+            "order": null,
+            "plugins": [null, 1, {"name": "child"}],
+        }))
+        .unwrap();
+        assert_eq!(
+            simplify_config(&definition),
+            json!({"id": "x", "plugins": [null, 1, {"name": "child"}]})
+        );
     }
 
     #[test]
