@@ -1,5 +1,6 @@
 //! Small native control adapters shared by this unit's rows.
 
+use dsh_ui_prelude::gpui::prelude::*;
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{

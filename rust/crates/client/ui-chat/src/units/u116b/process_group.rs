@@ -5,6 +5,7 @@
 //! titles, activity icon mapping, disclosure metrics, height caps, scroll-edge
 //! fades, and the exact settled/live label composition.
 
+use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::gpui::{AnyElement, App, ElementId, IntoElement, div, px};
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, Locale, icon};
 

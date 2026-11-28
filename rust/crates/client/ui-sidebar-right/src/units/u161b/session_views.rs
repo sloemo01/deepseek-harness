@@ -84,7 +84,7 @@ impl SidebarSessionView {
     }
 
     /// Keep a retired view's reference until its committed roots finish unmounting.
-    pub fn mount(&self) -> impl Fn() {
+    pub fn mount(&self) -> impl Fn() + use<> {
         self.state.borrow_mut().mounts += 1;
         let state = Rc::downgrade(&self.state);
         let on_dispose = self.on_dispose.clone();

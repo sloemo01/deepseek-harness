@@ -227,7 +227,7 @@ pub struct TabInfoRecord {
 }
 
 /// Owner share of one tab-menu item occurrence.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct SidebarRightTabMenuOwnerProps {
     pub tab: TabRecord,
     pub dismiss: ActionCallback,

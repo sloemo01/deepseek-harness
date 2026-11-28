@@ -1,5 +1,6 @@
 //! Compaction marker state, summary preview loading, and native row rendering.
 
+use dsh_ui_prelude::gpui::prelude::*;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 

@@ -1,5 +1,6 @@
 //! Turn-tail footer derivation and native composition.
 
+use dsh_ui_prelude::gpui::prelude::*;
 use std::collections::BTreeMap;
 
 use dsh_ui_prelude::gpui::{AnyElement, App, IntoElement, div, px};

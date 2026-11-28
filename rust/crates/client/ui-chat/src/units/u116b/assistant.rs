@@ -1,5 +1,6 @@
 //! Assistant node derivation and Markdown-row planning.
 
+use dsh_ui_prelude::gpui::prelude::*;
 use std::rc::Rc;
 
 use dsh_prelude::serde_json::{self, Value};

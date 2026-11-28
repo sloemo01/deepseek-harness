@@ -21,7 +21,11 @@ use dsh_boot_app_boot::units::u093a::{
     init_profile, load_overlay_patches, read_profile_manifest, read_profile_version_exemptions,
     resolve_bundle_dir, resolve_profile_dir,
 };
-use dsh_prelude::tokio::{self, io::AsyncReadExt, process::Command};
+use dsh_prelude::tokio::{
+    self,
+    io::{AsyncRead, AsyncReadExt},
+    process::Command,
+};
 use dsh_prelude::uuid::Uuid;
 use dsh_util_atomic_write::{
     FileLockOptions, WriteFileAtomicOptions, with_file_lock, write_file_atomic,
@@ -31,6 +35,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
@@ -534,9 +539,18 @@ async fn run_captured_process(
 
     let captured = Arc::new(Mutex::new(CapturedOutput::default()));
     let mut readers = Vec::new();
+    type ChildStream = Pin<Box<dyn AsyncRead + Send>>;
+    let stdout: Option<ChildStream> = child
+        .stdout
+        .take()
+        .map(|stream| Box::pin(stream) as ChildStream);
+    let stderr: Option<ChildStream> = child
+        .stderr
+        .take()
+        .map(|stream| Box::pin(stream) as ChildStream);
     for (stream, kind) in [
-        (child.stdout.take(), InstallLogStream::Stdout),
-        (child.stderr.take(), InstallLogStream::Stderr),
+        (stdout, InstallLogStream::Stdout),
+        (stderr, InstallLogStream::Stderr),
     ] {
         let Some(mut stream) = stream else { continue };
         let captured = captured.clone();
@@ -560,7 +574,7 @@ async fn run_captured_process(
                         if let Ok(mut last) = last_activity.lock() {
                             *last = Instant::now();
                         }
-                        if let Some(callback) = callback {
+                        if let Some(callback) = &callback {
                             callback(&String::from_utf8_lossy(chunk), kind);
                         }
                     }
@@ -1115,7 +1129,7 @@ pub async fn run_plugin_command(
         lock_path,
         || async {
             if !dir.join("package.json").exists() {
-                init_profile(&dir, &[]).map_err(|e| e.to_string())?;
+                init_profile(&dir, &context.profile, &[]).map_err(|e| e.to_string())?;
                 if let Some(callback) = &options.on_output {
                     callback(
                         &format!(
@@ -1132,7 +1146,7 @@ pub async fn run_plugin_command(
         FileLockOptions { wait_ms: wait },
     )
     .await
-    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())
 }
 
 /// What one registry lookup answered.

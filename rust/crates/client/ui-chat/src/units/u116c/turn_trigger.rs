@@ -30,7 +30,7 @@ pub struct TurnTriggerDetails {
     pub compact: bool,
 }
 
-fn field(source: &Value, key: &str) -> &str {
+fn field<'a>(source: &'a Value, key: &str) -> &'a str {
     source.get(key).and_then(Value::as_str).unwrap_or("")
 }
 

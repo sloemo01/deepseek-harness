@@ -1,6 +1,7 @@
 //! Archive hover button and the stop-and-archive confirmation of
 //! `session-actions/ArchiveSession.tsx`.
 
+use dsh_ui_prelude::gpui;
 use dsh_ui_prelude::{
     ActiveTheme, div,
     gpui::{

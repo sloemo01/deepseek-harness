@@ -32,7 +32,7 @@ use dsh_util_atomic_write::{FileLockOptions, with_file_lock};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub const NPMMIRROR_REGISTRY: &str = "https://registry.npmmirror.com";
@@ -209,7 +209,7 @@ impl PluginManager {
             },
         )
         .await
-        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
     }
 
     /// Read granted exact-version exemptions and non-fatal record warnings.
@@ -319,7 +319,7 @@ impl PluginManager {
 
     fn declared_rows(
         &self,
-        package_dir: &PathBuf,
+        package_dir: &Path,
         manifest: &dsh_boot_app_boot::units::u093a::ProfileManifest,
     ) -> Result<Vec<BundleRowInfo>, String> {
         let Some(bundle) = manifest.bundle().cloned() else {
@@ -1159,7 +1159,7 @@ impl PluginManager {
             .and_then(|installed| installed.get(name).cloned())
             .unwrap_or_else(|| self.config.registry.clone());
         let mut args = vec!["remove".into(), name.to_owned()];
-        if let Some(Some(registry)) = registry {
+        if let Some(registry) = registry {
             args.push(format!("--config.registry={registry}"));
         }
         match run_plugin_command(&self.operation_context(), &args, &package_options).await {

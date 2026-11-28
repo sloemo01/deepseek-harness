@@ -1,5 +1,6 @@
 //! Completed-turn token usage pill and accounting dialog.
 
+use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::gpui::{self, AnyElement, App, ElementId, FontWeight, IntoElement, div, px};
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, Locale, icon};
 

@@ -2,6 +2,7 @@
 //! the adapter semantics of `toast/Toast.tsx`, and the native presentation
 //! of the shared Toast primitive (slide-in, hold, fade, then done).
 
+use dsh_ui_prelude::gpui;
 use std::time::Duration;
 
 use dsh_ui_prelude::{

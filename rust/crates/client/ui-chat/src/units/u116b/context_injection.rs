@@ -6,6 +6,7 @@
 //! model-facing bytes.
 
 use dsh_prelude::serde_json::{self, Value};
+use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::gpui::{AnyElement, App, ElementId, IntoElement, div, px};
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, Locale, icon};
 
@@ -338,7 +339,9 @@ pub fn context_body_model(
     content: &[ContentBlock],
     source: &Value,
 ) -> ContextBodyModel {
-    let mut build = |rendered_form, summary, presentation| {
+    let mut build = |rendered_form: Option<KnownContextForm>,
+                     summary: Option<String>,
+                     presentation: ContextPresentation| {
         let form_rendered = rendered_form.is_some();
         ContextBodyModel {
             rendered_form,

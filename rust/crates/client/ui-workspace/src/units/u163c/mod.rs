@@ -27,6 +27,7 @@ pub use toast::{
     select_display,
 };
 
+use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::gpui::{self, App, IntoElement, Render, SharedString, Window, px};
 use dsh_ui_prelude::{ActiveTheme, div};
 

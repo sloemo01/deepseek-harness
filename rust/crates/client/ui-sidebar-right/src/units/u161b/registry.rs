@@ -62,7 +62,7 @@ impl std::fmt::Debug for SidebarRightGuideEntry {
 }
 
 /// A guide entry as the registry lists it, including the kind picking it opens.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct SidebarRightGuideBox {
     pub command_id: Option<String>,
     pub id: String,

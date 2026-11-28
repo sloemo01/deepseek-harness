@@ -68,7 +68,7 @@ fn host_alive(target: i32) -> bool {
 /// Whether any member of a run's tree is still alive.
 pub fn tree_alive(tree: RunTree, internals: &RunTreeInternals<'_>) -> bool {
     let Some(pid) = tree.pid else { return false };
-    let platform = internals.platform.unwrap_or_else(node_platform);
+    let platform = internals.platform.unwrap_or(node_platform());
     let host_probe: &dyn Fn(i32) -> bool = &host_alive;
     let alive = internals.alive.unwrap_or(host_probe);
     alive(target_of(pid, tree.grouped, platform))

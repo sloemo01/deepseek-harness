@@ -500,7 +500,8 @@ impl ScheduleRuntime {
         group: &[ScheduleTask],
         batch: bool,
     ) -> Result<Vec<String>, ScheduleRuntimeError> {
-        let mut admitted = group.to_vec();
+        let admitted_state = Arc::new(Mutex::new(group.to_vec()));
+        let admitted_async = admitted_state.clone();
         let mut committed = HashSet::new();
         let mut held = Vec::new();
         let mut execution = None;
@@ -515,24 +516,31 @@ impl ScheduleRuntime {
                 candidates.push(member.clone());
             }
             let checked_at = self.host.now_ms();
-            admitted = candidates
+            let admitted: Vec<_> = candidates
                 .into_iter()
                 .filter(|member| parse_ms(member.record.scheduled_at()) <= checked_at)
                 .collect();
             let Some(first) = admitted.first().cloned() else {
+                *admitted_async.lock().expect("admitted mutex") = admitted;
                 return Ok(Vec::new());
             };
+            *admitted_async.lock().expect("admitted mutex") = admitted;
             let target = self.resolve_target(&first).await?;
             if self.stopping.load(Ordering::SeqCst) {
                 return Ok(Vec::new());
             }
             let now = self.host.now_ms();
-            admitted = admitted
-                .into_iter()
-                .filter(|member| parse_ms(member.record.scheduled_at()) <= now)
-                .collect();
+            {
+                let mut admitted = admitted_async.lock().expect("admitted mutex");
+                *admitted = admitted
+                    .iter()
+                    .cloned()
+                    .filter(|member| parse_ms(member.record.scheduled_at()) <= now)
+                    .collect();
+            }
+            let admitted_now = admitted_async.lock().expect("admitted mutex").clone();
             let mut deliveries = Vec::new();
-            for task in admitted.iter().cloned() {
+            for task in admitted_now.iter().cloned() {
                 let occurrence = if task.record.recurring() {
                     resolve_recurring_occurrence(&task.record, now)
                         .map_err(|error| ScheduleRuntimeError::Host(error.message))?
@@ -598,7 +606,10 @@ impl ScheduleRuntime {
         match result {
             Ok(ids) => Ok(ids),
             Err(error) => {
-                let pending: Vec<ScheduleTask> = admitted
+                let pending: Vec<ScheduleTask> = admitted_state
+                    .lock()
+                    .expect("admitted mutex")
+                    .clone()
                     .into_iter()
                     .filter(|member| !committed.contains(member.record.id()))
                     .collect();

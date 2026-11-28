@@ -2041,9 +2041,11 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "percent-encoding",
  "serde",
  "serde_json",
  "sha1",
+ "url",
 ]
 
 [[package]]
@@ -2182,6 +2184,7 @@ dependencies = [
  "dsh-util-values",
  "serde",
  "serde_json",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -2603,8 +2606,10 @@ dependencies = [
 name = "dsh-client-ui-sidebar-right"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-dockkit",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "indexmap",
  "serde",
  "serde_json",
 ]

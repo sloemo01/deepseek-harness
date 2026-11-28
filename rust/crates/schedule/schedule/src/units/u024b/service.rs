@@ -119,7 +119,7 @@ pub fn compare_entries(
             .unwrap_or_else(|| entry.record.scheduled_at().to_owned())
     };
     recent(right)
-        .cmp(recent(left))
+        .cmp(&recent(left))
         .then_with(|| left.record.id().cmp(right.record.id()))
 }
 

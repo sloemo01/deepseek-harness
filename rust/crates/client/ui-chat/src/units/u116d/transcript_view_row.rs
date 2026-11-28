@@ -58,6 +58,7 @@ pub struct TranscriptViewRowView {
 fn chat_t(cx: &App, key: &str) -> SharedString {
     crate::units::u115a::locale::lookup(cx.global::<Catalog>().locale(), key)
         .unwrap_or(key)
+        .to_owned()
         .into()
 }
 
@@ -212,7 +213,9 @@ impl TranscriptViewRowView {
                 let on_select = self.on_select.clone();
                 items = items.child(
                     div()
-                        .id(("transcript-preference-option", id))
+                        .id(SharedString::from(format!(
+                            "transcript-preference-option-{id}"
+                        )))
                         .px(px(10.0))
                         .py(px(6.0))
                         .rounded(px(8.0))
