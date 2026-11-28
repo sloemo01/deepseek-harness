@@ -20,6 +20,7 @@ dsh-client-ui-sidebar-right = { path = "../../crates/client/ui-sidebar-right" }
 dsh-client-ui-sidebar = { path = "../../crates/client/ui-sidebar" }
 dsh-client-ui-settings-general = { path = "../../crates/client/ui-settings-general" }
 dsh-client-ui-settings-account = { path = "../../crates/client/ui-settings-account" }
+dsh-client-ui-account-notifications = { path = "../../crates/client/ui-account-notifications" }
 dsh-client-ui-settings-models = { path = "../../crates/client/ui-settings-models" }
 dsh-client-ui-settings-session-log = { path = "../../crates/client/ui-settings-session-log" }
 dsh-client-ui-theme = { path = "../../crates/client/ui-theme" }
@@ -29,6 +30,7 @@ dsh-client-ui-plugin-manager = { path = "../../crates/client/ui-plugin-manager" 
 dsh-client-ui-schedule = { path = "../../crates/client/ui-schedule" }
 gpui = { workspace = true }
 dsh-host = { path = "../../crates/host", default-features = false }
+dsh-prelude = { path = "../../crates/prelude" }
 tokio = { workspace = true }
 dsh-api-session-controller = { path = "../../crates/api/session-controller" }
 serde = { workspace = true }

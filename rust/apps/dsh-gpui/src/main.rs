@@ -19,6 +19,13 @@ use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
+use dsh_client_ui_account_notifications::units::u140a::{
+    ABSENT_POLL_INTERVAL_MS, AccountNotificationBatch, AccountNotificationEvent,
+    AccountNotificationId, NoticeStore, NoticeSubscription, NotificationLifecycle,
+    NotificationRemote, StoreNotificationAdapter, account_ui_changed, account_ui_refreshed,
+    initial_account_snapshot, notice_interaction, stderr_diagnostic, system_time_ms,
+};
+use dsh_client_ui_account_notifications::units::u140a::{CardCopy, Controller, NoticeStack};
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
 use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
 use dsh_client_ui_conversation::units::u117a::assembler::{
@@ -39,7 +46,22 @@ use dsh_client_ui_permission_presets::units::u147b::copy as permission_copy;
 use dsh_client_ui_plugin_manager::units::u153b::presentation::translate as plugin_copy;
 use dsh_client_ui_reference::units::u147c::{Kind as ReferenceKind, format_mention, next_mention};
 use dsh_client_ui_schedule::units::u148a::copy::ScheduleCopy;
+use dsh_client_ui_settings_account::units::u152b::{
+    AccountUi, Avatar as UiAvatar, Command as AccountCommand, Identity as UiIdentity,
+    Phase as UiPhase, Profile as UiProfile, Query as UiQuery, SignOutImpact,
+    Snapshot as UiAccountSnapshot, Wallet as UiWallet,
+};
+use dsh_client_ui_settings_account::units::u152c::links::{
+    ContactConfig, authorize_url_with_theme, client_metadata,
+};
 use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
+use dsh_client_ui_settings_account::units::u152c::runtime::{
+    AccountRuntime, AccountShell, AccountTransport, ClientMode,
+};
+use dsh_client_ui_settings_account::units::u152c::{
+    AccountClientMetadata, AccountUpdate, AccountView, AvatarLoad, BalanceResult, Currency, Grant,
+    ProfileResult, SignInAttemptId, SignInErrorCode, SignInPhase,
+};
 use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
@@ -99,6 +121,7 @@ use dsh_ui_prelude::{
     ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
+use futures::{SinkExt, StreamExt};
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
 use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
@@ -320,11 +343,299 @@ impl HostBridge {
     }
 }
 
-async fn host_rpc(
+/// Account RPC adapter bound to the authenticated desktop Host. The actual
+/// request runs on the Tokio runtime; only its settlement crosses into GPUI.
+#[derive(Clone)]
+struct HostAccountTransport {
+    bridge: HostBridge,
+    executor: gpui::ForegroundExecutor,
+}
+
+impl HostAccountTransport {
+    fn rpc_task(
+        &self,
+        method: &'static str,
+        args: Vec<Value>,
+    ) -> gpui::Task<dsh_prelude::anyhow::Result<Value>> {
+        let bridge = self.bridge.clone();
+        self.executor.spawn(async move {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            bridge.runtime.spawn(async move {
+                let result = match bridge.backend.clone() {
+                    Some(backend) => host_rpc(&backend, method, args).await,
+                    None => Err("desktop backend is unavailable".into()),
+                };
+                let _ = tx.send(result);
+            });
+            rx.await
+                .unwrap_or_else(|_| Err(format!("account RPC {method} task ended")))
+                .map_err(|error| dsh_prelude::anyhow::anyhow!(error))
+        })
+    }
+}
+
+fn decode_account<T: serde::de::DeserializeOwned>(value: Value) -> dsh_prelude::anyhow::Result<T> {
+    serde_json::from_value(value).map_err(Into::into)
+}
+
+struct HostNotificationRemote {
+    bridge: HostBridge,
+    version: Option<String>,
+    locale: String,
+}
+
+impl HostNotificationRemote {
+    fn client(&self, locale: &str) -> dsh_prelude::anyhow::Result<AccountClientMetadata> {
+        client_metadata(locale, self.version.as_deref())
+    }
+
+    fn current_client(&self) -> dsh_prelude::anyhow::Result<AccountClientMetadata> {
+        self.client(&self.locale)
+    }
+
+    async fn rpc(
+        &self,
+        method: &'static str,
+        args: Vec<Value>,
+    ) -> dsh_prelude::anyhow::Result<Value> {
+        let backend = self
+            .bridge
+            .backend
+            .clone()
+            .ok_or_else(|| dsh_prelude::anyhow::anyhow!("desktop backend is unavailable"))?;
+        host_rpc(&backend, method, args)
+            .await
+            .map_err(|error| dsh_prelude::anyhow::anyhow!(error))
+    }
+}
+
+#[async_trait::async_trait]
+impl NotificationRemote for HostNotificationRemote {
+    async fn read(
+        &self,
+        locale: &str,
+    ) -> dsh_prelude::anyhow::Result<Option<AccountNotificationBatch>> {
+        let client = self.client(locale)?;
+        let value = self
+            .rpc("account/getNotifications", vec![json!(client)])
+            .await?;
+        Ok(serde_json::from_value(value)?)
+    }
+
+    async fn read_content(
+        &self,
+        id: &AccountNotificationId,
+        locale: &str,
+    ) -> dsh_prelude::anyhow::Result<
+        Option<dsh_client_ui_account_notifications::units::u140a::AccountNotification>,
+    > {
+        let client = self.client(locale)?;
+        let value = self
+            .rpc(
+                "account/getNotificationContent",
+                vec![json!(id), json!(client)],
+            )
+            .await?;
+        Ok(serde_json::from_value(value)?)
+    }
+
+    async fn report_event(
+        &self,
+        id: &AccountNotificationId,
+        event: AccountNotificationEvent,
+    ) -> dsh_prelude::anyhow::Result<bool> {
+        let client = self.current_client()?;
+        let value = self
+            .rpc(
+                "account/reportNotificationEvent",
+                vec![json!(id), json!(event), json!(client)],
+            )
+            .await?;
+        Ok(serde_json::from_value(value)?)
+    }
+}
+
+impl AccountTransport for HostAccountTransport {
+    fn get_profile(
+        &self,
+        client: AccountClientMetadata,
+    ) -> gpui::Task<dsh_prelude::anyhow::Result<Option<ProfileResult>>> {
+        let task = self.rpc_task("account/getProfile", vec![json!(client)]);
+        self.executor
+            .spawn(async move { decode_account(task.await?) })
+    }
+
+    fn get_balance(
+        &self,
+        client: AccountClientMetadata,
+    ) -> gpui::Task<dsh_prelude::anyhow::Result<Option<BalanceResult>>> {
+        let task = self.rpc_task("account/getBalance", vec![json!(client)]);
+        self.executor
+            .spawn(async move { decode_account(task.await?) })
+    }
+
+    fn start_sign_in(
+        &self,
+        client: AccountClientMetadata,
+        origin: String,
+        mode: ClientMode,
+    ) -> gpui::Task<dsh_prelude::anyhow::Result<AccountView>> {
+        // The native shell has no browser location. Resolve the same
+        // browser-accessible loopback origin the authenticated Host exposes.
+        let bridge = self.bridge.clone();
+        self.executor.spawn(async move {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            bridge.runtime.spawn(async move {
+                let result = async {
+                    let backend = bridge
+                        .backend
+                        .clone()
+                        .ok_or_else(|| "desktop backend is unavailable".to_owned())?;
+                    let (host_url, _) = host_ready(&backend).await?;
+                    let resolved = dsh_ui_prelude::gpui::http_client::Url::parse(&host_url)
+                        .ok()
+                        .map(|url| url.origin().ascii_serialization())
+                        .filter(|value| !value.is_empty())
+                        .unwrap_or(origin);
+                    host_rpc(
+                        &backend,
+                        "account/startSignIn",
+                        vec![json!(client), json!(resolved), json!(mode.as_str())],
+                    )
+                    .await
+                }
+                .await;
+                let _ = tx.send(result);
+            });
+            let value = rx
+                .await
+                .unwrap_or_else(|_| Err("account/startSignIn task ended".into()))
+                .map_err(|error| dsh_prelude::anyhow::anyhow!(error))?;
+            decode_account(value)
+        })
+    }
+
+    fn cancel_sign_in(
+        &self,
+        attempt: SignInAttemptId,
+    ) -> gpui::Task<dsh_prelude::anyhow::Result<()>> {
+        let task = self.rpc_task("account/cancelSignIn", vec![json!(attempt)]);
+        self.executor.spawn(async move {
+            let _: AccountView = decode_account(task.await?)?;
+            Ok(())
+        })
+    }
+
+    fn has_running_account_tasks(&self) -> gpui::Task<dsh_prelude::anyhow::Result<bool>> {
+        let task = self.rpc_task("account/hasRunningAccountTasks", Vec::new());
+        self.executor
+            .spawn(async move { decode_account(task.await?) })
+    }
+
+    fn sign_out(
+        &self,
+        client: AccountClientMetadata,
+    ) -> gpui::Task<dsh_prelude::anyhow::Result<()>> {
+        let task = self.rpc_task("account/signOut", vec![json!(client)]);
+        self.executor.spawn(async move {
+            let _: AccountView = decode_account(task.await?)?;
+            Ok(())
+        })
+    }
+
+    fn initialize_default_model(&self) -> gpui::Task<dsh_prelude::anyhow::Result<bool>> {
+        let task = self.rpc_task("session/initializeDefaultModel", Vec::new());
+        self.executor.spawn(async move {
+            task.await?;
+            Ok(true)
+        })
+    }
+}
+
+/// Native process facts and uncredentialed image loading for account UI.
+#[derive(Clone)]
+struct NativeAccountShell {
+    executor: gpui::ForegroundExecutor,
+    runtime: tokio::runtime::Handle,
+}
+
+fn avatar_format(content_type: Option<&str>, bytes: &[u8]) -> Option<gpui::ImageFormat> {
+    content_type
+        .and_then(|value| value.split(';').next())
+        .map(str::trim)
+        .and_then(gpui::ImageFormat::from_mime_type)
+        .or(match bytes {
+            [0x89, b'P', b'N', b'G', ..] => Some(gpui::ImageFormat::Png),
+            [0xff, 0xd8, 0xff, ..] => Some(gpui::ImageFormat::Jpeg),
+            [b'R', b'I', b'F', b'F', ..] => Some(gpui::ImageFormat::Webp),
+            [b'G', b'I', b'F', ..] => Some(gpui::ImageFormat::Gif),
+            [b'B', b'M', ..] => Some(gpui::ImageFormat::Bmp),
+            [b'I', b'I', 42, 0, ..] | [b'M', b'M', 0, 42, ..] => Some(gpui::ImageFormat::Tiff),
+            _ if bytes.iter().take(256).any(|byte| *byte == b'<') => Some(gpui::ImageFormat::Svg),
+            _ => None,
+        })
+}
+
+impl AccountShell for NativeAccountShell {
+    fn load_avatar(
+        &self,
+        url: String,
+    ) -> gpui::Task<dsh_prelude::anyhow::Result<Arc<gpui::Image>>> {
+        let runtime = self.runtime.clone();
+        self.executor.spawn(async move {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            runtime.spawn(async move {
+                let result = async {
+                    let response = reqwest::Client::new()
+                        .get(&url)
+                        .send()
+                        .await
+                        .map_err(|error| dsh_prelude::anyhow::anyhow!(error))?;
+                    if !response.status().is_success() {
+                        return Err(dsh_prelude::anyhow::anyhow!(
+                            "avatar HTTP {}",
+                            response.status()
+                        ));
+                    }
+                    let content_type = response
+                        .headers()
+                        .get(reqwest::header::CONTENT_TYPE)
+                        .and_then(|value| value.to_str().ok())
+                        .map(str::to_owned);
+                    let bytes = response
+                        .bytes()
+                        .await
+                        .map_err(|error| dsh_prelude::anyhow::anyhow!(error))?;
+                    let format = avatar_format(content_type.as_deref(), bytes.as_ref())
+                        .ok_or_else(|| dsh_prelude::anyhow::anyhow!("unsupported avatar image"))?;
+                    Ok(Arc::new(gpui::Image::from_bytes(format, bytes.to_vec())))
+                }
+                .await;
+                let _ = tx.send(result);
+            });
+            rx.await
+                .unwrap_or_else(|_| Err(dsh_prelude::anyhow::anyhow!("avatar load task ended")))
+        })
+    }
+
+    fn preopen_login(
+        &self,
+    ) -> Option<Box<dyn dsh_client_ui_settings_account::units::u152c::platform::LoginWindow>> {
+        None
+    }
+
+    fn device_info(&self) -> Option<gpui::Task<dsh_prelude::anyhow::Result<String>>> {
+        None
+    }
+
+    fn user_agent(&self) -> String {
+        format!("DeepSeek Harness Native/{}", env!("CARGO_PKG_VERSION"))
+    }
+}
+
+async fn host_ready(
     backend: &Arc<BackendController<ProcessBackend>>,
-    method: &str,
-    args: Vec<Value>,
-) -> Result<Value, String> {
+) -> Result<(String, String), String> {
     let (_, process_backend) = backend
         .host()
         .ok_or_else(|| "desktop backend is not ready".to_owned())?;
@@ -339,9 +650,18 @@ async fn host_rpc(
         .clone()
         .expect("ready receiver settled")
         .map_err(|error| error.to_string())?;
+    Ok((ready.url, ready.authentication_cookie))
+}
+
+async fn host_rpc(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, String> {
+    let (ready_url, authentication_cookie) = host_ready(backend).await?;
     let url = format!(
         "{}/api/{method}",
-        ready.url.trim_end_matches('/'),
+        ready_url.trim_end_matches('/'),
         method = method
     );
     let body = json!({
@@ -352,7 +672,7 @@ async fn host_rpc(
     });
     let response = reqwest::Client::new()
         .post(url)
-        .header(reqwest::header::COOKIE, ready.authentication_cookie)
+        .header(reqwest::header::COOKIE, authentication_cookie)
         .header(reqwest::header::CONTENT_TYPE, "application/json")
         .json(&body)
         .send()
@@ -383,10 +703,301 @@ async fn host_rpc(
     }
 }
 
+async fn account_watch_once(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    generation: u64,
+    events: &mpsc::Sender<HostEvent>,
+) -> Result<usize, (String, usize)> {
+    let (base_url, cookie) = host_ready(backend).await.map_err(|error| (error, 0))?;
+    let mut url = format!("{}/api/remote.mux", base_url.trim_end_matches('/'));
+    if let Some(rest) = url.strip_prefix("https://") {
+        url = format!("wss://{rest}");
+    } else if let Some(rest) = url.strip_prefix("http://") {
+        url = format!("ws://{rest}");
+    }
+    let request = tokio_tungstenite::tungstenite::http::Request::builder()
+        .uri(url)
+        .header("cookie", cookie)
+        .header("origin", base_url)
+        .body(())
+        .map_err(|error| (format!("account/watch request invalid: {error}"), 0))?;
+    let (socket, _) = tokio_tungstenite::connect_async(request)
+        .await
+        .map_err(|error| (format!("account/watch connect failed: {error}"), 0))?;
+    let (mut writer, mut reader) = socket.split();
+    let stream_id = uuid::Uuid::new_v4().to_string();
+    let open = json!({
+        "type": "open",
+        "streamId": stream_id,
+        "endpoint": "account/watch",
+        "payload": { "args": {} },
+    });
+    writer
+        .send(tokio_tungstenite::tungstenite::Message::Text(
+            open.to_string().into(),
+        ))
+        .await
+        .map_err(|error| (format!("account/watch open failed: {error}"), 0))?;
+    let mut frames = 0;
+    while let Some(message) = reader.next().await {
+        let message =
+            message.map_err(|error| (format!("account/watch carrier failed: {error}"), frames))?;
+        let tokio_tungstenite::tungstenite::Message::Text(text) = message else {
+            if matches!(message, tokio_tungstenite::tungstenite::Message::Close(_)) {
+                break;
+            }
+            continue;
+        };
+        let frame: Value = serde_json::from_str(&text)
+            .map_err(|error| (format!("account/watch frame invalid: {error}"), frames))?;
+        if frame.get("streamId").and_then(Value::as_str) != Some(stream_id.as_str()) {
+            continue;
+        }
+        match frame.get("type").and_then(Value::as_str) {
+            Some("item") => {
+                frames += 1;
+                let _ = events.send(HostEvent {
+                    method: "account/watch",
+                    result: Ok(json!({
+                        "generation": generation,
+                        "value": frame.get("value").cloned().unwrap_or(Value::Null),
+                    })),
+                });
+            }
+            Some("error") => {
+                let message = frame
+                    .get("error")
+                    .and_then(|error| error.get("message"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("account/watch failed");
+                return Err((message.to_owned(), frames));
+            }
+            Some("end") => return Err(("account/watch ended".to_owned(), frames)),
+            _ => {}
+        }
+    }
+    Err(("account/watch carrier disconnected".to_owned(), frames))
+}
+
+async fn live_events_once(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    events: &mpsc::Sender<HostEvent>,
+) -> Result<(), String> {
+    let (base_url, cookie) = host_ready(backend).await?;
+    let mut url = format!("{}/api/remote.mux", base_url.trim_end_matches('/'));
+    if let Some(rest) = url.strip_prefix("https://") {
+        url = format!("wss://{rest}");
+    } else if let Some(rest) = url.strip_prefix("http://") {
+        url = format!("ws://{rest}");
+    }
+    let request = tokio_tungstenite::tungstenite::http::Request::builder()
+        .uri(url)
+        .header("cookie", cookie)
+        .header("origin", base_url)
+        .body(())
+        .map_err(|error| format!("$events request invalid: {error}"))?;
+    let (socket, _) = tokio_tungstenite::connect_async(request)
+        .await
+        .map_err(|error| format!("$events connect failed: {error}"))?;
+    let (mut writer, mut reader) = socket.split();
+    let stream_id = uuid::Uuid::new_v4().to_string();
+    let open = json!({
+        "type": "open",
+        "streamId": stream_id,
+        "endpoint": "$events",
+        "payload": { "args": {} },
+    });
+    writer
+        .send(tokio_tungstenite::tungstenite::Message::Text(
+            open.to_string().into(),
+        ))
+        .await
+        .map_err(|error| format!("$events open failed: {error}"))?;
+    while let Some(message) = reader.next().await {
+        let message = message.map_err(|error| format!("$events carrier failed: {error}"))?;
+        let tokio_tungstenite::tungstenite::Message::Text(text) = message else {
+            if matches!(message, tokio_tungstenite::tungstenite::Message::Close(_)) {
+                break;
+            }
+            continue;
+        };
+        let frame: Value = serde_json::from_str(&text)
+            .map_err(|error| format!("$events frame invalid: {error}"))?;
+        if frame.get("streamId").and_then(Value::as_str) != Some(stream_id.as_str()) {
+            continue;
+        }
+        match frame.get("type").and_then(Value::as_str) {
+            Some("item") => {
+                let value = frame.get("value").cloned().unwrap_or(Value::Null);
+                if value.get("type").and_then(Value::as_str) == Some("emit") {
+                    let method = match value.get("event").and_then(Value::as_str) {
+                        Some("deepseek-account/session-expired") => {
+                            Some("deepseek-account/session-expired")
+                        }
+                        Some("deepseek-account/model-sign-in-required") => {
+                            Some("deepseek-account/model-sign-in-required")
+                        }
+                        _ => None,
+                    };
+                    if let Some(method) = method {
+                        let _ = events.send(HostEvent {
+                            method,
+                            result: Ok(value.get("args").cloned().unwrap_or(Value::Null)),
+                        });
+                    }
+                }
+            }
+            Some("error") => {
+                let message = frame
+                    .get("error")
+                    .and_then(|error| error.get("message"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("$events failed");
+                return Err(message.to_owned());
+            }
+            Some("end") => return Err("$events ended".to_owned()),
+            _ => {}
+        }
+    }
+    Err("$events carrier disconnected".to_owned())
+}
+
+async fn live_events_loop(
+    backend: Arc<BackendController<ProcessBackend>>,
+    events: mpsc::Sender<HostEvent>,
+) {
+    loop {
+        if let Err(error) = live_events_once(&backend, &events).await {
+            eprintln!("dsh-gpui: live event stream reconnecting: {error}");
+        }
+        tokio::time::sleep(Duration::from_millis(750)).await;
+    }
+}
+
+/// Follow the owner-only Host account state stream. A lost carrier reconnects;
+/// repeated failures before any frame surface as one stream failure until a
+/// later generation publishes a frame.
+async fn account_watch_loop(
+    backend: Arc<BackendController<ProcessBackend>>,
+    events: mpsc::Sender<HostEvent>,
+) {
+    let mut generation = 0u64;
+    let mut failed_opens = 0u32;
+    let mut reported = false;
+    loop {
+        generation = generation.wrapping_add(1);
+        match account_watch_once(&backend, generation, &events).await {
+            Ok(_) => {
+                failed_opens = 0;
+                reported = false;
+            }
+            Err((error, frames)) => {
+                if frames > 0 {
+                    failed_opens = 0;
+                    reported = false;
+                } else {
+                    failed_opens = failed_opens.saturating_add(1);
+                }
+                if failed_opens >= 2 && !reported {
+                    reported = true;
+                    let _ = events.send(HostEvent {
+                        method: "account/watch",
+                        result: Err(error),
+                    });
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(750)).await;
+    }
+}
+
 struct FileOperationState {
     kind: FileOperationKind,
     target: String,
     draft: String,
+}
+
+fn ui_phase(phase: SignInPhase) -> UiPhase {
+    match phase {
+        SignInPhase::Initializing => UiPhase::Initializing,
+        SignInPhase::WaitingBrowser => UiPhase::WaitingBrowser,
+        SignInPhase::Exchanging => UiPhase::Exchanging,
+        SignInPhase::Committing => UiPhase::Committing,
+        SignInPhase::Succeeded => UiPhase::Succeeded,
+        SignInPhase::Cancelled => UiPhase::Cancelled,
+        SignInPhase::Expired => UiPhase::Expired,
+        SignInPhase::Failed => UiPhase::Failed,
+    }
+}
+
+fn account_root(url: &str) -> SharedString {
+    dsh_ui_prelude::gpui::http_client::Url::parse(url)
+        .ok()
+        .map(|url| url.origin().ascii_serialization())
+        .filter(|origin| !origin.is_empty())
+        .unwrap_or_else(|| url.to_owned())
+        .into()
+}
+
+fn project_account_snapshot(runtime: &AccountRuntime) -> UiAccountSnapshot {
+    let snapshot = runtime.snapshot();
+    let identity = snapshot.view.as_ref().map(|view| UiIdentity {
+        signed_in: view.status
+            == dsh_client_ui_settings_account::units::u152c::AccountStatus::CredentialStored,
+        attempt: view.attempt.as_ref().map(|attempt| {
+            dsh_client_ui_settings_account::units::u152b::Attempt {
+                id: attempt.id.0.clone().into(),
+                authorize_url: attempt.authorize_url.clone().map(Into::into),
+                phase: ui_phase(attempt.phase),
+                no_response: attempt.error_code == Some(SignInErrorCode::NoResponse),
+            }
+        }),
+        usage_url: view.links.usage_url.clone().into(),
+        top_up_url: view.links.top_up_url.clone().into(),
+        account_url: account_root(&view.links.usage_url),
+    });
+    let profile = snapshot.profile.as_ref().map(|result| match result {
+        ProfileResult::Ready { value } => UiQuery::Ready(UiProfile {
+            name: value.name.clone().map(Into::into),
+            contact: value.contact.clone().map(Into::into),
+        }),
+        ProfileResult::Failed => UiQuery::Failed,
+    });
+    let balance = snapshot.balance.as_ref().map(|result| match result {
+        BalanceResult::Ready {
+            value,
+            bonus_wallets,
+        } => UiQuery::Ready(dsh_client_ui_settings_account::units::u152b::Balance {
+            purchased: value
+                .iter()
+                .map(|wallet| UiWallet {
+                    balance: wallet.balance.clone(),
+                    cny: wallet.currency == Currency::Cny,
+                })
+                .collect(),
+            granted: bonus_wallets
+                .iter()
+                .map(|wallet| UiWallet {
+                    balance: wallet.balance.clone(),
+                    cny: wallet.currency == Currency::Cny,
+                })
+                .collect(),
+        }),
+        BalanceResult::Failed => UiQuery::Failed,
+    });
+    UiAccountSnapshot {
+        identity,
+        profile,
+        balance,
+        avatar: runtime.avatar().map(|(attempt, image)| UiAvatar {
+            generation: attempt.generation(),
+            image: image.clone(),
+        }),
+        stream_failed: snapshot.failed,
+        login_failed: snapshot.login_failed.unwrap_or(false),
+        login_visible: snapshot.login_visible,
+        model_onboarding: snapshot.onboarding,
+    }
 }
 
 struct HarnessShell {
@@ -400,6 +1011,13 @@ struct HarnessShell {
     settings_nav_scroll: ScrollHandle,
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
+    account_runtime: Entity<AccountRuntime>,
+    account_ui: Entity<AccountUi>,
+    account_grant: Grant,
+    notice_store: NoticeStore,
+    notice_lifecycle: NotificationLifecycle,
+    notice_stack: Entity<NoticeStack>,
+    _notice_store_subscription: NoticeSubscription,
     host_bridge: HostBridge,
     host_events: mpsc::Sender<HostEvent>,
     settings_values: BTreeMap<String, Value>,
@@ -549,6 +1167,85 @@ impl HarnessShell {
                 settings_entity.update(cx, |this, cx| this.handle_settings_gesture(gesture, cx));
         });
         let locale = cx.global::<Catalog>().locale();
+        let (host_events, host_rx) = mpsc::channel();
+        let executor = cx.foreground_executor();
+        let account_transport = Rc::new(HostAccountTransport {
+            bridge: host_bridge.clone(),
+            executor: executor.clone(),
+        });
+        let account_shell = Rc::new(NativeAccountShell {
+            executor: executor.clone(),
+            runtime: host_bridge.runtime.clone(),
+        });
+        let mut account_owner = AccountRuntime::new(
+            account_transport,
+            account_shell,
+            None,
+            ClientMode::Desktop,
+            Some(env!("CARGO_PKG_VERSION").to_owned()),
+        );
+        let account_grant = account_owner.grant_access();
+        let account_runtime = cx.new(|_| account_owner);
+        let account_ui = cx.new(|_| AccountUi::new(locale, false));
+        let notice_store = NoticeStore::new();
+        let notice_remote = Arc::new(HostNotificationRemote {
+            bridge: host_bridge.clone(),
+            version: Some(env!("CARGO_PKG_VERSION").to_owned()),
+            locale: locale.code().to_owned(),
+        });
+        let notice_adapter = Arc::new(StoreNotificationAdapter::new(
+            notice_remote,
+            notice_store.clone(),
+            Arc::new(stderr_diagnostic),
+            Arc::new(system_time_ms),
+        ));
+        let notice_lifecycle = NotificationLifecycle::new(
+            notice_adapter,
+            locale.code(),
+            Arc::new(|| ABSENT_POLL_INTERVAL_MS),
+            host_bridge.runtime.clone(),
+        );
+        initial_account_snapshot(&notice_lifecycle, false);
+        let open_account_events = host_events.clone();
+        let notice_stack = cx.new(|_| {
+            let mut stack = NoticeStack::new(
+                Controller::<CardCopy>::new(locale.code().to_owned()),
+                locale,
+            );
+            stack.on_open_account(move || {
+                let _ = open_account_events.send(HostEvent {
+                    method: "account/open-settings",
+                    result: Ok(Value::Null),
+                });
+            });
+            stack
+        });
+        let store_events = host_events.clone();
+        let notice_store_subscription = notice_store.subscribe(Arc::new(move || {
+            let _ = store_events.send(HostEvent {
+                method: "account/notifications",
+                result: Ok(Value::Null),
+            });
+        }));
+        let notice_renderer = notice_stack.clone();
+        account_ui.update(cx, |ui, cx| {
+            ui.set_notifications(
+                Box::new(move |_| notice_renderer.clone().into_any_element()),
+                cx,
+            );
+        });
+        let notice_events = cx.subscribe(&notice_stack, |this, _, event, cx| {
+            this.handle_notice_interaction(event, cx);
+        });
+        let account_changes = cx.subscribe(&account_runtime, |this, _, event, cx| {
+            this.handle_account_changed(event.reset, cx);
+        });
+        let account_commands = cx.subscribe(&account_ui, |this, _, command, cx| {
+            this.handle_account_command(command.clone(), cx);
+        });
+        let account_state = cx.observe(&account_runtime, |this, _, cx| {
+            this.sync_account_ui(cx);
+        });
 
         let (workspace, workspace_error) = match WorkspaceBackend::current() {
             Ok(workspace) => (Some(workspace), None),
@@ -627,7 +1324,6 @@ impl HarnessShell {
         let mut sidebar_state = SidebarState::default();
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
-        let (host_events, host_rx) = mpsc::channel();
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -639,6 +1335,13 @@ impl HarnessShell {
             settings_nav_scroll: ScrollHandle::new(),
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
+            account_runtime,
+            account_ui,
+            account_grant,
+            notice_store,
+            notice_lifecycle,
+            notice_stack,
+            _notice_store_subscription: notice_store_subscription,
             host_bridge,
             host_events,
             settings_values: BTreeMap::new(),
@@ -713,12 +1416,26 @@ impl HarnessShell {
                 terminal_shutdown,
                 files_events,
                 document_events,
+                account_commands,
+                account_state,
+                account_changes,
+                notice_events,
             ],
         };
         this.refresh_workspace(cx);
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
+        if let Some(backend) = this.host_bridge.backend.clone() {
+            this.host_bridge.runtime.spawn(account_watch_loop(
+                backend.clone(),
+                this.host_events.clone(),
+            ));
+            this.host_bridge
+                .runtime
+                .spawn(live_events_loop(backend, this.host_events.clone()));
+        }
+        this.sync_account_ui(cx);
         this.request_settings_describe();
         this
     }
@@ -744,6 +1461,222 @@ impl HarnessShell {
         .detach();
     }
 
+    fn sync_notice_stack(&mut self, cx: &mut Context<Self>) {
+        let active = self
+            .account_runtime
+            .read(cx)
+            .snapshot()
+            .notifications_active();
+        let notices = self.notice_store.snapshot();
+        let locale = cx.global::<Catalog>().locale();
+        self.notice_stack.update(cx, |stack, cx| {
+            stack.presentation(locale, active, false, cx);
+            stack.sync_account_notices(active, notices.as_slice(), cx);
+        });
+    }
+
+    fn sync_account_ui(&mut self, cx: &mut Context<Self>) {
+        let snapshot = project_account_snapshot(self.account_runtime.read(cx));
+        self.account_ui.update(cx, |ui, cx| {
+            ui.set_snapshot(snapshot, cx);
+        });
+        self.sync_notice_stack(cx);
+    }
+
+    fn handle_account_changed(&mut self, reset: bool, cx: &mut Context<Self>) {
+        let snapshot = self.account_runtime.read(cx).snapshot();
+        let signed_in = snapshot.signed_in() && !snapshot.failed;
+        account_ui_changed(&self.notice_lifecycle, signed_in, reset);
+        self.sync_notice_stack(cx);
+    }
+
+    fn handle_notice_interaction(
+        &mut self,
+        event: &dsh_client_ui_account_notifications::units::u140a::Interaction,
+        _cx: &mut Context<Self>,
+    ) {
+        notice_interaction(&self.notice_lifecycle, event);
+    }
+
+    fn settle_account<T: 'static>(
+        &mut self,
+        request: u64,
+        task: gpui::Task<dsh_prelude::anyhow::Result<T>>,
+        cx: &mut Context<Self>,
+    ) {
+        let account_ui = self.account_ui.clone();
+        cx.spawn(async move |_, cx| {
+            let result = task.await;
+            let _ = account_ui.update(cx, |ui, cx| {
+                ui.settle(request, result.map(|_| None).map_err(|_| ()), cx);
+            });
+        })
+        .detach();
+    }
+
+    fn settle_running(
+        &mut self,
+        request: u64,
+        task: gpui::Task<dsh_prelude::anyhow::Result<bool>>,
+        cx: &mut Context<Self>,
+    ) {
+        let account_ui = self.account_ui.clone();
+        cx.spawn(async move |_, cx| {
+            let result = task.await.map(|running| {
+                Some(if running {
+                    SignOutImpact::Running
+                } else {
+                    SignOutImpact::Idle
+                })
+            });
+            let _ = account_ui.update(cx, |ui, cx| {
+                ui.settle(request, result.map_err(|_| ()), cx);
+            });
+        })
+        .detach();
+    }
+
+    fn open_settings_section(&mut self, section: Option<&str>, cx: &mut Context<Self>) {
+        self.settings_state.open();
+        if let Some(section) = section {
+            self.settings_state.select(section.to_owned());
+            self.request_section_data(section);
+        }
+        self.request_settings_describe();
+        cx.notify();
+    }
+
+    fn handle_account_command(&mut self, command: AccountCommand, cx: &mut Context<Self>) {
+        match command {
+            AccountCommand::RefreshAccount => {
+                self.account_runtime.update(cx, |runtime, cx| {
+                    runtime.refresh_account(cx).detach();
+                });
+                let lifecycle = self.notice_lifecycle.clone();
+                self.host_bridge.runtime.spawn(async move {
+                    account_ui_refreshed(&lifecycle).await;
+                });
+            }
+            AccountCommand::RefreshDetails => {
+                let read = self
+                    .account_runtime
+                    .update(cx, |runtime, cx| runtime.refresh(cx));
+                cx.spawn(async move |_, _| {
+                    if let Some(read) = read {
+                        read.await;
+                    }
+                })
+                .detach();
+            }
+            AccountCommand::AvatarFailed { generation } => {
+                self.account_runtime.update(cx, |runtime, cx| {
+                    runtime.rendered_avatar_failed(AvatarLoad::from_generation(generation), cx);
+                });
+            }
+            AccountCommand::OpenSettings { account } => {
+                self.open_settings_section(account.then_some("account"), cx);
+            }
+            AccountCommand::Contact => {
+                let (width, height) = cx
+                    .primary_display()
+                    .map(|display| {
+                        let size = display.bounds().size;
+                        (f64::from(size.width), f64::from(size.height))
+                    })
+                    .unwrap_or((0.0, 0.0));
+                let task = self.account_runtime.update(cx, |runtime, cx| {
+                    runtime.contact_us(ContactConfig::default(), width, height, 1.0, cx)
+                });
+                cx.spawn(async move |_, _| {
+                    if let Err(error) = task.await {
+                        eprintln!("dsh-gpui: contact form failed: {error}");
+                    }
+                })
+                .detach();
+            }
+            AccountCommand::SetLoginVisible(visible) => {
+                self.account_runtime.update(cx, |runtime, cx| {
+                    runtime.show_login(visible, cx);
+                });
+            }
+            AccountCommand::SetModelOnboarding(active) => {
+                self.account_runtime.update(cx, |runtime, cx| {
+                    runtime.set_onboarding(active, cx);
+                });
+            }
+            AccountCommand::CompleteModelOnboarding => {}
+            AccountCommand::UseApiKey { .. } => {
+                self.open_settings_section(Some("models"), cx);
+            }
+            AccountCommand::Start { request } => {
+                let task = self
+                    .account_runtime
+                    .update(cx, |runtime, cx| runtime.start_sign_in("", None, cx));
+                self.settle_account(request, task, cx);
+            }
+            AccountCommand::Cancel { request, attempt } => {
+                let task = self.account_runtime.update(cx, |runtime, _| {
+                    runtime.cancel_sign_in(SignInAttemptId(attempt.to_string()))
+                });
+                self.settle_account(request, task, cx);
+            }
+            AccountCommand::CheckRunning { request } => {
+                let task = self
+                    .account_runtime
+                    .update(cx, |runtime, _| runtime.has_running_account_tasks());
+                self.settle_running(request, task, cx);
+            }
+            AccountCommand::SignOut { request } => {
+                let task = self
+                    .account_runtime
+                    .update(cx, |runtime, cx| runtime.sign_out(cx));
+                self.settle_account(request, task, cx);
+            }
+            AccountCommand::OpenExternal(url) => {
+                cx.open_url(&url);
+            }
+            AccountCommand::CopyAuthorization { attempt, url, dark } => {
+                let copied = authorize_url_with_theme(
+                    &url,
+                    if dark {
+                        Appearance::Dark
+                    } else {
+                        Appearance::Light
+                    },
+                )
+                .map(|themed| {
+                    cx.write_to_clipboard(ClipboardItem::new_string(themed));
+                })
+                .is_ok();
+                self.account_ui.update(cx, |ui, cx| {
+                    ui.clipboard_result(&attempt, &url, copied, cx);
+                });
+            }
+            AccountCommand::OpenAuthorization { url, dark } => {
+                if let Ok(themed) = authorize_url_with_theme(
+                    &url,
+                    if dark {
+                        Appearance::Dark
+                    } else {
+                        Appearance::Light
+                    },
+                ) {
+                    cx.open_url(&themed);
+                }
+            }
+            AccountCommand::OpenPlatform { .. }
+            | AccountCommand::Onboarding(_)
+            | AccountCommand::OnboardingVisible(_)
+            | AccountCommand::OnboardingWindowActive(_)
+            | AccountCommand::PlatformBounds { .. }
+            | AccountCommand::ClosePlatform { .. }
+            | AccountCommand::HoldQuota
+            | AccountCommand::ReleaseQuota
+            | AccountCommand::DismissQuota
+            | AccountCommand::Track { .. } => {}
+        }
+    }
+
     fn request_settings_describe(&mut self) {
         if self.settings_loading {
             return;
@@ -755,6 +1688,55 @@ impl HarnessShell {
 
     fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
         match event.method {
+            "account/open-settings" => {
+                self.open_settings_section(Some("account"), cx);
+            }
+            "account/notifications" => {
+                self.sync_notice_stack(cx);
+            }
+            "deepseek-account/session-expired" => {
+                self.account_ui.update(cx, |ui, cx| {
+                    ui.notify_account(true, cx);
+                });
+            }
+            "deepseek-account/model-sign-in-required" => {
+                self.account_ui.update(cx, |ui, cx| {
+                    ui.notify_account(false, cx);
+                });
+            }
+            "account/watch" => match event.result {
+                Ok(frame) => {
+                    let generation = frame.get("generation").and_then(Value::as_u64).unwrap_or(0);
+                    match serde_json::from_value::<AccountUpdate>(
+                        frame.get("value").cloned().unwrap_or(Value::Null),
+                    ) {
+                        Ok(update) => {
+                            let grant = self.account_grant;
+                            self.account_runtime.update(cx, |runtime, cx| {
+                                if let Err(error) =
+                                    runtime.receive_frame(grant, generation, update, || {}, cx)
+                                {
+                                    eprintln!("dsh-gpui: account frame rejected: {error}");
+                                }
+                            });
+                        }
+                        Err(error) => {
+                            let grant = self.account_grant;
+                            self.account_runtime.update(cx, |runtime, cx| {
+                                runtime.stream_failed(grant, cx);
+                            });
+                            eprintln!("dsh-gpui: account frame invalid: {error}");
+                        }
+                    }
+                }
+                Err(error) => {
+                    let grant = self.account_grant;
+                    self.account_runtime.update(cx, |runtime, cx| {
+                        runtime.stream_failed(grant, cx);
+                    });
+                    eprintln!("dsh-gpui: account stream failed: {error}");
+                }
+            },
             "settings/describe" => {
                 self.settings_loading = false;
                 match event.result {
@@ -907,6 +1889,7 @@ impl HarnessShell {
                 self.sidebar_state.more_open = false;
             }
             SidebarAction::CopyBuildVersion(_) => {}
+            _ => {}
         }
         cx.notify();
     }
@@ -954,6 +1937,7 @@ impl HarnessShell {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
                 self.request_settings_describe();
             }
+            _ => {}
         }
         cx.notify();
     }
@@ -2430,6 +3414,83 @@ impl HarnessShell {
         list
     }
 
+    fn sync_account_shell_facts(&self, wide: bool, cx: &mut Context<Self>) {
+        let locale = cx.global::<Catalog>().locale();
+        let shortcut: SharedString = if Platform::current() == Platform::MacOs {
+            "⌘,".into()
+        } else {
+            "Ctrl+,".into()
+        };
+        let settings_open = self.settings_state.open;
+        self.account_ui.update(cx, |ui, cx| {
+            ui.set_shell(locale, wide, Some(shortcut), false, cx);
+            ui.set_settings_open(settings_open, cx);
+        });
+    }
+
+    fn account_notice_row(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        self.account_ui.read(cx).render_notices()
+    }
+
+    fn account_launcher_row(&self, wide: bool, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        self.sync_account_shell_facts(wide, cx);
+        let menu = self
+            .account_ui
+            .update(cx, |ui, cx| ui.render_menu(window, cx));
+        let mut row = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(8.0))
+            .when(wide, |d| d.w_full().my(px(4.0)))
+            .when(!wide, |d| d.w(px(36.0)).mt(px(8.0)).mb(px(10.0)))
+            .child(menu);
+        if wide && let Some(connection) = self.connection_indicator {
+            let locale = cx.global::<Catalog>().locale();
+            let p = cx.theme().palette;
+            let (label, color) = match connection {
+                ConnectionIndicatorState::Connecting => (
+                    settings_shell::copy(locale, "connection.connecting"),
+                    p.alias_label_secondary,
+                ),
+                ConnectionIndicatorState::Disconnected => (
+                    settings_shell::copy(locale, "connection.error"),
+                    p.alias_state_error_primary,
+                ),
+                ConnectionIndicatorState::Recovered => (
+                    settings_shell::copy(locale, "connection.connected"),
+                    p.alias_brand_primary,
+                ),
+            };
+            let pill = div()
+                .flex()
+                .items_center()
+                .gap(px(4.0))
+                .px(px(8.0))
+                .py(px(3.0))
+                .rounded(px(radius::PILL))
+                .bg(p.alias_interactive_bg_hover)
+                .text_size(px(12.0))
+                .text_color(color)
+                .child(label);
+            if connection == ConnectionIndicatorState::Disconnected {
+                let dispatch = self.settings_dispatch.clone();
+                row = row.child(
+                    div()
+                        .id("settings-reconnect")
+                        .cursor_pointer()
+                        .on_click(move |_, window, cx| {
+                            dispatch(settings_shell::Gesture::Reconnect, window, cx)
+                        })
+                        .child(pill),
+                );
+            } else {
+                row = row.child(pill);
+            }
+        }
+        row
+    }
+
     fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
         settings_shell::render_trigger(
             wide,
@@ -2442,7 +3503,13 @@ impl HarnessShell {
         )
     }
 
-    fn sidebar(&self, width: f32, drawer: bool, cx: &mut Context<Self>) -> impl IntoElement {
+    fn sidebar(
+        &self,
+        width: f32,
+        drawer: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let theme = cx.theme();
         let p = theme.palette;
         let platform = theme.platform;
@@ -2549,7 +3616,8 @@ impl HarnessShell {
                                 .child(self.workspace_browser.clone()),
                         ),
                 )
-                .child(self.settings_trigger(true, cx))
+                .child(self.account_notice_row(cx))
+                .child(self.account_launcher_row(true, window, cx))
         } else {
             div()
                 .flex()
@@ -2570,7 +3638,8 @@ impl HarnessShell {
                 .child(self.new_session_button(false, cx))
                 .child(self.panel_navigation(false, cx))
                 .child(div().flex_1())
-                .child(self.settings_trigger(false, cx))
+                .child(self.account_notice_row(cx))
+                .child(self.account_launcher_row(false, window, cx))
         };
         root.child(content)
     }
@@ -2995,12 +4064,15 @@ impl HarnessShell {
         let locale = cx.global::<Catalog>().locale();
         let language = locale.code();
         let models = ModelsCopy::current(cx);
-        vec![
-            SettingsSectionRow {
+        let mut rows = Vec::new();
+        if self.account_runtime.read(cx).section_visible() {
+            rows.push(SettingsSectionRow {
                 id: "account".into(),
                 order: -10,
                 label: account_copy(locale, "nav").unwrap_or("Account").into(),
-            },
+            });
+        }
+        rows.extend([
             SettingsSectionRow {
                 id: "general".into(),
                 order: 0,
@@ -3021,7 +4093,8 @@ impl HarnessShell {
                 order: 30,
                 label: plugin_copy(language, "settingsEntry", &[]),
             },
-        ]
+        ]);
+        rows
     }
 
     fn settings_row(
@@ -3441,10 +4514,14 @@ impl HarnessShell {
     fn settings_section_body(
         &mut self,
         active: Option<&str>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
         match active.unwrap_or("general") {
             "general" => self.general_settings_body(cx).into_any_element(),
+            "account" => self
+                .account_ui
+                .update(cx, |ui, cx| ui.render_section(window, cx)),
             other => self.simple_settings_body(other, cx).into_any_element(),
         }
     }
@@ -4121,7 +5198,7 @@ impl Render for HarnessShell {
             }))
             .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()));
         if columns.sidebar > 0.0 {
-            root = root.child(self.sidebar(columns.sidebar, false, cx));
+            root = root.child(self.sidebar(columns.sidebar, false, window, cx));
         }
         root = root.child(self.conversation(columns.center, window, cx));
         if right_sidebar_width > 0.0 {
@@ -4135,13 +5212,17 @@ impl Render for HarnessShell {
             root = root.child(self.workspace_panel(files_width, window, cx));
         }
         root = root.child(self.open_toast.clone());
+        let account_overlay = self
+            .account_ui
+            .update(cx, |ui, cx| ui.render_shell_overlay(window, cx));
+        root = root.child(account_overlay);
         if self.settings_state.open {
             let rows = self.settings_rows(cx);
             let active = self
                 .settings_state
                 .resolved_active(&rows)
                 .map(str::to_owned);
-            let body = self.settings_section_body(active.as_deref(), cx);
+            let body = self.settings_section_body(active.as_deref(), window, cx);
             root = root.child(settings_shell::render_settings_modal(
                 &rows,
                 active.as_deref(),
@@ -4175,7 +5256,7 @@ impl Render for HarnessShell {
                         .left_0()
                         .h_full()
                         .shadow(cx.theme().elevation_prominent(p.alias_border_l2))
-                        .child(self.sidebar(width, true, cx)),
+                        .child(self.sidebar(width, true, window, cx)),
                 );
         }
         root

@@ -143,6 +143,13 @@ impl AccountUi {
         reduced_motion: bool,
         cx: &mut Context<Self>,
     ) {
+        if self.locale == locale
+            && self.wide == wide
+            && self.settings_shortcut == shortcut
+            && self.reduced_motion == reduced_motion
+        {
+            return;
+        }
         self.locale = locale;
         self.wide = wide;
         self.settings_shortcut = shortcut;
@@ -151,10 +158,12 @@ impl AccountUi {
     }
 
     pub fn set_settings_open(&mut self, open: bool, cx: &mut Context<Self>) {
-        if open && !self.settings_open {
-            cx.emit(Command::RefreshAccount);
+        if self.settings_open == open {
+            return;
         }
-        if !open {
+        if open {
+            cx.emit(Command::RefreshAccount);
+        } else {
             self.release_owner(Owner::Settings, cx);
         }
         self.settings_open = open;
