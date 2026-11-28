@@ -1,0 +1,203 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:15:02.335Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/preset/persona/src/index.ts",
+      "bytes": 2513,
+      "lines": 68,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-system-prompt",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-system-prompt",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PERSONA_PREFIX_SECTION",
+                "local": "PERSONA_PREFIX_SECTION"
+              },
+              {
+                "imported": "PERSONA_SUFFIX_SECTION",
+                "local": "PERSONA_SUFFIX_SECTION"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { PERSONA_PREFIX_SECTION, PERSONA_SUFFIX_SECTION }"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'persona'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'persona'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['systemPrompt']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['systemPrompt']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /**\n   * Persona prose rendered as the `deployment:persona-prefix` section. A template:\n   * complete `{{…}}` groups interpolate strictly against registered prompt\n   * variables. Empty text drops the section at render, matching the registry.\n   */\n  prefix: string\n  /**\n   * Persona suffix template rendered after first-party guidance. Omitted or empty\n   * text shadows the deployment suffix away; interpolation is strict.\n   */\n  suffix?: string\n  /** Make the prefix the complete system prompt, suppressing the suffix and every other section. */\n  complete?: boolean\n  /** Suppress dynamic runtime-context snapshots for this persona's agent scope. */\n  includeRuntimeContext?: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "prefix",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "suffix",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "complete",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "includeRuntimeContext",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  prefix: z.string().required(),\n  suffix: z.string().default(''),\n  complete: z.boolean().default(false),\n  includeRuntimeContext: z.boolean().default(true),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  prefix: z.string().required(),\n  suffix: z.string().default(''),\n  complete: z.boolean().default(false),\n  includeRuntimeContext: z.boolean().default(true),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  ctx.systemPrompt.section({\n    name: PERSONA_PREFIX_SECTION,\n    order: ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX'),\n    text: config.prefix,\n    complete: config.complete ?? false,\n  })\n  ctx.systemPrompt.section({\n    name: PERSONA_SUFFIX_SECTION,\n    order: ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_SUFFIX'),\n    text: config.suffix ?? '',\n  })\n  if (!(config.includeRuntimeContext ?? true)) ctx.systemPrompt.suppressRuntimeContext()\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.systemPrompt.section({\n    name: PERSONA_PREFIX_SECTION,\n    order: ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX'),\n    text: config.prefix,\n    complete: config.complete ?? false,\n  })\n  ctx.systemPrompt.section({\n    name: PERSONA_SUFFIX_SECTION,\n    order: ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_SUFFIX'),\n    text: config.suffix ?? '',\n  })\n  if (!(config.includeRuntimeContext ?? true)) ctx.systemPrompt.suppressRuntimeContext()\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
