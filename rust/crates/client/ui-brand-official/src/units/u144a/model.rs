@@ -207,7 +207,7 @@ impl CodeLayout {
         let mut seed = 0x9e37_79b9_u32;
         let mut random = move || {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            f32::from(seed) / 4_294_967_296.0
+            seed as f32 / 4_294_967_296.0
         };
         let mut words = Vec::new();
         let mut y = artwork.font_size;

@@ -145,7 +145,12 @@ impl Runtime {
             return None;
         }
         let started = self.started?;
-        let frame = playback_frame_at(started, now, self.fill, self.artwork);
+        let frame = playback_frame_at(
+            std::time::Duration::ZERO,
+            now.duration_since(started),
+            self.fill,
+            self.artwork,
+        );
         if frame.is_none() {
             self.started = None;
             self.last_paint = None;
