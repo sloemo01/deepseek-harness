@@ -44,10 +44,10 @@ pub fn route_chat_node(node: &CentralViewNode) -> Option<KeyedChatNode> {
     if node.target != "chat" {
         return None;
     }
-    if node.kind == WORKFLOW_RUN_KIND {
-        if let Some(data) = node.data.clone().downcast::<WorkflowRunChatData>().ok() {
-            return Some(KeyedChatNode::WorkflowRun(data));
-        }
+    if node.kind == WORKFLOW_RUN_KIND
+        && let Ok(data) = node.data.clone().downcast::<WorkflowRunChatData>()
+    {
+        return Some(KeyedChatNode::WorkflowRun(data));
     }
     Some(KeyedChatNode::Foreign)
 }
