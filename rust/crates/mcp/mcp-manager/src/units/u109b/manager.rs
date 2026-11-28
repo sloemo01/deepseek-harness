@@ -1,7 +1,9 @@
 use super::client::{CancellationToken, McpError, ToolClient, ToolDefinition};
 use super::tool::{McpTool, public_tool_name};
 use async_trait::async_trait;
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, Weak};
@@ -468,14 +470,14 @@ done"#;
 impl Tool for Loader {
     fn schema(&self) -> ToolSchema {
         let server = &self.server;
-        ToolSchema {
-            name: public_tool_name(server, LOADER),
-            description: format!(
+        canonical_tool_schema(
+            public_tool_name(server, LOADER),
+            format!(
                 "Add tools from MCP server {server} to your tool list. The system prompt lists them under \"On-demand tools from MCP server {server}\"."
             ),
-            input_schema: json!({"type":"object","properties":{"tools":{"type":"array","items":{"type":"string"},
+            json!({"type":"object","properties":{"tools":{"type":"array","items":{"type":"string"},
                 "description":"Tool names exactly as that list shows them."}},"required":["tools"],"additionalProperties":false}),
-        }
+        )
     }
 
     fn output_schema(&self) -> Value {

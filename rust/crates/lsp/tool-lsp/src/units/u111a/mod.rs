@@ -1,6 +1,8 @@
 mod render;
 
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use dsh_lsp_lsp::units::u111a::{Operation, Position, Query, QueryResult, Service};
 use dsh_prelude::async_trait;
 use serde::Deserialize;
@@ -124,10 +126,10 @@ fn zero_based(value: f64, name: &str) -> Result<u64, ToolError> {
 #[async_trait]
 impl Tool for LspTool {
     fn schema(&self) -> ToolSchema {
-        ToolSchema {
-            name: "lsp".into(),
-            description: "Query a language server for precise code navigation. operation is one of goToDefinition, findReferences, goToImplementation, hover. line and character are one-based UTF-16 cursor coordinates. findReferences includes the declaration.".into(),
-            input_schema: json!({
+        canonical_tool_schema(
+            "lsp",
+            "Query a language server for precise code navigation. operation is one of goToDefinition, findReferences, goToImplementation, hover. line and character are one-based UTF-16 cursor coordinates. findReferences includes the declaration.",
+            json!({
                 "type": "object", "additionalProperties": false,
                 "required": ["operation", "file_path", "line", "character"],
                 "properties": {
@@ -138,7 +140,7 @@ impl Tool for LspTool {
                     "character": {"type": "number", "description": "One-based UTF-16 column of the cursor."}
                 }
             }),
-        }
+        )
     }
 
     fn output_schema(&self) -> Value {

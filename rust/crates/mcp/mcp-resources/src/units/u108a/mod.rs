@@ -3,7 +3,9 @@
 //! Ported from `packages/mcp/mcp-resources/src/{index,tools,render}.ts`.
 
 use async_trait::async_trait;
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use dsh_prelude::serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -502,11 +504,7 @@ impl Tool for ResourceTool {
                 ),
             ),
         };
-        ToolSchema {
-            name: name.to_owned(),
-            description: description.to_owned(),
-            input_schema,
-        }
+        canonical_tool_schema(name, description, input_schema)
     }
 
     fn output_schema(&self) -> Value {
@@ -956,10 +954,10 @@ mod tests {
             },
             "required":["server"]
         });
-        assert_eq!(tools[0].schema().input_schema, list_schema);
-        assert_eq!(tools[1].schema().input_schema, list_schema);
+        assert_eq!(tools[0].schema().parameters, list_schema);
+        assert_eq!(tools[1].schema().parameters, list_schema);
         assert_eq!(
-            tools[2].schema().input_schema,
+            tools[2].schema().parameters,
             json!({
                 "type":"object",
                 "properties":{

@@ -1,5 +1,7 @@
 use async_trait::async_trait;
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use dsh_shell_shell::{ShellExecutor, ShellRequest};
 use dsh_subprocess_subprocess::{CancellationToken, OutputRead, StopReason};
 use serde::{Deserialize, Serialize};
@@ -219,10 +221,10 @@ fn signal_name(signal: i32) -> String {
 #[async_trait]
 impl Tool for BashTool {
     fn schema(&self) -> ToolSchema {
-        ToolSchema {
-            name: "bash".into(),
-            description: DESCRIPTION.into(),
-            input_schema: json!({
+        canonical_tool_schema(
+            "bash",
+            DESCRIPTION,
+            json!({
                 "type":"object", "required":["description","command"], "properties": {
                     "description": {"type":"string", "description": "Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: \"ls\" → \"List files in current directory\"; \"git status\" → \"Show working tree status\"; \"npm install\" → \"Install package dependencies\"."},
                     "command": {"type":"string", "description":"The bash command to execute."},
@@ -230,7 +232,7 @@ impl Tool for BashTool {
                     "workdir": {"type":"string", "description":"Working directory for this command. Defaults to the session workspace; a relative path is resolved against it."}
                 }
             }),
-        }
+        )
     }
 
     fn output_schema(&self) -> Value {

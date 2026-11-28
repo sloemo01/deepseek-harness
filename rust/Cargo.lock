@@ -4274,6 +4274,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-core",
+ "dsh-llm-llm",
  "dsh-prelude",
  "serde",
  "serde_json",

@@ -72,7 +72,7 @@ mod tests {
             "Run commands in a persistent PowerShell shell. State, including the current directory and exported environment variables, persists across calls for this agent."
         );
         assert!(
-            schema.input_schema["properties"]["command"]["description"]
+            schema.parameters["properties"]["command"]["description"]
                 .as_str()
                 .unwrap()
                 .contains("PowerShell")

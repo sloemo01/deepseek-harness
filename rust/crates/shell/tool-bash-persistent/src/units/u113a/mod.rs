@@ -2,7 +2,9 @@ mod output;
 #[cfg(test)]
 mod tests;
 
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use dsh_prelude::async_trait;
 use dsh_terminal_terminal::units::u114b::{
     OwnerId, ReadRequest, SendRequest, SessionId, SpawnRequest, Status, TerminalError,
@@ -343,13 +345,13 @@ impl Drop for Deadline {
 #[async_trait]
 impl Tool for PersistentBash {
     fn schema(&self) -> ToolSchema {
-        ToolSchema {
-            name: self.dialect.name().into(),
-            description: self.options.description.clone(),
-            input_schema: json!({"type":"object","properties":{"command":{"type":"string",
+        canonical_tool_schema(
+            self.dialect.name(),
+            self.options.description.clone(),
+            json!({"type":"object","properties":{"command":{"type":"string",
                 "description":format!("The {} command to run. Relative path is preferred in the command.", self.dialect.label())}},
                 "required":["command"],"additionalProperties":false}),
-        }
+        )
     }
     fn output_schema(&self) -> Value {
         json!({"type":"string"})

@@ -1,6 +1,8 @@
 use super::client::{McpError, ToolClient, ToolDefinition};
 use async_trait::async_trait;
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::sync::Arc;
@@ -82,11 +84,11 @@ impl McpTool {
 #[async_trait]
 impl Tool for McpTool {
     fn schema(&self) -> ToolSchema {
-        ToolSchema {
-            name: self.name.clone(),
-            description: self.definition.description.clone(),
-            input_schema: Value::Object(self.definition.input_schema.clone()),
-        }
+        canonical_tool_schema(
+            self.name.clone(),
+            self.definition.description.clone(),
+            Value::Object(self.definition.input_schema.clone()),
+        )
     }
 
     fn output_schema(&self) -> Value {
