@@ -1,9 +1,9 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod models_settings;
 mod plugin_manager;
 mod qr;
-mod models_settings;
 mod remote;
 mod resilience;
 mod settings_integrations;
@@ -38,24 +38,22 @@ use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
+use dsh_client_remote_connection::units::u134a::{PairingDecision, PairingRequestsValue};
+use dsh_client_remote_connection::units::u134c::{
+    self as remote_connection, ConnectionNoticeModel, RemoteConnectionComposition,
+    RemoteConnectionFailure, RemoteConnectionPhase, RemoteOutcome,
+};
 use dsh_client_shortcuts::units::u144a::{
     ShortcutCommandId, ShortcutContext, ShortcutDispatch, ShortcutRegion, ShortcutSource,
     gesture_from_native_input,
 };
+use dsh_client_store::units::u139b::ObservableSnapshot;
 use dsh_client_ui_account_notifications::units::u140a::{
     self as account_notifications, ABSENT_POLL_INTERVAL_MS, AccountNotificationBatch,
     AccountNotificationEvent, AccountNotificationId, NoticeStack, NoticeSubscription,
     NotificationClient, NotificationLifecycle, NotificationRemote, account_ui_changed,
     account_ui_refreshed, create_notification_client, locale_changed, notice_interaction,
     notification_plugin_disposed,
-};
-use dsh_client_remote_connection::units::u134a::{PairingDecision, PairingRequestsValue};
-use dsh_client_remote_connection::units::u134c::{
-    self as remote_connection, ConnectionNoticeModel, RemoteConnectionComposition,
-    RemoteConnectionFailure, RemoteConnectionPhase, RemoteOutcome,
-};
-use dsh_client_store::units::u139b::ObservableSnapshot;
-    ShortcutContext, ShortcutDispatch, ShortcutRegion, ShortcutSource, gesture_from_native_input,
 };
 use dsh_client_ui_action_cards::units::u142a::lookup as action_cards_copy;
 use dsh_client_ui_agent_preset::units::u154a::{
@@ -72,35 +70,28 @@ use dsh_client_ui_agent_preset::units::u154b::{
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
-use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
-use dsh_client_ui_chat::units::u115a::stats_pills::{
-    self as stats_pills, ComposerStatsOpen, SESSION_STATS_KEY, SessionStatsWireProjection,
-    StatsPillDispatch, TOKEN_USAGE_KEY, TokenUsageWireProjection, WindowStats, activity_pill_model,
-    apply_stats_pill_gesture, decode_session_stats, decode_token_usage,
-    derive_stats_from_browser_rows, render_stats_pills, usage_pill_model,
-};
-use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_within, render_row};
-use dsh_client_ui_chat::units::u116c::framework::{
-    SessionEventLike as ChatSessionEventLike, SurfaceOp as ChatSurfaceOp,
-};
-use dsh_client_ui_chat::units::u120a::{
-    builtin_composer_dock_entries, resolve_composer_dock_entries,
-};
-use dsh_client_ui_chat::units::u126a::turn_process_view::transcript_turn_status_rows;
-use dsh_client_ui_chat::units::u115a::{
-    ComposerStatsOpen, PerformanceUsageMode, StatPillModel, StatsPillDispatch, WindowStats,
-    activity_pill_model, apply_stats_pill_gesture, derive_stats_from_conversation_nodes,
-    render_stats_pills, session_stats_projection, token_usage_projection, usage_pill_model,
-};
-use dsh_client_ui_chat::units::u126a::{LIVE_RUN_CLOCK_INTERVAL_MS, render_running_status};
 use dsh_client_ui_chat::units::u115a::compaction::{
     CompactionCancellation, CompactionEventRecord, CompactionEventsFailure,
     CompactionInteractionState, CompactionPreviewBackend, CompactionSessionAddress,
     SubagentSessionAddress, open_compaction_summary,
 };
-use dsh_client_ui_chat::units::u115a::transcript::{
-    CompactionRowBinding, Row, browser_rows_within, render_row_with_compaction,
+use dsh_client_ui_chat::units::u115a::format::format_run_duration;
+use dsh_client_ui_chat::units::u115a::locale::t as chat_t;
+use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
+use dsh_client_ui_chat::units::u115a::stats_pills::{
+    self as stats_pills, ComposerStatsOpen, SESSION_STATS_KEY, SessionStatsWireProjection,
+    StatPillModel, StatsPillDispatch, TOKEN_USAGE_KEY, TokenUsageWireProjection, WindowStats,
+    activity_pill_model, apply_stats_pill_gesture, decode_session_stats, decode_token_usage,
+    derive_stats_from_browser_rows, derive_stats_from_conversation_nodes, render_stats_pills,
+    session_stats_projection, token_usage_projection, usage_pill_model,
 };
+use dsh_client_ui_chat::units::u115a::transcript::{
+    CompactionRowBinding, Row, browser_rows_within, render_row, render_row_with_compaction,
+};
+use dsh_client_ui_chat::units::u120a::{
+    builtin_composer_dock_entries, resolve_composer_dock_entries,
+};
+use dsh_client_ui_chat::units::u126a::{LIVE_RUN_CLOCK_INTERVAL_MS, render_running_status};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -127,6 +118,7 @@ use dsh_client_ui_open_in_app::units::u169a::{
         OpenTargetSpec, Report, toast::OpenInAppToast,
     },
 };
+use dsh_client_ui_permission_presets::units::u147b::copy as permission_copy;
 use dsh_client_ui_permission_presets::units::u147b::{
     self as permission_domain, Directory as PermissionDirectory, Mutation as PermissionMutation,
     Picker as PermissionPicker, Preset as PermissionPreset, Surface as PermissionSurface,
@@ -152,9 +144,21 @@ use dsh_client_ui_settings_general::units::u158a::{
     SettingsSectionRow, SettingsShellState, SettingsShortcutPresentation,
 };
 use dsh_client_ui_settings_general::units::u158b::commands::settings_open_shortcut;
+use dsh_client_ui_settings_general::units::u158b::views::render_host_release_prompt as render_host_release_change_prompt;
+use dsh_client_ui_settings_general::units::u158b::{
+    self as desktop_shell, ChannelNoticeOutcome, DesktopChannelFileBridge, DesktopChannelSource,
+    DesktopUpdateSource, client_build_version,
+};
+use dsh_client_ui_settings_general::units::u158b::{
+    HostReleaseTracker, WebBootRelease, host_release_from_index_html,
+};
 use dsh_client_ui_settings_general::units::u158b::{
     SettingsSectionContribution, SettingsSectionFactory, SettingsSectionLabel,
     SettingsSectionRegistration, SettingsSectionRegistry,
+};
+use dsh_client_ui_settings_general::units::u158b::{
+    composition as settings_composition,
+    views::{SettingsPanelFocus, render_settings_panel},
 };
 use dsh_client_ui_settings_models::units::u155b::{
     CredentialOnboardingHost, DeepSeekOnboardingDialog, ModelsCopy, ModelsReply,
@@ -163,21 +167,7 @@ use dsh_client_ui_settings_models::units::u155b::{
 use dsh_client_ui_settings_models::units::u155c::{
     self as models_join, ModelsSettingsStore, ModelsStatus,
 };
-use dsh_client_ui_settings_general::units::u158b::{
-    self as desktop_shell, ChannelNoticeOutcome, DesktopChannelFileBridge, DesktopChannelSource,
-    DesktopUpdateSource, client_build_version,
-};
-use dsh_client_ui_settings_general::units::u158b::views::render_host_release_prompt as render_host_release_change_prompt;
-use dsh_client_ui_settings_general::units::u158b::{
-    HostReleaseTracker, WebBootRelease, host_release_from_index_html,
-};
-use dsh_client_ui_settings_general::units::u158b::{
-    composition as settings_composition,
-    views::{SettingsPanelFocus, render_settings_panel},
-};
-use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
-use dsh_client_ui_shortcuts::units::u142c::gpui_key_identity;
 use dsh_client_ui_shortcuts::units::u142c::{
     self as shortcut_ui, ReferenceView, Write as ShortcutWrite, gpui_key_identity,
 };
@@ -219,21 +209,15 @@ use dsh_client_ui_theme::units::u138b::{
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
 use dsh_client_ui_workspace::units::u163a::locales::workspace_copy;
 use dsh_client_ui_workspace::units::u163a::model as ui_workspace_model;
-use dsh_client_ui_workspace::units::u163a::stores::WorkspaceViewStore;
-use dsh_client_ui_workspace::units::u163a::tree::ArchivedFilter;
+use dsh_client_ui_workspace::units::u163a::stores::{SessionGroupBy, WorkspaceViewStore};
+use dsh_client_ui_workspace::units::u163a::tree::{ArchivedFilter, SessionOrderBy};
 use dsh_client_ui_workspace::units::u163b::contract::{
     RowToast, SessionArchiveConfirmRequest, SessionRenameTarget, ToastActionId,
 };
-use dsh_client_ui_workspace::units::u163a::{
-    WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot, workspace_copy,
 use dsh_client_ui_workspace::units::u163c::{
     ArchiveConfirmEvent, SessionArchiveConfirmView, SessionRenameEvent, SessionRenameView,
     WorkspaceToastEvent, WorkspaceToastView,
-use dsh_client_ui_workspace::units::u163a::stores::{
-    SessionGroupBy, SessionOrderBy, WorkspaceViewStore,
 };
-use dsh_client_ui_workspace::units::u163b::contract::SessionRenameTarget;
-use dsh_client_ui_workspace::units::u163c::rename::{SessionRenameEvent, SessionRenameView};
 use dsh_client_ui_workspace::units::u165c::ordering::{
     OrderingInputs, active_session_orders, ordered_flat_sessions, ordered_ungrouped_sessions,
     ordered_workspace_sessions, ungrouped_member_ids,
@@ -241,10 +225,7 @@ use dsh_client_ui_workspace::units::u165c::ordering::{
 use dsh_client_ui_workspace::units::u165c::{
     BrowserSnapshot, WorkspaceBrowser, WorkspaceBrowserEvent,
 };
-use dsh_client_web::units::u143c::{
-    BrowserActivationReport, SETTINGS_SECTIONS_SLOT, SettingsSectionContribution,
-    activate_static_settings_manifest,
-};
+use dsh_client_web::units::u143c::{BrowserActivationReport, activate_static_settings_manifest};
 use dsh_host::supervisor::{BackendController, ProcessBackend};
 use dsh_prelude::anyhow;
 use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
@@ -252,13 +233,8 @@ use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
     self, App, Application, ClipboardItem, Context, Div, Entity, ExternalPaths, FocusHandle,
     Focusable, FontWeight, KeyBinding, KeyDownEvent, KeyUpEvent, ListAlignment, ListState,
-    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, anchored,
+    MouseButton, ScrollHandle, SharedString, Subscription, Task, Timer, Window, actions, anchored,
     deferred, div, linear_color_stop, linear_gradient, point, prelude::*, px, relative,
-    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, div,
-    linear_color_stop, linear_gradient, prelude::*, px, relative,
-    Focusable, FontWeight, KeyBinding, KeyDownEvent, ListAlignment, ListState, MouseButton,
-    ScrollHandle, SharedString, Subscription, Task, Timer, Window, actions, div, linear_color_stop,
-    linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -281,7 +257,6 @@ use settings_integrations::{
     NativeModelsHost, NativeRemoteConnectionRemote, NativeSettingsSchema,
     NativeSettingsUpdateRemote, remote_connection_call_raw, remote_connection_method_missing,
 };
-use settings_integrations::{NativeAgentPresetsRemote, NativeSettingsUpdateRemote};
 use terminal::TerminalPresentation;
 use workspace_files::{
     BINARY_PREVIEW_BYTES, FileOperationKind, WorkspaceBackend, available_open_apps,
@@ -360,11 +335,123 @@ fn composer_projection_values(session: &api::Session) -> ComposerProjectionValue
             .get(CONTEXT_BREAKDOWN_KEY)
             .and_then(|value| decode_context_breakdown(&value)),
     }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct WorkspaceSessionHint {
     session_id: api::SessionId,
     workspace_id: String,
     path: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NativeTurnEndReason {
+    Aborted,
+    Interrupted,
+    Error,
+    MaxTokens,
+    Completed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct CompletedTurnEvidence {
+    seq: u64,
+    start_time_ms: Option<i64>,
+    end_time_ms: i64,
+    reason: Option<NativeTurnEndReason>,
+}
+
+fn native_turn_end_reason(data: &Value) -> Option<NativeTurnEndReason> {
+    match data
+        .get("reason")
+        .and_then(|reason| reason.get("kind"))
+        .and_then(Value::as_str)
+    {
+        Some("aborted") => Some(NativeTurnEndReason::Aborted),
+        Some("interrupted") => Some(NativeTurnEndReason::Interrupted),
+        Some("error") => Some(NativeTurnEndReason::Error),
+        Some("max-tokens" | "maxTokens") => Some(NativeTurnEndReason::MaxTokens),
+        Some("completed") => Some(NativeTurnEndReason::Completed),
+        _ => None,
+    }
+}
+
+fn completed_turn_evidence(entries: &[api::SessionEventLikeEntry]) -> Vec<CompletedTurnEvidence> {
+    use std::collections::BTreeMap;
+
+    #[derive(Default)]
+    struct OpenTurn {
+        start_time_ms: Option<i64>,
+        end: Option<CompletedTurnEvidence>,
+    }
+
+    let mut order = Vec::new();
+    let mut turns: BTreeMap<u64, OpenTurn> = BTreeMap::new();
+    for entry in entries {
+        let api::SessionEventLikeEntry::Event(event) = entry else {
+            continue;
+        };
+        let Some(turn) = event.data.get("turn").and_then(Value::as_u64) else {
+            continue;
+        };
+        let evidence = turns.entry(turn).or_insert_with(|| {
+            order.push(turn);
+            OpenTurn::default()
+        });
+        match event.event_type.as_str() {
+            "turn/start" if evidence.start_time_ms.is_none() => {
+                evidence.start_time_ms = Some(event.time);
+            }
+            "turn/end" if evidence.end.is_none() => {
+                evidence.end = Some(CompletedTurnEvidence {
+                    seq: event.seq.max(0) as u64,
+                    start_time_ms: evidence.start_time_ms,
+                    end_time_ms: event.time,
+                    reason: native_turn_end_reason(&event.data),
+                });
+            }
+            _ => {}
+        }
+    }
+    order
+        .into_iter()
+        .filter_map(|turn| turns.get(&turn).and_then(|evidence| evidence.end))
+        .collect()
+}
+
+fn completed_turn_rows(turns: &[CompletedTurnEvidence], locale: Locale) -> Vec<Row> {
+    turns
+        .iter()
+        .filter_map(|turn| {
+            let stopped = matches!(
+                turn.reason,
+                Some(NativeTurnEndReason::Aborted | NativeTurnEndReason::Interrupted)
+            );
+            let elapsed = turn
+                .start_time_ms
+                .map(|start| (turn.end_time_ms - start).max(1000));
+            let duration = match (elapsed, stopped, turn.reason) {
+                (Some(ms), false, reason) if reason != Some(NativeTurnEndReason::Error) => {
+                    format_run_duration(ms, locale)
+                }
+                _ => Vec::new(),
+            };
+            let label = if stopped {
+                chat_t(locale, "message.stopped")
+            } else if turn.reason == Some(NativeTurnEndReason::Error) {
+                chat_t(locale, "message.turnProcess.failed")
+            } else if duration.is_empty() {
+                chat_t(locale, "message.turnProcess.worked")
+            } else {
+                chat_t(locale, "message.turnProcess.took")
+            };
+            Some(Row::TurnStatus {
+                seq: turn.seq,
+                label,
+                duration,
+            })
+        })
+        .collect()
 }
 
 #[derive(Default)]
@@ -374,13 +461,10 @@ struct ChatRuntime {
     /// Superseded windows are dropped unread instead of retaining every raw event.
     pending_central_events: Option<Vec<CentralEvent>>,
     composer_projections: ComposerProjectionValues,
-    /// Window-scoped composer statistics fallback, refolded with the window so
-    /// it never outlives the entries it was derived from; 8 fixed counters.
-    window_stats: WindowStats,
-    /// Start time of the latest in-window `turn/start`; the running-turn clock
-    /// shows bare status text while no start is loaded, exactly like the oracle.
-    turn_start_ms: Option<i64>,
-    entries: Vec<api::SessionEventLikeEntry>,
+    /// Scalar completed-turn evidence refolded with the transcript window.
+    /// Payloads are dropped after assembly; each row keeps only ordering,
+    /// timestamps, and terminal reason needed for exact elapsed copy.
+    turn_statuses: Vec<CompletedTurnEvidence>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
     session_client: Option<remote::HostUnaryClient>,
@@ -423,22 +507,6 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
             transient: true,
         },
     }
-}
-
-fn runtime_chat_event(entry: &api::SessionEventLikeEntry) -> Option<ChatSessionEventLike> {
-    let api::SessionEventLikeEntry::Event(event) = entry else {
-        return None;
-    };
-    Some(ChatSessionEventLike {
-        event_type: event.event_type.clone(),
-        seq: event.seq.max(0) as u64,
-        time: event.time.max(0) as u64,
-        data: event.data.clone(),
-        surface_op: event
-            .surface_op
-            .as_ref()
-            .and_then(|op| serde_json::from_value::<ChatSurfaceOp>(op.clone()).ok()),
-    })
 }
 
 fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
@@ -491,31 +559,6 @@ impl ChatRuntime {
 
     fn snapshot(&self) -> BrowserTranscriptSnapshot {
         self.assembler.snapshot()
-    fn rebuild(&mut self) {
-        self.assembler
-            .replace(self.entries.iter().map(runtime_event));
-        // The composer statistics fallback folds the same settled conversation
-        // nodes the oracle reads; the assembler is transient so the window is
-        // never retained twice, and the fold itself is window-bounded.
-        let conversation = ConversationAssembler::load(self.entries.iter().map(|entry| {
-            let event = runtime_event(entry);
-            Event {
-                kind: event.kind,
-                seq: event.seq.max(0.0) as u64,
-                time: event.time as i64,
-                data: event.data,
-            }
-        }));
-        self.window_stats = derive_stats_from_conversation_nodes(conversation.nodes());
-        self.turn_start_ms = self.entries.iter().rev().find_map(|entry| {
-            if let api::SessionEventLikeEntry::Event(event) = entry
-                && event.event_type == "turn/start"
-            {
-                Some(event.time)
-            } else {
-                None
-            }
-        });
     }
 
     /// Replace the contiguous window while retaining no duplicate raw event
@@ -527,6 +570,7 @@ impl ChatRuntime {
         composer_projections: ComposerProjectionValues,
     ) {
         self.running_turn_start_ms = running_turn_start_ms(&entries);
+        self.turn_statuses = completed_turn_evidence(&entries);
         let central_events = entries.iter().map(runtime_central_event).collect();
         self.assembler.replace(entries.iter().map(runtime_event));
         self.pending_central_events = Some(central_events);
@@ -576,43 +620,36 @@ fn install_session_runtime(
     };
     let reference = Arc::new(reference);
     let entity = runtime_entity.clone();
-    let generation = entity
-        .update(cx, |runtime, cx| {
-            let generation = runtime.session_generation.wrapping_add(1);
-            runtime.session_generation = generation;
-            if let Some(previous) = runtime.session_runtime.take() {
-                drop(previous);
-            }
-            runtime.session_runtime =
-                Some(SessionRuntimeOwner::new(generation, Arc::clone(&reference)));
-            runtime.active_session_id = Some(session_id.clone());
-            runtime.session = None;
-            runtime.sessions = Some(sessions.clone());
-            runtime.terminals = Some(terminals.clone());
-            runtime.error = None;
-            runtime.replace_window(Vec::new(), ComposerProjectionValues::default());
-            cx.notify();
-            generation
-        })
-        .unwrap_or(0);
-
-    let weak = entity.downgrade();
-    let ready_reference = Arc::clone(&reference);
-    let task = cx.spawn(async move |cx| match ready_reference.ready().await {
-    let _ = entity.update(cx, |runtime, cx| {
+    let generation = entity.update(cx, |runtime, cx| {
+        let generation = runtime.session_generation.wrapping_add(1);
+        runtime.session_generation = generation;
+        if let Some(previous) = runtime.session_runtime.take() {
+            drop(previous);
+        }
+        runtime.session_runtime =
+            Some(SessionRuntimeOwner::new(generation, Arc::clone(&reference)));
+        runtime.active_session_id = Some(session_id.clone());
+        runtime.session = None;
+        runtime.sessions = Some(sessions.clone());
+        runtime.terminals = Some(terminals.clone());
         let replace_hint = workspace_hint.is_some()
             || runtime
                 .active_workspace_hint
                 .as_ref()
                 .map(|hint| &hint.session_id)
                 != Some(&session_id);
-        runtime.active_session_id = Some(session_id.clone());
         if replace_hint {
             runtime.active_workspace_hint = workspace_hint;
         }
+        runtime.error = None;
+        runtime.replace_window(Vec::new(), ComposerProjectionValues::default());
         cx.notify();
+        generation
     });
-    cx.spawn(async move |cx| match reference.ready().await {
+
+    let weak = entity.downgrade();
+    let ready_reference = Arc::clone(&reference);
+    let task = cx.spawn(async move |cx| match ready_reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
             let initial_window = source.snapshot();
@@ -830,32 +867,55 @@ fn ui_workspace_views(
         .collect()
 }
 
-struct WorkspaceBrowserProjection {
-    groups: Vec<workspace_tree::GroupNode>,
-    flat: Vec<SessionNode>,
-    empty: bool,
-}
-
-fn project_workspace_browser(
 fn project_browser_snapshot(
     session_list: &api::SessionListState,
     workspace_snapshot: Option<&workspace_api::WorkspaceSnapshot>,
     view_store: &WorkspaceViewStore,
-) -> WorkspaceBrowserProjection {
-    let list = ui_session_list(session_list);
-    let mut workspaces = workspace_snapshot
-        .map(ui_workspace_views)
-        .unwrap_or_default();
-    let archived = workspace_snapshot
-        .map(|snapshot| snapshot.archived_session_ids.clone())
-        .unwrap_or_default();
-    let pinned = workspace_snapshot
-        .map(|snapshot| snapshot.pinned_session_ids.clone())
-        .unwrap_or_default();
-    let row_state = workspace_tree::SessionRowState {
-        pinned_session_ids: pinned,
-        archived_session_ids: archived,
-        archived_filter: view_store.state().archived_filter,
+    search_result_limit: usize,
+    search_request: u64,
+) -> BrowserSnapshot {
+    let state = view_store.state();
+    let (workspaces, archived_session_ids, pinned_session_ids, workspace_ready) =
+        match workspace_snapshot {
+            Some(snapshot) => (
+                ui_workspace_views(snapshot),
+                snapshot.archived_session_ids.clone(),
+                snapshot.pinned_session_ids.clone(),
+                matches!(snapshot.phase, workspace_api::WorkspaceListPhase::Ready),
+            ),
+            None => (Vec::new(), Vec::new(), Vec::new(), false),
+        };
+    BrowserSnapshot {
+        wide: true,
+        panel_active: false,
+        list: ui_session_list(session_list, None),
+        statuses: ui_workspace_model::SessionStatuses::new(),
+        workspaces,
+        workspace_ready,
+        workspace_phase_ready: workspace_ready,
+        archived_session_ids,
+        pinned_session_ids,
+        group_by: state.group_by,
+        order_by: state.order_by,
+        archived_filter: state.archived_filter,
+        group_expansion: state.group_expansion.clone(),
+        session_order_by_account: state.session_order_by_account.clone(),
+        directory_flow_available: true,
+        search_result_limit,
+        search_request,
+        home: std::env::var("HOME")
+            .ok()
+            .filter(|home| !home.is_empty())
+            .or_else(|| {
+                std::env::var("USERPROFILE")
+                    .ok()
+                    .filter(|home| !home.is_empty())
+            }),
+        search_shortcut_keys: None,
+        add_shortcut_keys: None,
+    }
+}
+
 fn active_browser_session_orders(snapshot: &BrowserSnapshot) -> HashMap<String, Vec<String>> {
     let current_blank = snapshot
         .list
@@ -884,65 +944,6 @@ fn active_browser_session_orders(snapshot: &BrowserSnapshot) -> HashMap<String, 
             ordered
         })
         .collect();
-    let groups = workspace_tree::derive_groups(
-        &list,
-        &workspaces,
-        &row_state,
-        &statuses,
-        &workspace_tree::TreeView {
-            expanded_groups,
-            ungrouped_order: Some(ungrouped_order),
-        },
-    );
-    let flat = workspace_tree::derive_flat(&list, &flat_order, &row_state, &statuses);
-    let empty = groups.is_empty() && flat.is_empty();
-    WorkspaceBrowserProjection {
-        groups,
-        flat,
-        empty,
-    search_result_limit: usize,
-    search_request: u64,
-) -> BrowserSnapshot {
-    let state = view_store.state();
-    let (workspaces, archived_session_ids, pinned_session_ids, workspace_ready) =
-        match workspace_snapshot {
-            Some(snapshot) => (
-                ui_workspace_views(snapshot),
-                snapshot.archived_session_ids.clone(),
-                snapshot.pinned_session_ids.clone(),
-                matches!(snapshot.phase, workspace_api::WorkspaceListPhase::Ready),
-            ),
-            None => (Vec::new(), Vec::new(), Vec::new(), false),
-        };
-    BrowserSnapshot {
-        wide: true,
-        panel_active: false,
-        list: ui_session_list(session_list),
-        statuses: ui_workspace_model::SessionStatuses::new(),
-        workspaces,
-        workspace_ready,
-        workspace_phase_ready: workspace_ready,
-        archived_session_ids,
-        pinned_session_ids,
-        group_by: state.group_by,
-        order_by: state.order_by,
-        archived_filter: state.archived_filter,
-        group_expansion: state.group_expansion.clone(),
-        session_order_by_account: state.session_order_by_account.clone(),
-        directory_flow_available: true,
-        search_result_limit,
-        search_request,
-        home: std::env::var("HOME")
-            .ok()
-            .filter(|home| !home.is_empty())
-            .or_else(|| {
-                std::env::var("USERPROFILE")
-                    .ok()
-                    .filter(|home| !home.is_empty())
-            }),
-        search_shortcut_keys: None,
-        add_shortcut_keys: None,
-    }
     let ungrouped_members = ungrouped_member_ids(&snapshot.list, &snapshot.workspaces);
     let ungrouped = ordered_ungrouped_sessions(&ungrouped_members, &inputs);
     let flat = ordered_flat_sessions(&inputs);
@@ -983,7 +984,6 @@ async fn connect_workspace_session(
     workspaces: Arc<ClientWorkspaceModel>,
     workspace_id: String,
     agent_preset: Option<String>,
-) -> Result<api::SessionId, String> {
 ) -> Result<WorkspaceSessionHint, String> {
     let workspace_snapshot = workspaces.snapshot();
     let workspace = workspace_snapshot
@@ -1016,14 +1016,6 @@ async fn connect_workspace_session(
                 .archived_session_ids
                 .iter()
                 .any(|archived| archived == id.as_str())
-            && agent_preset.as_ref().is_none_or(|preset| {
-                summary
-                    .projection_values
-                    .as_ref()
-                    .and_then(|values| values.get("agentPreset"))
-                    .and_then(Value::as_str)
-                    .is_none_or(|listed| listed == preset)
-            })
     });
     let session_id = sessions
         .create(api::SessionCreateRequest {
@@ -1307,6 +1299,8 @@ impl NotificationRemote for NativeNotificationRemote {
         .as_bool()
         .ok_or_else(|| anyhow::anyhow!("invalid notification report response"))
     }
+}
+
 const COMPACTION_OPEN_EVENT: &str = "compaction/open";
 const COMPACTION_SETTLED_EVENT: &str = "compaction/settled";
 const MAX_COMPACTION_PREVIEW_BYTES: usize = 256 * 1024;
@@ -1446,8 +1440,33 @@ impl HostBridge {
         self.runtime.spawn(async move {
             let result = host_rpc_named(&backend, method, args).await;
             let _ = events.send(HostEvent { method, result });
-    /// Object-shaped generated-Remote call used by namespaces whose public
-    /// parameters are named, as Typert serializes them in the oracle client.
+        });
+    }
+
+    /// Positional generated-Remote call bridged from the Host Tokio runtime
+    /// into a local future. GPUI feature controllers may await it without a
+    /// Tokio reactor in their own executor context.
+    pub(crate) fn rpc_local(
+        &self,
+        method: &'static str,
+        args: Vec<Value>,
+    ) -> LocalBoxFuture<'static, Result<Value, HostRpcError>> {
+        let Some(backend) = self.backend.clone() else {
+            return async move { Err(HostRpcError::transport("desktop backend is unavailable")) }
+                .boxed_local();
+        };
+        let task = self
+            .runtime
+            .spawn(async move { host_rpc_typed(&backend, method, args).await });
+        async move {
+            task.await
+                .map_err(|error| HostRpcError::transport(format!("Host task failed: {error}")))?
+        }
+        .boxed_local()
+    }
+
+    /// Generated-Remote call whose arguments already have their exact wire
+    /// field names. Typert payloads are objects, not positional arrays.
     pub(crate) fn rpc_local_object(
         &self,
         method: &'static str,
@@ -1459,7 +1478,7 @@ impl HostBridge {
         };
         let task = self
             .runtime
-            .spawn(async move { host_rpc_typed_value(&backend, method, args).await });
+            .spawn(async move { host_rpc_named_typed(&backend, method, args).await });
         async move {
             task.await
                 .map_err(|error| HostRpcError::transport(format!("Host task failed: {error}")))?
@@ -1571,6 +1590,9 @@ impl HostBridge {
                 failures = failures.saturating_add(1).min(6);
                 tokio::time::sleep(Duration::from_millis(250 * u64::from(failures))).await;
             }
+        });
+    }
+
     /// Probe the served Host index for its published boot release and report
     /// it as a `shell/hostBootProbe` event: the decoded release JSON, null
     /// when the Host publishes none, or an Err when the probe never read the
@@ -1595,49 +1617,6 @@ impl HostBridge {
                 result,
             });
         });
-    }
-
-    /// Positional generated-Remote call bridged from the Host Tokio runtime
-    /// into a local future. GPUI feature controllers may await it without a
-    /// Tokio reactor in their own executor context.
-    pub(crate) fn rpc_local(
-        &self,
-        method: &'static str,
-        args: Vec<Value>,
-    ) -> LocalBoxFuture<'static, Result<Value, HostRpcError>> {
-        let Some(backend) = self.backend.clone() else {
-            return async move { Err(HostRpcError::transport("desktop backend is unavailable")) }
-                .boxed_local();
-        };
-        let task = self
-            .runtime
-            .spawn(async move { host_rpc_typed(&backend, method, args).await });
-        async move {
-            task.await
-                .map_err(|error| HostRpcError::transport(format!("Host task failed: {error}")))?
-        }
-        .boxed_local()
-    }
-
-    /// Generated-Remote call whose arguments already have their exact wire
-    /// field names. Typert payloads are objects, not positional arrays.
-    pub(crate) fn rpc_local_object(
-        &self,
-        method: &'static str,
-        args: Value,
-    ) -> LocalBoxFuture<'static, Result<Value, HostRpcError>> {
-        let Some(backend) = self.backend.clone() else {
-            return async move { Err(HostRpcError::transport("desktop backend is unavailable")) }
-                .boxed_local();
-        };
-        let task = self
-            .runtime
-            .spawn(async move { host_rpc_typed_object(&backend, method, args).await });
-        async move {
-            task.await
-                .map_err(|error| HostRpcError::transport(format!("Host task failed: {error}")))?
-        }
-        .boxed_local()
     }
 }
 
@@ -1965,92 +1944,17 @@ async fn host_rpc(
 /// Account methods follow the public gateway contract rather than the legacy
 /// positional compatibility shape still used by older shell settings calls.
 async fn host_rpc_named(
-async fn host_ready_metadata(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Value,
 ) -> Result<Value, String> {
-    let (base_url, cookie) = remote::host_ready_endpoint(backend).await?;
-    let url = format!("{}/api/{method}", base_url.trim_end_matches('/'));
-    let body = json!({
-        "type": "client-request",
-        "rpcId": uuid::Uuid::new_v4().to_string(),
-        "method": method,
-        "payload": { "args": args },
-    });
-    let response = reqwest::Client::new()
-        .post(url)
-        .header(reqwest::header::COOKIE, cookie)
-        .header(reqwest::header::CONTENT_TYPE, "application/json")
-        .json(&body)
-        .send()
+    host_rpc_named_typed(backend, method, args)
         .await
-        .map_err(|error| format!("transport failure for {method}: {error}"))?;
-    if !response.status().is_success() {
-        return Err(format!(
-            "transport failure for {method}: HTTP {}",
-            response.status()
-        ));
-    }
-    let envelope: Value = response
-        .json()
-        .await
-        .map_err(|error| format!("invalid response for {method}: {error}"))?;
-    let result = envelope
-        .get("result")
-        .ok_or_else(|| format!("invalid response for {method}: missing result"))?;
-    if result.get("ok").and_then(Value::as_bool) == Some(true) {
-        Ok(result.get("value").cloned().unwrap_or(Value::Null))
-    } else {
-        let error = result.get("error").cloned().unwrap_or_else(|| json!({}));
-        Err(error
-            .get("message")
-            .and_then(Value::as_str)
-            .unwrap_or("remote call failed")
-            .to_owned())
-    }
+        .map_err(|error| error.message)
 }
 
-pub(crate) async fn host_rpc_typed(
+async fn host_ready_metadata(
     backend: &Arc<BackendController<ProcessBackend>>,
-    method: &str,
-    args: Vec<Value>,
-) -> Result<Value, HostRpcError> {
-    host_rpc_payload(backend, method, json!(args)).await
-}
-
-pub(crate) async fn host_rpc_typed_object(
-    backend: &Arc<BackendController<ProcessBackend>>,
-    method: &str,
-    args: Value,
-) -> Result<Value, HostRpcError> {
-    host_rpc_payload(backend, method, args).await
-}
-
-async fn host_rpc_payload(
-    host_rpc_typed_value(backend, method, Value::Array(args)).await
-}
-
-pub(crate) async fn host_rpc_typed_value(
-    args: Vec<Value>,
-) -> Result<Value, HostRpcError> {
-    host_rpc_args_typed(backend, method, json!(args)).await
-}
-
-/// Generated Typert unary call with its exact named-argument object.
-pub(crate) async fn host_rpc_named_typed(
-    backend: &Arc<BackendController<ProcessBackend>>,
-    method: &str,
-    args: Value,
-) -> Result<Value, HostRpcError> {
-    host_rpc_args_typed(backend, method, args).await
-}
-
-async fn host_rpc_args_typed(
-    backend: &Arc<BackendController<ProcessBackend>>,
-    method: &str,
-    args: Value,
-) -> Result<Value, HostRpcError> {
 ) -> Result<(String, String), HostRpcError> {
     let (_, process_backend) = backend
         .host()
@@ -2073,6 +1977,23 @@ pub(crate) async fn host_rpc_typed(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Vec<Value>,
+) -> Result<Value, HostRpcError> {
+    host_rpc_args_typed(backend, method, json!(args)).await
+}
+
+/// Generated Typert unary call with its exact named-argument object.
+pub(crate) async fn host_rpc_named_typed(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Value,
+) -> Result<Value, HostRpcError> {
+    host_rpc_args_typed(backend, method, args).await
+}
+
+async fn host_rpc_args_typed(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Value,
 ) -> Result<Value, HostRpcError> {
     let (base_url, authentication_cookie) = host_ready_metadata(backend).await?;
     let url = format!(
@@ -2441,11 +2362,8 @@ struct HarnessShell {
     permission_invalidation_pending: Arc<AtomicBool>,
     settings_invalidation_pending: Arc<AtomicBool>,
     models_store: Arc<ModelsSettingsStore>,
-    settings_sections: SettingsSectionRegistry,
     settings_account_section: Option<SettingsSectionRegistration>,
-    _settings_section_registrations: Vec<SettingsSectionRegistration>,
     _browser_settings_report: BrowserActivationReport,
-    account_ui: Entity<AccountUi>,
     account_watch: Option<remote::NativeAccountWatch>,
     notification_client: NotificationClient,
     notice_stack: Entity<NoticeStack>,
@@ -2479,16 +2397,7 @@ struct HarnessShell {
     models_section: Entity<NativeModelsSection>,
     browser_settings_report: BrowserActivationReport,
     account_ui: Entity<AccountUi>,
-    account_state: Option<Value>,
-    account_profile: Option<Value>,
-    account_balance: Option<Value>,
-    account_requests: HashMap<&'static str, u64>,
     agent_presets: Option<Value>,
-    agent_preset_section_controller: AgentPresetSectionController,
-    agent_preset_section: Entity<AgentPresetSectionView>,
-    agent_preset_form: AgentPresetSnapshotStore<PresetFormSnapshot>,
-    _agent_preset_section_observation:
-        dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
     plugin_manager_surface: Entity<plugin_manager::PluginManagerSurface>,
     plugin_bundles: Option<Value>,
     remote_connection_probe_started: bool,
@@ -2509,10 +2418,8 @@ struct HarnessShell {
     composer_stats_open: ComposerStatsOpen,
     composer_stats_mode: PerformanceUsageMode,
     composer_stats_dispatch: StatsPillDispatch,
-    composer_stats_dispatch: StatsPillDispatch,
     context_meter: ContextMeterState,
     context_meter_dispatch: ContextMeterDispatch,
-    composer_stats_dispatch: StatsPillDispatch,
     running_clock_active: Cell<bool>,
     workspace_browser: Entity<WorkspaceBrowser>,
     session_rename: Entity<SessionRenameView>,
@@ -2729,6 +2636,8 @@ fn register_product_settings_sections(
             harness_section_factory(render_agent_presets_settings_section),
         )),
     ]
+}
+
 fn remote_qr_element(value: &str, dark: gpui::Hsla, light: gpui::Hsla) -> gpui::AnyElement {
     let modules = qr::encode_qr_modules(value).unwrap_or_default();
     gpui::canvas(
@@ -2773,116 +2682,13 @@ fn remote_qr_element(value: &str, dark: gpui::Hsla, light: gpui::Hsla) -> gpui::
     .size(px(240.0))
     .flex_none()
     .into_any_element()
+}
+
 impl Drop for HarnessShell {
     fn drop(&mut self) {
         self.settings_desktop_channel.dispose();
         self.desktop_update_source.dispose();
     }
-fn register_settings_sections(
-    registry: &settings_composition::SettingsSectionRegistry,
-) -> Vec<settings_composition::SettingsSectionRegistration> {
-    use settings_composition::{
-        SettingsSectionContribution, SettingsSectionFactory, SettingsSectionIcon,
-        SettingsSectionLabel,
-    };
-
-    fn section_context<'a>(
-        host: &'a mut dyn std::any::Any,
-        cx: &'a mut dyn std::any::Any,
-    ) -> (&'a mut HarnessShell, &'a mut Context<'static, HarnessShell>) {
-        let shell = host
-            .downcast_mut::<HarnessShell>()
-            .expect("settings section host type");
-        let cx = cx
-            .downcast_mut::<Context<'static, HarnessShell>>()
-            .expect("settings section context type");
-        (shell, cx)
-    }
-
-    let simple_factory = |id: &'static str| -> SettingsSectionFactory {
-        Rc::new(move |host, _window, cx| {
-            let (shell, cx) = section_context(host, cx);
-            shell.simple_settings_body(id, cx).into_any_element()
-        })
-    };
-    let localized = |key: &'static str| {
-        SettingsSectionLabel::Localized(Rc::new(move |locale| {
-            settings_shell::copy(locale, key).to_owned()
-        }))
-    };
-    let account_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
-        account_copy(locale, "nav").unwrap_or("Account").to_owned()
-    }));
-    let models_label =
-        SettingsSectionLabel::Localized(Rc::new(|locale| ModelsCopy(locale).text("nav")));
-    let presets_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
-        AgentPresetCopy::new(locale).t("nav").to_string()
-    }));
-    let plugins_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
-        plugin_copy(locale.code(), "settingsEntry", &[])
-    }));
-
-    vec![
-        registry.register(
-            SettingsSectionContribution::new(
-                "account",
-                -10,
-                account_label,
-                Rc::new(|host, window, cx| {
-                    let (shell, cx) = section_context(host, cx);
-                    shell
-                        .account_ui
-                        .update(cx, |ui, cx| ui.render_section(window, cx))
-                }),
-            )
-            .icon(SettingsSectionIcon::Glyph("user-outline")),
-        ),
-        registry.register(
-            SettingsSectionContribution::new(
-                "general",
-                0,
-                localized("general.nav"),
-                Rc::new(|host, _window, cx| {
-                    let (shell, cx) = section_context(host, cx);
-                    shell.general_settings_body(cx).into_any_element()
-                }),
-            )
-            .icon(SettingsSectionIcon::Glyph("settings-outline")),
-        ),
-        registry.register(
-            SettingsSectionContribution::new(
-                "models",
-                10,
-                models_label,
-                Rc::new(|host, _window, cx| {
-                    let (shell, cx) = section_context(host, cx);
-                    shell.models_settings_body(cx).into_any_element()
-                }),
-            )
-            .icon(SettingsSectionIcon::Glyph("data-outline")),
-        ),
-        registry.register(
-            SettingsSectionContribution::new(
-                "agent-presets",
-                20,
-                presets_label,
-                Rc::new(|host, window, cx| {
-                    let (shell, cx) = section_context(host, cx);
-                    shell.agent_presets_settings_body(window, cx)
-                }),
-            )
-            .icon(SettingsSectionIcon::Glyph("agent-preset-outline")),
-        ),
-        registry.register(
-            SettingsSectionContribution::new(
-                "plugins",
-                30,
-                plugins_label,
-                simple_factory("plugins"),
-            )
-            .icon(SettingsSectionIcon::Glyph("personalization-outline")),
-        ),
-    ]
 }
 
 impl HarnessShell {
@@ -2893,6 +2699,7 @@ impl HarnessShell {
         host_bridge: HostBridge,
     ) -> Self {
         let runtime_handle = host_bridge.runtime.clone();
+        let (host_events, host_rx) = mpsc::channel();
         let appearance = cx.observe_window_appearance(window, |this, window, cx| {
             let system = appearance_from_window(window.appearance());
             this.theme_runtime.set_system_dark(system.is_dark());
@@ -2917,11 +2724,6 @@ impl HarnessShell {
                 });
             }
         });
-        let workspace_snapshot = BrowserSnapshot {
-            wide: true,
-            ..BrowserSnapshot::default()
-        };
-        let workspace_browser = cx.new(|cx| WorkspaceBrowser::new(workspace_snapshot.clone(), cx));
         let workspace_view_store = WorkspaceViewStore::new();
         let workspace_snapshot = BrowserSnapshot {
             wide: true,
@@ -2937,7 +2739,6 @@ impl HarnessShell {
             .new(|cx| SessionRenameView::new(workspace_copy(cx.global::<Catalog>().locale()), cx));
         let mut right_controller = SidebarRightController::new("local-session");
         right_controller.hide();
-        let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
         let runtime_subscription = cx.observe(&runtime, |this, runtime, cx| {
             let (projections, central_events) = runtime.update(cx, |runtime, _| {
                 (runtime.composer_projections, runtime.take_central_events())
@@ -2956,7 +2757,6 @@ impl HarnessShell {
             view.render_body = Some(sidebar_right_body);
             view
         });
-        let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
         let terminal_shutdown = cx.on_app_quit(|this, _| {
             for presentation in this.terminal_presentations.values_mut() {
                 presentation.unmount();
@@ -3025,84 +2825,6 @@ impl HarnessShell {
                         }
                     }
                 }
-                WorkspaceBrowserEvent::AddWorkspace => this.add_workspace(cx),
-                WorkspaceBrowserEvent::ArchivedSessionRequested(_) => {
-                    let locale = cx
-                        .try_global::<Catalog>()
-                        .map_or(Locale::En, |catalog| catalog.locale());
-                    let message = workspace_copy(locale)
-                        .t("toast.archivedNotOpenable")
-                        .to_string();
-                    this.show_workspace_notice(message, cx);
-                }
-                WorkspaceBrowserEvent::ClearSearch => this.search_workspace_sessions("", cx),
-                WorkspaceBrowserEvent::OpenSession(session) => {
-                    this.select_workspace_session(session, cx);
-                }
-                WorkspaceBrowserEvent::NotifyArchivedNotOpenable => {}
-                WorkspaceBrowserEvent::SetGroupExpanded { key, expanded } => {
-                    this.workspace_view_store
-                        .set_group_expanded(key.clone(), *expanded);
-                    this.sync_workspace_sessions(cx);
-                }
-                WorkspaceBrowserEvent::SetSessionOrder { account_key, order } => {
-                    this.set_workspace_session_order(account_key, order, cx);
-                }
-                WorkspaceBrowserEvent::InsertWorkspaceBefore {
-                    workspace_id,
-                    anchor,
-                } => {
-                    this.move_workspace(workspace_id, anchor.as_deref(), cx);
-                }
-                WorkspaceBrowserEvent::StartSession(workspace_id) => {
-                    this.start_workspace_session(workspace_id.clone(), cx);
-                }
-                WorkspaceBrowserEvent::RequestSearch => {}
-                WorkspaceBrowserEvent::RequestAddWorkspace => this.add_workspace(cx),
-                WorkspaceBrowserEvent::CloseAddWorkspace => {}
-                WorkspaceBrowserEvent::ExpandSidebar => {
-                    this.sidebar_open = true;
-                    this.sidebar_state.collapsed = false;
-                }
-                WorkspaceBrowserEvent::RemoteSearchRequested(query) => {
-                    this.search_workspace_sessions(query, cx);
-                }
-                WorkspaceBrowserEvent::UnarchiveSession(session_id) => {
-                    this.unarchive_workspace_session(session_id, cx);
-                }
-                WorkspaceBrowserEvent::ArchiveSession(session_id) => {
-                    this.archive_workspace_session(session_id, false, cx);
-                }
-                WorkspaceBrowserEvent::PinSession(session_id) => {
-                    this.pin_workspace_session(session_id, true, cx);
-                }
-                WorkspaceBrowserEvent::UnpinSession(session_id) => {
-                    this.pin_workspace_session(session_id, false, cx);
-                }
-                WorkspaceBrowserEvent::RenameSessionRequest {
-                    session_id,
-                    current_title,
-                } => {
-                    this.rename_workspace_session(session_id, current_title, cx);
-                }
-                WorkspaceBrowserEvent::SetGroupBy(mode) => {
-                    this.workspace_view_store.set_group_by(*mode);
-                    this.sync_workspace_sessions(cx);
-                }
-                WorkspaceBrowserEvent::SetOrderBy(mode) => {
-                    this.set_workspace_order_by(*mode, cx);
-                }
-                WorkspaceBrowserEvent::SetArchivedFilter(filter) => {
-                    this.workspace_view_store.set_archived_filter(*filter);
-                    this.sync_workspace_sessions(cx);
-                }
-                WorkspaceBrowserEvent::RetainAccountKeys(keys) => {
-                    this.workspace_view_store.retain_account_keys(keys);
-                }
-                WorkspaceBrowserEvent::SyncSessionOrders(orders) => {
-                    this.workspace_view_store.sync_session_orders(orders);
-                    this.sync_workspace_sessions(cx);
-                }
             }
             cx.notify();
         });
@@ -3136,13 +2858,6 @@ impl HarnessShell {
                 cx.notify();
             });
         });
-        let stats_entity = entity.clone();
-        let composer_stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
-            let _ = stats_entity.update(cx, |this, cx| {
-                apply_stats_pill_gesture(&mut this.composer_stats_open, gesture);
-                cx.notify();
-            });
-        });
         let meter_entity = entity.clone();
         let context_meter_dispatch: ContextMeterDispatch = Rc::new(move |gesture, _window, cx| {
             let _ = meter_entity.update(cx, |this, cx| {
@@ -3157,13 +2872,6 @@ impl HarnessShell {
         let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, window, cx| {
             let _ = settings_entity.update(cx, |this, cx| {
                 this.handle_settings_gesture(gesture, window, cx)
-            });
-        });
-        let stats_entity = cx.entity();
-        let composer_stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
-            let _ = stats_entity.update(cx, |this, cx| {
-                apply_stats_pill_gesture(&mut this.composer_stats_open, gesture);
-                cx.notify();
             });
         });
         let locale = cx.global::<Catalog>().locale();
@@ -3219,7 +2927,7 @@ impl HarnessShell {
                 let controller = agent_preset_seat_controller.clone();
                 Rc::new(move |_: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
-                    cx.spawn(async move |_| {
+                    cx.spawn(async move |_, _| {
                         controller.load().await;
                     })
                     .detach();
@@ -3236,7 +2944,7 @@ impl HarnessShell {
                     let coding_tools = coding_tools.clone();
                     let current_session = current_session.clone();
                     let id = id.to_owned();
-                    cx.spawn(async move |_| {
+                    cx.spawn(async move |_, _| {
                         let bound = current_session.borrow().is_some();
                         let from = controller.store().snapshot().current.clone();
                         let outcome = controller.select(&id).await;
@@ -3307,7 +3015,7 @@ impl HarnessShell {
         });
         {
             let roster = agent_preset_roster_controller.clone();
-            cx.spawn(async move |_| roster.load().await).detach();
+            cx.spawn(async move |_, _| roster.load().await).detach();
         }
         let agent_preset_actions = {
             let controller = agent_preset_section_controller.clone();
@@ -3315,7 +3023,7 @@ impl HarnessShell {
                 let controller = controller.clone();
                 Rc::new(move |_: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
-                    cx.spawn(async move |_| {
+                    cx.spawn(async move |_, _| {
                         controller.load().await;
                     })
                     .detach();
@@ -3326,7 +3034,7 @@ impl HarnessShell {
                 Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
                     let id = id.to_owned();
-                    cx.spawn(async move |_| {
+                    cx.spawn(async move |_, _| {
                         controller.view(&id).await;
                     })
                     .detach();
@@ -3349,7 +3057,7 @@ impl HarnessShell {
                     let roster = roster.clone();
                     let form = form.clone();
                     let id = id.to_owned();
-                    cx.spawn(async move |_| {
+                    cx.spawn(async move |_, _| {
                         let sync = seat.blank_session_id().map(|expected| {
                             Rc::new(move |selected: String| {
                                 let seat = seat.clone();
@@ -3462,16 +3170,12 @@ impl HarnessShell {
         let settings_sections = SettingsSectionRegistry::new();
         let settings_section_registrations = register_product_settings_sections(&settings_sections);
 
+        let models_section = cx.new(|cx| NativeModelsSection::new(host_bridge.clone(), window, cx));
+        let browser_settings_report = activate_static_settings_manifest();
         let manual_workspace = WorkspaceBackend::current();
         let (workspace, workspace_error) = match &manual_workspace {
             Ok(workspace) => (Some(workspace.clone()), None),
             Err(error) => (None, Some(error.clone())),
-        let models_section = cx.new(|cx| NativeModelsSection::new(host_bridge.clone(), window, cx));
-        let browser_settings_report = activate_static_settings_manifest();
-
-        let (workspace, workspace_error) = match WorkspaceBackend::current() {
-            Ok(workspace) => (Some(workspace), None),
-            Err(error) => (None, Some(error)),
         };
         let files_navigator =
             cx.new(|cx| FilesNavigatorView::new(FilesController::new(Vec::new()), cx));
@@ -3565,7 +3269,6 @@ impl HarnessShell {
                 );
             }
         }
-        let (host_events, host_rx) = mpsc::channel();
         let (shortcut_registry, shortcut_copy) =
             shortcuts::create_registry(locale, host_events.clone());
         let shortcut_persistence =
@@ -3626,28 +3329,6 @@ impl HarnessShell {
         settings_onboarding_registry.register("welcome-notice", -100);
         settings_onboarding_registry.register("deepseek-official", 0);
         let onboarding_use_api_key = Rc::new(RefCell::new(None));
-        let (shortcut_registry, shortcut_copy) =
-            shortcuts::create_registry(locale, host_events.clone());
-        let shortcut_persistence =
-            shortcuts::create_persistence(Arc::clone(&shortcut_registry), host_events.clone());
-        let registry_events = host_events.clone();
-        let shortcut_registry_unsubscribe = shortcut_registry.subscribe(Box::new(move || {
-            let _ = registry_events.send(HostEvent {
-                method: "shortcuts/changed",
-                result: Ok(Value::Null),
-            });
-        }));
-        {
-            let persistence = Arc::clone(&shortcut_persistence);
-            runtime_handle.spawn(async move {
-                persistence.read_current().await;
-            });
-        }
-        let shortcut_system = shortcuts::ShortcutSystem {
-            registry: shortcut_registry,
-            persistence: shortcut_persistence,
-            copy: shortcut_copy,
-        };
         let plugin_manager_surface = cx.new(|cx| {
             plugin_manager::PluginManagerSurface::new(
                 host_bridge.clone(),
@@ -3751,8 +3432,6 @@ impl HarnessShell {
                 slots.borrow_mut().channel = Some(state);
             }))
         };
-        let settings_sections = settings_composition::SettingsSectionRegistry::new();
-        let settings_section_registrations = register_settings_sections(&settings_sections);
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -3813,9 +3492,7 @@ impl HarnessShell {
             permission_invalidation_pending,
             settings_invalidation_pending,
             models_store,
-            settings_sections,
             settings_account_section: None,
-            _settings_section_registrations: settings_section_registrations,
             _browser_settings_report: browser_settings_report,
             models_section,
             browser_settings_report,
@@ -3867,10 +3544,8 @@ impl HarnessShell {
             composer_stats_open: ComposerStatsOpen::default(),
             composer_stats_mode: PerformanceUsageMode::default(),
             composer_stats_dispatch,
-            composer_stats_dispatch,
             context_meter: ContextMeterState::default(),
             context_meter_dispatch,
-            composer_stats_dispatch,
             running_clock_active: Cell::new(false),
             workspace_browser,
             session_rename,
@@ -4032,6 +3707,11 @@ impl HarnessShell {
                         cx.notify();
                     }
                 });
+            }
+        })
+        .detach();
+    }
+
     fn start_desktop_carrier_listener(
         &mut self,
         slots: Rc<RefCell<DesktopCarrierSlots>>,
@@ -4202,24 +3882,6 @@ impl HarnessShell {
                 if this.permission_directory.settle(read, result) {
                     if this.permission_directory.value().is_some() {
                         this.permission_error = None;
-    fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
-        match event.method {
-            "settings/describe" => {
-                self.settings_loading = false;
-                match event.result {
-                    Ok(value) => {
-                        self.connection_indicator = None;
-                        // A reachable Host answers describe; its release is
-                        // re-probed here because this response is the shell's
-                        // connect/reconnect signal, and a Host that changed
-                        // releases did so across a reconnect.
-                        self.host_bridge.spawn_boot_probe(self.host_events.clone());
-                        if Self::wire_json_allowed(&value) {
-                            self.apply_settings_describe(&value, cx);
-                        } else {
-                            self.settings_error =
-                                Some("settings/describe exceeded the shell memory budget".into());
-                        }
                     }
                     this.project_permission_picker(cx);
                     if this.permission_refresh_after_pending {
@@ -4424,6 +4086,8 @@ impl HarnessShell {
             });
         });
         cx.notify();
+    }
+
     fn wire_json_measure(value: &Value) -> Option<(usize, usize)> {
         let mut nodes = 0usize;
         let mut text = 0usize;
@@ -4449,7 +4113,6 @@ impl HarnessShell {
                 Ok(value) => {
                     self.settings_error = None;
                     let previous_performance_mode = self.performance_usage_mode();
-                    if let Some(ns) = value.get("ns").and_then(Value::as_str)
                     if let Some(ns) = value.get("ns").and_then(Value::as_str).map(str::to_owned)
                         && Self::wire_json_allowed(&value)
                         && (self.settings_values.contains_key(&ns)
@@ -4592,21 +4255,6 @@ impl HarnessShell {
                     self.plugin_bundles = Some(value);
                 }
             }
-            "shortcuts/config" => {
-                if let Ok(value) = event.result
-                    && let Ok(snapshot) = serde_json::from_value(value)
-                {
-                    self.shortcut_system.registry.configure(snapshot);
-                }
-            }
-            "settings/open-shortcut" => {
-                self.settings_state.open();
-                self.request_settings_describe();
-            }
-            "settings/close-shortcut" => {
-                self.settings_state.close();
-            }
-            "shortcuts/open" | "shortcuts/changed" => {}
             _ if event.method == COMPACTION_OPEN_EVENT => {
                 if let Ok(value) = event.result
                     && let (Some(key), Some(markdown)) = (
@@ -4672,6 +4320,8 @@ impl HarnessShell {
                     self.compaction_cancellations
                         .borrow_mut()
                         .remove(&(row_seq, epoch));
+                }
+            }
             "agentPresets/list" => {
                 if let Ok(value) = event.result {
                     self.agent_presets = Some(value);
@@ -4689,7 +4339,7 @@ impl HarnessShell {
             }
             "settings/open-shortcut" => {
                 self.settings_state.open();
-                self.request_settings_describe();
+                self.request_settings_describe(cx);
             }
             "settings/close-shortcut" => {
                 self.settings_state.close();
@@ -4723,18 +4373,15 @@ impl HarnessShell {
             .apply_describe(value.get("hasDocument").and_then(Value::as_bool), None);
         let mut namespaces_retained = BTreeMap::new();
         if let Some(namespaces) = value.get("namespaces").and_then(Value::as_array) {
-            for namespace in namespaces.iter().take(128) {
             // The describe directory is the complete served-namespace list, so
             // the served set is replaced rather than accumulated: a namespace
             // that drops out of the directory ends its `whileServed` lifetime,
             // exactly as the oracle config-forms mirror disposes its rows.
             let mut served = BTreeSet::new();
-            for namespace in namespaces {
+            for namespace in namespaces.iter().take(128) {
                 if let Some(ns) = namespace.get("ns").and_then(Value::as_str) {
                     namespaces_retained.insert(ns.to_owned(), namespace.clone());
                     served.insert(ns.to_owned());
-                    self.settings_values
-                        .insert(ns.to_owned(), namespace.clone());
                 }
             }
             self.settings_served = served;
@@ -4766,6 +4413,7 @@ impl HarnessShell {
             if let Some(preference) = preference {
                 cx.update_global::<Theme, _>(|theme, _| theme.set_preference(preference));
             }
+        }
         self.adopt_locale_preference(cx);
 
         let theme_value = self
@@ -4798,7 +4446,7 @@ impl HarnessShell {
             if !enabled {
                 *self.agent_preset_stage.borrow_mut() = AgentPresetStage::default();
                 let seat = self.agent_preset_seat_controller.clone();
-                cx.spawn(async move |_| {
+                cx.spawn(async move |_, _| {
                     seat.apply().await;
                 })
                 .detach();
@@ -5017,6 +4665,8 @@ impl HarnessShell {
                 );
             }
         }
+    }
+
     fn configured_family(normalized: &str, fallback: &str) -> String {
         let first = normalized
             .split(',')
@@ -5181,11 +4831,6 @@ impl HarnessShell {
         } else if !signed_in {
             self.settings_account_section = None;
         }
-        let snapshot = Self::account_snapshot(
-            self.account_state.as_ref(),
-            self.account_profile.as_ref(),
-            self.account_balance.as_ref(),
-        );
         let identity = self.account_state.as_ref().and_then(Self::account_identity);
         let profile = self.account_profile.clone();
         let balance = self.account_balance.clone();
@@ -5247,6 +4892,17 @@ impl HarnessShell {
             top_up_url: top_up.into(),
             account_url: account_url.into(),
         })
+    }
+
+    fn bounded_text(text: &str, max: usize) -> String {
+        if text.len() <= max {
+            return text.to_owned();
+        }
+        let mut end = max.min(text.len());
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        format!("{}…", &text[..end])
     }
 
     fn account_detail_within_budget(value: &Value, nodes: &mut usize, text: &mut usize) -> bool {
@@ -5469,7 +5125,9 @@ impl HarnessShell {
             }
             AccountCommand::Contact => {
                 let uid = match &self.account_profile {
-                    Some(AccountQuery::Ready(profile)) => profile.id.as_deref().map(str::to_owned),
+                    Some(AccountQuery::Ready(profile)) => {
+                        profile.id.as_deref().map(|value| value.to_string())
+                    }
                     _ => None,
                 };
                 let device = format!(
@@ -5490,9 +5148,6 @@ impl HarnessShell {
                 ) {
                     cx.open_url(&url);
                 }
-            AccountCommand::UseApiKey { .. } => {
-                self.begin_settings_open(cx);
-                self.settings_state.select("models".to_owned());
             }
             AccountCommand::SetLoginVisible(_) => {}
             AccountCommand::AvatarFailed { .. }
@@ -5789,8 +5444,6 @@ impl HarnessShell {
             ),
             "plugins" if self.plugin_bundles.is_none() => self.host_bridge.spawn_rpc(
                 "pluginManager/listBundles",
-            "agent-presets" if self.agent_presets.is_none() => self.host_bridge.spawn_rpc(
-                "agentPresets/list",
                 Vec::new(),
                 self.host_events.clone(),
             ),
@@ -6022,7 +5675,7 @@ impl HarnessShell {
         if self.agent_preset_current_session.borrow().as_ref() != next.as_ref() {
             *self.agent_preset_current_session.borrow_mut() = next.clone();
             let seat = self.agent_preset_seat_controller.clone();
-            cx.spawn(async move |_| {
+            cx.spawn(async move |_, _| {
                 seat.apply().await;
             })
             .detach();
@@ -6050,7 +5703,7 @@ impl HarnessShell {
         let seat = self.agent_preset_seat_controller.clone();
         let roster = self.agent_preset_roster_controller.clone();
         let should_reset = move || !*developer_tools.snapshot();
-        cx.spawn(async move |_| {
+        cx.spawn(async move |_, _| {
             loop {
                 let generation = requested.get();
                 let revision = form.snapshot().revision;
@@ -6073,7 +5726,7 @@ impl HarnessShell {
     /// has been shown, matching the oracle's idle-surface rule.
     fn reload_agent_preset_surfaces(&self, cx: &mut Context<Self>) {
         let roster = self.agent_preset_roster_controller.clone();
-        cx.spawn(async move |_| roster.load().await).detach();
+        cx.spawn(async move |_, _| roster.load().await).detach();
         if self
             .agent_preset_section_controller
             .store()
@@ -6082,10 +5735,10 @@ impl HarnessShell {
             != dsh_client_ui_agent_preset::units::u154b::section_store::SectionStatus::Idle
         {
             let section = self.agent_preset_section_controller.clone();
-            cx.spawn(async move |_| section.load().await).detach();
+            cx.spawn(async move |_, _| section.load().await).detach();
         }
         let seat = self.agent_preset_seat_controller.clone();
-        cx.spawn(async move |_| seat.load().await).detach();
+        cx.spawn(async move |_, _| seat.load().await).detach();
         self.reconcile_agent_preset_coding_tools(cx);
     }
 
@@ -6106,7 +5759,7 @@ impl HarnessShell {
             G::Open => {
                 self.settings_state.open();
                 self.ensure_remote_connection_probe(cx);
-                self.request_settings_describe();
+                self.request_settings_describe(cx);
             }
             G::Close => {
                 self.unmount_agent_preset_section(window, cx);
@@ -6114,13 +5767,13 @@ impl HarnessShell {
                     self.leave_remote_connection_settings();
                 }
                 self.desktop_channel_menu_open = false;
-                self.settings_state.close()
+                self.settings_state.close();
             }
             G::SelectSection(id) => {
                 if id == "plugins" {
-                    // The Plugins entry owns no settings page: selecting it
-                    // closes Settings and opens the Plugins panel, matching
-                    // the oracle's PluginsSettingsLink navigation contract.
+                    // The Plugins entry owns no settings page: selecting it closes
+                    // Settings and opens the Plugins panel, matching the oracle's
+                    // PluginsSettingsLink navigation contract.
                     self.unmount_agent_preset_section(window, cx);
                     self.settings_state.close();
                     self.sidebar_open = true;
@@ -6132,28 +5785,39 @@ impl HarnessShell {
                     {
                         self.unmount_agent_preset_section(window, cx);
                     }
+                    if self.settings_state.active_id.as_deref() == Some("remote-connection")
+                        && id != "remote-connection"
+                    {
+                        self.leave_remote_connection_settings();
+                    }
                     self.settings_state.select(id.clone());
+                    if id == "remote-connection" {
+                        self.activate_remote_connection_settings(cx);
+                    }
                     self.request_section_data(&id, cx);
                 }
-                if self.settings_state.active_id.as_deref() == Some("remote-connection")
-                    && id != "remote-connection"
-                {
-                    self.leave_remote_connection_settings();
-                }
+            }
+            G::OpenSection(id) => {
+                self.settings_state.open();
+                self.ensure_remote_connection_probe(cx);
                 self.settings_state.select(id.clone());
                 if id == "remote-connection" {
                     self.activate_remote_connection_settings(cx);
                 }
                 self.request_section_data(&id, cx);
             }
-            G::OpenSection(id) => {
-                self.settings_state.open();
-                self.ensure_remote_connection_probe(cx);
-                self.request_section_data(&id, cx);
-                if id == "remote-connection" {
-                    self.activate_remote_connection_settings(cx);
+            G::OpenOnboarding(id) => {
+                self.unmount_agent_preset_section(window, cx);
+                self.settings_state.request_onboarding(id);
+            }
+            G::OpenSettingsDocument => {
+                if self.settings_document.begin_open() {
+                    self.host_bridge.spawn_rpc(
+                        "settings/openSettingsDocument",
+                        Vec::new(),
+                        self.host_events.clone(),
+                    );
                 }
-                self.settings_state.select(id);
             }
             G::ToggleDeveloperTools(enabled) => {
                 self.developer_tools = enabled;
@@ -6161,27 +5825,14 @@ impl HarnessShell {
                 if !enabled {
                     *self.agent_preset_stage.borrow_mut() = AgentPresetStage::default();
                     let seat = self.agent_preset_seat_controller.clone();
-                    cx.spawn(async move |_| {
+                    cx.spawn(async move |_, _| {
                         seat.apply().await;
                     })
                     .detach();
                 }
                 self.reconcile_agent_preset_coding_tools(cx);
-    fn handle_settings_gesture(
-        &mut self,
-        gesture: settings_shell::Gesture,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        use settings_shell::Gesture as G;
-        match gesture {
-            G::Open => {
-                self.settings_state.open();
-                self.request_settings_describe(cx);
+                self.persist_setting("ui-settings", "enabled", json!(enabled));
             }
-            G::Close => {
-                self.unmount_agent_preset_section(window, cx);
-                self.settings_state.close()
             G::SelectDesktopChannel(channel) => {
                 self.desktop_channel_menu_open = false;
                 if let Some(revision) = self.settings_desktop_channel.begin_select(channel) {
@@ -6219,39 +5870,11 @@ impl HarnessShell {
                     .detach();
                 }
             }
-            G::DismissReleasePrompt | G::ReloadPage => {}
             G::Reconnect => {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
-                self.request_settings_describe();
+                self.reload_agent_preset_surfaces(cx);
+                self.request_settings_describe(cx);
             }
-            G::SelectSection(id) => {
-                if self.settings_state.active_id.as_deref() == Some("agent-presets")
-                    && id != "agent-presets"
-                {
-                    self.unmount_agent_preset_section(window, cx);
-                }
-                self.settings_state.select(id.clone());
-                self.request_section_data(&id, cx);
-            }
-            G::OpenSection(id) => {
-                self.settings_state.open();
-                self.request_section_data(&id, cx);
-                self.settings_state.select(id);
-            }
-            G::ToggleDeveloperTools(enabled) => {
-                self.developer_tools = enabled;
-                self.persist_setting("ui-settings", "enabled", json!(enabled));
-            }
-            G::OpenSettingsDocument => {
-                if self.settings_document.begin_open() {
-                    self.host_bridge.spawn_rpc(
-                        "settings/openSettingsDocument",
-                        Vec::new(),
-                        self.host_events.clone(),
-                    );
-                }
-            }
-            G::SelectDesktopChannel(_) | G::DismissChannelNotice(_) | G::OpenDesktopUpdate => {}
             G::DismissReleasePrompt => {
                 self.host_release_tracker.dismiss();
             }
@@ -6260,17 +5883,6 @@ impl HarnessShell {
                 spawn_relaunch_trampoline();
                 cx.dispatch_action(&Quit);
             }
-            G::Reconnect => {
-                self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
-                self.reload_agent_preset_surfaces(cx);
-                self.request_settings_describe();
-                self.request_settings_describe(cx);
-            }
-            G::OpenOnboarding(id) => {
-                self.unmount_agent_preset_section(window, cx);
-                self.settings_state.request_onboarding(id);
-            }
-            _ => {}
         }
         cx.notify();
     }
@@ -6316,7 +5928,11 @@ impl HarnessShell {
         cx: &mut Context<Self>,
     ) {
         let identity = gpui_key_identity(&event.keystroke);
-        if identity.code.is_empty() || identity.composition || identity.alt_graph {
+        if self.shortcut_recording_active
+            || identity.code.is_empty()
+            || identity.composition
+            || identity.alt_graph
+        {
             return;
         }
         if matches!(
@@ -6405,10 +6021,6 @@ impl HarnessShell {
         self.shortcut_system
             .registry
             .invoke(&ShortcutCommandId::from("settings.open"), &context);
-    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
-        self.settings_state.open();
-        self.request_settings_describe(cx);
-        cx.notify();
     }
 
     fn open_shortcut_reference(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -6496,72 +6108,16 @@ impl HarnessShell {
         }
     }
 
-    fn shortcut_key_down(
+    fn escape_key_down(
         &mut self,
         event: &KeyDownEvent,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let identity = gpui_key_identity(&event.keystroke);
-        if self.shortcut_recording_active
-            || identity.code.is_empty()
-            || identity.composition
-            || identity.alt_graph
-        {
-            return;
-        }
-        if matches!(
-            identity.code.as_str(),
-            "ControlLeft"
-                | "ControlRight"
-                | "AltLeft"
-                | "AltRight"
-                | "ShiftLeft"
-                | "ShiftRight"
-                | "MetaLeft"
-                | "MetaRight"
-        ) {
-            return;
-        }
-        if !event.is_held {
-            self.shortcut_held.insert(identity.code.clone());
-        }
-        let second_code = self
-            .shortcut_held
-            .iter()
-            .find(|code| code.as_str() != identity.code)
-            .cloned();
-        let modifiers = event.keystroke.modifiers;
-        let gesture = gesture_from_native_input(
-            identity.code,
-            second_code,
-            modifiers.control,
-            modifiers.alt,
-            modifiers.shift,
-            modifiers.platform,
-            event.is_held,
-        );
-        let context = ShortcutContext {
-            source: Some(ShortcutSource::Keyboard),
-            region: ShortcutRegion::Page,
-            modal: self.settings_state.open.then(|| "settings".to_owned()),
-            target: None,
-        };
-        let mut consumed = false;
-        let dispatch = self
-            .shortcut_system
-            .registry
-            .dispatch(&gesture, &context, || consumed = true);
-        if consumed || !matches!(dispatch, ShortcutDispatch::Pass) {
+        if gpui_key_identity(&event.keystroke).code == "Escape" {
+            self.close_drawer_surface(window, cx);
             cx.stop_propagation();
         }
-    }
-
-    fn escape_key_down(
-    fn unmount_agent_preset_section(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.agent_preset_section.update(cx, |view, cx| {
-            view.unmount(window, cx);
-        });
     }
 
     fn begin_settings_open(&mut self, cx: &mut Context<Self>) {
@@ -6590,87 +6146,6 @@ impl HarnessShell {
         self.settings_previous_focus = None;
         self.settings_focus_pending = false;
         self.settings_state.close();
-    }
-
-    fn handle_settings_gesture(
-        &mut self,
-        event: &KeyDownEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if gpui_key_identity(&event.keystroke).code == "Escape" {
-            self.close_drawer_surface(window, cx);
-            cx.stop_propagation();
-        use settings_shell::Gesture as G;
-        match gesture {
-            G::Open => {
-                self.open_settings_modal(window, cx);
-                self.request_settings_describe();
-            }
-            G::Close => {
-                self.unmount_agent_preset_section(window, cx);
-                self.close_settings_modal(window, cx)
-            }
-            G::SelectSection(id) => {
-                if self.settings_state.active_id.as_deref() == Some("agent-presets")
-                    && id != "agent-presets"
-                {
-                    self.unmount_agent_preset_section(window, cx);
-                }
-                self.settings_state.select(id.clone());
-                self.request_section_data(&id, cx);
-            }
-            G::OpenSection(id) => {
-                self.open_settings_modal(window, cx);
-                self.request_section_data(&id, cx);
-                self.settings_state.select(id);
-                if id == "plugins" {
-                    self.settings_state.close();
-                    self.sidebar_open = true;
-                    self.sidebar_state.collapsed = false;
-                    self.sidebar_state.select_panel("plugins");
-                } else {
-                    self.settings_state.open();
-                    self.request_section_data(&id, cx);
-                    self.settings_state.select(id);
-                }
-            }
-            G::ToggleDeveloperTools(enabled) => {
-                self.developer_tools = enabled;
-                self.persist_setting("ui-settings", "enabled", json!(enabled));
-            }
-            G::OpenSettingsDocument => {
-                if self.settings_document.begin_open() {
-                    self.host_bridge.spawn_rpc(
-                        "settings/openSettingsDocument",
-                        Vec::new(),
-                        self.host_events.clone(),
-                    );
-                }
-            }
-            G::SelectDesktopChannel(_)
-            | G::DismissChannelNotice(_)
-            | G::OpenDesktopUpdate
-            | G::DismissReleasePrompt
-            | G::ReloadPage => {}
-            G::Reconnect => {
-                self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
-                self.request_settings_describe();
-            }
-            _ => {}
-        }
-    }
-
-    fn shortcut_key_up(&mut self, event: &KeyUpEvent, _: &mut Window, _: &mut Context<Self>) {
-        let identity = gpui_key_identity(&event.keystroke);
-        self.shortcut_held.remove(&identity.code);
-        if identity.code == "MetaLeft" || identity.code == "MetaRight" {
-            self.shortcut_held.clear();
-        }
-    fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_settings_modal(window, cx);
-        self.request_settings_describe();
-        cx.notify();
     }
 
     /// Fold durable session events into the central Conversation engine and
@@ -6881,7 +6356,6 @@ impl HarnessShell {
                 {
                     return;
                 }
-                if !this.preview_tab.auto_refresh {
                 if generation != this.document_generation
                     || this.selected_file.as_deref() != Some(selected_path.as_str())
                     || !this.preview_tab.auto_refresh
@@ -7421,7 +6895,6 @@ impl HarnessShell {
             .and_then(|path| path.rsplit_once('/').map(|(parent, _)| parent.to_string()))
             .unwrap_or_default();
         let paths = paths.to_vec();
-        let workspace_generation = self.file_workspace_generation;
         let generation = self.file_workspace_generation;
         self.workspace_status = Some("Importing dropped files…".into());
         cx.notify();
@@ -7431,7 +6904,6 @@ impl HarnessShell {
                 .spawn(async move { backend.import_paths(&paths, &destination) })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if workspace_generation != this.file_workspace_generation {
                 if generation != this.file_workspace_generation {
                     return;
                 }
@@ -7696,7 +7168,7 @@ impl HarnessShell {
                         }
                         draft.push_str(&prompt);
                         let _ = composer_entity.update(cx, |input, cx| {
-                            input.set_draft(Draft::new(draft), cx);
+                            input.set_draft(Draft::new(&draft), cx);
                         });
                     }
                 }
@@ -7745,7 +7217,7 @@ impl HarnessShell {
                     }
                     Ok(_) => {}
                     Err(error) => {
-                        this.show_workspace_notice(error, cx);
+                        this.show_workspace_message(error, cx);
                     }
                 }
                 cx.notify();
@@ -7755,49 +7227,35 @@ impl HarnessShell {
     }
 
     fn sync_workspace_sessions(&mut self, cx: &mut Context<Self>) {
-        let (active_session_id, sessions, workspaces_model) = {
+        let (active_session_id, active_workspace_hint, sessions, workspaces_model) = {
             let runtime = self.runtime.read(cx);
             (
                 runtime.active_session_id.clone(),
+                runtime.active_workspace_hint.clone(),
                 runtime.sessions.clone(),
                 runtime.workspaces.clone(),
             )
         };
         let Some(sessions) = sessions else {
             return;
-        let active_session_id = self.runtime.read(cx).active_session_id.clone();
-        let active_workspace_hint = self.runtime.read(cx).active_workspace_hint.clone();
-        let runtime = self.runtime.read(cx);
-        let sessions = match runtime.sessions.as_ref() {
-            Some(sessions) => sessions,
-            None => return,
         };
         if let Some(workspaces) = workspaces_model.as_ref() {
             self.ensure_workspace_invalidation_pump(&sessions, workspaces, cx);
         }
-        let list = sessions.list_snapshot();
+        let api_list = sessions.list_snapshot();
         let workspace_snapshot = workspaces_model.as_ref().map(|model| model.snapshot());
-        let search_result_limit = sessions.search_result_limit;
-        let snapshot = project_browser_snapshot(
-            &list,
+        let mut snapshot = project_browser_snapshot(
+            &api_list,
             workspace_snapshot.as_ref(),
             &self.workspace_view_store,
-            search_result_limit,
+            sessions.search_result_limit,
             self.workspace_search_request,
         );
-        let runtime_state = self.runtime.read(cx);
-        let active_session_id = runtime_state.active_session_id.clone();
-        let Some(sessions) = runtime_state.sessions.clone() else {
-            return;
-        };
-        let api_list = sessions.list_snapshot();
-        let list = ui_session_list(&api_list, active_session_id.as_ref());
-        let workspace_snapshot = runtime_state
-            .workspaces
-            .as_ref()
-            .map(|workspaces| workspaces.snapshot());
-        let view = self.workspace_view_store.state().clone();
-        let statuses = list
+        snapshot.wide = self.sidebar_open && !self.sidebar_state.collapsed;
+        snapshot.panel_active = self.sidebar_state.active_panel_id.is_some();
+        snapshot.list = ui_session_list(&api_list, active_session_id.as_ref());
+        snapshot.statuses = snapshot
+            .list
             .by_id
             .iter()
             .map(|(id, summary)| {
@@ -7810,49 +7268,13 @@ impl HarnessShell {
                 )
             })
             .collect();
-        let workspace_ready = workspace_snapshot.as_ref().is_some_and(|snapshot| {
-            snapshot.phase == workspace_api::WorkspaceListPhase::Ready
-                && snapshot.state != workspace_api::WorkspaceLoadState::Loading
-        });
-        let workspace_phase_ready = workspace_snapshot
-            .as_ref()
-            .is_some_and(|snapshot| snapshot.phase == workspace_api::WorkspaceListPhase::Ready);
-        let snapshot = BrowserSnapshot {
-            wide: self.sidebar_open && !self.sidebar_state.collapsed,
-            panel_active: self.sidebar_state.active_panel_id.is_some(),
-            list,
-            statuses,
-            workspaces: workspace_snapshot
-                .as_ref()
-                .map(ui_workspace_views)
-                .unwrap_or_default(),
-            workspace_ready,
-            workspace_phase_ready,
-            archived_session_ids: workspace_snapshot
-                .as_ref()
-                .map(|snapshot| snapshot.archived_session_ids.clone())
-                .unwrap_or_default(),
-            pinned_session_ids: workspace_snapshot
-                .as_ref()
-                .map(|snapshot| snapshot.pinned_session_ids.clone())
-                .unwrap_or_default(),
-            group_by: view.group_by,
-            order_by: view.order_by,
-            archived_filter: view.archived_filter,
-            group_expansion: view.group_expansion,
-            session_order_by_account: view.session_order_by_account,
-            directory_flow_available: true,
-            search_result_limit: api::SESSION_SEARCH_RESULT_LIMIT,
-            home: std::env::var("HOME").ok(),
-            ..self.workspace_snapshot.clone()
-        };
         if snapshot != self.workspace_snapshot {
             self.workspace_snapshot = snapshot;
             self.publish_workspace_snapshot(cx);
         }
         self.rebind_file_workspace(
             workspace_snapshot.as_ref(),
-            &list,
+            &api_list,
             active_session_id.as_ref(),
             active_workspace_hint.as_ref(),
             cx,
@@ -7947,7 +7369,7 @@ impl HarnessShell {
 
     /// Show one bounded Workspace notice. A newer gesture replaces the older
     /// string rather than accumulating toast history in the shell.
-    fn show_workspace_notice(&mut self, message: String, cx: &mut Context<Self>) {
+    fn show_workspace_message(&mut self, message: String, cx: &mut Context<Self>) {
         self.workspace_notice = Some(message);
         self.workspace_notice_generation = self.workspace_notice_generation.wrapping_add(1);
         let generation = self.workspace_notice_generation;
@@ -8037,13 +7459,6 @@ impl HarnessShell {
             self.show_workspace_notice(RowToast::ArchivedNotOpenable, cx);
         } else {
             self.select_workspace_session(session_id, cx);
-        if let Some(workspace_snapshot) = workspace_snapshot {
-            self.rebind_file_workspace(
-                &workspace_snapshot,
-                &api_list,
-                active_session_id.as_ref(),
-                cx,
-            );
         }
     }
 
@@ -8327,42 +7742,8 @@ impl HarnessShell {
                     error.code, error.message
                 );
             }
-        let key = format!("workspace:{workspace_id}");
-        if self.file_workspace_key.as_deref() == Some(key.as_str()) {
-            return;
-        }
-        match WorkspaceBackend::for_root(&path) {
-            Ok(backend) => {
-                self.file_workspace_generation = self.file_workspace_generation.wrapping_add(1);
-                self.scan_generation = self.scan_generation.wrapping_add(1);
-                self.document_generation = self.document_generation.wrapping_add(1);
-                self.search_generation = self.search_generation.wrapping_add(1);
-                *self.open_path_cell.borrow_mut() = Some(backend.root().display().to_string());
-                self.workspace = Some(backend);
-                self.file_workspace_key = Some(key);
-                self.workspace_error = None;
-                self.base_entries.clear();
-                self.loaded_dirs.clear();
-                self.loaded_dirs.insert(String::new());
-                self.files_query.clear();
-                self.selected_file = None;
-                self.operation = None;
-                self.active_preview_id = None;
-                self.preview_tab = TextTabState::default();
-                self.preview_zoom = ZoomPreference::default();
-                self.files_navigator.update(cx, |view, _cx| {
-                    view.controller.set_query("");
-                    view.controller.clear_selection();
-                });
-                self.apply_file_entries(Vec::new(), false, cx);
-                self.update_document_snapshot(cx);
-                self.update_open_target(cx);
-                self.refresh_workspace(cx);
-            }
-            Err(error) => {
-                self.workspace_error = Some(error);
-            }
-        }
+        })
+        .detach();
     }
 
     fn search_workspace_sessions(&mut self, query: &str, cx: &mut Context<Self>) {
@@ -8550,10 +7931,6 @@ impl HarnessShell {
         }
     }
 
-    fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
-        self.composer_stats_open = ComposerStatsOpen::default();
-        self.workspace_snapshot.selected_session = Some(session.to_owned());
-        self.publish_workspace_snapshot(cx);
     fn set_workspace_order_by(&mut self, mode: SessionOrderBy, cx: &mut Context<Self>) {
         let initial_orders = active_browser_session_orders(&self.workspace_snapshot);
         self.workspace_view_store
@@ -8588,45 +7965,6 @@ impl HarnessShell {
                 .await
             {
                 eprintln!("workspace move failed: {}: {}", error.code, error.message);
-            }
-        });
-    }
-
-    fn unarchive_workspace_session(&mut self, session_id: &str, cx: &mut Context<Self>) {
-        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
-            return;
-        };
-        let session_id = session_id.to_owned();
-        self.runtime_handle.spawn(async move {
-            let _ = workspaces.unarchive_session(session_id).await;
-        });
-    }
-
-    fn archive_workspace_session(
-        &mut self,
-        session_id: &str,
-        stop_activity: bool,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
-            return;
-        };
-        let session_id = session_id.to_owned();
-        self.runtime_handle.spawn(async move {
-            let _ = workspaces.archive_session(session_id, stop_activity).await;
-        });
-    }
-
-    fn pin_workspace_session(&mut self, session_id: &str, pin: bool, cx: &mut Context<Self>) {
-        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
-            return;
-        };
-        let session_id = session_id.to_owned();
-        self.runtime_handle.spawn(async move {
-            if pin {
-                let _ = workspaces.pin_session(session_id).await;
-            } else {
-                let _ = workspaces.unpin_session(session_id).await;
             }
         });
     }
@@ -8684,6 +8022,9 @@ impl HarnessShell {
     }
 
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
+        self.composer_stats_open = ComposerStatsOpen::default();
+        self.workspace_snapshot.selected_session = Some(session.to_owned());
+        self.publish_workspace_snapshot(cx);
         let runtime_state = self.runtime.read(cx);
         let Some((sessions, terminals)) = runtime_state
             .sessions
@@ -8691,12 +8032,6 @@ impl HarnessShell {
             .zip(runtime_state.terminals.clone())
         else {
             return;
-        };
-        let runtime_entity = self.runtime.clone();
-        let session_id = api::SessionId::new(session);
-        cx.spawn(async move |_, cx| {
-            let _ = cx.update(|cx| {
-                install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
         };
         let runtime_entity = self.runtime.clone();
         let session_id = api::SessionId::new(session);
@@ -9684,7 +9019,7 @@ impl HarnessShell {
                 let menu_x = if wide {
                     self.sidebar_state.width + 8.0
                 } else {
-                    layout::SIDEBAR_RAIL + 8.0
+                    layout::SIDEBAR_COLLAPSED + 8.0
                 };
                 let row_height = if wide { 36.0 } else { 38.0 };
                 let menu_y =
@@ -9700,138 +9035,11 @@ impl HarnessShell {
         list
     }
 
-    fn settings_trigger(&self, wide: bool, window: &mut Window, cx: &mut Context<Self>) -> Div {
-        let locale = cx.global::<Catalog>().locale();
-        let settings_open = self.settings_state.open;
-        let shortcut = Some(SharedString::from(
-            if cx.theme().platform == Platform::MacOs {
-                "⌘,"
-            } else {
-                "Ctrl+,"
-            },
-        ));
-        self.notice_stack.update(cx, |stack, cx| {
-            stack.presentation(locale, wide, false, cx);
-        });
-        let launcher = self.account_ui.update(cx, |ui, cx| {
-            ui.set_shell(locale, wide, shortcut, false, cx);
-            ui.set_settings_open(settings_open, cx);
-            ui.render_menu(window, cx)
-        });
-        let notices = self.account_ui.read(cx).render_notices();
-        let p = cx.theme().palette;
-        let mut row = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(8.0))
-            .when(wide, |d| d.w_full().my(px(4.0)))
-            .when(!wide, |d| {
-                d.w(px(settings_shell::TRIGGER_SIZE_RAIL))
-                    .mt(px(8.0))
-                    .mb(px(10.0))
-            })
-            .child(launcher);
-        if wide {
-            if let Some(conn) = self.connection_indicator {
-                let (label, color) = match conn {
-                    settings_shell::ConnectionIndicatorState::Connecting => (
-                        settings_shell::copy(locale, "connection.connecting"),
-                        p.alias_label_secondary,
-                    ),
-                    settings_shell::ConnectionIndicatorState::Disconnected => (
-                        settings_shell::copy(locale, "connection.error"),
-                        p.alias_state_error_primary,
-                    ),
-                    settings_shell::ConnectionIndicatorState::Recovered => (
-                        settings_shell::copy(locale, "connection.connected"),
-                        p.alias_brand_primary,
-                    ),
-                };
-                let pill = div()
-                    .flex()
-                    .items_center()
-                    .gap(px(4.0))
-                    .px(px(8.0))
-                    .py(px(3.0))
-                    .rounded(px(radius::PILL))
-                    .bg(p.alias_interactive_bg_hover)
-                    .text_size(px(12.0))
-                    .text_color(color)
-                    .child(label);
-                if conn == settings_shell::ConnectionIndicatorState::Disconnected {
-                    let dispatch = self.settings_dispatch.clone();
-                    let key = self.settings_dispatch.clone();
-                    row = row.child(
-                        pill.id("settings-reconnect")
-                            .focusable()
-                            .tab_index(0)
-                            .focus_ring(cx)
-                            .cursor_pointer()
-                            .on_click(move |_, window, cx| {
-                                dispatch(settings_shell::Gesture::Reconnect, window, cx)
-                            })
-                            .on_key_down(move |event, window, cx| {
-                                if !event.is_held
-                                    && matches!(event.keystroke.key.as_str(), "enter" | "space")
-                                {
-                                    cx.stop_propagation();
-                                    key(settings_shell::Gesture::Reconnect, window, cx);
-                                }
-                            }),
-                    );
-                } else {
-                    row = row.child(pill);
-                }
-            } else if let Some(pres) = &self.settings_desktop_update.presentation
-                && matches!(
-                    pres.phase,
-                    settings_shell::types::DesktopUpdatePhase::Available
-                        | settings_shell::types::DesktopUpdatePhase::Downloading
-                        | settings_shell::types::DesktopUpdatePhase::Ready
-                        | settings_shell::types::DesktopUpdatePhase::Installing
-                )
-            {
-                let dispatch = self.settings_dispatch.clone();
-                let key = self.settings_dispatch.clone();
-                row = row.child(
-                    div()
-                        .px(px(8.0))
-                        .py(px(3.0))
-                        .rounded(px(radius::PILL))
-                        .bg(p.alias_brand_primary)
-                        .text_size(px(12.0))
-                        .text_color(p.alias_label_on_color)
-                        .child(pres.version.clone().unwrap_or_else(|| "Update".into()))
-                        .id("settings-desktop-update")
-                        .focusable()
-                        .tab_index(0)
-                        .focus_ring(cx)
-                        .cursor_pointer()
-                        .on_click(move |_, window, cx| {
-                            dispatch(settings_shell::Gesture::OpenDesktopUpdate, window, cx)
-                        })
-                        .on_key_down(move |event, window, cx| {
-                            if !event.is_held
-                                && matches!(event.keystroke.key.as_str(), "enter" | "space")
-                            {
-                                cx.stop_propagation();
-                                key(settings_shell::Gesture::OpenDesktopUpdate, window, cx);
-                            }
-                        }),
-                );
-            }
-        }
-        div()
-            .flex()
-            .flex_col()
-            .flex_none()
-            .when(wide, |column| column.child(notices))
-            .child(row)
     fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
         settings_shell::render_trigger(
             wide,
             self.settings_state.open,
+            &self.settings_shortcut(),
             self.connection_indicator,
             &self.settings_desktop_update,
             &self.settings_trigger_focus,
@@ -10599,7 +9807,25 @@ impl HarnessShell {
     }
 
     fn settings_rows(&self, cx: &App) -> Rc<Vec<SettingsSectionRow>> {
-        self.settings_sections.rows(cx.global::<Catalog>().locale())
+        let locale = cx.global::<Catalog>().locale();
+        let rows = self.settings_sections.rows(locale);
+        if !self.remote_connection_available
+            || rows
+                .iter()
+                .any(|row| row.id.as_ref() == "remote-connection")
+        {
+            return rows;
+        }
+        let mut combined = rows.as_ref().clone();
+        combined.push(SettingsSectionRow {
+            id: "remote-connection".into(),
+            order: 25,
+            label: remote_connection::remote_connection_copy(locale.code(), "title").into(),
+        });
+        combined.sort_by_key(|row| row.order);
+        Rc::new(combined)
+    }
+
     fn drain_remote_connection_clipboard(&mut self, cx: &mut Context<Self>) {
         while let Ok((text, done)) = self.remote_connection_clipboard_receiver.try_recv() {
             cx.write_to_clipboard(ClipboardItem::new_string(text));
@@ -10741,56 +9967,6 @@ impl HarnessShell {
             .remote_connection_pairing
             .lock()
             .expect("pairing projection poisoned") = None;
-    }
-
-    fn settings_rows(&self, cx: &App) -> Vec<SettingsSectionRow> {
-        let locale = cx.global::<Catalog>().locale();
-        let language = locale.code();
-        let models = ModelsCopy::current(cx);
-        let mut rows = Vec::new();
-        if let Ok(entries) = self
-            .browser_settings_report
-            .registry
-            .entries(SETTINGS_SECTIONS_SLOT)
-        {
-            for entry in entries {
-                let Some(section) = entry.value.downcast_ref::<SettingsSectionContribution>()
-                else {
-                    continue;
-                };
-                let label = match section.id.as_str() {
-                    "account" => account_copy(locale, "nav").unwrap_or("Account").into(),
-                    "general" => settings_shell::copy(locale, "general.nav").into(),
-                    "models" => models.text("nav"),
-                    "agent-presets" => AgentPresetCopy::new(locale).t("nav").to_string().into(),
-                    "plugins" => plugin_copy(language, "settingsEntry", &[]),
-                    _ => continue,
-                };
-                rows.push(SettingsSectionRow {
-                    id: section.id.clone().into(),
-                    order: section.order,
-                    label,
-                });
-            }
-        }
-        if self.remote_connection_available {
-            rows.push(SettingsSectionRow {
-                id: "remote-connection".into(),
-                order: 25,
-                label: remote_connection::remote_connection_copy(language, "title").into(),
-            });
-        }
-        rows.sort_by_key(|row| row.order);
-        rows
-        self.settings_sections
-            .rows(locale)
-            .iter()
-            .map(|row| SettingsSectionRow {
-                id: row.id.clone(),
-                order: row.order,
-                label: row.label.clone(),
-            })
-            .collect()
     }
 
     fn settings_row(
@@ -11407,6 +10583,11 @@ impl HarnessShell {
         section
     }
 
+    fn models_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
+        self.ensure_models_loaded(cx);
+        div().w_full().child(self.models_section.clone())
+    }
+
     fn general_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
         let locale = cx.global::<Catalog>().locale();
         let p = cx.theme().palette;
@@ -11639,11 +10820,6 @@ impl HarnessShell {
         }
         col = col.child(shortcut_row);
 
-        col = col.child(
-            self.settings_row(
-                permission_copy::settings(locale, "title"),
-                Some(permission_copy::settings(locale, "description").into()),
-                Some(
         let permission_unavailable =
             self.settings_descriptor_ready && !self.settings_values.contains_key("permission");
         if !permission_unavailable {
@@ -11779,13 +10955,6 @@ impl HarnessShell {
             );
         }
 
-        col.child(
-            dsh_client_ui_settings_general::units::u158b::views::render_current_version_row(
-                env!("CARGO_PKG_VERSION"),
-                locale,
-                cx,
-            ),
-        )
         let channel_snapshot = self.settings_desktop_channel.snapshot().clone();
         col = col.child(desktop_shell::views::render_desktop_channel_row(
             &channel_snapshot,
@@ -11910,6 +11079,10 @@ impl HarnessShell {
                                     cx,
                                 ),
                             );
+                    }
+                }
+            }
+        }
         if active == "agent-presets" {
             if let Some(roster) = &self.agent_presets {
                 if let Some(presets) = roster.get("presets").and_then(Value::as_array) {
@@ -11985,29 +11158,6 @@ impl HarnessShell {
         let registry = self.settings_sections.clone();
         registry
             .render_in_context(active, self, window, cx)
-            .unwrap_or_else(|| div().into_any_element())
-        match active.unwrap_or("general") {
-            "general" => self.general_settings_body(cx).into_any_element(),
-            "models" => self.models_section.clone().into_any_element(),
-            "account" => self
-                .account_ui
-                .update(cx, |ui, cx| ui.render_section(window, cx)),
-            "plugins" => self.plugin_manager_surface.clone().into_any_element(),
-            "remote-connection" => self.remote_connection_settings_body(cx).into_any_element(),
-            "agent-presets" => {
-                let state = Self::agent_preset_view_state(
-                    &self.agent_preset_section_controller.store().snapshot(),
-                );
-                self.agent_preset_section.update(cx, |view, cx| {
-                    view.update(state, self.developer_tools, window, cx);
-                });
-                self.agent_preset_section.clone().into_any_element()
-            }
-            other => self.simple_settings_body(other, cx).into_any_element(),
-        }
-        let registry = self.settings_sections.clone();
-        registry
-            .render_in_context(active.unwrap_or("general"), self, window, cx)
             .unwrap_or_else(|| div().into_any_element())
     }
 
@@ -12306,15 +11456,6 @@ impl HarnessShell {
         )
         .when(empty, |b| b.opacity(0.4).cursor_default())
         .on_click(cx.listener(|this, _, window, cx| this.send(&SendMessage, window, cx)));
-        let (session_stats_value, token_usage_value, fallback_stats) = {
-            let runtime = self.runtime.read(cx);
-            let session = runtime.session.as_ref();
-            (
-                session.and_then(|session| session.projections.get(SESSION_STATS_KEY)),
-                session.and_then(|session| session.projections.get(TOKEN_USAGE_KEY)),
-                runtime.assembler.stats_fallback(),
-            )
-        };
         let performance_mode = self
             .setting("ui-chat", "performanceUsage")
             .and_then(Value::as_str)
@@ -12327,40 +11468,6 @@ impl HarnessShell {
             self.composer_stats_mode = performance_mode;
             self.composer_stats_open = ComposerStatsOpen::default();
         }
-        let locale = cx.global::<Catalog>().locale();
-        let (activity_stat, usage_stat) = stats_pills::composer_stat_models(
-            session_stats_value.as_ref(),
-            token_usage_value.as_ref(),
-            fallback_stats,
-            performance_mode,
-            locale,
-        );
-        let stat_entries = if hero {
-            Vec::new()
-        } else {
-            resolve_composer_dock_entries(builtin_composer_dock_entries())
-                .into_iter()
-                .filter_map(|entry| match entry.component {
-                    "ActivityPill" => activity_stat.as_ref().map(|stat| {
-                        stats_pills::render_stat_pill(
-                            stat,
-                            self.composer_stats_open,
-                            &self.composer_stats_dispatch,
-                            cx,
-                        )
-                    }),
-                    "UsagePill" => usage_stat.as_ref().map(|stat| {
-                        stats_pills::render_stat_pill(
-                            stat,
-                            self.composer_stats_open,
-                            &self.composer_stats_dispatch,
-                            cx,
-                        )
-                    }),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-        };
         let card = div()
             .id("composer-card")
             .flex()
@@ -12409,7 +11516,7 @@ impl HarnessShell {
             .session_stats
             .map(Into::into)
             .unwrap_or_else(|| derive_stats_from_browser_rows(&transcript.rows));
-        let mode = self.performance_usage_mode();
+        let mode = performance_mode;
         let activity = activity_pill_model(stats, mode, locale);
         let usage = usage_pill_model(projections.token_usage.as_ref(), mode, locale);
         let stat_entries = if !hero && session_connected {
@@ -12457,42 +11564,6 @@ impl HarnessShell {
             root = root.pb(px(4.0));
         }
         root
-        // The composer dock: replacement-compatible `conversation.composer.dock`
-        // entries (activity, usage) in registration order. The hero variant
-        // hides the empty row entirely; the docked composer reserves one
-        // statistics row so late projection values never shift its height.
-        let (activity, usage) = if hero {
-            (None, None)
-        } else {
-            self.stat_pill_models(cx)
-        };
-        let pills = render_stats_pills(
-            activity.as_ref(),
-            usage.as_ref(),
-            self.composer_stats_open,
-            &self.composer_stats_dispatch,
-            cx,
-        );
-        let mut root = div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .w_full()
-            .child(div().flex().justify_center().w_full().child(card));
-        if hero && pills.is_empty() {
-            return root;
-        }
-        let mut dock = div()
-            .flex()
-            .items_center()
-            .justify_center()
-            .gap(px(12.0))
-            .max_w_full()
-            .pt(px(4.0));
-        if !hero {
-            dock = dock.min_h(px(22.0));
-        }
-        root.child(dock.children(pills))
     }
 
     fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -12710,19 +11781,8 @@ impl HarnessShell {
             let width = conv::chat_content_width(column);
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            let has_terminal_turn = runtime_state.entries.iter().any(|entry| {
-                matches!(entry, api::SessionEventLikeEntry::Event(event) if event.event_type == "turn/end")
-            });
-            let chat_events: Vec<_> = if has_terminal_turn {
-                runtime_state
-                    .entries
-                    .iter()
-                    .filter_map(runtime_chat_event)
-                    .collect()
-            } else {
-                Vec::new()
-            };
-            let mut terminal_rows = transcript_turn_status_rows(&chat_events, chat_language);
+            let mut terminal_rows =
+                completed_turn_rows(&runtime_state.turn_statuses, chat_language);
             for row in &mut terminal_rows {
                 if let Row::TurnStatus { seq, .. } = row {
                     *seq *= 1024;
@@ -12885,14 +11945,12 @@ impl HarnessShell {
             }
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    render_row(&transcript_rows[index], cx)
-                } else if index - chat_row_count < workflow_row_count {
                     render_row_with_compaction(
                         &transcript_rows[index],
                         compaction_bindings[index].as_ref(),
                         cx,
                     )
-                } else {
+                } else if index - chat_row_count < workflow_row_count {
                     div()
                         .flex()
                         .flex_col()
@@ -13061,13 +12119,6 @@ impl Render for HarnessShell {
                 if InputModality::set(cx, InputModality::Keyboard) {
                     cx.notify();
                 }
-            }))
-            .capture_key_down(cx.listener(Self::shortcut_key_down))
-            .on_key_down(cx.listener(Self::escape_key_down))
-            .capture_key_up(cx.listener(Self::shortcut_key_up))
-            .capture_any_mouse_down(cx.listener(|_, _, _, cx| {
-                if InputModality::set(cx, InputModality::Pointer) {
-                    cx.notify();
                 if !this.settings_writable {
                     return;
                 }
@@ -13097,6 +12148,14 @@ impl Render for HarnessShell {
                 this.theme_runtime.adjust_font_sizes(delta);
                 this.theme_rows_changed(cx);
                 cx.stop_propagation();
+            }))
+            .capture_key_down(cx.listener(Self::shortcut_key_down))
+            .on_key_down(cx.listener(Self::escape_key_down))
+            .capture_key_up(cx.listener(Self::shortcut_key_up))
+            .capture_any_mouse_down(cx.listener(|_, _, _, cx| {
+                if InputModality::set(cx, InputModality::Pointer) {
+                    cx.notify();
+                }
             }))
             .on_mouse_down(
                 MouseButton::Left,
@@ -13143,8 +12202,6 @@ impl Render for HarnessShell {
                 .clone();
             let body = self.settings_section_body(active.as_deref(), window, cx);
             let settings_sections = self.settings_sections.clone();
-            root = root.child(settings_shell::render_settings_modal(
-                rows.as_slice(),
             let focus_panel = self.settings_focus_pending;
             if focus_panel && self.settings_previous_focus.is_none() {
                 self.settings_previous_focus = window.focused(cx);
@@ -13154,7 +12211,6 @@ impl Render for HarnessShell {
                 &self.settings_sections,
                 &rows,
                 active.as_deref(),
-                &move |id, active| settings_sections.icon_glyph(id, active),
                 Some(&self.settings_document),
                 &self.settings_nav_scroll,
                 &self.settings_options_scroll,
@@ -13292,44 +12348,6 @@ impl Render for ShortcutTooltip {
                     .line_height(px(14.0))
                     .child(key.clone()),
             );
-        let channel_toast_snapshot = self.settings_desktop_channel.snapshot().clone();
-        if let Some(notice) = channel_toast_snapshot.notice {
-            if self.desktop_channel_notice_timer != Some(notice.sequence) {
-                self.desktop_channel_notice_timer = Some(notice.sequence);
-                let hold_ms = if notice.outcome == ChannelNoticeOutcome::Configuration {
-                    10_000
-                } else {
-                    3_000
-                } + 1_000;
-                cx.spawn(async move |entity, cx| {
-                    Timer::after(Duration::from_millis(hold_ms)).await;
-                    let _ = entity.update(cx, |this, cx| {
-                        this.settings_desktop_channel
-                            .dismiss_notice(notice.sequence);
-                        cx.notify();
-                    });
-                })
-                .detach();
-            }
-        } else {
-            self.desktop_channel_notice_timer = None;
-        }
-        if let Some(toast) = desktop_shell::views::render_desktop_channel_toast(
-            &channel_toast_snapshot,
-            cx.global::<Catalog>().locale(),
-            &self.settings_dispatch,
-            cx,
-        ) {
-            root = root.child(toast);
-        // The release-change prompt is the shell overlay: it renders last so
-        // neither the settings modal nor the drawer can cover it.
-        if let Some(change) = self.host_release_tracker.change() {
-            root = root.child(render_host_release_change_prompt(
-                &change,
-                cx.global::<Catalog>().locale(),
-                &self.settings_dispatch,
-                cx,
-            ));
         }
         root
     }
@@ -13580,14 +12598,23 @@ fn main() {
                                         let (_, host) = backend.host().ok_or("backend host unavailable")?;
                                         let process = host.process().ok_or("backend process unavailable")?;
                                         let ready = process.ready().await.map_err(|e| e.to_string())?;
-                                        let client = remote::HostUnaryClient::new(ready.url, ready.authentication_cookie);
-                                        let workspace_remote = remote::NativeWorkspaceRemote::new(client.clone());
-                                        let workspaces = Arc::new(workspace_api::ClientWorkspaceModel::new(Arc::new(workspace_remote)));
+                                        let client = remote::HostUnaryClient::new(
+                                            ready.url,
+                                            ready.authentication_cookie,
+                                        );
+                                        let workspace_remote =
+                                            remote::NativeWorkspaceRemote::new(client.clone());
+                                        let workspaces = Arc::new(
+                                            workspace_api::ClientWorkspaceModel::new(Arc::new(workspace_remote)),
+                                        );
                                         let workspace_notify = workspace_changed_tx.clone();
                                         let workspace_subscription = workspaces.subscribe_owned(Arc::new(move || {
                                             let _ = workspace_notify.send(());
                                         }));
-                                        let follow = remote::NativeWorkspaceFollowControl::start(client.clone(), workspaces.clone());
+                                        let follow = remote::NativeWorkspaceFollowControl::start(
+                                            client.clone(),
+                                            workspaces.clone(),
+                                        );
                                         let terminal_remote = Arc::new(remote::NativeTerminalRemote::new(client.clone()));
                                         let terminal_storage = terminal::FileKeyValueStorage::new(
                                             launch::instance_directory().join("terminal-client.json"),
@@ -13597,8 +12624,14 @@ fn main() {
                                         let sessions = ClientSessions::new(remotes);
                                         sessions.refresh().await;
                                         for _ in 0..16 {
-                                            let workspace_ready = matches!(workspaces.snapshot().phase, WorkspaceListPhase::Ready);
-                                            let sessions_ready = matches!(sessions.list_snapshot().phase, api::SessionListPhase::Ready);
+                                            let workspace_ready = matches!(
+                                                workspaces.snapshot().phase,
+                                                WorkspaceListPhase::Ready
+                                            );
+                                            let sessions_ready = matches!(
+                                                sessions.list_snapshot().phase,
+                                                api::SessionListPhase::Ready
+                                            );
                                             if workspace_ready && sessions_ready {
                                                 break;
                                             }
@@ -13614,27 +12647,42 @@ fn main() {
                                             snapshot = workspaces.snapshot();
                                         }
                                         let target = recent_workspace_id(&snapshot.items, &session_list);
-                                        let id = if let Some(target) = target {
-                                            connect_workspace_session(sessions.clone(), workspaces.clone(), target, None).await?
-                                            Some(connect_workspace_session(sessions.clone(), workspaces.clone(), target).await?)
                                         let (id, hint) = if let Some(target) = target {
-                                            let hint = connect_workspace_session(sessions.clone(), workspaces.clone(), target).await?;
+                                            let hint = connect_workspace_session(
+                                                sessions.clone(),
+                                                workspaces.clone(),
+                                                target,
+                                                None,
+                                            )
+                                            .await?;
                                             (hint.session_id.clone(), Some(hint))
                                         } else {
-                                            None
-                                            let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
-                                            let id = sessions.create(api::SessionCreateRequest {
-                                                workspace_id: None,
-                                                cwd,
-                                                session_id: None,
-                                                agent_preset: None,
-                                            }).await.map_err(|e| e.to_string())?;
+                                            let cwd = std::env::current_dir()
+                                                .ok()
+                                                .map(|path| path.display().to_string());
+                                            let id = sessions
+                                                .create(api::SessionCreateRequest {
+                                                    workspace_id: None,
+                                                    cwd,
+                                                    session_id: None,
+                                                    agent_preset: None,
+                                                })
+                                                .await
+                                                .map_err(|error| error.to_string())?;
                                             (id, None)
                                         };
-                                        Ok::<_, String>((sessions, workspaces, follow, id, terminals, client))
-                                        Ok::<_, String>((sessions, workspaces, follow, id, terminals, hint))
-                                        Ok::<_, String>((sessions, workspaces, follow, workspace_subscription, id, terminals))
-                                    }.await;
+                                        Ok::<_, String>((
+                                            sessions,
+                                            workspaces,
+                                            follow,
+                                            workspace_subscription,
+                                            id,
+                                            terminals,
+                                            client,
+                                            hint,
+                                        ))
+                                    }
+                                    .await;
                                     let _ = tx.send(result);
                                 });
                             }
@@ -13647,8 +12695,16 @@ fn main() {
                         created = created_rx.recv() => {
                             let Some(result) = created else { break };
                             match result {
-                                Ok((sessions, workspaces, follow, id, terminals, client)) => {
-                                Ok((sessions, workspaces, follow, id, terminals)) => {
+                                Ok((
+                                    sessions,
+                                    workspaces,
+                                    follow,
+                                    workspace_subscription,
+                                    id,
+                                    terminals,
+                                    client,
+                                    hint,
+                                )) => {
                                     let mut workspace_invalidations = workspaces.invalidations();
                                     let (session_list_tx, mut session_list_invalidations) =
                                         tokio::sync::watch::channel(0_u64);
@@ -13659,19 +12715,14 @@ fn main() {
                                     }));
                                     let sessions_for_runtime = sessions.clone();
                                     let terminals_for_runtime = terminals.clone();
-                                Ok((sessions, workspaces, follow, id, terminals, hint)) => {
-                                    let _ = runtime.update(cx, |runtime, cx| {
-                                        runtime.workspaces = Some(workspaces);
-                                        runtime.workspace_follow = Some(follow);
-                                        runtime.session_client = Some(client);
-                                        runtime.sessions = Some(sessions_for_runtime);
-                                        runtime.terminals = Some(terminals_for_runtime);
-                                        runtime.session_list_subscription = Some(session_list_subscription);
-                                Ok((sessions, workspaces, follow, workspace_subscription, id, terminals)) => {
                                     let _ = runtime.update(cx, |runtime, cx| {
                                         runtime.workspaces = Some(workspaces);
                                         runtime.workspace_follow = Some(follow);
                                         runtime.workspace_subscription = Some(workspace_subscription);
+                                        runtime.session_client = Some(client);
+                                        runtime.sessions = Some(sessions_for_runtime);
+                                        runtime.terminals = Some(terminals_for_runtime);
+                                        runtime.session_list_subscription = Some(session_list_subscription);
                                         cx.notify();
                                     });
                                     let runtime_for_invalidations = runtime.clone();
@@ -13696,13 +12747,15 @@ fn main() {
                                         }
                                     })
                                     .detach();
-                                    if let Some(id) = id {
-                                        let _ = cx.update(|cx| {
-                                            install_session_runtime(runtime.clone(), sessions, terminals, id, cx)
-                                        });
-                                    }
                                     let _ = cx.update(|cx| {
-                                        install_session_runtime(runtime.clone(), sessions, terminals, id, hint, cx)
+                                        install_session_runtime(
+                                            runtime.clone(),
+                                            sessions,
+                                            terminals,
+                                            id,
+                                            hint,
+                                            cx,
+                                        )
                                     });
                                 }
                                 Err(error) => {
@@ -13793,6 +12846,10 @@ mod permission_settings_tests {
             json!([{ "op": "set", "path": ["defaultPreset"], "value": "danger-full-access" }])
         );
         assert_eq!(args[2], json!(17));
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
