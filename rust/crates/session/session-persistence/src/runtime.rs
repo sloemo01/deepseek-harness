@@ -123,36 +123,74 @@ impl From<AgentError> for SessionPersistenceRuntimeError {
 
 type IoResult<T> = Result<T, SessionPersistenceRuntimeError>;
 
+const LIVE_NOTIFICATION_QUEUE_CAPACITY: usize = 4;
+const LIVE_APPEND_BATCH_MAX_EVENTS: usize = 64;
+
 enum QueueItem {
-    Event(EventEnvelope),
+    Notify,
     Flush(oneshot::Sender<Result<(), String>>),
     Close(oneshot::Sender<Result<(), String>>),
 }
 
-async fn drain_dirty(
+fn live_batch(session: &LiveSession, next_seq: u64, target_seq: u64) -> Vec<EventEnvelope> {
+    let offset = usize::try_from(next_seq).unwrap_or(usize::MAX);
+    let count = usize::try_from(target_seq - next_seq).unwrap_or(usize::MAX);
+    session.events_from(offset, count)
+}
+
+/// Append the committed live-log suffix through `target_seq` in bounded-size
+/// batches. The authoritative copy remains the live Session log; a failure
+/// leaves `next_seq` at the last durable prefix so the barrier can retry the
+/// exact events without an unbounded dirty-copy queue.
+async fn drain_through(
+    session: &LiveSession,
     handle: &mut Box<dyn SessionHandle>,
-    dirty: &mut Vec<EventEnvelope>,
+    next_seq: &mut u64,
+    target_seq: u64,
 ) -> Result<(), String> {
-    if dirty.is_empty() {
-        return Ok(());
+    while *next_seq < target_seq {
+        let batch_end = (*next_seq + LIVE_APPEND_BATCH_MAX_EVENTS as u64).min(target_seq);
+        let batch = live_batch(session, *next_seq, batch_end);
+        let expected = usize::try_from(batch_end - *next_seq).unwrap_or(usize::MAX);
+        if batch.len() != expected {
+            return Err(format!(
+                "live session \"{}\" yielded {} events while draining through seq {}, expected {expected}",
+                session.id(),
+                batch.len(),
+                batch_end,
+            ));
+        }
+        handle
+            .append(&batch)
+            .await
+            .map_err(|error| error.to_string())?;
+        *next_seq = batch_end;
     }
-    if let Err(error) = handle.append(dirty).await {
-        return Err(error.to_string());
-    }
-    dirty.clear();
     Ok(())
 }
 
-/// Serialize one session's write-behind stream. Events remain ordered because
-/// `LiveSession` publishes them synchronously in commit order and this queue
-/// has one consumer. A failure retains the dirty prefix; explicit flush/close
-/// retries it and reports the failure instead of dropping durable state.
+async fn drain_current(
+    session: &LiveSession,
+    handle: &mut Box<dyn SessionHandle>,
+    next_seq: &mut u64,
+) -> Result<(), String> {
+    let target = session.len() as u64;
+    drain_through(session, handle, next_seq, target).await
+}
+
+/// Serialize one session's write-behind stream. `session/event` notifications
+/// are deliberately coalesced in a bounded control queue: a full queue already
+/// contains a notification that will drain through the live log's current end,
+/// so no event payload is copied into an unbounded mailbox. Append failure
+/// pauses automatic retries; explicit flush/close retries from the last durable
+/// prefix and reports the failure.
 async fn attachment_worker(
-    session_id: SessionId,
+    session: LiveSession,
+    initial_event_count: usize,
     mut handle: Box<dyn SessionHandle>,
-    mut receiver: mpsc::UnboundedReceiver<QueueItem>,
+    mut receiver: mpsc::Receiver<QueueItem>,
 ) {
-    let mut dirty = Vec::new();
+    let mut next_seq = initial_event_count as u64;
     let mut paused = false;
     let mut interval =
         dsh_prelude::tokio::time::interval(dsh_prelude::tokio::time::Duration::from_millis(200));
@@ -160,26 +198,33 @@ async fn attachment_worker(
     loop {
         dsh_prelude::tokio::select! {
             _ = interval.tick() => {
-                if !paused && !dirty.is_empty() {
-                    paused = drain_dirty(&mut handle, &mut dirty).await.is_err();
+                if !paused {
+                    paused = drain_current(&session, &mut handle, &mut next_seq).await.is_err();
                 }
             }
             item = receiver.recv() => {
                 let Some(item) = item else { break };
                 match item {
-                    QueueItem::Event(event) => {
-                        dirty.push(event);
+                    QueueItem::Notify => {
+                        if !paused {
+                            paused = drain_current(&session, &mut handle, &mut next_seq).await.is_err();
+                        }
                     }
                     QueueItem::Flush(reply) => {
-                        let result = match drain_dirty(&mut handle, &mut dirty).await {
-                            Ok(()) => handle.flush().await.map_err(|error| error.to_string()),
-                            Err(error) => Err(error),
+                        let result = match drain_current(&session, &mut handle, &mut next_seq).await {
+                            Ok(()) => {
+                                paused = false;
+                                handle.flush().await.map_err(|error| error.to_string())
+                            }
+                            Err(error) => {
+                                paused = true;
+                                Err(error)
+                            }
                         };
-                        paused = result.is_err() && !dirty.is_empty();
                         let _ = reply.send(result);
                     }
                     QueueItem::Close(reply) => {
-                        let drain = drain_dirty(&mut handle, &mut dirty).await;
+                        let drain = drain_current(&session, &mut handle, &mut next_seq).await;
                         let close = handle.close().await.map_err(|error| error.to_string());
                         let result = drain.and(close);
                         let _ = reply.send(result);
@@ -189,21 +234,16 @@ async fn attachment_worker(
             }
         }
     }
-    drop(session_id);
 }
 
 struct Attachment {
     session: LiveSession,
     observer_id: u64,
-    queue: mpsc::UnboundedSender<QueueItem>,
+    queue: mpsc::Sender<QueueItem>,
 }
 
 impl Attachment {
-    fn ask(
-        &self,
-        close: bool,
-    ) -> impl std::future::Future<Output = Result<Result<(), String>, SessionPersistenceRuntimeError>>
-    {
+    async fn ask(&self, close: bool) -> Result<Result<(), String>, SessionPersistenceRuntimeError> {
         let (reply, wait) = oneshot::channel();
         let item = if close {
             QueueItem::Close(reply)
@@ -211,12 +251,12 @@ impl Attachment {
             QueueItem::Flush(reply)
         };
         let id = self.session.id();
-        let sent = self.queue.send(item);
-        async move {
-            sent.map_err(|_| SessionPersistenceRuntimeError::WorkerClosed(id.clone()))?;
-            wait.await
-                .map_err(|_| SessionPersistenceRuntimeError::WorkerClosed(id))
-        }
+        self.queue
+            .send(item)
+            .await
+            .map_err(|_| SessionPersistenceRuntimeError::WorkerClosed(id.clone()))?;
+        wait.await
+            .map_err(|_| SessionPersistenceRuntimeError::WorkerClosed(id))
     }
 }
 
@@ -299,13 +339,42 @@ impl SessionPersistenceRuntime {
         self.inner.sessions.get(id)
     }
 
+    /// Passively inspect one durable Session through a read-only handle.
+    ///
+    /// This is the cold observation used before resume: it does not acquire a
+    /// write lease, repair the tail, enter the live store, or retain a second
+    /// in-memory Session object. The returned event vector is the observation
+    /// result itself rather than an additional cache copy.
+    pub async fn inspect_session(&self, id: &SessionId) -> IoResult<crate::SessionInspection> {
+        let handle = self.inner.backend.open(id, SessionAccess::Read).await?;
+        let meta = handle.header().clone();
+        let inherited_event_count = handle.inherited_event_count();
+        let read = handle.read(0, None).await;
+        let close = handle.close().await;
+        let events = match (read, close) {
+            (Ok(result), Ok(())) => result.events,
+            (Err(error), _) => return Err(error.into()),
+            (Ok(_), Err(error)) => return Err(error.into()),
+        };
+        Ok(crate::SessionInspection {
+            meta,
+            inherited_event_count,
+            events,
+        })
+    }
+
     fn attach(&self, session: LiveSession, handle: Box<dyn SessionHandle>) -> Arc<Attachment> {
-        let (queue, receiver) = mpsc::unbounded_channel();
-        let worker_session = session.id();
-        dsh_prelude::tokio::spawn(attachment_worker(worker_session, handle, receiver));
+        let (queue, receiver) = mpsc::channel(LIVE_NOTIFICATION_QUEUE_CAPACITY);
+        let initial_event_count = session.len();
+        dsh_prelude::tokio::spawn(attachment_worker(
+            session.clone(),
+            initial_event_count,
+            handle,
+            receiver,
+        ));
         let event_queue = queue.clone();
-        let observer_id = session.observe(Arc::new(move |event| {
-            let _ = event_queue.send(QueueItem::Event(event.clone()));
+        let observer_id = session.observe(Arc::new(move |_event| {
+            let _ = event_queue.try_send(QueueItem::Notify);
         }));
         let attachment = Arc::new(Attachment {
             session,

@@ -12,6 +12,7 @@ dsh-core-agent = { path = "../../core/agent" }
 dsh-core-session = { path = "../../core/session" }
 dsh-core-agent-loop = { path = "../../core/agent-loop" }
 dsh-core-tools = { path = "../../core/tools" }
+dsh-session-session-persistence = { path = "../../session/session-persistence" }
 dsh-llm-llm = { path = "../../llm/llm" }
 tokio-util = "0.7"
 dsh-fs-fs = { path = "../../fs/fs" }
@@ -23,3 +24,6 @@ futures.workspace = true
 uuid.workspace = true
 chrono.workspace = true
 base64 = "0.22"
+
+[dev-dependencies]
+dsh-session-session-persistence-jsonl = { path = "../../session/session-persistence-jsonl" }

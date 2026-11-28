@@ -1911,6 +1911,8 @@ dependencies = [
  "dsh-fs-fs",
  "dsh-llm-llm",
  "dsh-prelude",
+ "dsh-session-session-persistence",
+ "dsh-session-session-persistence-jsonl",
  "futures",
  "serde",
  "serde_json",
