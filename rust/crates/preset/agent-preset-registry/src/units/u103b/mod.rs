@@ -119,7 +119,7 @@ struct Revision {
     preset_id: String,
     mount: Arc<dyn MountedPreset>,
     usage: Mutex<Usage>,
-    owner: std::sync::Weak<Registry>,
+    owner: std::sync::Weak<AgentPresetRegistry>,
 }
 
 impl Revision {
@@ -242,7 +242,15 @@ struct ScopeBinding {
     _lease: Arc<Lease>,
 }
 
-pub struct Registry {
+/// Oracle configuration contract for the canonical registry. `default` is
+/// required deployment composition; `selectedDefault` is volatile user state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentPresetRegistryConfig {
+    pub default: String,
+    pub selected_default: Option<String>,
+}
+
+pub struct AgentPresetRegistry {
     mounter: Arc<dyn PresetMounter>,
     entries: Mutex<BTreeMap<String, Arc<Entry>>>,
     deployment_default: String,
@@ -256,7 +264,7 @@ pub struct Registry {
     selection_locks: Mutex<HashMap<String, Arc<dsh_prelude::tokio::sync::Mutex<()>>>>,
 }
 
-impl Registry {
+impl AgentPresetRegistry {
     pub fn new(
         mounter: Arc<dyn PresetMounter>,
         deployment_default: String,
@@ -274,6 +282,13 @@ impl Registry {
             event_plane: Mutex::new(None),
             selection_locks: Mutex::new(HashMap::new()),
         }
+    }
+
+    pub fn from_config(
+        mounter: Arc<dyn PresetMounter>,
+        config: AgentPresetRegistryConfig,
+    ) -> Self {
+        Self::new(mounter, config.default, config.selected_default)
     }
 
     pub fn set_default(&self, selection: Option<String>) {
@@ -751,7 +766,7 @@ impl Registry {
 }
 
 struct SelectionLockCleanup {
-    registry: std::sync::Weak<Registry>,
+    registry: std::sync::Weak<AgentPresetRegistry>,
     session_id: String,
     lock: Arc<dsh_prelude::tokio::sync::Mutex<()>>,
 }
@@ -842,7 +857,7 @@ pub struct AgentPresetSelectedNotice {
     pub agent_preset: String,
 }
 
-pub struct RegistryPlugin(pub Arc<Registry>);
+pub struct RegistryPlugin(pub Arc<AgentPresetRegistry>);
 
 #[async_trait]
 impl Plugin for RegistryPlugin {
@@ -927,7 +942,6 @@ pub fn apply_selection(state: &mut Option<String>, event: &Value) {
 pub mod composition;
 pub mod definition;
 pub mod display;
-pub mod registry;
 pub mod remote;
 pub mod types;
 
@@ -942,11 +956,18 @@ pub use display::{
     BuiltInPresetCopyKey, PresetDisplaySource, PresetDisplayText, is_built_in_preset,
     preset_display_text,
 };
-pub use registry::{
-    AgentPreset, AgentPresetRegistry, AgentPresetRegistryConfig, MountedRevision, PresetGeneration,
-    PresetMountDriver, RegistrationHandle, duplicate_definition_ids, selection_event_data,
-    stringify_entry_yaml,
-};
+/// Compatibility alias for the single canonical state machine. The legacy
+/// second implementation was removed; this alias does not introduce another
+/// state owner or retention ledger.
+pub type Registry = AgentPresetRegistry;
+
+pub use dsh_cordis::js_bridge::stringify_entry_yaml;
+
+/// Event payload appended when a blank session selects a preset.
+pub fn selection_event_data(agent_preset: &str) -> Value {
+    json!({"agentPreset": agent_preset})
+}
+
 pub use remote::{AgentPresetAgentLookup, AgentPresetAgentResolver, register_remote_methods, registered_remote_methods};
 pub use types::{
     AgentPresetDocument, AgentPresetErrorCode, AgentPresetProjection, AgentPresetProjectionState, AgentPresetRemoteError,
@@ -1085,11 +1106,11 @@ mod tests {
         (runtime, contexts)
     }
 
-    async fn registry() -> (Arc<Registry>, Arc<Mutex<Vec<Context>>>, Runtime, Arc<AtomicUsize>) {
+    async fn registry() -> (Arc<AgentPresetRegistry>, Arc<Mutex<Vec<Context>>>, Runtime, Arc<AtomicUsize>) {
         let (runtime, contexts) = runtime_contexts().await;
         let host = contexts.lock().unwrap()[0].clone();
         let disposed = Arc::new(AtomicUsize::new(0));
-        let registry = Arc::new(Registry::new(
+        let registry = Arc::new(AgentPresetRegistry::new(
             Arc::new(TestMounter {
                 service: Arc::new(String::from("service")),
                 mounted: AtomicUsize::new(0),
