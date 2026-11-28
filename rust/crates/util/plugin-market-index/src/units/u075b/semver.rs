@@ -344,11 +344,7 @@ fn caret_numbers_valid(parts: &[&str]) -> bool {
         return false;
     }
     let patch = parts.get(2);
-    let increment_major = if xrange_part_is_x(patch) {
-        xrange_number(major) != Some(0)
-    } else {
-        xrange_number(major) != Some(0) || xrange_number(minor) != Some(0)
-    };
+    let increment_major = xrange_number(major) != Some(0);
     if increment_major {
         can_increment(major)
     } else if xrange_part_is_x(patch) || xrange_number(minor) != Some(0) {
@@ -446,8 +442,12 @@ fn strip_build_metadata(text: &str) -> String {
     let mut position = 0;
     while position < bytes.len() {
         if bytes[position] != b'+' {
-            output.push(bytes[position] as char);
-            position += 1;
+            let character = text[position..]
+                .chars()
+                .next()
+                .expect("byte cursor remains on a character boundary");
+            output.push(character);
+            position += character.len_utf8();
             continue;
         }
         let mut end = position + 1;

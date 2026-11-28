@@ -371,6 +371,193 @@ fn proto_ids_are_ordinary_data_keys() {
 }
 
 #[test]
+fn typescript_suite_identity_source_and_list_errors() {
+    assert_eq!(
+        entry_rejection(json!({ "author": " " })),
+        "$.plugins[0].author must be a string with a non-whitespace character"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "author": { "name": "Jane" } })),
+        "$.plugins[0].author must be a string with a non-whitespace character"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "homepage": "javascript:alert(1)" })),
+        "$.plugins[0].homepage must use https: or http:"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "homepage": "docs/foo" })),
+        "$.plugins[0].homepage must be an absolute URL"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "homepage": 3 })),
+        "$.plugins[0].homepage must be a string with a non-whitespace character"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "repository": "https://github.com/o/r" })),
+        "$.plugins[0].repository must be an object"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "repository": { "url": "git+ssh://git@github.com/o/r.git" } })),
+        "$.plugins[0].repository.url must use https: or http:"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "repository": { "url": "https://github.com/o/r#main" } })),
+        "$.plugins[0].repository.url must not contain a query or fragment"
+    );
+    assert_eq!(
+        entry_rejection(
+            json!({ "repository": { "url": "https://github.com/o/r", "directory": "../x" } })
+        ),
+        "$.plugins[0].repository.directory must be a relative directory of letters, digits, and ._@+- segments without . or .."
+    );
+    assert_eq!(
+        entry_rejection(json!({ "versions": npm_version(json!({})) })),
+        "$.plugins[0].versions must be a non-empty array"
+    );
+    assert_eq!(
+        entry_rejection(
+            json!({ "versions": [npm_version(json!({})), npm_version(json!({ "publishTimestamp": 5 }))] })
+        ),
+        "$.plugins[0].versions[1].version duplicates 1.2.3"
+    );
+    assert_eq!(
+        rejection(&document(
+            json!({ "plugins": [entry(json!({})), entry(json!({}))] })
+        ))
+        .to_string(),
+        "$.plugins[1].name duplicates @scope/dsh-foo"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "versions": ["1.2.3"] })),
+        "$.plugins[0].versions[0] must be an object"
+    );
+    assert_eq!(
+        version_rejection(json!({ "engines": ">=1" })),
+        "$.plugins[0].versions[0].engines must be an object"
+    );
+    assert_eq!(
+        version_rejection(json!({ "engines": { "dsh": "" } })),
+        "$.plugins[0].versions[0].engines.dsh must be a string with a non-whitespace character"
+    );
+}
+
+#[test]
+fn typescript_suite_source_icon_and_metadata_errors() {
+    let at = "$.plugins[0].versions[0].source";
+    for (registry, reason) in [
+        ("not a url", "must be an absolute URL"),
+        ("ftp://registry.example/", "must use https: or http:"),
+        (
+            "https://user:pw@registry.example/",
+            "must not contain credentials",
+        ),
+        (
+            "https://registry.example/?a=1",
+            "must not contain a query or fragment",
+        ),
+        (
+            "https://registry.example/?",
+            "must not contain a query or fragment",
+        ),
+    ] {
+        assert_eq!(
+            version_rejection(json!({ "source": { "type": "npm", "registry": registry } })),
+            format!("{at}.registry {reason}")
+        );
+    }
+    for (fields, reason) in [
+        (json!({ "url": "http://github.com/o/r" }), "must use https:"),
+        (
+            json!({ "url": "https://github.com/o/r#main" }),
+            "must not contain a query or fragment",
+        ),
+        (
+            json!({ "url": "https://github.com/o" }),
+            "must name a repository with at least two path segments",
+        ),
+        (
+            json!({ "url": "https://github.com/o/r/" }),
+            "must name a repository with at least two path segments",
+        ),
+        (
+            json!({ "url": "https://example.com/o/r.tgz" }),
+            "must name a repository, not a tarball",
+        ),
+    ] {
+        let mut source =
+            json!({ "type": "git", "url": "https://github.com/o/r", "commit": COMMIT });
+        merge(&mut source, fields);
+        assert_eq!(
+            version_rejection(json!({ "source": source })),
+            format!("{at}.url {reason}")
+        );
+    }
+    for path in ["../x", "a/./b", "a//b", "a&b", "a b"] {
+        assert_eq!(
+            version_rejection(
+                json!({ "source": { "type": "git", "url": "https://github.com/o/r", "commit": COMMIT, "path": path } })
+            ),
+            format!(
+                "{at}.path must be a relative directory of letters, digits, and ._@+- segments without . or .."
+            )
+        );
+    }
+
+    let largest = format!("data:image/png;base64,{}=", "A".repeat(43691));
+    assert_eq!(
+        parse_market_index(
+            &document(json!({ "plugins": [entry(json!({ "icon": largest.clone() }))] })),
+            INDEX_URL
+        )
+        .unwrap()
+        .plugins[0]
+            .icon,
+        Some(largest)
+    );
+    assert_eq!(
+        entry_rejection(json!({ "icon": format!("data:image/png;base64,{}", "A".repeat(43692)) })),
+        "$.plugins[0].icon must not exceed 32 KiB of decoded bytes"
+    );
+    for (icon, reason) in [
+        (
+            "data:image/png;base64,abc",
+            "must be a base64 SVG, PNG, JPEG, or WebP data URL",
+        ),
+        (
+            "data:image/png;base64,",
+            "must be a base64 SVG, PNG, JPEG, or WebP data URL",
+        ),
+        (
+            "javascript:alert(1)",
+            "must resolve to https or the index origin",
+        ),
+        ("https://[", "must be a URL reference"),
+    ] {
+        assert_eq!(
+            entry_rejection(json!({ "icon": icon })),
+            format!("$.plugins[0].icon {reason}")
+        );
+    }
+    assert_eq!(
+        entry_rejection(json!({ "metadata": { "category": "missing" } })),
+        r#"$.plugins[0].metadata.category references undeclared id "missing""#
+    );
+    assert_eq!(
+        entry_rejection(json!({ "metadata": { "labels": "official" } })),
+        "$.plugins[0].metadata.labels must be an array"
+    );
+    assert_eq!(
+        entry_rejection(json!({ "metadata": { "labels": ["constructor"] } })),
+        r#"$.plugins[0].metadata.labels[0] references undeclared id "constructor""#
+    );
+    assert_eq!(
+        entry_rejection(json!({ "metadata": { "keywords": ["review", 1] } })),
+        "$.plugins[0].metadata.keywords[1] must be a string"
+    );
+    assert!(parse_market_index(&json!({}), "index.json").is_err());
+}
+
+#[test]
 fn recognizes_git_index_addresses() {
     for (address, expected) in [
         (
