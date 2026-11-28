@@ -302,13 +302,17 @@ pub fn serialize_messages_request_body(
                     attachment,
                     offloaded,
                 } if *offloaded != Some(true) => {
-                    let version = images.get(attachment.attachment_id.as_str()).ok_or_else(|| {
-                        LlmError::new(
-                            "DeepSeek Messages request image is missing",
-                            "INVALID_REQUEST",
-                        )
-                    })?;
-                    let file_id = file_ids.map(|ids| ids.get(attachment.attachment_id.as_str()).cloned());
+                    let version =
+                        images
+                            .get(attachment.attachment_id.as_str())
+                            .ok_or_else(|| {
+                                LlmError::new(
+                                    "DeepSeek Messages request image is missing",
+                                    "INVALID_REQUEST",
+                                )
+                            })?;
+                    let file_id =
+                        file_ids.map(|ids| ids.get(attachment.attachment_id.as_str()).cloned());
                     if file_ids.is_some() && file_id == Some(None) {
                         return Err(LlmError::new(
                             "DeepSeek Messages request file id is missing",
@@ -322,7 +326,10 @@ pub fn serialize_messages_request_body(
                             json!({"type":"image","source":{"type":"file","file_id":file_id}}),
                         );
                     } else {
-                        let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &version.data);
+                        let data = base64::Engine::encode(
+                            &base64::engine::general_purpose::STANDARD,
+                            &version.data,
+                        );
                         out.push(json!({"type":"image","source":{"type":"base64","media_type":version.media_type.as_str(),"data":data}}));
                     }
                 }
@@ -1423,7 +1430,6 @@ pub fn parse_tool_arguments_or_empty(arguments: &str) -> Value {
     serde_json::from_str(arguments).unwrap_or_else(|_| invalid_tool_arguments())
 }
 
-
 fn canonical_conversion_error(message: impl Into<String>) -> canonical_runtime::LlmError {
     canonical_runtime::LlmError::new(message, "INVALID_ADAPTER_STATE")
 }
@@ -1448,7 +1454,11 @@ fn canonical_model_info(
     serde_json::to_value(model)
         .ok()
         .and_then(|value| serde_json::from_value(value).ok())
-        .ok_or_else(|| canonical_conversion_error("DeepSeek model metadata could not enter the canonical LLM plane"))
+        .ok_or_else(|| {
+            canonical_conversion_error(
+                "DeepSeek model metadata could not enter the canonical LLM plane",
+            )
+        })
 }
 
 fn canonical_catalog_info(
@@ -1461,7 +1471,10 @@ fn canonical_catalog_info(
         name: spec.display_name.clone(),
         description: spec.description.clone(),
         input_modalities: Some(if spec.image {
-            vec![canonical_types::ModelModality::Text, canonical_types::ModelModality::Image]
+            vec![
+                canonical_types::ModelModality::Text,
+                canonical_types::ModelModality::Image,
+            ]
         } else {
             vec![canonical_types::ModelModality::Text]
         }),
@@ -1474,18 +1487,25 @@ fn legacy_generate_options(
 ) -> Result<GenerateOptions, canonical_runtime::LlmError> {
     let max_tokens = match options.max_tokens {
         None => None,
-        Some(value) if value.is_finite() && value.fract() == 0.0 && value >= 0.0 && value <= u64::MAX as f64 => {
+        Some(value)
+            if value.is_finite()
+                && value.fract() == 0.0
+                && value >= 0.0
+                && value <= u64::MAX as f64 =>
+        {
             Some(value as u64)
         }
         Some(_) => {
             return Err(canonical_runtime::LlmError::new(
                 "maxTokens must be a nonnegative integer for DeepSeek request serialization",
                 "INVALID_REQUEST",
-            ))
+            ));
         }
     };
     let mut value = serde_json::to_value(options).map_err(|error| {
-        canonical_conversion_error(format!("canonical generate options are not serializable: {error}"))
+        canonical_conversion_error(format!(
+            "canonical generate options are not serializable: {error}"
+        ))
     })?;
     if let Some(object) = value.as_object_mut() {
         object.remove("maxTokens");
@@ -1506,7 +1526,11 @@ fn canonical_chunk(
     serde_json::to_value(chunk)
         .ok()
         .and_then(|value| serde_json::from_value(value).ok())
-        .ok_or_else(|| canonical_conversion_error("DeepSeek emitted a stream chunk outside the canonical LLM plane"))
+        .ok_or_else(|| {
+            canonical_conversion_error(
+                "DeepSeek emitted a stream chunk outside the canonical LLM plane",
+            )
+        })
 }
 
 /// Canonical runtime-plane implementation. The existing DeepSeek serializer,
@@ -1587,7 +1611,9 @@ fn canonical_configurable_provider(
     serde_json::to_value(entry)
         .ok()
         .and_then(|value| serde_json::from_value(value).ok())
-        .ok_or_else(|| canonical_conversion_error("DeepSeek configurable-provider metadata is invalid"))
+        .ok_or_else(|| {
+            canonical_conversion_error("DeepSeek configurable-provider metadata is invalid")
+        })
 }
 
 /// Production provider registration seam. Mounting this plugin consumes the
@@ -1623,13 +1649,11 @@ impl dsh_cordis::Plugin for DeepSeekProviderPlugin {
     async fn apply(&self, ctx: &dsh_cordis::Context) -> anyhow::Result<()> {
         let runtime = ctx
             .get::<canonical_runtime::LlmRuntime>(canonical_runtime::LLM_RUNTIME_SERVICE_KEY)
-            .ok_or_else(|| anyhow::anyhow!(
-                "llm-deepseek requires the canonical llm runtime service"
-            ))?;
-        let adapter_registration = runtime.register_adapter(
-            &[self.adapter.provider.clone()],
-            self.adapter.clone(),
-        )?;
+            .ok_or_else(|| {
+                anyhow::anyhow!("llm-deepseek requires the canonical llm runtime service")
+            })?;
+        let adapter_registration =
+            runtime.register_adapter(&[self.adapter.provider.clone()], self.adapter.clone())?;
         let entries = self
             .adapter
             .routes
@@ -1658,10 +1682,13 @@ mod tests {
         assert_eq!(models.len(), 2);
         assert_eq!(models[0].id, "deepseek-flash");
         assert_eq!(models[1].id, "deepseek-v4-pro");
-        assert!(models.iter().all(|model| model
-            .input_modalities
-            .as_ref()
-            .is_some_and(|modalities| modalities.contains(&canonical_types::ModelModality::Image))));
+        assert!(
+            models.iter().all(
+                |model| model.input_modalities.as_ref().is_some_and(
+                    |modalities| modalities.contains(&canonical_types::ModelModality::Image)
+                )
+            )
+        );
     }
 
     #[test]
@@ -1712,11 +1739,13 @@ mod tests {
             provider: PROVIDER_ID.into(),
             model: "deepseek-flash".into(),
             reasoning_effort: None,
-            messages: vec![dsh_llm_llm::units::u085b::message::RequestMessage::UserInput(
-                dsh_llm_llm::units::u085b::message::RequestUserInput::new(vec![
-                    canonical_types::ContentBlock::text_block("hello from the canonical plane"),
-                ]),
-            )],
+            messages: vec![
+                dsh_llm_llm::units::u085b::message::RequestMessage::UserInput(
+                    dsh_llm_llm::units::u085b::message::RequestUserInput::new(vec![
+                        canonical_types::ContentBlock::text_block("hello from the canonical plane"),
+                    ]),
+                ),
+            ],
             system: None,
             tools: None,
             tool_history: None,

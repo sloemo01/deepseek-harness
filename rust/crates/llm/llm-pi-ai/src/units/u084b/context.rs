@@ -148,8 +148,13 @@ fn user_content(
                         "INVALID_REQUEST",
                     ));
                 }
-                let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &version.data);
-                content.push(json!({"type":"image","data":data,"mimeType":version.media_type.as_str()}));
+                let data = base64::Engine::encode(
+                    &base64::engine::general_purpose::STANDARD,
+                    &version.data,
+                );
+                content.push(
+                    json!({"type":"image","data":data,"mimeType":version.media_type.as_str()}),
+                );
             }
             _ => {}
         }
