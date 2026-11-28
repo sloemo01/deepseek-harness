@@ -1,0 +1,41 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/search-workspace.ts",
+      "lines": 68,
+      "bytes": 2885,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/navigation.ts",
+      "lines": 611,
+      "bytes": 26478,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "WorkspaceSearchRequest",
+    "WorkspaceSearchAnswer",
+    "MainSelection",
+    "StartSessionOptions",
+    "UiWorkspace"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SearchWorkspace",
+    "WorkspaceFilesSearchRemote"
+  ],
+  "classes": [
+    "DirectoryBrowseError",
+    "UiWorkspaceService"
+  ],
+  "functions": [
+    "createSearch",
+    "sessionCreateErrorOf",
+    "creationFailureMessage",
+    "recentWorkspace"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 16
+}
