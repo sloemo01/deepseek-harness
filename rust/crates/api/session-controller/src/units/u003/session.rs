@@ -346,7 +346,7 @@ impl Session {
     }
 
     /// Subscribe to observable snapshot invalidation.
-    pub fn subscribe(&self, listener: Listener) -> impl Fn() {
+    pub fn subscribe(&self, listener: Listener) -> impl Fn() + Send + 'static {
         self.listeners
             .lock()
             .expect("session listeners lock poisoned")

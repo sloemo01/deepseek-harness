@@ -6,6 +6,17 @@ license = "MIT"
 publish = false
 
 [dependencies]
+anyhow = { workspace = true }
+dsh-cordis = { path = "../../cordis" }
+dsh-core = { path = "../../core" }
+dsh-core-session = { path = "../../core/session" }
+dsh-experimental-timeline = { path = "../../experimental/timeline" }
 dsh-prelude = { path = "../../prelude" }
+dsh-session-session-stats = { path = "../session-stats" }
+dsh-session-session-turn-outline = { path = "../session-turn-outline" }
+dsh-todo-tool-todo = { path = "../../todo/tool-todo" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

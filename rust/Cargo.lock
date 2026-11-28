@@ -2513,6 +2513,7 @@ dependencies = [
 name = "dsh-client-ui-chat"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-client-store",
  "dsh-client-ui-conversation",
  "dsh-client-ui-core",
@@ -2843,6 +2844,7 @@ dependencies = [
 name = "dsh-client-ui-session"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
  "thiserror 2.0.21",
@@ -2860,6 +2862,7 @@ dependencies = [
 name = "dsh-client-ui-session-status"
 version = "0.0.0"
 dependencies = [
+ "dsh-core-session",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -3018,6 +3021,7 @@ dependencies = [
 name = "dsh-client-ui-skill"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -3035,6 +3039,7 @@ dependencies = [
 name = "dsh-client-ui-subagent"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -3100,6 +3105,7 @@ dependencies = [
 name = "dsh-client-ui-workspace"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
@@ -3684,6 +3690,7 @@ dependencies = [
 name = "dsh-experimental-client-ui-stats"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "gpui",
  "indexmap",
@@ -3886,10 +3893,15 @@ dependencies = [
 name = "dsh-experimental-liveshare"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-trait",
  "base64 0.22.1",
  "chrono",
  "dsh-api-remote-access",
+ "dsh-api-session-controller",
+ "dsh-cordis",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-experimental-liveshare-protocol",
  "dsh-prelude",
  "dsh-ui-prelude",
@@ -5185,12 +5197,14 @@ name = "dsh-session-query-session-query"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-core-session",
  "dsh-prelude",
  "futures",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -5211,7 +5225,11 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-core",
+ "dsh-core-session",
  "dsh-prelude",
+ "dsh-session-query-session-query",
+ "dsh-session-session-projection",
+ "dsh-session-session-projection-cache",
  "serde",
  "serde_json",
  "tokio",
@@ -5353,9 +5371,18 @@ dependencies = [
 name = "dsh-session-session-projection"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "dsh-cordis",
+ "dsh-core",
+ "dsh-core-session",
+ "dsh-experimental-timeline",
  "dsh-prelude",
+ "dsh-session-session-stats",
+ "dsh-session-session-turn-outline",
+ "dsh-todo-tool-todo",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]

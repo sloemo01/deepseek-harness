@@ -12,6 +12,7 @@ pub mod approval;
 pub mod aside;
 pub mod commands;
 pub mod contracts;
+pub mod controller;
 pub mod conversation_nodes;
 pub mod fence;
 pub mod file_path;
@@ -47,3 +48,5 @@ pub use system_prompt::*;
 pub use turn_process_view::*;
 pub use turn_trigger::*;
 pub use user_content::*;
+
+pub use controller::ControllerSessionDirectory;

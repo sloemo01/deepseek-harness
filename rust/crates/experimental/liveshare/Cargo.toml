@@ -6,6 +6,8 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-api-session-controller = { path = "../../api/session-controller" }
+dsh-core-session = { path = "../../core/session" }
 tracing = "0.1"
 dsh-prelude = { path = "../../prelude" }
 dsh-experimental-liveshare-protocol = { path = "../liveshare-protocol" }
@@ -25,4 +27,7 @@ base64 = "0.22"
 dsh-api-remote-access = { path = "../../api/remote-access" }
 sha2 = "0.10"
 rand = "0.8"
+dsh-cordis = { path = "../../cordis" }
+dsh-core-tools = { path = "../../core/tools" }
+anyhow.workspace = true
 libc = "0.2"

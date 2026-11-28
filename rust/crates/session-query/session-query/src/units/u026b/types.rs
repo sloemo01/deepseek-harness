@@ -29,7 +29,7 @@ pub struct SessionHeader {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub delegation_depth: Option<u32>,
+    pub delegation_depth: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent_preset: Option<String>,
     #[serde(flatten)]

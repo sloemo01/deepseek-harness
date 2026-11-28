@@ -2,6 +2,7 @@
 //! capabilities/status/brand, and platform-neutral input for the GPUI adapters.
 
 pub mod client_index;
+pub mod controller;
 pub mod endpoint_classification;
 pub mod manage_shares;
 pub mod owner_display;
@@ -48,3 +49,5 @@ pub use viewer_session::*;
 pub use viewer_session_row::*;
 pub use viewer_status::*;
 pub use viewer_status_banner::*;
+
+pub use controller::ControllerSessionListSource;
