@@ -19,6 +19,7 @@ use crate::units::u115a::settings::{
 };
 
 mod locale_rows;
+pub mod slot_plan;
 mod workspace_path;
 /// Exact service injection list exported by `apply.ts`.
 pub const INJECT: [&str; 12] = [
