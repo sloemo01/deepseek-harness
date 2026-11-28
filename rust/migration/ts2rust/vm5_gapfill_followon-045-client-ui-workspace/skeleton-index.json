@@ -1,0 +1,88 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-workspace/src/client/locales.ts",
+      "lines": 1081,
+      "bytes": 62664
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/rows/Rows.tsx",
+      "lines": 700,
+      "bytes": 30171
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/tree.ts",
+      "lines": 671,
+      "bytes": 26746
+    }
+  ],
+  "interfaces": [
+    "RowDragProps",
+    "WorkspaceRowDragProps",
+    "ProjectRowActions",
+    "SessionStatus",
+    "SessionNode",
+    "GroupNode",
+    "SearchResultNode",
+    "SearchResultSet",
+    "TreeView",
+    "Group",
+    "SessionRowState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WorkspaceKey",
+    "RowTranslate",
+    "RowRenderSlots",
+    "ProjectRowItemProps",
+    "SessionPendingInteractionStatus",
+    "SessionStatuses",
+    "SessionOrderBy",
+    "ArchivedFilter"
+  ],
+  "functions": [
+    "displayTitle",
+    "timeLabel",
+    "hoverTimeLabel",
+    "createdLabel",
+    "WorkspaceHoverContent",
+    "rowHalf",
+    "ProjectRowItem",
+    "UngroupedProjectRow",
+    "WorkspaceProjectRow",
+    "ProjectRow",
+    "assertNever",
+    "sessionStatuses",
+    "SessionStatusDots",
+    "PinnedIndicator",
+    "SessionHoverContent",
+    "SearchResultItem",
+    "SessionNodeItem",
+    "owningGroupKey",
+    "mainSessionId",
+    "workspaceLabel",
+    "orderByRecency",
+    "reconcileManualOrder",
+    "pinCurrentBlank",
+    "sessionVisible",
+    "sectionMembers",
+    "sessionTitle",
+    "buildGroup",
+    "orderedUngrouped",
+    "groupByWorkspace",
+    "visiblePendingKind",
+    "runningChildCount",
+    "sessionNode",
+    "deriveGroups",
+    "sessionMemberIds",
+    "visibleSessionIds",
+    "deriveFlat",
+    "workspaceLabels",
+    "sessionSearchIndex",
+    "deriveSearchResults",
+    "folderPath",
+    "owningParentFolder"
+  ],
+  "jsxRoots": 13
+}
