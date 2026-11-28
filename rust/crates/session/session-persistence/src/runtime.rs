@@ -19,6 +19,7 @@ use dsh_core_session::units::u023a::{
     LiveSession, OpenTurnCloseCause, SessionRuntimeError, SessionStore, open_turn_closers,
 };
 use dsh_prelude::tokio::sync::{mpsc, oneshot};
+use dsh_session_session_projection::integration::SessionProjectionRuntime;
 
 use crate::{
     ParentForkSource, SessionAccess, SessionHandle, SessionPersistence,
@@ -225,6 +226,7 @@ struct RuntimeInner {
     sessions: SessionStore,
     agents: LiveAgentRegistry,
     attachments: Mutex<HashMap<SessionId, Arc<Attachment>>>,
+    projections: Mutex<Option<Arc<SessionProjectionRuntime>>>,
 }
 
 /// Runtime-facing persistence owner registered beside `sessionPersistence`.
@@ -262,6 +264,7 @@ impl SessionPersistenceRuntime {
             sessions: SessionStore::new(),
             agents: LiveAgentRegistry::new(),
             attachments: Mutex::new(HashMap::new()),
+            projections: Mutex::new(None),
         });
         let weak = Arc::downgrade(&inner);
         inner.agents.observe_lifecycle(move |agent, edge| {
@@ -293,10 +296,59 @@ impl SessionPersistenceRuntime {
         self.inner.agents.clone()
     }
 
+    /// Install the projection runtime after both service owners have been
+    /// constructed. Installation attaches already materialized sessions, so
+    /// composition order does not decide whether baseline publication is
+    /// available. The runtime owns one observer plus one small facade per live
+    /// session and drops those ownership edges in `close_attachment`.
+    pub fn install_projection_runtime(&self, projections: Arc<SessionProjectionRuntime>) {
+        let projections = {
+            let mut slot = self
+                .inner
+                .projections
+                .lock()
+                .expect("projection slot poisoned");
+            match slot.as_ref() {
+                Some(existing) => existing.clone(),
+                None => {
+                    slot.replace(projections.clone());
+                    projections
+                }
+            }
+        };
+        for session in self.inner.sessions.list() {
+            projections.attach_retained(&session);
+        }
+    }
+
     /// Read an already materialized live Session. This is the narrow cold-resume
     /// handoff consumed by Host/API adapters; it is never a storage read by itself.
     pub fn materialized_session(&self, id: &SessionId) -> Option<LiveSession> {
         self.inner.sessions.get(id)
+    }
+
+    fn attach_projections(&self, session: &LiveSession) {
+        if let Some(projections) = self
+            .inner
+            .projections
+            .lock()
+            .expect("projection slot poisoned")
+            .clone()
+        {
+            projections.attach_retained(session);
+        }
+    }
+
+    fn detach_projections(&self, id: &SessionId) {
+        if let Some(projections) = self
+            .inner
+            .projections
+            .lock()
+            .expect("projection slot poisoned")
+            .clone()
+        {
+            projections.detach(id);
+        }
     }
 
     fn attach(&self, session: LiveSession, handle: Box<dyn SessionHandle>) -> Arc<Attachment> {
@@ -370,8 +422,10 @@ impl SessionPersistenceRuntime {
                 return Err(error.into());
             }
         }
+        self.attach_projections(&session);
         let attachment = self.attach(session.clone(), handle);
         if let Err(error) = self.inner.sessions.register(session.clone()) {
+            self.detach_projections(&session.id());
             self.detach_without_close(&attachment);
             return Err(error.into());
         }
@@ -412,8 +466,10 @@ impl SessionPersistenceRuntime {
                 },
             )
             .await?;
+        self.attach_projections(&child);
         let attachment = self.attach(child.clone(), handle);
         if let Err(error) = self.inner.sessions.register(child.clone()) {
+            self.detach_projections(&child.id());
             self.detach_without_close(&attachment);
             return Err(error.into());
         }
@@ -451,8 +507,10 @@ impl SessionPersistenceRuntime {
                 return Err(error.into());
             }
         };
+        self.attach_projections(&session);
         let attachment = self.attach(session.clone(), handle);
         if let Err(error) = self.inner.sessions.register(session.clone()) {
+            self.detach_projections(&session.id());
             self.detach_without_close(&attachment);
             return Err(error.into());
         }
@@ -590,6 +648,14 @@ async fn close_attachment(inner: &Arc<RuntimeInner>, id: &SessionId) -> IoResult
         .expect("persistence attachments poisoned")
         .remove(id);
     inner.sessions.remove(id);
+    if let Some(projections) = inner
+        .projections
+        .lock()
+        .expect("projection slot poisoned")
+        .clone()
+    {
+        projections.detach(id);
+    }
     result.map_err(SessionPersistenceRuntimeError::Join)
 }
 
