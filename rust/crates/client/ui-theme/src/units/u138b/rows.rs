@@ -27,6 +27,7 @@ fn key(role: FontRole, suffix: &str) -> String {
 pub struct AppearanceRow {
     runtime: Arc<ThemeRuntime>,
     locale: String,
+    writable: bool,
     focus: FocusHandle,
 }
 
@@ -39,7 +40,15 @@ impl AppearanceRow {
         Self {
             runtime,
             locale: locale.into(),
+            writable: false,
             focus: cx.focus_handle().tab_stop(true),
+        }
+    }
+
+    pub fn set_writable(&mut self, writable: bool, cx: &mut Context<Self>) {
+        if self.writable != writable {
+            self.writable = writable;
+            cx.notify();
         }
     }
 
@@ -53,6 +62,7 @@ impl Render for AppearanceRow {
         let palette = &cx.theme().palette;
         let snapshot = self.runtime.snapshot();
         let locale = self.locale.clone();
+        let writable = self.writable;
         div()
             .flex()
             .flex_col()
@@ -110,7 +120,8 @@ impl Render for AppearanceRow {
                                         .bg(palette.alias_interactive_bg_hover)
                                         .border_color(palette.alias_border_selected)
                                 })
-                                .cursor_pointer()
+                                .when(writable, |style| style.cursor_pointer())
+                                .when(!writable, |style| style.opacity(0.55))
                                 .flex()
                                 .flex_col()
                                 .items_center()
@@ -120,6 +131,9 @@ impl Render for AppearanceRow {
                                 .line_height(px(22.0))
                                 .text_color(palette.alias_label_primary)
                                 .on_click(cx.listener(move |this, _, _, cx| {
+                                    if !this.writable {
+                                        return;
+                                    }
                                     if let Err(error) = this.runtime.set_theme(preference.as_str()) {
                                         dsh_ui_prelude::tracing::error!(%error, "theme preference write failed");
                                     }
@@ -143,6 +157,7 @@ pub struct FontSettingsGroup {
     runtime: Arc<ThemeRuntime>,
     locale: String,
     open: bool,
+    writable: bool,
     focus: FocusHandle,
     inputs: Vec<(FontRole, Entity<ComposerInput>)>,
     synced_revision: u64,
@@ -189,11 +204,25 @@ impl FontSettingsGroup {
             runtime,
             locale,
             open: false,
+            writable: false,
             focus: cx.focus_handle().tab_stop(true),
             inputs,
             synced_revision: snapshot.revision,
             _subscriptions: subscriptions,
         }
+    }
+
+    pub fn set_writable(&mut self, writable: bool, cx: &mut Context<Self>) {
+        if self.writable != writable {
+            self.writable = writable;
+            cx.notify();
+        }
+    }
+
+    pub fn contains_focus(&self, window: &Window, cx: &gpui::App) -> bool {
+        self.inputs
+            .iter()
+            .any(|(_, input)| input.read(cx).focus_handle(cx).is_focused(window))
     }
 
     fn input(&self, role: FontRole) -> &Entity<ComposerInput> {
@@ -206,6 +235,10 @@ impl FontSettingsGroup {
     }
 
     fn commit_family(&mut self, role: FontRole, cx: &mut Context<Self>) {
+        if !self.writable {
+            self.sync_inputs(cx);
+            return;
+        }
         let input = self.input(role).clone();
         let mut value = input.read(cx).draft().text().to_owned();
         if value.chars().count() > 200 {
@@ -239,6 +272,9 @@ impl FontSettingsGroup {
     }
 
     fn adjust(&mut self, role: FontRole, delta: i32, cx: &mut Context<Self>) {
+        if !self.writable {
+            return;
+        }
         let snapshot = self.runtime.snapshot();
         let spec = role.spec();
         let next = (snapshot.font_sizes.get(role) as i32 + delta)
@@ -259,6 +295,7 @@ impl FontSettingsGroup {
         let snapshot = self.runtime.snapshot();
         let value = snapshot.font_sizes.get(role);
         let spec = role.spec();
+        let writable = self.writable;
         let locale = self.locale.clone();
         let title = locales::t(&locale, &key(role, "title"));
         let description = locales::t(&locale, &key(role, "description"));
@@ -316,10 +353,14 @@ impl FontSettingsGroup {
                                         div()
                                             .id(gpui::SharedString::from(up_id))
                                             .cursor_pointer()
-                                            .when(value >= spec.max, |style| style.opacity(0.35))
+                                            .when(value >= spec.max || !writable, |style| {
+                                                style.opacity(0.35)
+                                            })
+                                            .when(writable, |style| style.cursor_pointer())
                                             .on_click(cx.listener(move |this, _, _, cx| {
-                                                if this.runtime.snapshot().font_sizes.get(role)
-                                                    < spec.max
+                                                if this.writable
+                                                    && this.runtime.snapshot().font_sizes.get(role)
+                                                        < spec.max
                                                 {
                                                     this.adjust(role, 1, cx);
                                                 }
@@ -330,10 +371,14 @@ impl FontSettingsGroup {
                                         div()
                                             .id(gpui::SharedString::from(down_id))
                                             .cursor_pointer()
-                                            .when(value <= spec.min, |style| style.opacity(0.35))
+                                            .when(value <= spec.min || !writable, |style| {
+                                                style.opacity(0.35)
+                                            })
+                                            .when(writable, |style| style.cursor_pointer())
                                             .on_click(cx.listener(move |this, _, _, cx| {
-                                                if this.runtime.snapshot().font_sizes.get(role)
-                                                    > spec.min
+                                                if this.writable
+                                                    && this.runtime.snapshot().font_sizes.get(role)
+                                                        > spec.min
                                                 {
                                                     this.adjust(role, -1, cx);
                                                 }
@@ -382,7 +427,25 @@ impl FontSettingsGroup {
     fn family_row(&self, role: FontRole, cx: &mut Context<Self>) -> impl gpui::IntoElement {
         let palette = &cx.theme().palette;
         let locale = self.locale.clone();
+        let writable = self.writable;
         let input = self.input(role).clone();
+        let control: gpui::AnyElement = if writable {
+            input.into_any_element()
+        } else {
+            let value = self.runtime.snapshot().font_families.get(role).to_owned();
+            div()
+                .text_color(if value.is_empty() {
+                    palette.alias_label_tertiary
+                } else {
+                    palette.alias_label_dimmed
+                })
+                .child(if value.is_empty() {
+                    locales::t(&locale, "fontFamily.placeholder")
+                } else {
+                    value
+                })
+                .into_any_element()
+        };
         div()
             .flex()
             .items_center()
@@ -428,7 +491,7 @@ impl FontSettingsGroup {
                     .items_center()
                     .text_size(px(14.0))
                     .text_color(palette.alias_label_primary)
-                    .child(input),
+                    .child(control),
             )
     }
 }

@@ -485,6 +485,36 @@ fn action_cards_copy(locale: Locale, key: &str) -> &'static str {
             "Показывает карточки рекомендаций под ответом с учетом ваших индивидуальных потребностей в DSH",
             "Mostra cartões de recomendação abaixo da resposta para suas necessidades personalizadas no DSH",
         ],
+        "settings.details" => [
+            "When you want a page or small tool you can keep, it proposes a new personalized page, built in the background after you click Create; when you ask how to do something in this app or say a capability is missing, it recommends the built-in plugin that provides it, turned on when you click Enable.",
+            "想要能长期使用的页面或小工具时，提议新增个性化页面，点击创建后在后台生成；问到本应用怎么做某件事或缺少某项能力时，推荐对应的内置插件，点击启用后开启。",
+            "長く使えるページや小さなツールが欲しいときは新しいパーソナルページを提案し、「作成」をクリックするとバックグラウンドで生成します。このアプリで何かをする方法を尋ねたときや機能が足りないと言ったときは、それを提供する内蔵プラグインを推薦し、「有効にする」をクリックすると有効になります。",
+            "Cuando quieres una página o una pequeña herramienta para conservar, propone una nueva página personalizada, que se genera en segundo plano al hacer clic en Crear; cuando preguntas cómo hacer algo en esta aplicación o dices que falta una función, recomienda el complemento integrado que la ofrece, que se activa al hacer clic en Habilitar.",
+            "Lorsque vous voulez une page ou un petit outil à conserver, propose une nouvelle page personnalisée, générée en arrière-plan après un clic sur Créer ; lorsque vous demandez comment faire quelque chose dans cette application ou signalez qu’une fonctionnalité manque, recommande le plugin intégré qui la fournit, activé lorsque vous cliquez sur Activer.",
+            "Wenn Sie eine Seite oder ein kleines Tool zur dauerhaften Nutzung möchten, wird eine neue personalisierte Seite vorgeschlagen, die nach einem Klick auf Erstellen im Hintergrund erstellt wird; wenn Sie fragen, wie etwas in dieser App geht, oder sagen, dass eine Funktion fehlt, wird das integrierte Plugin empfohlen, das sie bereitstellt, und nach einem Klick auf Aktivieren eingeschaltet.",
+            "Когда вам нужна страница или небольшой инструмент для постоянного использования, предлагает новую персональную страницу, которая создается в фоне после нажатия «Создать»; когда вы спрашиваете, как что-то сделать в этом приложении, или говорите, что не хватает какой-то возможности, рекомендует встроенный плагин, который ее предоставляет, и включает его после нажатия «Включить».",
+            "Quando você quer uma página ou uma pequena ferramenta para manter, propõe uma nova página personalizada, gerada em segundo plano depois que você clica em Criar; quando você pergunta como fazer algo neste aplicativo ou diz que falta um recurso, recomenda o plug-in integrado que o oferece, ativado quando você clica em Ativar.",
+        ],
+        "settings.detailsLabel" => [
+            "About personalized recommendations",
+            "个性化推荐说明",
+            "パーソナライズされたおすすめについて",
+            "Acerca de las recomendaciones personalizadas",
+            "À propos des recommandations personnalisées",
+            "Über personalisierte Empfehlungen",
+            "О персональных рекомендациях",
+            "Sobre as recomendações personalizadas",
+        ],
+        "settings.error" => [
+            "Could not save. Please try again.",
+            "保存失败，请重试",
+            "保存できませんでした。再試行してください。",
+            "No se pudo guardar. Por favor inténtalo de nuevo.",
+            "Impossible d'enregistrer. Veuillez réessayer.",
+            "Konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+            "Не удалось сохранить. Пожалуйста, попробуйте еще раз.",
+            "Não foi possível salvar. Por favor, tente novamente.",
+        ],
         _ => return "",
     };
     row[Locale::ALL
@@ -579,6 +609,10 @@ struct HarnessShell {
     link_opening: String,
     busy_enter: String,
     action_cards_enabled: bool,
+    action_cards_busy: bool,
+    action_cards_failed: bool,
+    action_cards_write_generation: u64,
+    action_cards_details_open: bool,
     developer_tools_failed: bool,
     agent_presets: Option<Value>,
     plugin_bundles: Option<Value>,
@@ -883,6 +917,10 @@ impl HarnessShell {
             link_opening: "sidebar".into(),
             busy_enter: "queue".into(),
             action_cards_enabled: true,
+            action_cards_busy: false,
+            action_cards_failed: false,
+            action_cards_write_generation: 0,
+            action_cards_details_open: false,
             developer_tools_failed: false,
             agent_presets: None,
             plugin_bundles: None,
@@ -1056,6 +1094,7 @@ impl HarnessShell {
                     Ok(value) => {
                         self.connection_indicator = None;
                         self.apply_settings_describe(&value, cx);
+                        self.pump_settings_writes();
                     }
                     Err(error) => {
                         self.connection_indicator = Some(ConnectionIndicatorState::Disconnected);
@@ -1152,6 +1191,7 @@ impl HarnessShell {
             }
         }
         self.project_permission_picker(cx);
+        self.sync_theme_rows(cx);
         self.refresh_permission_catalog();
         self.sync_session_log_form(cx);
         if let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) {
@@ -1225,7 +1265,7 @@ impl HarnessShell {
     }
 
     fn pump_settings_writes(&mut self) {
-        if self.settings_write_active_ns.is_some() {
+        if self.settings_write_active_ns.is_some() || self.settings_loading {
             return;
         }
         let Some(write) = self.settings_write_queue.pop_front() else {
@@ -1281,6 +1321,16 @@ impl HarnessShell {
         });
     }
 
+    fn sync_theme_rows(&mut self, cx: &mut Context<Self>) {
+        let writable = self.namespace_writable("ui-theme") && !self.settings_busy("ui-theme");
+        self.theme_appearance_row.update(cx, |row, cx| {
+            row.set_writable(writable, cx);
+        });
+        self.theme_font_group.update(cx, |group, cx| {
+            group.set_writable(writable, cx);
+        });
+    }
+
     fn apply_settings_namespace(&mut self, ns: &str, cx: &mut Context<Self>) {
         match ns {
             "ui-theme" => {
@@ -1292,6 +1342,7 @@ impl HarnessShell {
                 {
                     self.theme_runtime.adopt(settings);
                 }
+                self.sync_theme_rows(cx);
             }
             "ui-chat" => {
                 self.transcript_view_mode = self
@@ -3642,24 +3693,40 @@ impl HarnessShell {
             .into_any_element()
     }
 
+    fn font_shortcut_blocked(&self, window: &Window, cx: &Context<Self>) -> bool {
+        self.terminal_focus.is_focused(window)
+            || self.composer.read(cx).focus_handle(cx).is_focused(window)
+            || self.theme_font_group.read(cx).contains_focus(window, cx)
+    }
+
+    fn adjust_font_shortcut(&mut self, delta: i32, cx: &mut Context<Self>) {
+        if !self.namespace_writable("ui-theme") {
+            return;
+        }
+        self.theme_runtime.adjust_font_sizes(delta);
+        cx.notify();
+    }
+
     fn increase_font_size(
         &mut self,
         _: &IncreaseFontSize,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.theme_runtime.adjust_font_sizes(1);
-        cx.notify();
+        if !self.font_shortcut_blocked(window, cx) {
+            self.adjust_font_shortcut(1, cx);
+        }
     }
 
     fn decrease_font_size(
         &mut self,
         _: &DecreaseFontSize,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.theme_runtime.adjust_font_sizes(-1);
-        cx.notify();
+        if !self.font_shortcut_blocked(window, cx) {
+            self.adjust_font_shortcut(-1, cx);
+        }
     }
 
     fn select_general_setting(&mut self, id: &str, value: &str, cx: &mut Context<Self>) {
@@ -3794,6 +3861,136 @@ impl HarnessShell {
             root = root.child(menu);
         }
         root.into_any_element()
+    }
+
+    fn begin_action_cards_write(&mut self, cx: &mut Context<Self>) {
+        if self.action_cards_busy
+            || self.settings_busy("action-cards")
+            || !self.namespace_served("action-cards")
+            || !self.namespace_writable("action-cards")
+        {
+            return;
+        }
+        self.action_cards_failed = false;
+        self.action_cards_busy = true;
+        self.action_cards_write_generation += 1;
+        let generation = self.action_cards_write_generation;
+        let requested = !self.action_cards_enabled;
+        let (reply_tx, reply_rx) = tokio::sync::oneshot::channel();
+        self.persist_setting_with_completion(
+            "action-cards",
+            "enabled",
+            json!(requested),
+            Some(reply_tx),
+        );
+        cx.spawn(async move |this, cx| {
+            let accepted = reply_rx.await.unwrap_or(false);
+            let _ = this.update(cx, |this, cx| {
+                if this.action_cards_write_generation == generation {
+                    this.action_cards_busy = false;
+                    this.action_cards_failed = !accepted;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn action_cards_row(&mut self, locale: Locale, cx: &mut Context<Self>) -> Div {
+        let p = cx.theme().palette;
+        let enabled = self.action_cards_enabled;
+        let can_write = !self.action_cards_busy
+            && !self.settings_busy("action-cards")
+            && self.namespace_served("action-cards")
+            && self.namespace_writable("action-cards");
+        let details_open = self.action_cards_details_open;
+        let failed = self.action_cards_failed;
+        let control = self.settings_toggle(
+            "settings-action-cards",
+            enabled,
+            !can_write,
+            move |this, cx| this.begin_action_cards_write(cx),
+            cx,
+        );
+        let mut description = div()
+            .relative()
+            .mt(px(4.0))
+            .flex()
+            .items_center()
+            .gap(px(4.0))
+            .text_size(px(12.0))
+            .line_height(px(18.0))
+            .text_color(p.alias_label_secondary)
+            .child(
+                div()
+                    .min_w_0()
+                    .child(action_cards_copy(locale, "settings.description")),
+            )
+            .child(
+                div()
+                    .id("action-cards-details")
+                    .cursor_pointer()
+                    .size(px(16.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(icon("info-outline").size(11.0))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.action_cards_details_open = !this.action_cards_details_open;
+                        cx.notify();
+                    })),
+            );
+        if details_open {
+            description = description.child(
+                div()
+                    .absolute()
+                    .top(px(28.0))
+                    .left(px(-140.0))
+                    .max_w(px(300.0))
+                    .px(px(7.0))
+                    .py(px(3.0))
+                    .rounded(px(radius::SM))
+                    .bg(p.alias_tooltip_bg)
+                    .text_color(p.alias_tooltip_label)
+                    .text_size(px(13.0))
+                    .line_height(px(20.0))
+                    .child(action_cards_copy(locale, "settings.details")),
+            );
+        }
+        let mut text = div()
+            .min_w_0()
+            .flex_1()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
+                    .text_color(p.alias_label_primary)
+                    .child(action_cards_copy(locale, "settings.title")),
+            )
+            .child(description);
+        if failed {
+            text = text.child(
+                div()
+                    .mt(px(4.0))
+                    .text_size(px(12.0))
+                    .line_height(px(18.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(action_cards_copy(locale, "settings.error")),
+            );
+        }
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(24.0))
+            .py(px(16.0))
+            .border_b(px(0.5))
+            .border_color(p.alias_border_l2)
+            .child(text)
+            .child(control)
     }
 
     fn settings_toggle(
@@ -4112,34 +4309,7 @@ impl HarnessShell {
 
         // order 40: action cards, registered only while its owning namespace is served.
         if self.namespace_served("action-cards") {
-            let enabled = self.action_cards_enabled;
-            let disabled =
-                !self.namespace_writable("action-cards") || self.settings_busy("action-cards");
-            col = col.child(
-                self.settings_row(
-                    dsh_client_ui_action_cards::units::u142a::lookup(locale, "settings.title")
-                        .unwrap_or("Action cards"),
-                    Some(
-                        dsh_client_ui_action_cards::units::u142a::lookup(
-                            locale,
-                            "settings.description",
-                        )
-                        .unwrap_or("")
-                        .into(),
-                    ),
-                    Some(self.settings_toggle(
-                        "settings-action-cards",
-                        enabled,
-                        disabled,
-                        move |this, cx| {
-                            this.persist_setting("action-cards", "enabled", json!(!enabled));
-                            cx.notify();
-                        },
-                        cx,
-                    )),
-                    cx,
-                ),
-            );
+            col = col.child(self.action_cards_row(locale, cx));
         }
 
         // order 90: session-log upload, registered only while served.
@@ -4981,9 +5151,32 @@ impl Render for HarnessShell {
             .on_action(cx.listener(Self::decrease_font_size))
             .on_action(cx.listener(|_, _: &FocusNext, window, _| window.focus_next()))
             .on_action(cx.listener(|_, _: &FocusPrevious, window, _| window.focus_prev()))
-            .capture_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| {
+            .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if InputModality::set(cx, InputModality::Keyboard) {
                     cx.notify();
+                }
+                let modifiers = event.keystroke.modifiers;
+                let primary = if cfg!(target_os = "macos") {
+                    modifiers.platform
+                } else {
+                    modifiers.control
+                };
+                let secondary_only = primary
+                    && !modifiers.alt
+                    && !modifiers.function
+                    && if cfg!(target_os = "macos") {
+                        !modifiers.control
+                    } else {
+                        !modifiers.platform
+                    };
+                let delta = match event.keystroke.key.as_str() {
+                    "=" | "equal" if secondary_only => 1,
+                    "-" | "minus" if secondary_only && !modifiers.shift => -1,
+                    _ => 0,
+                };
+                if delta != 0 && !event.is_held && !this.font_shortcut_blocked(window, cx) {
+                    cx.stop_propagation();
+                    this.adjust_font_shortcut(delta, cx);
                 }
             }))
             .capture_any_mouse_down(cx.listener(|_, _, _, cx| {
