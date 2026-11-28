@@ -1006,6 +1006,7 @@ struct HarnessShell {
     pending_search: Option<String>,
     document_generation: u64,
     document_in_flight: bool,
+    document_poll_in_flight: bool,
     pending_document_load: bool,
     selected_file: Option<String>,
     preview_definitions: Vec<DocumentPreviewDefinition>,
@@ -1374,6 +1375,7 @@ impl HarnessShell {
             pending_search: None,
             document_generation: 0,
             document_in_flight: false,
+            document_poll_in_flight: false,
             pending_document_load: false,
             selected_file: None,
             preview_definitions: builtin_document_previews(),
@@ -2237,10 +2239,14 @@ impl HarnessShell {
     }
 
     fn poll_selected_document(&mut self, cx: &mut Context<Self>) {
+        if self.document_poll_in_flight {
+            return;
+        }
         let (Some(path), Some(backend)) = (self.selected_file.clone(), self.workspace.clone())
         else {
             return;
         };
+        self.document_poll_in_flight = true;
         let known = self.preview_tab.version.clone();
         let workspace_generation = self.file_workspace_generation;
         let poll_path = path.clone();
@@ -2250,6 +2256,7 @@ impl HarnessShell {
                 .spawn(async move { backend.version(&poll_path) })
                 .await;
             let _ = this.update(cx, |this, cx| {
+                this.document_poll_in_flight = false;
                 if workspace_generation != this.file_workspace_generation
                     || this.selected_file.as_deref() != Some(path.as_str())
                 {
