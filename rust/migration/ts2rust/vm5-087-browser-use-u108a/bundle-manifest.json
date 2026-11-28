@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-087-browser-use-u108a",
+  "file_count": 3,
+  "files": [
+    "packages/browser-use/browser-use/src/brand.ts",
+    "packages/browser-use/browser-use/src/index.ts",
+    "packages/browser-use/browser-use/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
