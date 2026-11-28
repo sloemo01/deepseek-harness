@@ -15,6 +15,7 @@
 //! contracts the TypeScript kit's tests pin.
 
 pub mod constraints;
+pub mod contract;
 pub mod controller;
 pub mod geometry;
 pub mod initial;
@@ -29,6 +30,7 @@ pub use constraints::{
     DOCK_EDGE_FRACTION, DOCK_ZONES, FLOAT_DEFAULT_SIZE, FLOAT_MIN_SIZE, MAX_DOCK_PANES,
     MIN_PANE_FRACTION, can_split, clamp_sizes, dock_pane_count, zone_at, zone_split,
 };
+pub use contract::{DockLabels, DropZoneLabels, SplitBlock};
 pub use controller::{DockController, DockControllerOptions, DockSnapshot};
 pub use geometry::{
     DRAG_THRESHOLD, DropTarget, FLOAT_RESISTANCE, FloatBounds, HalvesFit, PaneMeasure, Rect,
