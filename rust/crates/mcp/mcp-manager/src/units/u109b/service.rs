@@ -1,8 +1,8 @@
 use super::client::CancellationToken;
 use super::types::{
     MAX_TIMER_DELAY_MS, McpCloseResult, McpConnectionFailureReason, McpConnectionStatus,
-    McpManagedServerEntry, McpManagedServerStatus, McpManagedServerView, McpProbeResult,
-    McpServerRegistration, McpTransport,
+    McpManagedServerEntry, McpManagedServerStatus, McpManagedServerView, McpOAuthAttemptView,
+    McpProbeResult, McpServerRegistration, McpTransport,
 };
 use async_trait::async_trait;
 use dsh_prelude::serde::de::{MapAccess, Visitor};
@@ -158,6 +158,14 @@ impl<'de, V: Deserialize<'de>> Deserialize<'de> for OrderedMap<V> {
 /// Server entries keyed by server name, preserving settings document order.
 pub type ManagedServerEntries = OrderedMap<McpManagedServerEntry>;
 
+/// Manager configuration with live server entries. In the Cordis source the
+/// map is volatile; native composition updates it through `set_configured`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct Config {
+    pub servers: ManagedServerEntries,
+}
+
 /// Host-owned MCP client behavior used by the manager. Validation includes
 /// client-owned server-name, template, OAuth, reconnect, and transport rules;
 /// the manager owns cross-transport entry shape and lifecycle reconciliation.
@@ -175,6 +183,36 @@ pub trait McpClientHost: Send + Sync {
         entry: &McpManagedServerEntry,
         cancellation: CancellationToken,
     ) -> Result<McpProbeResult, String>;
+
+    /// Create or reuse the host's OAuth attempt supervisor for an entry.
+    /// Hosts without OAuth support reject here just as the source host rejects
+    /// an entry whose client configuration cannot provide authorization.
+    fn authorization(
+        &self,
+        _name: &str,
+        _entry: &McpManagedServerEntry,
+    ) -> Result<Arc<dyn McpOAuthAuthorization>, String> {
+        Err("mcp-manager: OAuth is not configured for this server".into())
+    }
+}
+
+/// Explicit OAuth authorization owned by one managed entry. Implementations
+/// redact secrets and expose only the client-safe attempt view.
+#[async_trait]
+pub trait McpOAuthAuthorization: Send + Sync {
+    fn current(&self) -> Option<McpOAuthAttemptView>;
+    fn subscribe(&self) -> watch::Receiver<Option<McpOAuthAttemptView>>;
+    async fn start(&self) -> Result<McpOAuthAttemptView, String>;
+    async fn cancel(&self, id: &str) -> Result<(), String>;
+    fn retire(&self);
+    async fn close(&self) -> McpCloseResult;
+}
+
+/// Credential-record deletion needed by sign-out. Scoping and storage are
+/// owned by the credentials service outside this crate boundary.
+#[async_trait]
+pub trait CredentialsProvider: Send + Sync {
+    async fn delete_record(&self, key: &str) -> Result<(), String>;
 }
 
 /// One mounted supervised MCP server generation.
@@ -190,6 +228,8 @@ pub trait McpServerInstance: Send + Sync {
 struct ManagedRecord {
     entry_snapshot: McpManagedServerEntry,
     instance: Option<Arc<dyn McpServerInstance>>,
+    oauth: Option<Arc<dyn McpOAuthAuthorization>>,
+    signing_out: bool,
     probes: ProbeSet,
     failure: Option<McpCloseResult>,
     retired: bool,
@@ -201,6 +241,8 @@ impl ManagedRecord {
         Self {
             entry_snapshot: entry.clone(),
             instance: None,
+            oauth: None,
+            signing_out: false,
             probes: ProbeSet::default(),
             failure: None,
             retired: false,
@@ -286,6 +328,7 @@ struct State {
 #[derive(Clone)]
 pub struct McpServerManager {
     host: Arc<dyn McpClientHost>,
+    credentials: Option<Arc<dyn CredentialsProvider>>,
     state: Arc<Mutex<State>>,
     lifecycle: Arc<AsyncMutex<()>>,
     views: watch::Sender<Vec<McpManagedServerView>>,
@@ -307,12 +350,19 @@ impl McpServerManager {
         };
         let manager = Self {
             host,
+            credentials: None,
             state: Arc::new(Mutex::new(state)),
             lifecycle: Arc::new(AsyncMutex::new(())),
             views: watch::channel(Vec::new()).0,
         };
         manager.publish();
         Ok(manager)
+    }
+
+    /// Attach the credentials provider used by explicit OAuth sign-out.
+    pub fn with_credentials(mut self, credentials: Arc<dyn CredentialsProvider>) -> Self {
+        self.credentials = Some(credentials);
+        self
     }
 
     /// Reconcile the initial configured server set. Construction does not
@@ -335,7 +385,6 @@ impl McpServerManager {
 
     /// Replace the volatile configured server map and reconcile its effects.
     pub async fn set_configured(&self, configured: ManagedServerEntries) -> Result<(), String> {
-        validate_entries(self.host.as_ref(), &configured)?;
         {
             let mut state = self.state.lock().expect("MCP manager state");
             if state.stopped {
@@ -349,6 +398,9 @@ impl McpServerManager {
                     "servers.{taken}: a plugin already registers this server name — rename the entry key"
                 ));
             }
+            let mut combined = configured.clone();
+            combined.extend(state.registrations.clone());
+            validate_entries(self.host.as_ref(), &combined)?;
             state.configured = configured;
         }
         self.entries_changed().await
@@ -432,6 +484,126 @@ impl McpServerManager {
         result
     }
 
+    /// Start explicit OAuth authorization, retaining the active grant until a
+    /// successful commit. Disabled entries may authorize before being enabled.
+    pub async fn start_authorization(&self, name: &str) -> Result<McpOAuthAttemptView, String> {
+        let authorization = self.authorization_for(name)?;
+        let result = authorization.start().await;
+        self.publish();
+        result
+    }
+
+    /// Cancel the selected attempt. Stale or absent attempts are ignored,
+    /// matching the source Remote operation.
+    pub async fn cancel_authorization(&self, name: &str, id: &str) -> Result<(), String> {
+        let authorization = self
+            .state
+            .lock()
+            .expect("MCP manager state")
+            .records
+            .get(name)
+            .and_then(|record| record.oauth.clone());
+        if let Some(authorization) = authorization {
+            let result = authorization.cancel(id).await;
+            self.publish();
+            result
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Drain authorization, probes, and connections before deleting the local
+    /// OAuth grant. Configuration changes or incomplete cleanup preserve it.
+    pub async fn sign_out(&self, name: &str) -> Result<(), String> {
+        let (entry, signing_record, generation, credential_key) = {
+            let state = self.state.lock().expect("MCP manager state");
+            if state.stopped {
+                return Err("mcp-manager: the manager is disposed".into());
+            }
+            let entries = entries_from(&state);
+            let entry = entries
+                .get(name)
+                .ok_or_else(|| format!("mcp-manager: unknown server \"{name}\""))?
+                .clone();
+            let credential_key = entry
+                .oauth
+                .as_ref()
+                .ok_or_else(|| "mcp-manager: OAuth is not configured for this server".to_string())?
+                .credential_key
+                .clone();
+            let record = state
+                .records
+                .get(name)
+                .cloned()
+                .unwrap_or_else(|| ManagedRecord::new(&entry));
+            if record.failure.is_some() {
+                return Err(format!(
+                    "mcp-manager: cleanup for \"{name}\" is incomplete; restart the Host"
+                ));
+            }
+            (
+                entry,
+                record.clone(),
+                record.generation.clone(),
+                credential_key,
+            )
+        };
+        let credentials = self
+            .credentials
+            .clone()
+            .ok_or_else(|| "mcp-manager: OAuth requires a credentials provider".to_string())?;
+        {
+            let mut state = self.state.lock().expect("MCP manager state");
+            if !state.records.contains_key(name) {
+                state.records.insert(name.into(), signing_record.clone());
+            }
+            let record = state.records.get_mut(name).expect("inserted MCP record");
+            record.signing_out = true;
+            retire(record);
+        }
+        let _guard = self.lifecycle.lock().await;
+        let outcome = async {
+            self.assert_unchanged(name, &entry, &generation)?;
+            let record = self
+                .state
+                .lock()
+                .expect("MCP manager state")
+                .records
+                .get(name)
+                .cloned()
+                .ok_or_else(|| {
+                    "mcp-manager: server configuration changed before sign-out".to_string()
+                })?;
+            if !self.close_record(name, &record).await {
+                return Err(
+                    "mcp-manager: sign-out requires completed connection and authorization cleanup"
+                        .into(),
+                );
+            }
+            self.assert_unchanged(name, &entry, &generation)?;
+            let deletion = credentials.delete_record(&credential_key).await;
+            self.state
+                .lock()
+                .expect("MCP manager state")
+                .records
+                .shift_remove(name);
+            self.remount_locked(name).await?;
+            deletion
+        }
+        .await;
+        if let Some(record) = self
+            .state
+            .lock()
+            .expect("MCP manager state")
+            .records
+            .get_mut(name)
+        {
+            record.signing_out = false;
+        }
+        self.publish();
+        outcome
+    }
+
     /// Stop admitting operations, cancel probes, and close every retained
     /// instance in lifecycle order. Cleanup failures remain in the final list.
     pub async fn dispose(&self) {
@@ -455,6 +627,95 @@ impl McpServerManager {
             let _ = self.close_record(&name, &record).await;
         }
         self.publish();
+    }
+
+    fn authorization_for(&self, name: &str) -> Result<Arc<dyn McpOAuthAuthorization>, String> {
+        let entry = {
+            let state = self.state.lock().expect("MCP manager state");
+            if state.stopped {
+                return Err("mcp-manager: the manager is disposed".into());
+            }
+            let entries = entries_from(&state);
+            let entry = entries
+                .get(name)
+                .ok_or_else(|| format!("mcp-manager: unknown server \"{name}\""))?
+                .clone();
+            if entry.transport != McpTransport::StreamableHttp || entry.oauth.is_none() {
+                return Err("mcp-manager: OAuth is not configured for this server".into());
+            }
+            if let Some(record) = state.records.get(name) {
+                if record.retired || record.entry_snapshot != entry {
+                    return Err(format!(
+                        "mcp-manager: configuration for \"{name}\" is changing"
+                    ));
+                }
+                if record.failure.is_some() {
+                    return Err(format!(
+                        "mcp-manager: cleanup for \"{name}\" is incomplete; restart the Host"
+                    ));
+                }
+                if let Some(oauth) = &record.oauth {
+                    return Ok(oauth.clone());
+                }
+            }
+            entry
+        };
+        let created = self.host.authorization(name, &entry)?;
+        let mut receiver = created.subscribe();
+        let state_weak = Arc::downgrade(&self.state);
+        let views = self.views.clone();
+        let watched = name.to_owned();
+        tokio::spawn(async move {
+            while receiver.changed().await.is_ok() {
+                let Some(shared) = state_weak.upgrade() else {
+                    return;
+                };
+                if shared
+                    .lock()
+                    .expect("MCP manager state")
+                    .records
+                    .get(&watched)
+                    .is_none()
+                {
+                    return;
+                }
+                let list = list_from(&shared.lock().expect("MCP manager state"));
+                let _ = views.send(list);
+            }
+        });
+        let mut state = self.state.lock().expect("MCP manager state");
+        if !state.records.contains_key(name) {
+            state
+                .records
+                .insert(name.into(), ManagedRecord::new(&entry));
+        }
+        let record = state.records.get_mut(name).expect("inserted MCP record");
+        if let Some(existing) = &record.oauth {
+            return Ok(existing.clone());
+        }
+        record.oauth = Some(created.clone());
+        drop(state);
+        self.publish();
+        Ok(created)
+    }
+
+    fn assert_unchanged(
+        &self,
+        name: &str,
+        entry: &McpManagedServerEntry,
+        generation: &Arc<()>,
+    ) -> Result<(), String> {
+        let state = self.state.lock().expect("MCP manager state");
+        let unchanged = entries_from(&state).get(name) == Some(entry)
+            && state
+                .records
+                .get(name)
+                .is_some_and(|record| Arc::ptr_eq(&record.generation, generation));
+        if unchanged {
+            Ok(())
+        } else {
+            Err("mcp-manager: server configuration changed before sign-out".into())
+        }
     }
 
     async fn entries_changed(&self) -> Result<(), String> {
@@ -485,23 +746,27 @@ impl McpServerManager {
     }
 
     async fn reconcile_locked(&self) -> Result<(), String> {
-        loop {
-            let action = {
-                let state = self.state.lock().expect("MCP manager state");
-                let entries = entries_from(&state);
-                state.records.iter().find_map(|(name, record)| {
+        // Match the source reconciliation pass: each current record is considered
+        // once. A retained cleanup failure blocks replacement until restart of the
+        // owning host instead of spinning in this reconciliation pass.
+        let records = {
+            let state = self.state.lock().expect("MCP manager state");
+            let entries = entries_from(&state);
+            state
+                .records
+                .iter()
+                .filter_map(|(name, record)| {
                     let current = entries.get(name);
                     let unchanged = current == Some(&record.entry_snapshot);
-                    if unchanged && !record.retired {
+                    if unchanged && (!record.retired || record.signing_out) {
                         None
                     } else {
                         Some((name.clone(), record.clone()))
                     }
                 })
-            };
-            let Some((name, record)) = action else {
-                break;
-            };
+                .collect::<Vec<_>>()
+        };
+        for (name, record) in records {
             self.unmount(&name, &record).await;
         }
 
@@ -710,23 +975,43 @@ impl McpServerManager {
                 retire(current);
             }
         }
-        record.probes.wait_empty().await;
-        let instance = self
-            .state
-            .lock()
-            .expect("MCP manager state")
-            .records
-            .get(name)
-            .and_then(|current| current.instance.clone())
-            .or_else(|| record.instance.clone());
-        let closure = match instance {
-            Some(instance) => Some(instance.close().await),
-            None => None,
+        let (instance, oauth) = {
+            let current = self
+                .state
+                .lock()
+                .expect("MCP manager state")
+                .records
+                .get(name)
+                .cloned();
+            (
+                current
+                    .as_ref()
+                    .and_then(|current| current.instance.clone())
+                    .or_else(|| record.instance.clone()),
+                current
+                    .as_ref()
+                    .and_then(|current| current.oauth.clone())
+                    .or_else(|| record.oauth.clone()),
+            )
         };
-        if let Some(closure) = closure
-            && (!closure.close_confirmed || closure.cleanup_error.is_some())
-        {
-            self.retain_cleanup_failure(name, closure);
+        let probes = record.probes.wait_empty();
+        let instance_close = async {
+            match instance {
+                Some(instance) => Some(instance.close().await),
+                None => None,
+            }
+        };
+        let oauth_close = async {
+            match oauth {
+                Some(oauth) => Some(oauth.close().await),
+                None => None,
+            }
+        };
+        let ((), closure, oauth_closure) = tokio::join!(probes, instance_close, oauth_close);
+        for closure in [closure, oauth_closure].into_iter().flatten() {
+            if !closure.close_confirmed || closure.cleanup_error.is_some() {
+                self.retain_cleanup_failure(name, closure);
+            }
         }
         let failure = self
             .state
@@ -738,6 +1023,22 @@ impl McpServerManager {
         if let Some(failure) = failure {
             self.set_status(name, McpManagedServerStatus::cleanup(failure));
             return false;
+        }
+        let clear_oauth = {
+            let mut state = self.state.lock().expect("MCP manager state");
+            state.records.get_mut(name).is_some_and(|record| {
+                let clear = record
+                    .oauth
+                    .as_ref()
+                    .is_some_and(|oauth| oauth.current().is_none());
+                if clear {
+                    record.oauth = None;
+                }
+                clear
+            })
+        };
+        if clear_oauth {
+            self.publish();
         }
         true
     }
@@ -845,7 +1146,11 @@ fn list_from(state: &State) -> Vec<McpManagedServerView> {
                 }
             });
             McpManagedServerView {
-                authorization: None,
+                authorization: state
+                    .records
+                    .get(&name)
+                    .and_then(|record| record.oauth.as_ref())
+                    .and_then(|oauth| oauth.current()),
                 configured: entries.contains_key(&name),
                 name,
                 status,
@@ -856,6 +1161,9 @@ fn list_from(state: &State) -> Vec<McpManagedServerView> {
 
 fn retire(record: &mut ManagedRecord) {
     record.retired = true;
+    if let Some(oauth) = &record.oauth {
+        oauth.retire();
+    }
     record.probes.retire();
 }
 
@@ -1075,6 +1383,157 @@ mod tests {
                 ("z", McpManagedServerStatus::disabled()),
                 ("a", McpManagedServerStatus::disabled())
             ]
+        );
+    }
+
+    struct Instance {
+        status: watch::Sender<McpConnectionStatus>,
+        closes: Arc<std::sync::atomic::AtomicUsize>,
+        close_result: McpCloseResult,
+    }
+
+    #[async_trait]
+    impl McpServerInstance for Instance {
+        fn subscribe(&self) -> watch::Receiver<McpConnectionStatus> {
+            self.status.subscribe()
+        }
+        fn closure(&self) -> Option<McpCloseResult> {
+            None
+        }
+        async fn close(&self) -> McpCloseResult {
+            self.closes
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.close_result.clone()
+        }
+    }
+
+    struct MountHost {
+        instance: Arc<Instance>,
+        probe_result: Option<McpProbeResult>,
+    }
+
+    #[async_trait]
+    impl McpClientHost for MountHost {
+        fn validate(&self, _name: &str, _entry: &McpManagedServerEntry) -> Result<(), String> {
+            Ok(())
+        }
+        async fn mount(
+            &self,
+            _name: &str,
+            _entry: &McpManagedServerEntry,
+        ) -> Result<Arc<dyn McpServerInstance>, String> {
+            Ok(self.instance.clone())
+        }
+        async fn probe(
+            &self,
+            _name: &str,
+            _entry: &McpManagedServerEntry,
+            _cancellation: CancellationToken,
+        ) -> Result<McpProbeResult, String> {
+            self.probe_result
+                .clone()
+                .ok_or_else(|| "probe failed".into())
+        }
+    }
+
+    fn probe_result(cleanup_error: Option<&str>) -> McpProbeResult {
+        McpProbeResult {
+            ok: true,
+            stage: None,
+            message: None,
+            server_info: None,
+            tool_names: Vec::new(),
+            truncated: false,
+            duration_ms: 1.0,
+            close_confirmed: true,
+            cleanup_error: cleanup_error.map(str::to_owned),
+        }
+    }
+
+    #[tokio::test]
+    async fn publishes_instance_status_and_unmounts_removed_entries() {
+        let closes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let instance = Arc::new(Instance {
+            status: watch::channel(McpConnectionStatus::Connecting { attempt: 0 }).0,
+            closes: closes.clone(),
+            close_result: McpCloseResult {
+                close_confirmed: true,
+                cleanup_error: None,
+            },
+        });
+        let manager = McpServerManager::new(
+            Arc::new(MountHost {
+                instance: instance.clone(),
+                probe_result: None,
+            }),
+            ManagedServerEntries::from(vec![("one".to_string(), stdio())]),
+        )
+        .unwrap();
+        manager.start().await.unwrap();
+        instance
+            .status
+            .send(McpConnectionStatus::Connected {
+                tool_count: 2,
+                connected_at: 10,
+            })
+            .unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(1), async {
+            loop {
+                if matches!(
+                    manager.list()[0].status,
+                    McpManagedServerStatus::Connection(McpConnectionStatus::Connected { .. })
+                ) {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        manager
+            .set_configured(ManagedServerEntries::new())
+            .await
+            .unwrap();
+        assert!(manager.list().is_empty());
+        assert_eq!(closes.load(std::sync::atomic::Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn retains_probe_cleanup_failure_and_blocks_replacement() {
+        let closes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let instance = Arc::new(Instance {
+            status: watch::channel(McpConnectionStatus::Connecting { attempt: 0 }).0,
+            closes,
+            close_result: McpCloseResult {
+                close_confirmed: true,
+                cleanup_error: None,
+            },
+        });
+        let mut entry = stdio();
+        entry.enabled = false;
+        let manager = McpServerManager::new(
+            Arc::new(MountHost {
+                instance,
+                probe_result: Some(probe_result(Some("probe cleanup failure"))),
+            }),
+            ManagedServerEntries::from(vec![("one".to_string(), entry)]),
+        )
+        .unwrap();
+        let result = manager.probe("one", None).await.unwrap();
+        assert_eq!(
+            result.cleanup_error.as_deref(),
+            Some("probe cleanup failure")
+        );
+        assert!(matches!(
+            manager.list()[0].status,
+            McpManagedServerStatus::Cleanup { .. }
+        ));
+        assert!(
+            manager
+                .restart("one")
+                .await
+                .unwrap_err()
+                .contains("cleanup")
         );
     }
 }

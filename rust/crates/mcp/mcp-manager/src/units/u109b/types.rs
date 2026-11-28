@@ -398,3 +398,61 @@ pub struct McpManagedServerView {
     pub configured: bool,
     pub status: McpManagedServerStatus,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_prelude::serde_json::json;
+
+    #[test]
+    fn statuses_keep_the_wire_field_names_and_discriminators() {
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(McpConnectionStatus::Reconnecting {
+                attempt: 2,
+                max_attempts: 10,
+                next_retry_at_ms: 123,
+                last_error: "lost".into(),
+            })
+            .unwrap(),
+            json!({"state":"reconnecting","attempt":2,"maxAttempts":10,"nextRetryAtMs":123,"lastError":"lost"})
+        );
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(McpManagedServerStatus::disabled()).unwrap(),
+            json!({"state":"disabled"})
+        );
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(McpManagedServerStatus::cleanup(McpCloseResult {
+                close_confirmed: false,
+                cleanup_error: Some("close".into()),
+            }))
+            .unwrap(),
+            json!({"state":"failed","reason":"cleanup","result":{"closeConfirmed":false,"cleanupError":"close"}})
+        );
+    }
+
+    #[test]
+    fn entries_keep_transport_and_timeout_wire_names() {
+        let entry = McpManagedServerEntry {
+            oauth: None,
+            transport: McpTransport::StreamableHttp,
+            command: String::new(),
+            args: Vec::new(),
+            env: Default::default(),
+            cwd: String::new(),
+            url: "https://example.invalid/mcp".into(),
+            headers: Default::default(),
+            enabled: false,
+            tool_call_timeout_ms: Some(4.0),
+            startup_timeout_ms: 30_000.0,
+            close_timeout_ms: Some(5.0),
+            reconnect: None,
+            tool_loading: EntryToolLoading::OnDemand,
+        };
+        let value = dsh_prelude::serde_json::to_value(entry).unwrap();
+        assert_eq!(value["transport"], "streamable-http");
+        assert_eq!(value["toolLoading"], "on-demand");
+        assert_eq!(value["toolCallTimeoutMs"], 4.0);
+        assert_eq!(value["startupTimeoutMs"], 30_000.0);
+        assert_eq!(value["closeTimeoutMs"], 5.0);
+    }
+}
