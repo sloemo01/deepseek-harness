@@ -238,10 +238,11 @@ use dsh_prelude::anyhow;
 use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
-    self, App, Application, ClipboardItem, Context, Div, Entity, ExternalPaths, FocusHandle,
-    Focusable, FontWeight, KeyBinding, KeyDownEvent, KeyUpEvent, ListAlignment, ListState,
-    MouseButton, ScrollHandle, SharedString, Subscription, Task, Timer, Window, actions, anchored,
-    deferred, div, linear_color_stop, linear_gradient, point, prelude::*, px, relative,
+    self, App, Application, ClipboardItem, Context, CursorStyle, Div, Entity, ExternalPaths,
+    FocusHandle, Focusable, FontWeight, KeyBinding, KeyDownEvent, KeyUpEvent, ListAlignment,
+    ListState, MouseButton, MouseMoveEvent, ScrollHandle, SharedString, Subscription, Task, Timer,
+    Window, actions, anchored, deferred, div, linear_color_stop, linear_gradient, point, prelude::*,
+    px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -2411,6 +2412,7 @@ struct HarnessShell {
     session_log_upload: bool,
     action_cards_enabled: bool,
     sidebar_width: f32,
+    sidebar_drag: Option<(f32, f32)>,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
     composer_stats_open: ComposerStatsOpen,
@@ -3538,6 +3540,7 @@ impl HarnessShell {
             session_log_upload: false,
             action_cards_enabled: false,
             sidebar_width: layout::SIDEBAR_DEFAULT,
+            sidebar_drag: None,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
             composer_stats_open: ComposerStatsOpen::default(),
@@ -9309,6 +9312,7 @@ impl HarnessShell {
                                 .flex_col()
                                 .flex_1()
                                 .min_h_0()
+                                .w_full()
                                 .when_some(workspace_notice, |column, notice| column.child(notice))
                                 .child(self.workspace_browser.clone()),
                         ),
@@ -12430,7 +12434,27 @@ impl Render for HarnessShell {
                     }
                 }),
             )
-            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()));
+            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, _| {
+                    this.sidebar_drag = None;
+                }),
+            )
+            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
+                if !event.dragging() {
+                    this.sidebar_drag = None;
+                    return;
+                }
+                if let Some((origin, width)) = this.sidebar_drag {
+                    this.sidebar_width = layout::clamp_width(
+                        width + f32::from(event.position.x) - origin,
+                        layout::SIDEBAR_MIN,
+                        layout::SIDEBAR_MAX,
+                    );
+                    cx.notify();
+                }
+            }));
         if columns.sidebar > 0.0 {
             root = root.child(self.sidebar(columns.sidebar, false, window, cx));
         }
@@ -12444,6 +12468,43 @@ impl Render for HarnessShell {
         }
         if files_width > 0.0 {
             root = root.child(self.workspace_panel(files_width, window, cx));
+        }
+        if !drawer && self.sidebar_open {
+            let width = self.sidebar_width;
+            root = root.child(
+                div()
+                    .id("left-panel-resize")
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .left(px(columns.sidebar - 4.0))
+                    .w(px(8.0))
+                    .cursor(CursorStyle::ResizeLeftRight)
+                    .focusable()
+                    .tab_index(0)
+                    .focus_ring_inset(cx)
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
+                            this.sidebar_drag = Some((f32::from(event.position.x), width));
+                            cx.stop_propagation();
+                        }),
+                    )
+                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                        let distance = match event.keystroke.key.as_str() {
+                            "left" => -16.0,
+                            "right" => 16.0,
+                            _ => return,
+                        };
+                        this.sidebar_width = layout::clamp_width(
+                            width + distance,
+                            layout::SIDEBAR_MIN,
+                            layout::SIDEBAR_MAX,
+                        );
+                        cx.stop_propagation();
+                        cx.notify();
+                    })),
+            );
         }
         root = root.child(self.open_toast.clone());
         root = root.child(self.workspace_toast.clone());
