@@ -1,0 +1,42 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/session/session-projection/src/index.ts",
+      "lines": 959,
+      "bytes": 43403
+    },
+    {
+      "path": "packages/session/session-projection/src/types.ts",
+      "lines": 74,
+      "bytes": 3299
+    }
+  ],
+  "interfaces": [
+    "ProjectionHandle",
+    "ProjectionDefinition",
+    "ProjectionSnapshot",
+    "ProjectionCheckpointRow",
+    "ErasedDefinition",
+    "UnitCell",
+    "Registration",
+    "SessionProjectionMap"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ProjectionChangeListener",
+    "ProjectionEventChangeListener",
+    "ProjectionKeySelection",
+    "ProjectionCheckpoint",
+    "SessionProjectionSummaryExcluded",
+    "SessionProjectionViewValue",
+    "SessionProjectionViewValues",
+    "SessionProjectionSummaryExcludedKey",
+    "SessionProjectionSummaryValues"
+  ],
+  "functions": [
+    "selectedKeys",
+    "cursorBefore"
+  ],
+  "jsxRoots": 0
+}

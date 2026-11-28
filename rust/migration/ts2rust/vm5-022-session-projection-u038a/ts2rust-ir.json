@@ -1,0 +1,1303 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:09.034Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/session/session-projection/src/index.ts",
+      "bytes": 43403,
+      "lines": 959,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "FiberState",
+                "local": "FiberState"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ZodType",
+                "local": "ZodType"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionLogOffset",
+                "local": "SessionLogOffset"
+              },
+              {
+                "imported": "SessionSeq",
+                "local": "SessionSeq"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              },
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              },
+              {
+                "imported": "SessionHeader",
+                "local": "SessionHeader"
+              },
+              {
+                "imported": "SessionSeqCursor",
+                "local": "SessionSeqCursor"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionProjectionMap",
+                "local": "SessionProjectionMap"
+              },
+              {
+                "imported": "SessionProjectionViewValue",
+                "local": "SessionProjectionViewValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ProjectionHandle",
+        "ProjectionDefinition",
+        "ProjectionChangeListener",
+        "ProjectionEventChangeListener",
+        "ProjectionKeySelection",
+        "ProjectionSnapshot",
+        "ProjectionCheckpointRow",
+        "ProjectionCheckpoint",
+        "SessionProjectionRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    sessionProjections: SessionProjectionRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    sessionProjections: SessionProjectionRegistry\n  }\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  SessionProjectionMap,\n  SessionProjectionSummaryExcluded,\n  SessionProjectionSummaryExcludedKey,\n  SessionProjectionSummaryValues,\n  SessionProjectionViewValue,\n  SessionProjectionViewValues,\n} from './types.ts'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProjectionHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ProjectionHandle<S> {\n  /**\n   * Read the current state, including after unregistering, by folding new\n   * Session events with this handle's original unit. Do not mutate the live value.\n   * After the final release, a read also advances the released cell that\n   * `checkpoint(session)` serves, until the key registers again.\n   * @param session - Session whose committed events are folded.\n   * @returns the projection state at the Session's current cursor.\n   */\n  stateOf(session: Session): S\n  /**\n   * Create a reader for one exact Session without reading state or preparing it.\n   * The reader retains this unit after unregistration and owns no disposal.\n   * @param session - Session whose committed events the bound reader folds.\n   * @returns a synchronous callback with the same state and failures as `stateOf(session)`.\n   */\n  readerFor(session: Session): () => S\n  /**\n   * Unregister from global drives and snapshots without invalidating this reader.\n   * @returns a promise that resolves when this registration is released.\n   */\n  dispose(): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "stateOf",
+              "modifiers": [],
+              "type": "S",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "readerFor",
+              "modifiers": [],
+              "type": "() => S",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProjectionDefinition",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ProjectionDefinition<K extends string, S> {\n  /** The projection key this unit owns. */\n  key: K\n  /** Validates persisted state before it seeds a fold. */\n  stateSchema: ZodType<S>\n  /**\n   * State for the empty log and its immutable Session metadata.\n   * @param header - immutable metadata for the Session being projected.\n   * @param inheritedEventCount - exact fork-inherited prefix length.\n   * @returns the initial state.\n   */\n  init(header: SessionHeader, inheritedEventCount: SessionLogOffset): NoInfer<S>\n  /**\n   * Pure transition: previous state + one committed event → next state. A\n   * unit uninterested in an event MUST return the same state reference — an\n   * unchanged reference (`Object.is`) produces zero downstream work.\n   * @param state - the state covering all prior events.\n   * @param event - the next committed session event.\n   * @returns the next state (same reference when the event is not the unit's).\n   */\n  apply(state: NoInfer<S>, event: SessionEvent): NoInfer<S>\n  /** Client view. Omit for host-only units. */\n  wire?: K extends keyof SessionProjectionMap ? {\n    /** Validates the wire payload before it leaves the host. */\n    viewSchema: ZodType<SessionProjectionViewValue<SessionProjectionMap[K]>>\n    /**\n     * State → wire payload (the read-side projection). The live drive keeps\n     * the two latest raw results and compares them with `Object.is`; an\n     * object-valued view must reuse its reference to suppress publication\n     * across internal-only state changes.\n     * @param state - the current state.\n     * @returns the whole current value for this unit's key.\n     */\n    view(state: NoInfer<S>): SessionProjectionViewValue<SessionProjectionMap[K]>\n    /**\n     * Whether a Session summary carries this unit; omitted means `true`.\n     * Declare `false` on a key whose map entry carries the\n     * `SessionProjectionSummaryExcluded` mark: the runtime key set follows this\n     * field, while the client view type follows the mark.\n     * @default true\n     */\n    summary?: boolean\n  } : never\n  /**\n   * Non-negative persisted-cache invalidation version. Bump when state fields or fold\n   * semantics change, except for optional additions whose absence preserves historical\n   * meaning and whose old-checkpoint suffix replay matches full replay. Test that\n   * equivalence before retaining a version; schema acceptance alone is insufficient.\n   */\n  stateVersion: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "key",
+              "modifiers": [],
+              "type": "K",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stateSchema",
+              "modifiers": [],
+              "type": "ZodType<S>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "init",
+              "modifiers": [],
+              "type": "NoInfer<S>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "apply",
+              "modifiers": [],
+              "type": "NoInfer<S>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "wire",
+              "modifiers": [],
+              "type": "K extends keyof SessionProjectionMap ? {\n    /** Validates the wire payload before it leaves the host. */\n    viewSchema: ZodType<SessionProjectionViewValue<SessionProjectionMap[K]>>\n    /**\n     * State → wire payload (the read-side projection). The live drive keeps\n     * the two latest raw results and compares them with `Object.is`; an\n     * object-valued view must reuse its reference to suppress publication\n     * across internal-only state changes.\n     * @param state - the current state.\n     * @returns the whole current value for this unit's key.\n     */\n    view(state: NoInfer<S>): SessionProjectionViewValue<SessionProjectionMap[K]>\n    /**\n     * Whether a Session summary carries this unit; omitted means `true`.\n     * Declare `false` on a key whose map entry carries the\n     * `SessionProjectionSummaryExcluded` mark: the runtime key set follows this\n     * field, while the client view type follows the mark.\n     * @default true\n     */\n    summary?: boolean\n  } : never",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stateVersion",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ProjectionChangeListener",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ProjectionChangeListener = (\n  session: Session,\n  key: Extract<keyof SessionProjectionMap, string>,\n  value: unknown,\n  seq: SessionSeq,\n) => void",
+          "aliasType": "(\n  session: Session,\n  key: Extract<keyof SessionProjectionMap, string>,\n  value: unknown,\n  seq: SessionSeq,\n) => void"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ProjectionEventChangeListener",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ProjectionEventChangeListener = (\n  session: Session,\n  changes: readonly { readonly key: Extract<keyof SessionProjectionMap, string>; readonly val: unknown }[],\n  seq: SessionSeq,\n) => void",
+          "aliasType": "(\n  session: Session,\n  changes: readonly { readonly key: Extract<keyof SessionProjectionMap, string>; readonly val: unknown }[],\n  seq: SessionSeq,\n) => void"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ProjectionKeySelection",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ProjectionKeySelection =\n  | readonly Extract<keyof SessionProjectionMap, string>[]\n  | ReadonlySet<Extract<keyof SessionProjectionMap, string>>",
+          "aliasType": "| readonly Extract<keyof SessionProjectionMap, string>[]\n  | ReadonlySet<Extract<keyof SessionProjectionMap, string>>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "selectedKeys",
+          "exported": false,
+          "modifiers": [],
+          "text": "function selectedKeys(keys: ProjectionKeySelection | undefined): ReadonlySet<string> | undefined {\n  if (keys === undefined) return undefined\n  return keys instanceof Set ? keys : new Set<string>(keys)\n}",
+          "params": [
+            {
+              "name": "keys",
+              "type": "ProjectionKeySelection | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReadonlySet<string> | undefined",
+          "body": "{\n  if (keys === undefined) return undefined\n  return keys instanceof Set ? keys : new Set<string>(keys)\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProjectionSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ProjectionSnapshot {\n  /** Seq of the last event the values reflect; -1 for an empty log. */\n  asOfSeq: SessionSeqCursor\n  /** Whole current client value per registered key. */\n  values: Partial<SessionProjectionMap>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "asOfSeq",
+              "modifiers": [],
+              "type": "SessionSeqCursor",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "values",
+              "modifiers": [],
+              "type": "Partial<SessionProjectionMap>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProjectionCheckpointRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ProjectionCheckpointRow {\n  /** The registering unit's `stateVersion` at fold time. */\n  ver: number\n  /** Seq of the last event folded into `val`; -1 for the empty log. */\n  seq: SessionSeqCursor\n  /** The unit's internal state — plain JSON per the unit contract. */\n  val: unknown\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "ver",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [],
+              "type": "SessionSeqCursor",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "val",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ProjectionCheckpoint",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ProjectionCheckpoint = Record<string, ProjectionCheckpointRow>",
+          "aliasType": "Record<string, ProjectionCheckpointRow>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ErasedDefinition",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ErasedDefinition {\n  key: string\n  stateSchema: { parse(value: unknown): unknown }\n  init(header: SessionHeader, inheritedEventCount: SessionLogOffset): unknown\n  apply(state: unknown, event: SessionEvent): unknown\n  wire: {\n    viewSchema: { parse(value: unknown): unknown }\n    view(state: unknown): unknown\n    /** Whether a Session summary carries this unit (false when the unit declared `summary: false`). */\n    summary: boolean\n  } | undefined\n  stateVersion: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "key",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stateSchema",
+              "modifiers": [],
+              "type": "{ parse(value: unknown): unknown }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "init",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "apply",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "wire",
+              "modifiers": [],
+              "type": "{\n    viewSchema: { parse(value: unknown): unknown }\n    view(state: unknown): unknown\n    /** Whether a Session summary carries this unit (false when the unit declared `summary: false`). */\n    summary: boolean\n  } | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stateVersion",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "UnitCell",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface UnitCell {\n  state: unknown\n  /** Seq of the last event passed through `apply` (regardless of change). */\n  observedSeq: SessionSeqCursor\n  /** `[previousView, currentView]`; undefined slots mean no cached comparison. */\n  readonly views: [unknown, unknown]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "observedSeq",
+              "modifiers": [],
+              "type": "SessionSeqCursor",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "views",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "[unknown, unknown]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Registration",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Registration {\n  readonly def: ErasedDefinition\n  readonly cells: WeakMap<Session, UnitCell>\n  /**\n   * Live registrants sharing this unit. `0` marks a released predecessor: only\n   * `checkpoint()` reads its cells through the registry, while a retained handle\n   * read can still advance them.\n   */\n  refs: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "def",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ErasedDefinition",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cells",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "WeakMap<Session, UnitCell>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "refs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cursorBefore",
+          "exported": false,
+          "modifiers": [],
+          "text": "function cursorBefore(offset: SessionLogOffset): SessionSeqCursor {\n  return offset === 0 ? -1 : SessionSeq(offset - 1)\n}",
+          "params": [
+            {
+              "name": "offset",
+              "type": "SessionLogOffset",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionSeqCursor",
+          "body": "{\n  return offset === 0 ? -1 : SessionSeq(offset - 1)\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SessionProjectionRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SessionProjectionRegistry extends Service {\n  private readonly registrations = new Map<string, Registration>()\n  /** Stable summary key set; dropped whenever the key table changes. */\n  private summaryKeySet: ReadonlySet<Extract<keyof SessionProjectionMap, string>> | undefined\n  private readonly listeners = new Set<ProjectionChangeListener>()\n  private readonly eventListeners = new Set<ProjectionEventChangeListener>()\n  /** Keys whose deprecated registry-level read has already been reported. */\n  private readonly deprecatedStateOfKeys = new Set<string>()\n\n  /**\n   * Create and install the registry as `ctx.sessionProjections`.\n   * @param ctx - Cordis context that owns the service.\n   */\n  constructor(ctx: Context) {\n    super(ctx, 'sessionProjections')\n    ctx.on('session/created', (session: Session) => {\n      if (session.seq !== 0) return\n      for (const registration of this.registrations.values()) {\n        if (registration.refs === 0) continue\n        if (registration.cells.has(session)) continue\n        registration.cells.set(session, {\n          state: registration.def.init(session.header, session.inheritedEventCount),\n          observedSeq: -1,\n          views: [undefined, undefined],\n        })\n      }\n    })\n    ctx.on('session/event', (session: Session, event: SessionEvent) => {\n      this.drive(session, event)\n    })\n  }\n\n  /**\n   * Register one domain's unit on the calling context's fiber. Fiber or handle\n   * disposal releases one reference; the final release removes live participation.\n   * Retained handles remain readable after release.\n   * Callers must await registration before publishing consumers; registration may perform asynchronous work.\n   * @param definition - key, state schema, pure unit functions, and stateVersion.\n   * @returns an awaitable yielding a ready handle; the callable runtime value is deprecated.\n   */\n  register<K extends keyof SessionProjectionMap, S>(\n    definition: Omit<ProjectionDefinition<K, S>, 'wire'> & {\n      wire: NonNullable<ProjectionDefinition<K, S>['wire']>\n    },\n  ): Promise<ProjectionHandle<S>>\n  /**\n   * Register one host-only unit. Its state is omitted from client snapshots\n   * and always checkpointed like every other unit.\n   * Callers must await registration before publishing consumers; registration may perform asynchronous work.\n   * @param definition - key, state schema, pure unit functions, and stateVersion.\n   * @returns an awaitable yielding a ready handle; the callable runtime value is deprecated.\n   */\n  register<K extends string, S>(\n    definition: ProjectionDefinition<K, S> & { key: Exclude<K, keyof SessionProjectionMap> },\n  ): Promise<ProjectionHandle<S>>\n  /** Legacy runtime behavior: [plugin compatibility](../README.md#deprecated-plugin-compatibility). */\n  register<K extends string, S>(\n    definition: ProjectionDefinition<K, S>,\n  ): Promise<ProjectionHandle<S>> {\n    const owner = this.ctx\n    // Replaced by the effect disposer unless registration fails before its effect exists.\n    let dispose: () => Promise<void> = () => Promise.resolve()\n    const ready = this.acquire(definition, (release) => { dispose = release })\n    let observed = false\n    // A legacy caller may never observe the result. Report its rejection instead of leaving an\n    // unhandled rejection once the current macrotask and its microtasks have had a chance to\n    // observe it; an owner that is no longer loading or active cannot use the handle, so its\n    // rejection is dropped.\n    void ready.catch((error: unknown) => {\n      setImmediate(() => {\n        if (observed) return\n        if (owner.fiber.state !== FiberState.LOADING && owner.fiber.state !== FiberState.ACTIVE) return\n        owner.logger.error(error)\n      })\n    })\n    const promise: Promise<ProjectionHandle<S>> = {\n      then(onFulfilled, onRejected) {\n        observed = true\n        return ready.then(onFulfilled, onRejected)\n      },\n      catch(onRejected) {\n        observed = true\n        return ready.catch(onRejected)\n      },\n      finally(onFinally) {\n        observed = true\n        return ready.finally(onFinally)\n      },\n      [Symbol.toStringTag]: 'Promise',\n    }\n    // Return the effect disposer itself, as the synchronous API did, so a composing effect adopts it.\n    // The assigned then() replaces the disposer's own awaitable disposal: awaiting yields the handle.\n    // The toStringTag completes the Promise members, so Object.prototype.toString reports a Promise.\n    return Object.assign(dispose, promise)\n  }\n\n  /** Install one unit; `onEffect` receives its release before the asynchronous handoff. */\n  private async acquire<K extends string, S>(\n    definition: ProjectionDefinition<K, S>,\n    onEffect: (release: () => Promise<void>) => void,\n  ): Promise<ProjectionHandle<S>> {\n    const wire = definition.wire as {\n      viewSchema: ZodType\n      view(state: S): unknown\n      summary?: boolean\n    } | undefined\n    const erased: ErasedDefinition = {\n      key: definition.key,\n      stateSchema: definition.stateSchema,\n      init: (header, inheritedEventCount) => definition.init(header, inheritedEventCount),\n      apply: (state, event) => definition.apply(state as S, event),\n      // The summary mark has no runtime representation: `wire.view` and\n      // `viewSchema` are already typed with the mark stripped, so this erase\n      // only widens the state type. `summary` carries the declared membership\n      // into the erased unit, where the key set reads it.\n      wire: wire === undefined\n        ? undefined\n        : { viewSchema: wire.viewSchema, view: state => wire.view(state as S), summary: wire.summary !== false },\n      stateVersion: definition.stateVersion,\n    }\n    if (!Number.isSafeInteger(definition.stateVersion) || definition.stateVersion < 0) {\n      throw new Error(`session projection ${JSON.stringify(definition.key)} stateVersion must be a non-negative integer, got ${String(definition.stateVersion)}`)\n    }\n    let registration!: Registration\n    const dispose = this.ctx.effect(() => {\n      const key = erased.key\n      const existing = this.registrations.get(key)\n      if (existing === undefined || existing.refs === 0) {\n        registration = { def: erased, cells: new WeakMap(), refs: 1 }\n        this.registrations.set(key, registration)\n        this.summaryKeySet = undefined\n      } else {\n        if (existing.def.stateVersion !== erased.stateVersion) {\n          throw new Error(`session projection key ${JSON.stringify(key)} is already registered at stateVersion ${String(existing.def.stateVersion)}; refusing to share it with stateVersion ${String(erased.stateVersion)}`)\n        }\n        if (existing.def.wire?.summary !== erased.wire?.summary) {\n          throw new Error(`session projection key ${JSON.stringify(key)} is already registered with summary=${String(existing.def.wire?.summary)}; refusing to share it with summary=${String(erased.wire?.summary)}`)\n        }\n        existing.refs += 1\n        registration = existing\n      }\n      return () => {\n        registration.refs -= 1\n        if (registration.refs === 0) {\n          this.summaryKeySet = undefined\n        }\n      }\n    }, 'sessionProjections.register()')\n    onEffect(dispose)\n    // Observe disposal during the asynchronous registration handoff before exposing a reader.\n    await Promise.resolve()\n    this.ctx.fiber.assertActive()\n    const handle: ProjectionHandle<S> = {\n      async dispose() {\n        await dispose()\n      },\n      stateOf: (session) => {\n        return this.cellFor(registration, session).state as S\n      },\n      readerFor: session => () => handle.stateOf(session),\n    }\n    return handle\n  }\n\n  /**\n   * Read a currently registered unit after materializing every registered\n   * unit at the Session cursor. Unrelated wire views are not produced.\n   * The returned state is live; do not mutate it. A released key has no value.\n   * The first read of each key logs one deprecation warning per registry.\n   * @param session - Session whose committed events are folded.\n   * @param key - key of the registered projection.\n   * @returns the current state, or `undefined` when the unit is not registered.\n   * @deprecated Use an awaited registration's `handle.stateOf(session)` or the owning domain service.\n   */\n  stateOf(session: Session, key: string): unknown {\n    if (!this.deprecatedStateOfKeys.has(key)) {\n      this.deprecatedStateOfKeys.add(key)\n      this.ctx.logger.warn(`sessionProjections.stateOf(session, ${JSON.stringify(key)}) is deprecated; read handle.stateOf(session) from an awaited registration, or use the owning domain service`)\n    }\n    const registration = this.registrations.get(key)\n    if (registration === undefined || registration.refs === 0) return undefined\n    this.materializeCells(session)\n    return this.cellFor(registration, session).state\n  }\n\n  /**\n   * Subscribe to the change feed. The registration is an effect on the\n   * calling context's fiber.\n   * @param listener - called once per client-visible unit whose raw view changed by `Object.is`, per committed event.\n   * @returns the exact disposer that unsubscribes.\n   */\n  onChanged(listener: ProjectionChangeListener): () => void {\n    const dispose = this.ctx.effect(() => {\n      this.listeners.add(listener)\n      return () => {\n        this.listeners.delete(listener)\n      }\n    }, 'sessionProjections.onChanged()')\n    return () => void dispose()\n  }\n\n  /**\n   * Subscribe to the event-level change feed. The registration is an effect on\n   * the calling context's fiber. The listener runs synchronously inside the\n   * committed event's `session/event` handling, once after every unit has been\n   * driven and after every {@link onChanged} call for that event. If a unit or\n   * an {@link onChanged} listener throws during that drive, the listener still\n   * receives the changes made before the throw.\n   * @param listener - called once per committed event that changed at least one client-visible unit's raw view by `Object.is`.\n   * @returns the exact disposer that unsubscribes.\n   */\n  onEventChanged(listener: ProjectionEventChangeListener): () => void {\n    const dispose = this.ctx.effect(() => {\n      this.eventListeners.add(listener)\n      return () => {\n        this.eventListeners.delete(listener)\n      }\n    }, 'sessionProjections.onEventChanged()')\n    return () => void dispose()\n  }\n\n  /**\n   * One consistent cut over every registered client-visible unit for one session, read from\n   * the watermark cache (missing cells fold lazily over the in-memory log).\n   * Only the returned units are computed: other units, including Host-only\n   * units without `wire`, are neither folded nor advanced by this read.\n   * Fully synchronous — every value and `asOfSeq` reflect the same log\n   * position. Each value passes its unit's `viewSchema` before leaving.\n   * @param session - the session whose projection values are read.\n   * @param keys - optional client-visible outputs; only these units are computed.\n   * @returns the snapshot; `values` is empty when no selected client-visible unit is registered.\n   */\n  snapshot(\n    session: Session,\n    keys?: ProjectionKeySelection,\n  ): ProjectionSnapshot {\n    const values: Record<string, unknown> = {}\n    const selected = selectedKeys(keys)\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      if (registration.def.wire === undefined) continue\n      if (selected !== undefined && !selected.has(registration.def.key)) continue\n      const cell = this.cellFor(registration, session)\n      values[registration.def.key] = this.viewCell(registration, cell)\n    }\n    return { asOfSeq: cursorBefore(session.seq), values }\n  }\n\n  /**\n   * Read only already-materialized client-visible cells without folding history.\n   * Values may trail the live Session and are therefore hints, not a complete\n   * baseline. Missing cells are omitted.\n   * @param session - attached Session whose cached cells are inspected.\n   * @param keys - optional wire keys to view.\n   * @returns the lowest common cached cut, or `undefined` when no wire cell exists.\n   * @deprecated Returns only values another read already computed and may omit keys; never use it to decide behavior.\n   *   Use snapshot(session, keys) for complete values, or a retained handle for host state.\n   */\n  cachedSnapshot(\n    session: Session,\n    keys?: ProjectionKeySelection,\n  ): ProjectionSnapshot | undefined {\n    const values: Record<string, unknown> = {}\n    let asOfSeq: SessionSeqCursor | undefined\n    const selected = selectedKeys(keys)\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      if (registration.def.wire === undefined) continue\n      if (selected !== undefined && !selected.has(registration.def.key)) continue\n      const cell = registration.cells.get(session)\n      if (cell === undefined) continue\n      values[registration.def.key] = this.viewCell(registration, cell)\n      if (asOfSeq === undefined || cell.observedSeq < asOfSeq) {\n        asOfSeq = cell.observedSeq\n      }\n    }\n    return asOfSeq === undefined ? undefined : { asOfSeq, values }\n  }\n\n  /**\n   * The keys a Session summary carries: every registered client-visible key\n   * whose unit does not declare `summary: false`. The returned set is stable —\n   * the same instance on every call — until a registration or its disposal\n   * changes the key table, so a consumer may hold it across rows. Callers pass\n   * it to a key-taking read face such as `snapshot(session, summaryKeys())`\n   * or `viewCheckpoint(rows, summaryKeys())`; those faces use the set as-is.\n   * @returns the current summary key set; do not mutate it.\n   */\n  summaryKeys(): ReadonlySet<Extract<keyof SessionProjectionMap, string>> {\n    this.summaryKeySet ??= this.deriveSummaryKeys()\n    return this.summaryKeySet\n  }\n\n  /** Rebuild the summary key set from the current registrations. */\n  private deriveSummaryKeys(): ReadonlySet<Extract<keyof SessionProjectionMap, string>> {\n    const keys = new Set<Extract<keyof SessionProjectionMap, string>>()\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      if (registration.def.wire === undefined || !registration.def.wire.summary) continue\n      keys.add(registration.def.key as Extract<keyof SessionProjectionMap, string>)\n    }\n    return keys\n  }\n\n  /**\n   * State-level checkpoint of every persisted unit for one session, read\n   * from the watermark cache (missing cells fold lazily over the in-memory\n   * log). This is the write side of the persisted projection cache: the\n   * returned rows are the `(key → {ver, seq, val})` part of the durable\n   * `(sessionId, key, ver, seq, val)`\n   * rows. Every `val` is a DETACHED structured clone — never the live\n   * cell reference: the watermark cache is this registry's authoritative\n   * mutable state, and a caller reaching the live reference could corrupt\n   * every subsequent snapshot and frame through it (plain JSON by the unit\n   * contract, so the clone is total).\n   * A released unit contributes the Session's last cell. The registry no\n   * longer advances that cell, while a retained handle read still advances it\n   * forward, so a writer running after a plugin unloads keeps that unit's\n   * latest state; a Session that has no cell of it gets no row. {@link restore}\n   * folds only live units, so its refreshed rows omit released units.\n   * @param session - the session whose unit states are checkpointed.\n   * @returns one row per registered key, plus one per released key with a cell for this Session.\n   */\n  checkpoint(session: Session): ProjectionCheckpoint {\n    const rows: ProjectionCheckpoint = {}\n    for (const registration of this.registrations.values()) {\n      const cell = registration.refs === 0\n        ? registration.cells.get(session)\n        : this.cellFor(registration, session)\n      if (cell === undefined) continue\n      rows[registration.def.key] = {\n        ver: registration.def.stateVersion,\n        seq: cell.observedSeq,\n        val: structuredClone(cell.state),\n      }\n    }\n    return rows\n  }\n\n  /**\n   * The stored seq a {@link restore} tail read over `checkpoint` must start\n   * at: one event BELOW the lowest usable watermark (a row is usable when\n   * its `ver` matches the live unit's `stateVersion`; an absent or mismatched row\n   * pulls the floor to `0` — that key must refold the full log). The\n   * one-below anchor is load-bearing: the tail then proves how far the\n   * stored log still extends, so {@link restore} can detect a log that\n   * shrank below a row's watermark (crash-repair truncation) instead of\n   * serving the stale row as current — an empty tail read from the anchor\n   * yields an end below every watermark and the restore rejects for a full\n   * re-read.\n   * @param checkpoint - persisted rows for one session (possibly stale or empty).\n   * @returns the offset for the stored-log suffix read (`SessionHandle.read`),\n   *   or `undefined` when no live unit is registered (released predecessors do not count; no read needed —\n   *   {@link restore} would serve empty values regardless).\n   */\n  restoreFloor(checkpoint: ProjectionCheckpoint): SessionLogOffset | undefined {\n    let floor: number | undefined\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const row = checkpoint[registration.def.key]\n      const need = row !== undefined && row.ver === registration.def.stateVersion\n        ? Math.max(row.seq + 1, 0)\n        : 0\n      floor = floor === undefined ? need : Math.min(floor, need)\n    }\n    return floor === undefined ? undefined : SessionLogOffset(Math.max(floor - 1, 0))\n  }\n\n  /**\n   * View a checkpoint's rows without any log read: for every registered\n   * client-visible unit whose row's `ver` matches, serve the schema-validated\n   * `view` of the schema-validated stored state; mismatched, malformed, or absent rows leave their key\n   * absent (a cold or listing consumer treats it as not-yet-available and a\n   * fuller read path refolds it). The zero-I/O rung of the read ladder —\n   * values are as stale as their rows, never wrong.\n   * @param checkpoint - persisted rows for one session (possibly stale or empty).\n   * @param keys - optional wire keys to view.\n   * @returns whole values per key with a usable row; empty when none.\n   */\n  viewCheckpoint(\n    checkpoint: ProjectionCheckpoint,\n    keys?: ProjectionKeySelection,\n  ): Partial<SessionProjectionMap> {\n    const values: Record<string, unknown> = {}\n    const selected = selectedKeys(keys)\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const def = registration.def\n      if (def.wire === undefined) continue\n      if (selected !== undefined && !selected.has(def.key)) continue\n      const row = checkpoint[def.key]\n      if (row === undefined || row.ver !== def.stateVersion) continue\n      let state: unknown\n      try {\n        state = def.stateSchema.parse(row.val)\n      } catch {\n        continue\n      }\n      values[def.key] = def.wire.viewSchema.parse(def.wire.view(state))\n    }\n    return values\n  }\n\n  /**\n   * Cold read: fold every persisted unit over a stored log suffix, seeding\n   * each from its checkpoint row when usable — the one read recipe (cached\n   * state + forward tail replay + `view`) applied without a live `Session`.\n   * Call with the stored events at or past `restoreFloor(checkpoint)` (a\n   * `SessionHandle.read` slice) and that same floor as\n   * `baseSeq`; the floor's one-below anchor makes the supplied end honest,\n   * so a shrunk log is detected here. A row is usable iff its\n   * `ver` matches the live unit's `stateVersion`, it does not predate `baseSeq`\n   * (`seq >= baseSeq - 1`), and it does not claim events past the\n   * supplied end (`seq <= endSeq`); an unusable row is discarded\n   * and its key refolds from `init` — which is only sound over the full\n   * log, so a discarded row with `baseSeq > 0` throws (the caller re-reads\n   * from seq 0, e.g. after a crash-repair truncation shrank the log below\n   * a row's watermark).\n   * @param checkpoint - persisted rows for one session (possibly stale or empty).\n   * @param events - the stored events with `seq >= baseSeq`, in seq order.\n   * @param baseSeq - the seq `events` starts at (its first event's seq when non-empty).\n   * @param header - immutable metadata for the Session being restored.\n   * @param inheritedEventCount - exact fork-inherited prefix length supplied to unit initialization.\n   * @returns the snapshot cut at the supplied log end (`asOfSeq` is the last\n   *   supplied event's seq, `baseSeq - 1` for an empty tail) plus the\n   *   refreshed checkpoint rows at that cut, ready for a durable write-back.\n   *   The rows cover live units only: a released unit has no cell for a log\n   *   folded without a live `Session`, so a write-back of them omits it.\n   */\n  restore(\n    checkpoint: ProjectionCheckpoint,\n    events: readonly SessionEvent[],\n    baseSeq: SessionLogOffset,\n    header: SessionHeader,\n    inheritedEventCount: SessionLogOffset,\n  ):\n  { snapshot: ProjectionSnapshot; checkpoint: ProjectionCheckpoint } {\n    const endSeq: SessionSeqCursor = events.at(-1)?.seq ?? cursorBefore(baseSeq)\n    const beforeBase = cursorBefore(baseSeq)\n    const values: Record<string, unknown> = {}\n    const refreshed: ProjectionCheckpoint = {}\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const def = registration.def\n      const row = checkpoint[def.key]\n      const usable = row !== undefined\n        && row.ver === def.stateVersion\n        && row.seq >= beforeBase\n        && row.seq <= endSeq\n      if (!usable && baseSeq > 0) {\n        throw new Error(\n          `session projection ${JSON.stringify(def.key)} cannot restore from seq ${baseSeq}: `\n          + 'its checkpoint row is missing, version-mismatched, or beyond the supplied log end; re-read from seq 0',\n        )\n      }\n      let state = usable\n        ? def.stateSchema.parse(row.val)\n        : def.init(header, inheritedEventCount)\n      const from = usable ? row.seq : beforeBase\n      const startIndex = from - baseSeq + 1\n      for (let index = startIndex; index < events.length; index++) {\n        const event = events[index]\n        const expectedSeq = SessionSeq(baseSeq + index)\n        if (event === undefined || event.seq !== expectedSeq) {\n          throw new Error(`session projection ${JSON.stringify(def.key)} cannot restore across missing seq ${String(expectedSeq)}`)\n        }\n        state = def.apply(state, event)\n      }\n      if (def.wire !== undefined) values[def.key] = def.wire.viewSchema.parse(def.wire.view(state))\n      refreshed[def.key] = { ver: def.stateVersion, seq: endSeq, val: state }\n    }\n    return {\n      snapshot: { asOfSeq: endSeq, values: values },\n      checkpoint: refreshed,\n    }\n  }\n\n  /**\n   * Restore an exact cut and install its states on the supplied prepared Session.\n   * A later publication reuses these cells; ordinary live reads and event drive\n   * advance any constructor-owned suffix exactly once.\n   * @param session - exact prepared Session that owns the restored log prefix.\n   * @param checkpoint - persisted rows for this Session lifecycle.\n   * @param events - exact events at the observation cut.\n   * @param baseSeq - first supplied event sequence.\n   * @returns all projection values at the supplied cut.\n   */\n  hydrate(\n    session: Session,\n    checkpoint: ProjectionCheckpoint,\n    events: readonly SessionEvent[],\n    baseSeq: SessionLogOffset,\n  ): ProjectionSnapshot {\n    const endSeq: SessionSeqCursor = events.at(-1)?.seq ?? cursorBefore(baseSeq)\n    let complete = true\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const current = registration.cells.get(session)\n      if (current?.observedSeq !== endSeq) {\n        complete = false\n        break\n      }\n    }\n    if (complete) {\n      const values: Record<string, unknown> = {}\n      for (const registration of this.registrations.values()) {\n        if (registration.refs === 0) continue\n        if (registration.def.wire === undefined) continue\n        const current = registration.cells.get(session) as UnitCell\n        values[registration.def.key] = this.viewCell(registration, current)\n      }\n      return { asOfSeq: endSeq, values }\n    }\n    const restored = this.restore(\n      checkpoint,\n      events,\n      baseSeq,\n      session.header,\n      session.inheritedEventCount,\n    )\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const row = restored.checkpoint[registration.def.key]\n      /* v8 ignore next -- restore() writes a row for every registration in the same synchronous pass. */\n      if (row === undefined) continue\n      const current = registration.cells.get(session)\n      if (current !== undefined && current.observedSeq > row.seq) continue\n      registration.cells.set(session, {\n        state: row.val,\n        observedSeq: row.seq,\n        views: [undefined, undefined],\n      })\n    }\n    return restored.snapshot\n  }\n\n  /** Materialize every registered unit cell at the Session's current cursor. */\n  private materializeCells(session: Session): void {\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      this.cellFor(registration, session)\n    }\n  }\n\n  /** Fold one unit from init over `events`, producing a cell watermarked at the last folded event. */\n  private buildCell(\n    def: ErasedDefinition,\n    header: SessionHeader,\n    inheritedEventCount: SessionLogOffset,\n    events: readonly SessionEvent[],\n  ): UnitCell {\n    let state = def.init(header, inheritedEventCount)\n    for (const event of events) state = def.apply(state, event)\n    return { state, observedSeq: (events.at(-1)?.seq ?? -1), views: [undefined, undefined] }\n  }\n\n  /** Read (or lazily build, folding the full in-memory log) one unit's cell. */\n  private cellFor(registration: Registration, session: Session): UnitCell {\n    let cell = registration.cells.get(session)\n    if (cell === undefined) {\n      cell = this.buildCell(\n        registration.def,\n        session.header,\n        session.inheritedEventCount,\n        // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n        session.snapshotEvents(),\n      )\n      registration.cells.set(session, cell)\n    } else {\n      this.advanceCell(registration.def, cell, session, cursorBefore(session.seq))\n    }\n    return cell\n  }\n\n  /** Advance one existing cell through a contiguous Session prefix. */\n  private advanceCell(\n    def: ErasedDefinition,\n    cell: UnitCell,\n    session: Session,\n    throughSeq: SessionSeqCursor,\n  ): void {\n    if (cell.observedSeq >= throughSeq) return\n    for (let seq = cell.observedSeq + 1; seq <= throughSeq; seq++) {\n      // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n      const event = session.eventAt(SessionSeq(seq))\n      /* v8 ignore next 3 -- throughSeq never exceeds the committed log, whose seqs are contiguous by the Session invariant. */\n      if (event === undefined || event.seq !== seq) {\n        throw new Error(`session projection ${JSON.stringify(def.key)} cannot advance across missing seq ${String(seq)}`)\n      }\n      const next = def.apply(cell.state, event)\n      if (!Object.is(next, cell.state)) {\n        cell.views[0] = cell.views[1]\n        cell.views[1] = undefined\n      }\n      cell.state = next\n      cell.observedSeq = SessionSeq(seq)\n    }\n  }\n\n  /**\n   * Eager drive: pass one committed event through every unit; notify per-key\n   * listeners on each changed raw view reference, then event listeners once.\n   * When a unit or a per-key listener throws, event listeners still receive\n   * the changes collected before the throw, and the error then propagates.\n   */\n  private drive(session: Session, event: SessionEvent): void {\n    const observed = this.listeners.size > 0 || this.eventListeners.size > 0\n    const changes: { key: Extract<keyof SessionProjectionMap, string>; val: unknown }[] = []\n    try {\n      for (const registration of this.registrations.values()) {\n        if (registration.refs === 0) continue\n        let cell = registration.cells.get(session)\n        if (cell !== undefined && cell.observedSeq >= event.seq) continue\n        if (cell === undefined) {\n          // Late build mid-stream: fold history before this event (seq = log\n          // index, so the prefix slice is exact), then take the normal gate.\n          cell = this.buildCell(\n            registration.def,\n            session.header,\n            session.inheritedEventCount,\n            // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n            session.snapshotEvents(SessionLogOffset(0), SessionLogOffset(event.seq)),\n          )\n          registration.cells.set(session, cell)\n        } else {\n          this.advanceCell(\n            registration.def,\n            cell,\n            session,\n            event.seq === 0 ? -1 : SessionSeq(event.seq - 1),\n          )\n        }\n        const previousState = cell.state\n        const next = registration.def.apply(previousState, event)\n        const changed = !Object.is(next, previousState)\n        cell.state = next\n        cell.observedSeq = event.seq\n        const wire = registration.def.wire\n        if (changed && wire !== undefined) {\n          const views = cell.views\n          views[0] = views[1]\n          if (observed) {\n            views[1] = wire.view(next)\n            if (!Object.is(views[0], views[1])) {\n              const key = registration.def.key as Extract<keyof SessionProjectionMap, string>\n              const value = wire.viewSchema.parse(views[1])\n              changes.push({ key, val: value })\n              for (const listener of this.listeners) {\n                listener(session, key, value, event.seq)\n              }\n            }\n          } else {\n            views[1] = undefined\n          }\n        }\n        // An unchanged state keeps its current view as the valid comparison\n        // value for the next state change.\n      }\n    } finally {\n      if (changes.length > 0) {\n        for (const listener of this.eventListeners) {\n          listener(session, changes, event.seq)\n        }\n      }\n    }\n  }\n\n  /** Return one schema-validated wire value. */\n  private viewCell(registration: Registration, cell: UnitCell): unknown {\n    const wire = registration.def.wire\n    /* v8 ignore next -- every caller filters to units with wire before calling viewCell. */\n    if (wire === undefined) throw new Error(`session projection ${JSON.stringify(registration.def.key)} has no wire view`)\n    return wire.viewSchema.parse(wire.view(cell.state))\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "registrations",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, Registration>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "summaryKeySet",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ReadonlySet<Extract<keyof SessionProjectionMap, string>> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "listeners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<ProjectionChangeListener>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "eventListeners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<ProjectionEventChangeListener>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "deprecatedStateOfKeys",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<string>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'sessionProjections')\n    ctx.on('session/created', (session: Session) => {\n      if (session.seq !== 0) return\n      for (const registration of this.registrations.values()) {\n        if (registration.refs === 0) continue\n        if (registration.cells.has(session)) continue\n        registration.cells.set(session, {\n          state: registration.def.init(session.header, session.inheritedEventCount),\n          observedSeq: -1,\n          views: [undefined, undefined],\n        })\n      }\n    })\n    ctx.on('session/event', (session: Session, event: SessionEvent) => {\n      this.drive(session, event)\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "Promise<ProjectionHandle<S>>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "definition",
+                  "type": "Omit<ProjectionDefinition<K, S>, 'wire'> & {\n      wire: NonNullable<ProjectionDefinition<K, S>['wire']>\n    }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ProjectionHandle<S>>",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "Promise<ProjectionHandle<S>>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "definition",
+                  "type": "ProjectionDefinition<K, S> & { key: Exclude<K, keyof SessionProjectionMap> }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ProjectionHandle<S>>",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "Promise<ProjectionHandle<S>>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "definition",
+                  "type": "ProjectionDefinition<K, S>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ProjectionHandle<S>>",
+              "body": "{\n    const owner = this.ctx\n    // Replaced by the effect disposer unless registration fails before its effect exists.\n    let dispose: () => Promise<void> = () => Promise.resolve()\n    const ready = this.acquire(definition, (release) => { dispose = release })\n    let observed = false\n    // A legacy caller may never observe the result. Report its rejection instead of leaving an\n    // unhandled rejection once the current macrotask and its microtasks have had a chance to\n    // observe it; an owner that is no longer loading or active cannot use the handle, so its\n    // rejection is dropped.\n    void ready.catch((error: unknown) => {\n      setImmediate(() => {\n        if (observed) return\n        if (owner.fiber.state !== FiberState.LOADING && owner.fiber.state !== FiberState.ACTIVE) return\n        owner.logger.error(error)\n      })\n    })\n    const promise: Promise<ProjectionHandle<S>> = {\n      then(onFulfilled, onRejected) {\n        observed = true\n        return ready.then(onFulfilled, onRejected)\n      },\n      catch(onRejected) {\n        observed = true\n        return ready.catch(onRejected)\n      },\n      finally(onFinally) {\n        observed = true\n        return ready.finally(onFinally)\n      },\n      [Symbol.toStringTag]: 'Promise',\n    }\n    // Return the effect disposer itself, as the synchronous API did, so a composing effect adopts it.\n    // The assigned then() replaces the disposer's own awaitable disposal: awaiting yields the handle.\n    // The toStringTag completes the Promise members, so Object.prototype.toString reports a Promise.\n    return Object.assign(dispose, promise)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "acquire",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ProjectionHandle<S>>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "definition",
+                  "type": "ProjectionDefinition<K, S>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "onEffect",
+                  "type": "(release: () => Promise<void>) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ProjectionHandle<S>>",
+              "body": "{\n    const wire = definition.wire as {\n      viewSchema: ZodType\n      view(state: S): unknown\n      summary?: boolean\n    } | undefined\n    const erased: ErasedDefinition = {\n      key: definition.key,\n      stateSchema: definition.stateSchema,\n      init: (header, inheritedEventCount) => definition.init(header, inheritedEventCount),\n      apply: (state, event) => definition.apply(state as S, event),\n      // The summary mark has no runtime representation: `wire.view` and\n      // `viewSchema` are already typed with the mark stripped, so this erase\n      // only widens the state type. `summary` carries the declared membership\n      // into the erased unit, where the key set reads it.\n      wire: wire === undefined\n        ? undefined\n        : { viewSchema: wire.viewSchema, view: state => wire.view(state as S), summary: wire.summary !== false },\n      stateVersion: definition.stateVersion,\n    }\n    if (!Number.isSafeInteger(definition.stateVersion) || definition.stateVersion < 0) {\n      throw new Error(`session projection ${JSON.stringify(definition.key)} stateVersion must be a non-negative integer, got ${String(definition.stateVersion)}`)\n    }\n    let registration!: Registration\n    const dispose = this.ctx.effect(() => {\n      const key = erased.key\n      const existing = this.registrations.get(key)\n      if (existing === undefined || existing.refs === 0) {\n        registration = { def: erased, cells: new WeakMap(), refs: 1 }\n        this.registrations.set(key, registration)\n        this.summaryKeySet = undefined\n      } else {\n        if (existing.def.stateVersion !== erased.stateVersion) {\n          throw new Error(`session projection key ${JSON.stringify(key)} is already registered at stateVersion ${String(existing.def.stateVersion)}; refusing to share it with stateVersion ${String(erased.stateVersion)}`)\n        }\n        if (existing.def.wire?.summary !== erased.wire?.summary) {\n          throw new Error(`session projection key ${JSON.stringify(key)} is already registered with summary=${String(existing.def.wire?.summary)}; refusing to share it with summary=${String(erased.wire?.summary)}`)\n        }\n        existing.refs += 1\n        registration = existing\n      }\n      return () => {\n        registration.refs -= 1\n        if (registration.refs === 0) {\n          this.summaryKeySet = undefined\n        }\n      }\n    }, 'sessionProjections.register()')\n    onEffect(dispose)\n    // Observe disposal during the asynchronous registration handoff before exposing a reader.\n    await Promise.resolve()\n    this.ctx.fiber.assertActive()\n    const handle: ProjectionHandle<S> = {\n      async dispose() {\n        await dispose()\n      },\n      stateOf: (session) => {\n        return this.cellFor(registration, session).state as S\n      },\n      readerFor: session => () => handle.stateOf(session),\n    }\n    return handle\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stateOf",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "key",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "unknown",
+              "body": "{\n    if (!this.deprecatedStateOfKeys.has(key)) {\n      this.deprecatedStateOfKeys.add(key)\n      this.ctx.logger.warn(`sessionProjections.stateOf(session, ${JSON.stringify(key)}) is deprecated; read handle.stateOf(session) from an awaited registration, or use the owning domain service`)\n    }\n    const registration = this.registrations.get(key)\n    if (registration === undefined || registration.refs === 0) return undefined\n    this.materializeCells(session)\n    return this.cellFor(registration, session).state\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "onChanged",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "listener",
+                  "type": "ProjectionChangeListener",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const dispose = this.ctx.effect(() => {\n      this.listeners.add(listener)\n      return () => {\n        this.listeners.delete(listener)\n      }\n    }, 'sessionProjections.onChanged()')\n    return () => void dispose()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "onEventChanged",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "listener",
+                  "type": "ProjectionEventChangeListener",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const dispose = this.ctx.effect(() => {\n      this.eventListeners.add(listener)\n      return () => {\n        this.eventListeners.delete(listener)\n      }\n    }, 'sessionProjections.onEventChanged()')\n    return () => void dispose()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "snapshot",
+              "modifiers": [],
+              "type": "ProjectionSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "keys",
+                  "type": "ProjectionKeySelection",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionSnapshot",
+              "body": "{\n    const values: Record<string, unknown> = {}\n    const selected = selectedKeys(keys)\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      if (registration.def.wire === undefined) continue\n      if (selected !== undefined && !selected.has(registration.def.key)) continue\n      const cell = this.cellFor(registration, session)\n      values[registration.def.key] = this.viewCell(registration, cell)\n    }\n    return { asOfSeq: cursorBefore(session.seq), values }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cachedSnapshot",
+              "modifiers": [],
+              "type": "ProjectionSnapshot | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "keys",
+                  "type": "ProjectionKeySelection",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionSnapshot | undefined",
+              "body": "{\n    const values: Record<string, unknown> = {}\n    let asOfSeq: SessionSeqCursor | undefined\n    const selected = selectedKeys(keys)\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      if (registration.def.wire === undefined) continue\n      if (selected !== undefined && !selected.has(registration.def.key)) continue\n      const cell = registration.cells.get(session)\n      if (cell === undefined) continue\n      values[registration.def.key] = this.viewCell(registration, cell)\n      if (asOfSeq === undefined || cell.observedSeq < asOfSeq) {\n        asOfSeq = cell.observedSeq\n      }\n    }\n    return asOfSeq === undefined ? undefined : { asOfSeq, values }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "summaryKeys",
+              "modifiers": [],
+              "type": "ReadonlySet<Extract<keyof SessionProjectionMap, string>>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "ReadonlySet<Extract<keyof SessionProjectionMap, string>>",
+              "body": "{\n    this.summaryKeySet ??= this.deriveSummaryKeys()\n    return this.summaryKeySet\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "deriveSummaryKeys",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ReadonlySet<Extract<keyof SessionProjectionMap, string>>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "ReadonlySet<Extract<keyof SessionProjectionMap, string>>",
+              "body": "{\n    const keys = new Set<Extract<keyof SessionProjectionMap, string>>()\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      if (registration.def.wire === undefined || !registration.def.wire.summary) continue\n      keys.add(registration.def.key as Extract<keyof SessionProjectionMap, string>)\n    }\n    return keys\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "checkpoint",
+              "modifiers": [],
+              "type": "ProjectionCheckpoint",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionCheckpoint",
+              "body": "{\n    const rows: ProjectionCheckpoint = {}\n    for (const registration of this.registrations.values()) {\n      const cell = registration.refs === 0\n        ? registration.cells.get(session)\n        : this.cellFor(registration, session)\n      if (cell === undefined) continue\n      rows[registration.def.key] = {\n        ver: registration.def.stateVersion,\n        seq: cell.observedSeq,\n        val: structuredClone(cell.state),\n      }\n    }\n    return rows\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "restoreFloor",
+              "modifiers": [],
+              "type": "SessionLogOffset | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "checkpoint",
+                  "type": "ProjectionCheckpoint",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "SessionLogOffset | undefined",
+              "body": "{\n    let floor: number | undefined\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const row = checkpoint[registration.def.key]\n      const need = row !== undefined && row.ver === registration.def.stateVersion\n        ? Math.max(row.seq + 1, 0)\n        : 0\n      floor = floor === undefined ? need : Math.min(floor, need)\n    }\n    return floor === undefined ? undefined : SessionLogOffset(Math.max(floor - 1, 0))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "viewCheckpoint",
+              "modifiers": [],
+              "type": "Partial<SessionProjectionMap>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "checkpoint",
+                  "type": "ProjectionCheckpoint",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "keys",
+                  "type": "ProjectionKeySelection",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Partial<SessionProjectionMap>",
+              "body": "{\n    const values: Record<string, unknown> = {}\n    const selected = selectedKeys(keys)\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const def = registration.def\n      if (def.wire === undefined) continue\n      if (selected !== undefined && !selected.has(def.key)) continue\n      const row = checkpoint[def.key]\n      if (row === undefined || row.ver !== def.stateVersion) continue\n      let state: unknown\n      try {\n        state = def.stateSchema.parse(row.val)\n      } catch {\n        continue\n      }\n      values[def.key] = def.wire.viewSchema.parse(def.wire.view(state))\n    }\n    return values\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "restore",
+              "modifiers": [],
+              "type": "{ snapshot: ProjectionSnapshot; checkpoint: ProjectionCheckpoint }",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "checkpoint",
+                  "type": "ProjectionCheckpoint",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "events",
+                  "type": "readonly SessionEvent[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "baseSeq",
+                  "type": "SessionLogOffset",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "header",
+                  "type": "SessionHeader",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "inheritedEventCount",
+                  "type": "SessionLogOffset",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "{ snapshot: ProjectionSnapshot; checkpoint: ProjectionCheckpoint }",
+              "body": "{\n    const endSeq: SessionSeqCursor = events.at(-1)?.seq ?? cursorBefore(baseSeq)\n    const beforeBase = cursorBefore(baseSeq)\n    const values: Record<string, unknown> = {}\n    const refreshed: ProjectionCheckpoint = {}\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const def = registration.def\n      const row = checkpoint[def.key]\n      const usable = row !== undefined\n        && row.ver === def.stateVersion\n        && row.seq >= beforeBase\n        && row.seq <= endSeq\n      if (!usable && baseSeq > 0) {\n        throw new Error(\n          `session projection ${JSON.stringify(def.key)} cannot restore from seq ${baseSeq}: `\n          + 'its checkpoint row is missing, version-mismatched, or beyond the supplied log end; re-read from seq 0',\n        )\n      }\n      let state = usable\n        ? def.stateSchema.parse(row.val)\n        : def.init(header, inheritedEventCount)\n      const from = usable ? row.seq : beforeBase\n      const startIndex = from - baseSeq + 1\n      for (let index = startIndex; index < events.length; index++) {\n        const event = events[index]\n        const expectedSeq = SessionSeq(baseSeq + index)\n        if (event === undefined || event.seq !== expectedSeq) {\n          throw new Error(`session projection ${JSON.stringify(def.key)} cannot restore across missing seq ${String(expectedSeq)}`)\n        }\n        state = def.apply(state, event)\n      }\n      if (def.wire !== undefined) values[def.key] = def.wire.viewSchema.parse(def.wire.view(state))\n      refreshed[def.key] = { ver: def.stateVersion, seq: endSeq, val: state }\n    }\n    return {\n      snapshot: { asOfSeq: endSeq, values: values },\n      checkpoint: refreshed,\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "hydrate",
+              "modifiers": [],
+              "type": "ProjectionSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "checkpoint",
+                  "type": "ProjectionCheckpoint",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "events",
+                  "type": "readonly SessionEvent[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "baseSeq",
+                  "type": "SessionLogOffset",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionSnapshot",
+              "body": "{\n    const endSeq: SessionSeqCursor = events.at(-1)?.seq ?? cursorBefore(baseSeq)\n    let complete = true\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const current = registration.cells.get(session)\n      if (current?.observedSeq !== endSeq) {\n        complete = false\n        break\n      }\n    }\n    if (complete) {\n      const values: Record<string, unknown> = {}\n      for (const registration of this.registrations.values()) {\n        if (registration.refs === 0) continue\n        if (registration.def.wire === undefined) continue\n        const current = registration.cells.get(session) as UnitCell\n        values[registration.def.key] = this.viewCell(registration, current)\n      }\n      return { asOfSeq: endSeq, values }\n    }\n    const restored = this.restore(\n      checkpoint,\n      events,\n      baseSeq,\n      session.header,\n      session.inheritedEventCount,\n    )\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      const row = restored.checkpoint[registration.def.key]\n      /* v8 ignore next -- restore() writes a row for every registration in the same synchronous pass. */\n      if (row === undefined) continue\n      const current = registration.cells.get(session)\n      if (current !== undefined && current.observedSeq > row.seq) continue\n      registration.cells.set(session, {\n        state: row.val,\n        observedSeq: row.seq,\n        views: [undefined, undefined],\n      })\n    }\n    return restored.snapshot\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "materializeCells",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    for (const registration of this.registrations.values()) {\n      if (registration.refs === 0) continue\n      this.cellFor(registration, session)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "buildCell",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "UnitCell",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "def",
+                  "type": "ErasedDefinition",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "header",
+                  "type": "SessionHeader",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "inheritedEventCount",
+                  "type": "SessionLogOffset",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "events",
+                  "type": "readonly SessionEvent[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "UnitCell",
+              "body": "{\n    let state = def.init(header, inheritedEventCount)\n    for (const event of events) state = def.apply(state, event)\n    return { state, observedSeq: (events.at(-1)?.seq ?? -1), views: [undefined, undefined] }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cellFor",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "UnitCell",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "registration",
+                  "type": "Registration",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "UnitCell",
+              "body": "{\n    let cell = registration.cells.get(session)\n    if (cell === undefined) {\n      cell = this.buildCell(\n        registration.def,\n        session.header,\n        session.inheritedEventCount,\n        // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n        session.snapshotEvents(),\n      )\n      registration.cells.set(session, cell)\n    } else {\n      this.advanceCell(registration.def, cell, session, cursorBefore(session.seq))\n    }\n    return cell\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "advanceCell",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "def",
+                  "type": "ErasedDefinition",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cell",
+                  "type": "UnitCell",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "throughSeq",
+                  "type": "SessionSeqCursor",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (cell.observedSeq >= throughSeq) return\n    for (let seq = cell.observedSeq + 1; seq <= throughSeq; seq++) {\n      // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n      const event = session.eventAt(SessionSeq(seq))\n      /* v8 ignore next 3 -- throughSeq never exceeds the committed log, whose seqs are contiguous by the Session invariant. */\n      if (event === undefined || event.seq !== seq) {\n        throw new Error(`session projection ${JSON.stringify(def.key)} cannot advance across missing seq ${String(seq)}`)\n      }\n      const next = def.apply(cell.state, event)\n      if (!Object.is(next, cell.state)) {\n        cell.views[0] = cell.views[1]\n        cell.views[1] = undefined\n      }\n      cell.state = next\n      cell.observedSeq = SessionSeq(seq)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "drive",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "event",
+                  "type": "SessionEvent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const observed = this.listeners.size > 0 || this.eventListeners.size > 0\n    const changes: { key: Extract<keyof SessionProjectionMap, string>; val: unknown }[] = []\n    try {\n      for (const registration of this.registrations.values()) {\n        if (registration.refs === 0) continue\n        let cell = registration.cells.get(session)\n        if (cell !== undefined && cell.observedSeq >= event.seq) continue\n        if (cell === undefined) {\n          // Late build mid-stream: fold history before this event (seq = log\n          // index, so the prefix slice is exact), then take the normal gate.\n          cell = this.buildCell(\n            registration.def,\n            session.header,\n            session.inheritedEventCount,\n            // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n            session.snapshotEvents(SessionLogOffset(0), SessionLogOffset(event.seq)),\n          )\n          registration.cells.set(session, cell)\n        } else {\n          this.advanceCell(\n            registration.def,\n            cell,\n            session,\n            event.seq === 0 ? -1 : SessionSeq(event.seq - 1),\n          )\n        }\n        const previousState = cell.state\n        const next = registration.def.apply(previousState, event)\n        const changed = !Object.is(next, previousState)\n        cell.state = next\n        cell.observedSeq = event.seq\n        const wire = registration.def.wire\n        if (changed && wire !== undefined) {\n          const views = cell.views\n          views[0] = views[1]\n          if (observed) {\n            views[1] = wire.view(next)\n            if (!Object.is(views[0], views[1])) {\n              const key = registration.def.key as Extract<keyof SessionProjectionMap, string>\n              const value = wire.viewSchema.parse(views[1])\n              changes.push({ key, val: value })\n              for (const listener of this.listeners) {\n                listener(session, key, value, event.seq)\n              }\n            }\n          } else {\n            views[1] = undefined\n          }\n        }\n        // An unchanged state keeps its current view as the valid comparison\n        // value for the next state change.\n      }\n    } finally {\n      if (changes.length > 0) {\n        for (const listener of this.eventListeners) {\n          listener(session, changes, event.seq)\n        }\n      }\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "viewCell",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "registration",
+                  "type": "Registration",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cell",
+                  "type": "UnitCell",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "unknown",
+              "body": "{\n    const wire = registration.def.wire\n    /* v8 ignore next -- every caller filters to units with wire before calling viewCell. */\n    if (wire === undefined) throw new Error(`session projection ${JSON.stringify(registration.def.key)} has no wire view`)\n    return wire.viewSchema.parse(wire.view(cell.state))\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default SessionProjectionRegistry"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-projection/src/types.ts",
+      "bytes": 3299,
+      "lines": 74,
+      "imports": [],
+      "exports": [
+        "SessionProjectionSummaryExcluded",
+        "SessionProjectionMap",
+        "SessionProjectionViewValue",
+        "SessionProjectionViewValues",
+        "SessionProjectionSummaryExcludedKey",
+        "SessionProjectionSummaryValues"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare const sessionProjectionSummaryExcluded: unique symbol",
+          "variables": [
+            {
+              "name": "sessionProjectionSummaryExcluded",
+              "type": "unique symbol",
+              "initializer": null
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionProjectionSummaryExcluded",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionProjectionSummaryExcluded<T> = T & {\n  readonly [sessionProjectionSummaryExcluded]: true\n}",
+          "aliasType": "T & {\n  readonly [sessionProjectionSummaryExcluded]: true\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionProjectionMap",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionProjectionMap {}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": []
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionProjectionViewValue",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionProjectionViewValue<T> =\n  T extends SessionProjectionSummaryExcluded<infer Value> ? Value : T",
+          "aliasType": "T extends SessionProjectionSummaryExcluded<infer Value> ? Value : T"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionProjectionViewValues",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionProjectionViewValues = {\n  [K in keyof SessionProjectionMap]: SessionProjectionViewValue<SessionProjectionMap[K]>\n}",
+          "aliasType": "{\n  [K in keyof SessionProjectionMap]: SessionProjectionViewValue<SessionProjectionMap[K]>\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionProjectionSummaryExcludedKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionProjectionSummaryExcludedKey = {\n  [K in keyof SessionProjectionMap]:\n  NonNullable<SessionProjectionMap[K]> extends SessionProjectionSummaryExcluded<unknown> ? K : never\n}[keyof SessionProjectionMap]",
+          "aliasType": "{\n  [K in keyof SessionProjectionMap]:\n  NonNullable<SessionProjectionMap[K]> extends SessionProjectionSummaryExcluded<unknown> ? K : never\n}[keyof SessionProjectionMap]"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionProjectionSummaryValues",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionProjectionSummaryValues =\n  Omit<SessionProjectionViewValues, SessionProjectionSummaryExcludedKey>",
+          "aliasType": "Omit<SessionProjectionViewValues, SessionProjectionSummaryExcludedKey>"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

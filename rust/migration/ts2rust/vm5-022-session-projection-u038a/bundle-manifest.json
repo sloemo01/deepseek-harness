@@ -1,0 +1,16 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-022-session-projection-u038a",
+  "file_count": 2,
+  "files": [
+    "packages/session/session-projection/src/index.ts",
+    "packages/session/session-projection/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
