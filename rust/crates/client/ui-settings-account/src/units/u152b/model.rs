@@ -1,8 +1,6 @@
 //! Renderer-facing account data and asynchronous host commands.
 
-use std::sync::Arc;
-
-use dsh_ui_prelude::gpui::{AnyElement, Bounds, Image, Pixels, SharedString};
+use dsh_ui_prelude::gpui::{AnyElement, Bounds, ImageSource, Pixels, SharedString};
 
 /// The host's sanitized sign-in phase; no credential or token crosses this interface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,8 +63,10 @@ pub enum Query<T> {
 
 #[derive(Clone, Debug, Default)]
 pub struct Profile {
+    pub id: Option<SharedString>,
     pub name: Option<SharedString>,
     pub contact: Option<SharedString>,
+    pub avatar_url: Option<SharedString>,
 }
 
 #[derive(Clone, Debug)]
@@ -172,7 +172,7 @@ impl Wallet {
 #[derive(Clone)]
 pub struct Avatar {
     pub generation: u64,
-    pub image: Arc<Image>,
+    pub image: ImageSource,
 }
 
 #[derive(Clone, Default)]
