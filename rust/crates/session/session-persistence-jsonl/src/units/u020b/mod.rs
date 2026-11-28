@@ -22,7 +22,7 @@ use dsh_session_session_persistence::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
@@ -727,6 +727,7 @@ impl SessionWriteLease {
                 .read(true)
                 .write(true)
                 .create(true)
+                .truncate(true)
                 .mode(0o600)
                 .open(&path)?;
             let result = unsafe { flock(file.as_raw_fd(), LOCK_EX | LOCK_NB) };
@@ -1118,6 +1119,7 @@ struct PersistenceInner {
     list_concurrency: usize,
     tracker: JsonlBackendTracker,
     cold_log_memo: Mutex<HashMap<String, StoredLog>>,
+    cold_log_order: Mutex<VecDeque<String>>,
     listed_headers: Mutex<HashMap<PathBuf, ListedHeader>>,
     root_encoding_checked: Mutex<bool>,
 }
@@ -1146,6 +1148,7 @@ impl JsonlSessionPersistence {
                 list_concurrency: config.list_concurrency.unwrap_or(DEFAULT_LIST_CONCURRENCY),
                 tracker: JsonlBackendTracker::default(),
                 cold_log_memo: Mutex::new(HashMap::new()),
+                cold_log_order: Mutex::new(VecDeque::new()),
                 listed_headers: Mutex::new(HashMap::new()),
                 root_encoding_checked: Mutex::new(false),
             }),
@@ -1406,6 +1409,19 @@ impl JsonlSessionPersistence {
         ))
     }
 
+    fn invalidate_stored_log(&self, id: &SessionId) {
+        self.inner
+            .cold_log_memo
+            .lock()
+            .expect("jsonl memo mutex poisoned")
+            .remove(id.as_str());
+        self.inner
+            .cold_log_order
+            .lock()
+            .expect("jsonl memo-order mutex poisoned")
+            .retain(|key| key != id.as_str());
+    }
+
     fn memoize_stored_log(&self, id: &SessionId, stored: StoredLog) {
         let mut memo = self
             .inner
@@ -1414,9 +1430,15 @@ impl JsonlSessionPersistence {
             .expect("jsonl memo mutex poisoned");
         memo.remove(id.as_str());
         memo.insert(id.as_str().to_owned(), stored);
-        while memo.len() > COLD_LOG_MEMO_MAX_ENTRIES {
-            let oldest = memo.keys().next().cloned();
-            if let Some(oldest) = oldest {
+        let mut order = self
+            .inner
+            .cold_log_order
+            .lock()
+            .expect("jsonl memo-order mutex poisoned");
+        order.retain(|key| key != id.as_str());
+        order.push_back(id.as_str().to_owned());
+        while order.len() > COLD_LOG_MEMO_MAX_ENTRIES {
+            if let Some(oldest) = order.pop_front() {
                 memo.remove(&oldest);
             } else {
                 break;
@@ -1458,11 +1480,7 @@ impl JsonlSessionPersistence {
         is_materialized: bool,
         inherited_event_count: SessionLogOffset,
     ) -> Result<(), SessionPersistenceError> {
-        self.inner
-            .cold_log_memo
-            .lock()
-            .expect("jsonl memo mutex poisoned")
-            .remove(header.id.as_str());
+        self.invalidate_stored_log(&header.id);
         self.ensure_root_encoding().await?;
         if is_materialized {
             self.append_lines(header, events)?;
@@ -1479,11 +1497,7 @@ impl JsonlSessionPersistence {
         header: &SessionHeader,
         inherited_event_count: SessionLogOffset,
     ) -> Result<(), SessionPersistenceError> {
-        self.inner
-            .cold_log_memo
-            .lock()
-            .expect("jsonl memo mutex poisoned")
-            .remove(header.id.as_str());
+        self.invalidate_stored_log(&header.id);
         self.ensure_root_encoding().await?;
         self.materialize(header, inherited_event_count, &[])?;
         self.inner.tracker.materialized(&header.id);
@@ -1496,11 +1510,7 @@ impl JsonlSessionPersistence {
         header: &SessionHeader,
         truncate_to: usize,
     ) -> Result<(), SessionPersistenceError> {
-        self.inner
-            .cold_log_memo
-            .lock()
-            .expect("jsonl memo mutex poisoned")
-            .remove(header.id.as_str());
+        self.invalidate_stored_log(&header.id);
         self.repair(header, truncate_to)?;
         Ok(())
     }
