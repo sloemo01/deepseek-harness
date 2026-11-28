@@ -276,7 +276,9 @@ pub fn collect_config_schemas(
                             if let Some(config) = &found.config {
                                 if !config.is_null() {
                                     if found.native {
-                                        match serde_json::from_value::<NativeConfigSchema>(config.clone()) {
+                                        match serde_json::from_value::<NativeConfigSchema>(
+                                            config.clone(),
+                                        ) {
                                             Ok(native) => {
                                                 self.entries[entry_index].entry.status =
                                                     ConfigSchemaEntryStatus::Schema;
