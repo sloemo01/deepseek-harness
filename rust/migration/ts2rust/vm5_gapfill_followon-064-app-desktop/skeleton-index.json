@@ -1,0 +1,366 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "apps/desktop/scripts/archive-desktop-ci.ts",
+      "lines": 70,
+      "bytes": 4645
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-build-commit.mjs",
+      "lines": 58,
+      "bytes": 2535
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-bundle-imports.mjs",
+      "lines": 91,
+      "bytes": 4237
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-ci-version.mjs",
+      "lines": 36,
+      "bytes": 2348
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-edgeone.ts",
+      "lines": 69,
+      "bytes": 4310
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-file-settings.mjs",
+      "lines": 41,
+      "bytes": 1619
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-policy-environment.mjs",
+      "lines": 45,
+      "bytes": 2794
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-publication-summary.ts",
+      "lines": 82,
+      "bytes": 6286
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-publish-tag.ts",
+      "lines": 72,
+      "bytes": 4431
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-release-tag.ts",
+      "lines": 81,
+      "bytes": 3135
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-rollback.ts",
+      "lines": 59,
+      "bytes": 3694
+    },
+    {
+      "path": "apps/desktop/scripts/development-app.ts",
+      "lines": 85,
+      "bytes": 3819
+    },
+    {
+      "path": "apps/desktop/scripts/development-state.ts",
+      "lines": 70,
+      "bytes": 3041
+    },
+    {
+      "path": "apps/desktop/scripts/installed-update-builder.ts",
+      "lines": 41,
+      "bytes": 2853
+    },
+    {
+      "path": "apps/desktop/scripts/installed-update-distribution.ts",
+      "lines": 75,
+      "bytes": 4317
+    },
+    {
+      "path": "apps/desktop/scripts/installed-update-signature.mjs",
+      "lines": 78,
+      "bytes": 4685
+    },
+    {
+      "path": "apps/desktop/scripts/installer-locales.mjs",
+      "lines": 78,
+      "bytes": 4896
+    },
+    {
+      "path": "apps/desktop/scripts/logged-notarytool.mjs",
+      "lines": 88,
+      "bytes": 4686
+    },
+    {
+      "path": "apps/desktop/scripts/macos-app-update-config.mjs",
+      "lines": 92,
+      "bytes": 4617
+    },
+    {
+      "path": "apps/desktop/scripts/macos-cache-policy.ts",
+      "lines": 62,
+      "bytes": 3816
+    },
+    {
+      "path": "apps/desktop/scripts/macos-package-settings.mjs",
+      "lines": 53,
+      "bytes": 2744
+    },
+    {
+      "path": "apps/desktop/scripts/macos-signature-cache-directory.mjs",
+      "lines": 39,
+      "bytes": 1992
+    },
+    {
+      "path": "apps/desktop/scripts/macos-signing-keychain.mjs",
+      "lines": 86,
+      "bytes": 4727
+    },
+    {
+      "path": "apps/desktop/scripts/packaging-step.mjs",
+      "lines": 50,
+      "bytes": 2541
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-installed-update-network.ts",
+      "lines": 63,
+      "bytes": 4030
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-installed-update-runtime.ts",
+      "lines": 72,
+      "bytes": 4387
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-installed-update.ts",
+      "lines": 61,
+      "bytes": 4043
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-primary-runtime.ts",
+      "lines": 36,
+      "bytes": 2285
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-runtime.ts",
+      "lines": 79,
+      "bytes": 4271
+    },
+    {
+      "path": "apps/desktop/scripts/publish-installed-update.ts",
+      "lines": 41,
+      "bytes": 2560
+    },
+    {
+      "path": "apps/desktop/scripts/retain-desktop-ci.ts",
+      "lines": 91,
+      "bytes": 6327
+    },
+    {
+      "path": "apps/desktop/scripts/rollback-desktop-channel.ts",
+      "lines": 61,
+      "bytes": 3924
+    },
+    {
+      "path": "apps/desktop/scripts/runtime-file-policy.ts",
+      "lines": 49,
+      "bytes": 2768
+    },
+    {
+      "path": "apps/desktop/scripts/setup-macos-packaging.mjs",
+      "lines": 35,
+      "bytes": 2183
+    },
+    {
+      "path": "apps/desktop/scripts/smoke-prepared-runtime.ts",
+      "lines": 50,
+      "bytes": 2700
+    },
+    {
+      "path": "apps/desktop/scripts/test-host-updates.ts",
+      "lines": 55,
+      "bytes": 3256
+    },
+    {
+      "path": "apps/desktop/scripts/test-local-updater.mjs",
+      "lines": 39,
+      "bytes": 2299
+    },
+    {
+      "path": "apps/desktop/scripts/test-signed-updates.mjs",
+      "lines": 73,
+      "bytes": 3794
+    },
+    {
+      "path": "apps/desktop/scripts/test-windows-update-signature.mjs",
+      "lines": 81,
+      "bytes": 4740
+    },
+    {
+      "path": "apps/desktop/scripts/test-workspace-updates.ts",
+      "lines": 82,
+      "bytes": 5543
+    },
+    {
+      "path": "apps/desktop/scripts/verify-retained-desktop.ts",
+      "lines": 45,
+      "bytes": 3122
+    },
+    {
+      "path": "apps/desktop/scripts/verify-runtime-archive.ts",
+      "lines": 54,
+      "bytes": 3175
+    },
+    {
+      "path": "apps/desktop/scripts/windows-asar-unpack.mjs",
+      "lines": 71,
+      "bytes": 3754
+    },
+    {
+      "path": "apps/desktop/scripts/windows-packaging-summary.mjs",
+      "lines": 46,
+      "bytes": 2599
+    },
+    {
+      "path": "apps/desktop/scripts/windows-signature-batch.mjs",
+      "lines": 58,
+      "bytes": 3500
+    },
+    {
+      "path": "apps/desktop/scripts/windows-signature-cache-directory.mjs",
+      "lines": 39,
+      "bytes": 2325
+    },
+    {
+      "path": "apps/desktop/scripts/windows-signing-stage.mjs",
+      "lines": 63,
+      "bytes": 3138
+    },
+    {
+      "path": "apps/desktop/scripts/windows-signing-state.mjs",
+      "lines": 50,
+      "bytes": 3059
+    },
+    {
+      "path": "apps/desktop/scripts/windows-token-identity.ts",
+      "lines": 88,
+      "bytes": 5037
+    }
+  ],
+  "interfaces": [
+    "DesktopReleaseTagResult",
+    "DesktopRollbackResult",
+    "DevelopmentAppOptions",
+    "DevelopmentState",
+    "InstalledUpdateBinary",
+    "InstalledUpdateDistribution",
+    "PackageMetadata",
+    "PublicKeyQuery"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "DesktopPurgeClient",
+    "DesktopTarget",
+    "WindowsTokenIdentity"
+  ],
+  "functions": [
+    "verifyDesktopArchive",
+    "readDesktopBuildCommit",
+    "resolveDesktopBuildCommit",
+    "desktopBuildCommitEnvironment",
+    "importPackageName",
+    "isBareSpecifier",
+    "unpackagedImports",
+    "packagedImportsPlugin",
+    "desktopCiVersion",
+    "resolveDesktopPurgeConfig",
+    "safeField",
+    "purgeDesktopInstaller",
+    "readDesktopPackageSettings",
+    "origin",
+    "resolveDesktopPolicyEnvironment",
+    "text",
+    "code",
+    "row",
+    "link",
+    "desktopPublicationSummary",
+    "publishDesktopTag",
+    "desktopReleaseTag",
+    "tagDesktopRelease",
+    "rollbackDesktopChannel",
+    "quote",
+    "prepareDevelopmentApp",
+    "developmentLauncher",
+    "running",
+    "profileInUse",
+    "prepareDevelopmentState",
+    "createInstalledUpdateBuilderConfig",
+    "binary",
+    "record",
+    "planInstalledUpdateDistribution",
+    "installedUpdateFileHash",
+    "verifyInstalledUpdateSignature",
+    "verifyWithUpdater",
+    "readInstallerLocales",
+    "renderInstallerStrings",
+    "execute",
+    "runLoggedNotarytool",
+    "object",
+    "nonEmptyString",
+    "resolveMacOSAppUpdateFeed",
+    "createMacOSAppUpdateConfig",
+    "writeMacOSAppUpdateConfig",
+    "verifyMacOSAppUpdateConfig",
+    "apple",
+    "digest",
+    "plist",
+    "inspect",
+    "macOSCachePolicy",
+    "proxy",
+    "resolveMacOSPackageSettings",
+    "macOSDownloadEnvironment",
+    "validateMacOSSignatureCacheDirectory",
+    "resolveMacOSSignatureCacheDirectory",
+    "execute",
+    "readUserKeychains",
+    "withMacOSSigningKeychain",
+    "packagingStep",
+    "packagingErrorDetails",
+    "prepareInstalledUpdateNetwork",
+    "prepareInstalledUpdateRuntime",
+    "main",
+    "preparePrimaryRuntime",
+    "smokePrimaryRuntime",
+    "prepareElectron",
+    "prepareCli",
+    "main",
+    "main",
+    "required",
+    "resolveDesktopRetentionRunner",
+    "retainDesktopCi",
+    "desktopRuntimeFileExclusion",
+    "smokePreparedRuntime",
+    "digest",
+    "verifyRetainedDesktopSignatures",
+    "verifyRuntimeArchive",
+    "inside",
+    "unpackPattern",
+    "prepareWindowsAsarUnpack",
+    "verifyWindowsAsarUnpack",
+    "text",
+    "windowsPackagingSummary",
+    "parseSignatureRows",
+    "inspectBatch",
+    "inspectSignaturesBatched",
+    "resolveWindowsSignatureCacheDirectory",
+    "prepareWindowsSignatureCacheDirectory",
+    "windows",
+    "withWindowsSigningStage",
+    "beginWindowsSigningAttempt",
+    "queryPublicKeys",
+    "publicBlobKey",
+    "inspectWindowsTokenIdentity",
+    "windowsTokenIdentityFailure"
+  ],
+  "jsxRoots": 0
+}
