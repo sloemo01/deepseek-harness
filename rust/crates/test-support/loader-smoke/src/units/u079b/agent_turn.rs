@@ -222,10 +222,12 @@ pub async fn only_root_agent(
 /// `assistant/message` text replaces the output, and per-step usage accumulates from
 /// either the message payload or the last usage chunk of an expanded attempt stream.
 pub async fn run_fixture_turn(
-    registry: &dyn FixtureAgentRegistry,
-    agent: &std::sync::Arc<dyn FixtureAgent>,
+    registry: Option<&dyn FixtureAgentRegistry>,
     mut options: FixtureTurnOptions,
 ) -> Result<FixtureTurnResult, FixtureTurnError> {
+    let agent = only_root_agent(registry).await?;
+    // `only_root_agent` fails when the registry is absent, so it is present past this point.
+    let registry = registry.unwrap_or_else(|| unreachable!("registry checked above"));
     agent.when_idle().await;
 
     let message = create_user_message(
