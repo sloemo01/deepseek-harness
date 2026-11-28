@@ -1567,9 +1567,6 @@ impl WorkspaceBrowser {
         let items = resolve_session_menu(&context, copy);
         let mut list = div()
             .id(SharedString::from(format!("session-menu:{}", node.id)))
-            .absolute()
-            .right(px(4.0))
-            .top(px(ROW_HEIGHT - 4.0))
             .flex()
             .flex_col()
             .min_w(px(180.0))
@@ -1682,7 +1679,16 @@ impl WorkspaceBrowser {
                     .child(div().flex_1().min_w_0().child(entry.label.clone())),
             );
         }
-        list.into_any_element()
+        // Deferred paint lifts the card above the rows that follow it in
+        // tree order; anchored keeps it inside the window while using the
+        // row-end layout position as its anchor, the same composition the
+        // web menu achieves with a portal at the pointer.
+        gpui::deferred(
+            gpui::anchored()
+                .offset(gpui::point(px(0.0), px(16.0)))
+                .child(list),
+        )
+        .into_any_element()
     }
 
     // ---- list bodies ----------------------------------------------------------
