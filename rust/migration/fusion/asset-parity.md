@@ -28,14 +28,14 @@ On an intentional asset change, use `cargo run --locked --manifest-path rust/mig
 
 ## Findings
 
-The manifest covers 3,274 source files: 3 present, 13 mapped to matching generated output, 3,258 missing, 0 mismatched, and 0 corrupt under the checks above.
+The manifest covers 3,274 source files: 19 present, 13 mapped to matching generated output, 3,242 missing, 0 mismatched, and 0 corrupt under the checks above.
 
 | Area | Native coverage and remaining work |
 | --- | --- |
 | Icons | The generated projection matches [the default artwork](../../../packages/client/ui-primitives/src/icons/artwork.ts): 106 glyphs in Regular and Medium and one fish logo, or 213 standalone SVG strings. This does not cover inline feature icons, official plugin artwork, file-type artwork, launcher/install icons, or icons supplied by live plugins. |
 | Fonts | The [asset source](../../crates/ui-prelude/src/assets.rs) embeds all three [Montserrat](../../../packages/client/ui-theme/src/styles/brand-font.css) faces. CoreGraphics accepted them on this Mac. Native redistribution evidence for the OFL, Windows/Linux font registration, system fallback and shaping, and the dependency-supplied [KaTeX faces](../../../apps/web/katex-fonts.ts) are not established. |
 | Colors and themes | The generated palette matches the current [design-platform CSS](../../../packages/client/ui-theme/src/styles/design-platform.css) transform for 237 tokens in light, dark, macOS light, and macOS dark. This checks resolved table values against the generator, not independently against browser-computed styles. Base styles, component styles, runtime theme overrides, translucency, and terminal/theme-specific colors still need usage and screenshot checks. |
-| Images | No standalone Rust image files were identified. Native mappings are absent for the [brand atlas](../../../packages/client/ui-brand-official/src/client/assets), [running whale](../../../packages/client/ui-chat/src/client/assets), and [Account onboarding artwork](../../../packages/client/ui-settings-account/src/client/assets), including language and dark-mode variants. Web and OS launcher packaging are separate from image rendering. |
+| Images | The brand atlas, running whale, and Account onboarding artwork are embedded byte-for-byte in the native asset source, including language and dark-mode variants. Web and OS launcher packaging are separate from image rendering. |
 | Locale | The generated tables match 3,594 parsed messages from common, sidebar, and conversation sources. They do not validate locale fallback, interpolations at callers, text direction or clipping, other package dictionaries, or installer localization. Map the More and Settings contributions to their locale owners before accepting those screens. |
 
 ## GPUI embedding constraints

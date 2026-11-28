@@ -283,7 +283,10 @@ impl HarnessShell {
             .w(px(width))
             .overflow_hidden();
         root = if platform.has_vibrancy() && !drawer {
-            root.bg(p.specific_sidebar_tint)
+            // The web sidebar's translucent tint is composited over the opaque
+            // document background, not directly over the desktop behind the window.
+            root.bg(p.alias_bg_base)
+                .child(div().absolute().inset_0().bg(p.specific_sidebar_tint))
                 .child(div().absolute().inset_0().bg(linear_gradient(
                     180.0,
                     linear_color_stop(p.specific_sidebar_wash_top, 0.0),
