@@ -1,0 +1,28 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/goal/command-goal/src/index.ts",
+      "lines": 201,
+      "bytes": 8436
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "GoalCommand"
+  ],
+  "functions": [
+    "assertNever",
+    "parseGoalCommand",
+    "phaseLabel",
+    "commandHint",
+    "renderGoal",
+    "goalRef",
+    "missingGoal",
+    "submitObjectiveAttachments",
+    "executeGoalCommand",
+    "apply"
+  ],
+  "jsxRoots": 0
+}
