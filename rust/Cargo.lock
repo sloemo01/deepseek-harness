@@ -3371,7 +3371,13 @@ dependencies = [
 name = "dsh-host-directory-picker"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "async-trait",
+ "dsh-cordis",
  "dsh-prelude",
+ "serde",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
