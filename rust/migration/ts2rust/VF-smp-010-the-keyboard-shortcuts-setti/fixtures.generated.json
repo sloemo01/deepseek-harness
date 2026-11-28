@@ -1,0 +1,88 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/ui-shortcuts",
+      "testFileCount": 3,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-shortcuts/tests/commands.client.spec.ts",
+          "lines": 161,
+          "bytes": 8994,
+          "sha256": "54f08b000892fb373e0a6f464344e258b59222e0dfdeb02280e87cae1bc742bf",
+          "testNames": [
+            "assembled shortcut command owners",
+            "keeps desktop defaults out of Web and removes commands on owner unload",
+            "toggles foreground dialogs, permits shortcuts above settings, and blocks settings behind shortcuts"
+          ],
+          "expectCount": 38
+        },
+        {
+          "path": "packages/client/ui-shortcuts/tests/editor.client.spec.tsx",
+          "lines": 564,
+          "bytes": 32292,
+          "sha256": "1640f8541cf09e29e4f436a58db2b3b8505ce3b10f871b2a73967d6afbd69cc0",
+          "testNames": [
+            "accepts only one action while a write is pending",
+            "blocks dismissal during a write and ignores completion after unmount",
+            "clears a pending Desktop key when a modifier changes",
+            "explains an unreadable preference result returned while saving",
+            "finishes a Command combination on modifier release when macOS omits the letter keyup",
+            "identifies a conflicting command that has left the displayed catalog",
+            "ignores a Web dead-key composition before capturing another combination",
+            "ignores modifier-only input, repeat, IME, dead keys, and AltGraph",
+            "ignores repeated Escape and drops a pending Desktop key after focus leaves",
+            "keeps Desktop recording disabled on bridge failure and tolerates a rejected release",
+            "keeps recorder focus during a write and accepts another combination after failure",
+            "offers the Web allowlist while recording without a native acknowledgement",
+            "records macOS Web Option+Command+N reported as Dead and saves on Command release",
+            "records on release, keeps the draft on write failure, and updates all key labels after retry",
+            "reports unsupported codes, abandons unreleased keys on blur, and previews Tab",
+            "requires review after an external update and cancels Escape outside the recorder",
+            "requires review when available commands change during recording",
+            "retains macOS Web composition and accent guards while recording Option+Command+N",
+            "retries unsupported keys and macOS conflicts whose character keyup is omitted",
+            "shows conflicting command labels and preserves a blocked draft"
+          ],
+          "expectCount": 128
+        },
+        {
+          "path": "packages/client/ui-shortcuts/tests/reference.client.spec.tsx",
+          "lines": 589,
+          "bytes": 37601,
+          "sha256": "e23cc37eb792ce9a593b13d2d07cd037f8a0c8d425ca8b226a08878a6841eb5a",
+          "testNames": [
+            "blocks reference dismissal during a removal and ignores its completion after unmount",
+            "clears a search and returns focus to the search field",
+            "closes the editor and drops a pending recording when blank space is clicked",
+            "coalesces repeated recording errors without extending the toast and immediately shows changed feedback",
+            "counts current-profile overrides even when hidden by search or an unloaded command, and cancels without saving",
+            "ignores reset completion after the reference unmounts",
+            "keeps a reference open while a clear operation is pending",
+            "keeps an active recorder focused when another window resets the profile",
+            "keeps command labels free of tooltips while retaining binding edits",
+            "keeps core actions in product order across registration, remount and label changes",
+            "keeps failed edits open and returns cancelled edits to the dialog",
+            "keeps product order for tied searches while prioritizing stronger matches",
+            "opens the recorder from the application row and retains the editor when restoring defaults fails",
+            "preserves a failed draft when its status text is clicked, then retries after reviewing an external change",
+            "removes from the inline editor and replaces failure feedback with a fresh system success toast",
+            "requires a new confirmation when another window changes the configuration",
+            "restores defaults after confirmation and retains accepted configuration when the write fails",
+            "restores focus to Reset All when clicking it does not move focus out of the recorder",
+            "saves individual edits and disables changes when configuration cannot be read",
+            "shows mounted fixed actions as searchable read-only rows and follows their label and lifetime"
+          ],
+          "expectCount": 153
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 1,
+    "packagesWithTests": 1,
+    "testFiles": 3,
+    "testNames": 43
+  }
+}
