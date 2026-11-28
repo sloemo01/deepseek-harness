@@ -2724,6 +2724,8 @@ name = "dsh-document-tool-office"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3761,7 +3763,12 @@ dependencies = [
 name = "dsh-session-query-session-query-sqlite"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "dsh-prelude",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "uuid",
 ]
 
 [[package]]
