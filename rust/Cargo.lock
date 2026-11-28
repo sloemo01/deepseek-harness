@@ -2920,6 +2920,11 @@ name = "dsh-experimental-hook-protocol"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "regex",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
