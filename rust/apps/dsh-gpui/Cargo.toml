@@ -33,6 +33,7 @@ dsh-host = { path = "../../crates/host", default-features = false }
 tokio = { workspace = true }
 dsh-api-session-controller = { path = "../../crates/api/session-controller" }
 dsh-api-workspace-controller = { path = "../../crates/api/workspace-controller" }
+dsh-api-terminal-controller = { path = "../../crates/api/terminal-controller" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 async-trait = { workspace = true }
@@ -51,7 +52,6 @@ dsh-workspace-workspace = { path = "../../crates/workspace/workspace" }
 dsh-fs-fs = { path = "../../crates/fs/fs" }
 dsh-fs-fs-local = { path = "../../crates/fs/fs-local" }
 dsh-host-open-in-app = { path = "../../crates/host/open-in-app" }
-portable-pty = "0.9.0"
 vt100 = "0.18.1"
 dsh-client-ui-sidebar-terminal = { path = "../../crates/client/ui-sidebar-terminal" }
 

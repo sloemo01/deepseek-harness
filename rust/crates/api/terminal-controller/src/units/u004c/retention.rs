@@ -23,6 +23,7 @@ pub struct TerminalWindowHold {
 
 impl TerminalWindowHold {
     pub fn start(
+        runtime: dsh_prelude::tokio::runtime::Handle,
         remote: Arc<dyn TerminalRemote>,
         session: SessionId,
         id: WebTerminalId,
@@ -36,7 +37,7 @@ impl TerminalWindowHold {
             task: Mutex::new(None),
         });
         let consuming = Arc::clone(&hold);
-        let task = dsh_prelude::tokio::spawn(async move { consuming.consume(receiver).await });
+        let task = runtime.spawn(async move { consuming.consume(receiver).await });
         *hold
             .task
             .lock()

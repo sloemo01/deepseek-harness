@@ -1,0 +1,110 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ClientRemote['terminal']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "TerminalRemote"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ type: 'snapshot' | 'output' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "TerminalRenderFrame.frame"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'idle' | 'loading' | 'creating' | 'connecting' | 'connected' | 'disconnected' | 'closing' | 'closed' | 'failed'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "TerminalViewState.phase"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "InputCost & { readonly command: TerminalInput }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "TerminalInputAttachment.queued"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ revision: number; resolve: () => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TerminalView.pendingRender"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(signal: AbortSignal) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TerminalView.new"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TerminalView.mount"
+    },
+    {
+      "kind": "branded-type-erasure",
+      "typescript": "Branded<'WebTerminalId'>",
+      "rust": "String",
+      "reason": "branded identity needs a Rust newtype; skeleton uses String rather than inventing a corrupt identifier",
+      "context": "WebTerminalId"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'running' | 'exited' | 'failed'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "WebTerminalInfo.state"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly type: 'write'; readonly sequence: number; readonly data: string; readonly typed?: boolean } | { readonly type: 'resize'; readonly sequence: number; readonly cols: number; readonly rows: number }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "TerminalInput"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly type: 'snapshot'; readonly sequence: number; readonly screen: string; readonly info: WebTerminalInfo; readonly writable: boolean; readonly inputWindow?: RemoteUplinkWindow } | { readonly type: 'output'; readonly sequence: number; readonly data: string } | { readonly type: 'state'; readonly info: WebTerminalInfo; readonly writable: boolean } | { readonly type: 'ack'; readonly sequence: number; readonly refusal?: 'read-only' | 'not-running' }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "TerminalFrame"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'sidebarTerminal'> & InjectFace<TerminalBodyInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "TerminalBodyProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useTabInfo, useTerminal, useTheme, view, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "TerminalBody"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ state, model, visible, label, theme }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "TerminalScreen"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ state: TerminalViewState model: TerminalView visible: boolean label: string theme: ThemeSnapshot }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "TerminalScreen"
+    }
+  ]
+}
