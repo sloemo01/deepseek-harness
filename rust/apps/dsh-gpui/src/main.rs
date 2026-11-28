@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
@@ -25,6 +25,9 @@ use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
+use dsh_client_ui_entry_customization::units::u139c::{
+    self as entry_customization, EntryFocusHandles, creator_prompt, menu_content_with_focus,
+};
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
     locales::message as open_in_app_message,
@@ -306,6 +309,19 @@ struct HostEvent {
 
 impl HostBridge {
     fn spawn_rpc(&self, method: &'static str, args: Vec<Value>, events: mpsc::Sender<HostEvent>) {
+        self.spawn_rpc_payload(method, json!(args), events);
+    }
+
+    fn spawn_rpc_object(&self, method: &'static str, args: Value, events: mpsc::Sender<HostEvent>) {
+        self.spawn_rpc_payload(method, args, events);
+    }
+
+    fn spawn_rpc_payload(
+        &self,
+        method: &'static str,
+        args: Value,
+        events: mpsc::Sender<HostEvent>,
+    ) {
         let Some(backend) = self.backend.clone() else {
             let _ = events.send(HostEvent {
                 method,
@@ -323,7 +339,7 @@ impl HostBridge {
 async fn host_rpc(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
-    args: Vec<Value>,
+    args: Value,
 ) -> Result<Value, String> {
     let (_, process_backend) = backend
         .host()
@@ -420,6 +436,8 @@ struct HarnessShell {
     workspace_dirty: bool,
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
+    more_focus: FocusHandle,
+    entry_focus: Rc<HashMap<String, EntryFocusHandles>>,
     terminal_focus: FocusHandle,
     terminal_sidebar: SidebarRightController,
     terminal_manager: TerminalManager,
@@ -540,8 +558,10 @@ impl HarnessShell {
 
         let entity = cx.entity();
         let sidebar_entity = entity.clone();
-        let sidebar_dispatch: sidebar_shell::Dispatch = Rc::new(move |action, _window, cx| {
-            let _ = sidebar_entity.update(cx, |this, cx| this.handle_sidebar_action(action, cx));
+        let sidebar_dispatch: sidebar_shell::Dispatch = Rc::new(move |action, window, cx| {
+            let _ = sidebar_entity.update(cx, |this, cx| {
+                this.handle_sidebar_action(action, window, cx)
+            });
         });
         let settings_entity = entity;
         let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, _window, cx| {
@@ -623,6 +643,20 @@ impl HarnessShell {
                 trailing_badge: None,
             },
         ];
+        let entry_focus = Rc::new(
+            sidebar_panels
+                .iter()
+                .map(|panel| {
+                    (
+                        panel.id.clone(),
+                        EntryFocusHandles {
+                            row: cx.focus_handle(),
+                            pin: cx.focus_handle(),
+                        },
+                    )
+                })
+                .collect::<HashMap<_, _>>(),
+        );
         let sidebar_open = f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE;
         let mut sidebar_state = SidebarState::default();
         sidebar_state.collapsed = !sidebar_open;
@@ -659,6 +693,8 @@ impl HarnessShell {
             workspace_dirty: false,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
+            more_focus: cx.focus_handle().tab_stop(true),
+            entry_focus,
             terminal_focus: cx.focus_handle().tab_index(4).tab_stop(true),
             terminal_sidebar: SidebarRightController::new("gpui-local"),
             terminal_manager: TerminalManager::default(),
@@ -887,7 +923,46 @@ impl HarnessShell {
         }
     }
 
-    fn handle_sidebar_action(&mut self, action: SidebarAction, cx: &mut Context<Self>) {
+    fn track_product_event(&self, event: &'static str, attributes: Value) {
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_millis() as u64)
+            .unwrap_or_default();
+        self.host_bridge.spawn_rpc_object(
+            "productAnalytics/report",
+            json!({
+                "event": {
+                    "eventName": event,
+                    "attributes": attributes,
+                    "timestamp": timestamp,
+                }
+            }),
+            self.host_events.clone(),
+        );
+    }
+
+    fn append_creator_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let locale = cx.global::<Catalog>().locale();
+        let prompt = creator_prompt(entry_customization::Region::Sidebar, locale);
+        self.composer.update(cx, |composer, cx| {
+            let existing = composer.draft().text();
+            let text = if existing.is_empty() {
+                prompt.to_owned()
+            } else {
+                format!("{existing}\n\n{prompt}")
+            };
+            composer.set_draft(Draft::new(&text), cx);
+        });
+        let focus = self.composer.read(cx).focus_handle(cx);
+        window.focus(&focus);
+    }
+
+    fn handle_sidebar_action(
+        &mut self,
+        action: SidebarAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match action {
             SidebarAction::ToggleSidebar => {
                 self.sidebar_open = !self.sidebar_open;
@@ -895,16 +970,59 @@ impl HarnessShell {
             }
             SidebarAction::StartSession(_) => self.reset_session(cx),
             SidebarAction::SelectPanel(id) => {
+                if id == "plugins" {
+                    self.track_product_event(
+                        "sidebar_menu_click",
+                        json!({ "menu_name": "plugin", "position": "sidebar_more" }),
+                    );
+                } else if id == "schedules" || id == "schedule" {
+                    self.track_product_event(
+                        "sidebar_menu_click",
+                        json!({ "menu_name": "cron", "position": "sidebar_more" }),
+                    );
+                }
                 self.sidebar_state.select_panel(id.clone());
             }
             SidebarAction::SetPinned { id, pinned } => {
                 self.sidebar_state.pins.set_pinned(&id, pinned);
+                self.sidebar_state.more_open = false;
+                window.focus(&self.more_focus);
             }
             SidebarAction::ToggleMoreMenu => {
                 self.sidebar_state.more_open = !self.sidebar_state.more_open;
+                if self.sidebar_state.more_open {
+                    self.track_product_event(
+                        "sidebar_menu_click",
+                        json!({ "menu_name": "more", "position": "sidebar" }),
+                    );
+                    let first = self
+                        .sidebar_state
+                        .unpinned_panels(&self.sidebar_panels)
+                        .first()
+                        .map(|panel| panel.id.clone());
+                    if let Some(first) = first
+                        && let Some(handles) = self.entry_focus.get(&first)
+                    {
+                        window.focus(&handles.row);
+                    }
+                }
             }
             SidebarAction::DismissMoreMenu => {
                 self.sidebar_state.more_open = false;
+            }
+            SidebarAction::BrowsePlugins => {
+                self.track_product_event(
+                    entry_customization::MORE_MENU_ITEM_CLICK,
+                    json!({ "region": "sidebar", "action": "browse_plugins" }),
+                );
+                self.sidebar_state.select_panel("plugins");
+            }
+            SidebarAction::CreatePlugin => {
+                self.track_product_event(
+                    entry_customization::MORE_MENU_ITEM_CLICK,
+                    json!({ "region": "sidebar", "action": "create_plugin" }),
+                );
+                self.append_creator_prompt(window, cx);
             }
             SidebarAction::CopyBuildVersion(_) => {}
         }
@@ -2251,7 +2369,7 @@ impl HarnessShell {
             )
     }
 
-    fn panel_navigation(&self, wide: bool, cx: &App) -> Div {
+    fn panel_navigation(&self, wide: bool, window: &Window, cx: &App) -> Div {
         let p = cx.theme().palette;
         let mut list = div().flex().flex_col().gap(px(2.0)).mb(px(6.0));
         if !wide {
@@ -2318,6 +2436,7 @@ impl HarnessShell {
                 .justify_center()
                 .rounded(px(radius::MD))
                 .cursor_pointer()
+                .track_focus(&self.more_focus)
                 .when(self.sidebar_state.more_open, |d| {
                     d.bg(p.alias_interactive_bg_hover)
                 })
@@ -2344,7 +2463,79 @@ impl HarnessShell {
                 more.size(px(sb::RAIL_BUTTON))
             });
             if self.sidebar_state.more_open {
-                let mut menu = div()
+                let entries = self
+                    .sidebar_panels
+                    .iter()
+                    .filter(|panel| panel.id != sidebar_shell::FIXED_PANEL_ID)
+                    .map(|panel| entry_customization::Entry {
+                        id: panel.id.as_str(),
+                        label: panel.label.as_str(),
+                        pinned: self.sidebar_state.pins.is_pinned(&panel.id),
+                        active: self.sidebar_state.active_panel_id.as_deref()
+                            == Some(panel.id.as_str()),
+                    })
+                    .collect::<Vec<_>>();
+                let glyphs = Rc::new(
+                    self.sidebar_panels
+                        .iter()
+                        .map(|panel| (panel.id.clone(), panel.icon_glyph))
+                        .collect::<HashMap<_, _>>(),
+                );
+                let entry_icon = move |request: entry_customization::EntryIconRequest<'_>| {
+                    let glyph = glyphs
+                        .get(request.id)
+                        .copied()
+                        .unwrap_or("personalization-outline");
+                    icon(glyph).size(request.size as f32).into_any_element()
+                };
+                let menu_dispatch = self.sidebar_dispatch.clone();
+                let menu_action: entry_customization::MenuAction =
+                    Rc::new(move |_region, action, window, cx| {
+                        menu_dispatch(SidebarAction::DismissMoreMenu, window, cx);
+                        match action {
+                            entry_customization::Action::Open(id) => {
+                                menu_dispatch(SidebarAction::SelectPanel(id.to_owned()), window, cx)
+                            }
+                            entry_customization::Action::Pin(id) => menu_dispatch(
+                                SidebarAction::SetPinned {
+                                    id: id.to_owned(),
+                                    pinned: true,
+                                },
+                                window,
+                                cx,
+                            ),
+                            entry_customization::Action::Browse => {
+                                menu_dispatch(SidebarAction::BrowsePlugins, window, cx)
+                            }
+                            entry_customization::Action::Create => {
+                                menu_dispatch(SidebarAction::CreatePlugin, window, cx)
+                            }
+                        }
+                    });
+                let focus_map = self.entry_focus.clone();
+                let focus_lookup = move |id: &str| {
+                    focus_map
+                        .get(id)
+                        .unwrap_or_else(|| panic!("missing entry focus handles for {id}"))
+                        .clone()
+                };
+                let rows = menu_content_with_focus(
+                    entry_customization::Region::Sidebar,
+                    &entries,
+                    true,
+                    cx.global::<Catalog>().locale(),
+                    &entry_icon,
+                    menu_action,
+                    true,
+                    &focus_lookup,
+                    window,
+                    cx,
+                );
+                let dismiss = self.sidebar_dispatch.clone();
+                let escape = self.sidebar_dispatch.clone();
+                let menu = div()
+                    .id("sidebar-more-menu")
+                    .occlude()
                     .flex()
                     .flex_col()
                     .gap(px(2.0))
@@ -2353,78 +2544,19 @@ impl HarnessShell {
                     .rounded(px(radius::MD))
                     .bg(p.alias_bg_layer_2)
                     .border(px(0.5))
-                    .border_color(p.alias_border_l2);
-                for panel in &self.sidebar_panels {
-                    let pinned = self.sidebar_state.pins.is_pinned(&panel.id);
-                    let open_dispatch = self.sidebar_dispatch.clone();
-                    let pin_dispatch = self.sidebar_dispatch.clone();
-                    let open_id = panel.id.clone();
-                    let pin_id = panel.id.clone();
-                    let mut item = div()
-                        .id(SharedString::from(format!(
-                            "sidebar-more-item-{}",
-                            panel.id
-                        )))
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(8.0))
-                        .h(px(32.0))
-                        .px(px(8.0))
-                        .rounded(px(radius::SM))
-                        .cursor_pointer()
-                        .hover(move |s| s.bg(p.alias_interactive_bg_hover))
-                        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                            open_dispatch(SidebarAction::SelectPanel(open_id.clone()), window, cx);
-                        })
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(8.0))
-                                .min_w_0()
-                                .child(
-                                    icon(panel.icon_glyph)
-                                        .size(15.0)
-                                        .color(p.alias_label_secondary),
-                                )
-                                .child(truncated(panel.label.clone()).text_size(px(13.0))),
-                        );
-                    if panel.id != sidebar_shell::FIXED_PANEL_ID {
-                        item = item.child(
-                            div()
-                                .id(SharedString::from(format!("sidebar-more-pin-{}", panel.id)))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .size(px(22.0))
-                                .rounded(px(radius::XS))
-                                .hover(move |s| s.bg(p.alias_interactive_bg_active))
-                                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                                    cx.stop_propagation();
-                                    pin_dispatch(
-                                        SidebarAction::SetPinned {
-                                            id: pin_id.clone(),
-                                            pinned: !pinned,
-                                        },
-                                        window,
-                                        cx,
-                                    );
-                                })
-                                .child(
-                                    icon(if pinned { "pin-fill" } else { "pin-outline" })
-                                        .size(12.0)
-                                        .color(if pinned {
-                                            p.alias_brand_primary
-                                        } else {
-                                            p.alias_label_tertiary
-                                        }),
-                                ),
-                        );
-                    }
-                    menu = menu.child(item);
-                }
-                list = list.child(menu);
+                    .border_color(p.alias_border_l2)
+                    .shadow_md()
+                    .on_mouse_down_out(move |_, window, cx| {
+                        dismiss(SidebarAction::DismissMoreMenu, window, cx);
+                    })
+                    .on_key_down(move |event, window, cx| {
+                        if event.keystroke.key == "escape" {
+                            cx.stop_propagation();
+                            escape(SidebarAction::DismissMoreMenu, window, cx);
+                        }
+                    })
+                    .child(rows);
+                list = list.child(gpui::deferred(menu).with_priority(1));
             }
         }
         list
@@ -2442,7 +2574,13 @@ impl HarnessShell {
         )
     }
 
-    fn sidebar(&self, width: f32, drawer: bool, cx: &mut Context<Self>) -> impl IntoElement {
+    fn sidebar(
+        &self,
+        width: f32,
+        drawer: bool,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let theme = cx.theme();
         let p = theme.palette;
         let platform = theme.platform;
@@ -2530,7 +2668,7 @@ impl HarnessShell {
                         .flex_1()
                         .min_h_0()
                         .px(px(sb::PAINT_INSET))
-                        .child(self.panel_navigation(true, cx))
+                        .child(self.panel_navigation(true, window, cx))
                         .child(
                             div()
                                 .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
@@ -2568,7 +2706,7 @@ impl HarnessShell {
                 .window_drag_region()
                 .child(self.sidebar_toggle(false, cx))
                 .child(self.new_session_button(false, cx))
-                .child(self.panel_navigation(false, cx))
+                .child(self.panel_navigation(false, window, cx))
                 .child(div().flex_1())
                 .child(self.settings_trigger(false, cx))
         };
@@ -4121,7 +4259,7 @@ impl Render for HarnessShell {
             }))
             .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()));
         if columns.sidebar > 0.0 {
-            root = root.child(self.sidebar(columns.sidebar, false, cx));
+            root = root.child(self.sidebar(columns.sidebar, false, window, cx));
         }
         root = root.child(self.conversation(columns.center, window, cx));
         if right_sidebar_width > 0.0 {
@@ -4175,7 +4313,7 @@ impl Render for HarnessShell {
                         .left_0()
                         .h_full()
                         .shadow(cx.theme().elevation_prominent(p.alias_border_l2))
-                        .child(self.sidebar(width, true, cx)),
+                        .child(self.sidebar(width, true, window, cx)),
                 );
         }
         root

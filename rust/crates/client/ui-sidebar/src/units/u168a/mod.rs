@@ -162,6 +162,8 @@ pub enum SidebarAction {
     SetPinned { id: String, pinned: bool },
     ToggleMoreMenu,
     DismissMoreMenu,
+    BrowsePlugins,
+    CreatePlugin,
     CopyBuildVersion(String),
 }
 
