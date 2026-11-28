@@ -3,8 +3,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dsh_client_ui_core::conversation::{TranscriptRow, TranscriptRowDetail, TranscriptRowKind};
-use dsh_client_ui_core::locale::PresentationCopy;
+use dsh_client_ui_core::conversation::{
+    TranscriptRow, TranscriptRowContent, TranscriptRowDetail, TranscriptRowKind,
+};
+use dsh_client_ui_core::locale::{MessageCatalog, PresentationCopy};
 use leptos::prelude::*;
 
 use crate::platform::{localized_copy, use_message_catalog};
@@ -111,9 +113,64 @@ fn render_block(block: MarkdownBlock) -> AnyView {
 }
 
 #[component]
-fn MarkdownText(text: String) -> impl IntoView {
-    let blocks = parse_markdown(&text);
-    view! { <div class="dsh-markdown">{blocks.into_iter().map(render_block).collect_view()}</div> }
+fn MarkdownText(#[prop(into)] text: Signal<String>) -> impl IntoView {
+    view! {
+        <div class="dsh-markdown">
+            {move || {
+                let blocks = parse_markdown(&text.get());
+                blocks.into_iter().map(render_block).collect_view()
+            }}
+        </div>
+    }
+}
+
+fn localized_content(content: &TranscriptRowContent, catalog: &MessageCatalog) -> String {
+    match content {
+        TranscriptRowContent::Raw(text) => text.clone(),
+        TranscriptRowContent::UserMessage { text, attachments } => {
+            let mut out = text.clone();
+            if *attachments > 0 {
+                if !out.is_empty() {
+                    out.push_str("\n\n");
+                }
+                let count = attachments.to_string();
+                out.push_str(
+                    &PresentationCopy::TranscriptAttachments
+                        .resolve_with(catalog, &[("count", count.as_str())]),
+                );
+            }
+            out
+        }
+        TranscriptRowContent::ToolRunning { name } => PresentationCopy::TranscriptToolRunning
+            .resolve_with(catalog, &[("name", name.as_str())]),
+        TranscriptRowContent::ToolResult { text } => text
+            .clone()
+            .unwrap_or_else(|| PresentationCopy::TranscriptToolCompleted.resolve(catalog)),
+        TranscriptRowContent::ToolLifecycle { event } => PresentationCopy::TranscriptToolLifecycle
+            .resolve_with(catalog, &[("event", event.as_str())]),
+        TranscriptRowContent::TurnStarted => {
+            PresentationCopy::TranscriptTurnStarted.resolve(catalog)
+        }
+        TranscriptRowContent::TurnFinished => {
+            PresentationCopy::TranscriptTurnFinished.resolve(catalog)
+        }
+        TranscriptRowContent::CommandRunning { name } => PresentationCopy::TranscriptCommandRunning
+            .resolve_with(catalog, &[("name", name.as_str())]),
+        TranscriptRowContent::CommandFinished { text } => text
+            .clone()
+            .unwrap_or_else(|| PresentationCopy::TranscriptCommandFinished.resolve(catalog)),
+        TranscriptRowContent::AgentError { message } => message
+            .clone()
+            .unwrap_or_else(|| PresentationCopy::TranscriptAgentError.resolve(catalog)),
+        TranscriptRowContent::ToolCalling { name } => PresentationCopy::TranscriptToolCalling
+            .resolve_with(catalog, &[("name", name.as_str())]),
+        TranscriptRowContent::Group(entries) => entries
+            .iter()
+            .map(|entry| localized_content(entry, catalog))
+            .filter(|entry| !entry.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
 }
 
 fn row_class(kind: &TranscriptRowKind) -> &'static str {
@@ -127,12 +184,29 @@ fn row_class(kind: &TranscriptRowKind) -> &'static str {
     }
 }
 
+fn row_copy(kind: &TranscriptRowKind) -> PresentationCopy {
+    match kind {
+        TranscriptRowKind::User => PresentationCopy::TranscriptRoleUser,
+        TranscriptRowKind::Assistant => PresentationCopy::TranscriptRoleAssistant,
+        TranscriptRowKind::Reasoning => PresentationCopy::TranscriptRoleReasoning,
+        TranscriptRowKind::Process => PresentationCopy::TranscriptRoleProcess,
+        TranscriptRowKind::Notice => PresentationCopy::TranscriptRoleNotice,
+        TranscriptRowKind::Error => PresentationCopy::TranscriptRoleError,
+    }
+}
+
 #[component]
 fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
     let class = row_class(&row.kind);
     let detail = row.detail.clone();
     let has_detail = detail.is_some();
     let catalog = use_message_catalog();
+    let row_label = localized_copy(catalog, row_copy(&row.kind));
+    let content = row.content.clone();
+    let content_catalog = catalog;
+    let text = Signal::derive(move || {
+        content_catalog.with(|catalog| localized_content(&content, catalog))
+    });
     let detail_text = move || {
         catalog.with(|catalog| match detail.as_ref() {
             Some(TranscriptRowDetail::Streaming) => {
@@ -151,11 +225,11 @@ fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
         })
     };
     view! {
-        <article class=class data-key=row.key.clone()>
+        <article class=class data-key=row.key.clone() aria-label=row_label>
             {has_detail.then(move || view! {
                 <header><span class="dsh-row-detail">{detail_text}</span></header>
             })}
-            <MarkdownText text=row.text/>
+            <MarkdownText text=text/>
         </article>
     }
 }

@@ -114,9 +114,10 @@ pub struct MessageCatalog {
 }
 
 /// Clone-local presentation rows absent from the oracle because the neutral
-/// Leptos adapter exposes one selection-quote convenience the React composer
-/// reaches through message interactions instead. They remain dictionary data:
-/// renderers still address them only through typed keys.
+/// Leptos adapter exposes a selection-quote convenience and a simplified event
+/// transcript that the React composition reaches through richer interaction
+/// nodes. They remain dictionary data: renderers still address them only
+/// through typed keys.
 const ADAPTER_MESSAGES: &[(&str, &str, &str, &str)] = &[
     (ns::CONVERSATION, "en", "composer.quote", "Quote"),
     (ns::CONVERSATION, "zh", "composer.quote", "引用"),
@@ -126,6 +127,576 @@ const ADAPTER_MESSAGES: &[(&str, &str, &str, &str)] = &[
     (ns::CONVERSATION, "de", "composer.quote", "Zitieren"),
     (ns::CONVERSATION, "ru", "composer.quote", "Цитировать"),
     (ns::CONVERSATION, "pt", "composer.quote", "Citar"),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.toolRunning",
+        "Running {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.toolCalling",
+        "Calling {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.toolCompleted",
+        "Tool completed",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.toolLifecycle",
+        "Tool event {event}",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.turnStarted",
+        "Turn started",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.turnFinished",
+        "Turn finished",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.commandRunning",
+        "Running command /{name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.commandFinished",
+        "Command finished",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.agentError",
+        "Agent error",
+    ),
+    (
+        ns::CONVERSATION,
+        "zh",
+        "transcript.toolRunning",
+        "正在运行 {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "zh",
+        "transcript.toolCalling",
+        "正在调用 {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "zh",
+        "transcript.toolCompleted",
+        "工具已完成",
+    ),
+    (
+        ns::CONVERSATION,
+        "zh",
+        "transcript.toolLifecycle",
+        "工具事件 {event}",
+    ),
+    (
+        ns::CONVERSATION,
+        "zh",
+        "transcript.turnStarted",
+        "轮次已开始",
+    ),
+    (
+        ns::CONVERSATION,
+        "zh",
+        "transcript.turnFinished",
+        "轮次已完成",
+    ),
+    (
+        ns::CONVERSATION,
+        "zh",
+        "transcript.commandRunning",
+        "正在运行命令 /{name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "zh",
+        "transcript.commandFinished",
+        "命令已完成",
+    ),
+    (ns::CONVERSATION, "zh", "transcript.agentError", "代理错误"),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.toolRunning",
+        "{name} を実行中",
+    ),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.toolCalling",
+        "{name} を呼び出し中",
+    ),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.toolCompleted",
+        "ツールが完了しました",
+    ),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.toolLifecycle",
+        "ツールイベント {event}",
+    ),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.turnStarted",
+        "ターンを開始しました",
+    ),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.turnFinished",
+        "ターンが完了しました",
+    ),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.commandRunning",
+        "コマンド /{name} を実行中",
+    ),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.commandFinished",
+        "コマンドが完了しました",
+    ),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.agentError",
+        "エージェントエラー",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.toolRunning",
+        "Ejecutando {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.toolCalling",
+        "Llamando a {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.toolCompleted",
+        "Herramienta completada",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.toolLifecycle",
+        "Evento de herramienta {event}",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.turnStarted",
+        "Turno iniciado",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.turnFinished",
+        "Turno finalizado",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.commandRunning",
+        "Ejecutando comando /{name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.commandFinished",
+        "Comando finalizado",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.agentError",
+        "Error del agente",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.toolRunning",
+        "Exécution de {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.toolCalling",
+        "Appel de {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.toolCompleted",
+        "Outil terminé",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.toolLifecycle",
+        "Événement d’outil {event}",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.turnStarted",
+        "Tour démarré",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.turnFinished",
+        "Tour terminé",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.commandRunning",
+        "Exécution de la commande /{name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.commandFinished",
+        "Commande terminée",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.agentError",
+        "Erreur de l’agent",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.toolRunning",
+        "{name} wird ausgeführt",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.toolCalling",
+        "{name} wird aufgerufen",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.toolCompleted",
+        "Werkzeug abgeschlossen",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.toolLifecycle",
+        "Werkzeugereignis {event}",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.turnStarted",
+        "Runde gestartet",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.turnFinished",
+        "Runde abgeschlossen",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.commandRunning",
+        "Befehl /{name} wird ausgeführt",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.commandFinished",
+        "Befehl abgeschlossen",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.agentError",
+        "Agentenfehler",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.toolRunning",
+        "Выполняется {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.toolCalling",
+        "Вызывается {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.toolCompleted",
+        "Инструмент завершён",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.toolLifecycle",
+        "Событие инструмента {event}",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.turnStarted",
+        "Ход начат",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.turnFinished",
+        "Ход завершён",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.commandRunning",
+        "Выполняется команда /{name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.commandFinished",
+        "Команда завершена",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.agentError",
+        "Ошибка агента",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.toolRunning",
+        "Executando {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.toolCalling",
+        "Chamando {name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.toolCompleted",
+        "Ferramenta concluída",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.toolLifecycle",
+        "Evento de ferramenta {event}",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.turnStarted",
+        "Turno iniciado",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.turnFinished",
+        "Turno concluído",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.commandRunning",
+        "Executando comando /{name}",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.commandFinished",
+        "Comando concluído",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.agentError",
+        "Erro do agente",
+    ),
+    (ns::CONVERSATION, "en", "transcript.role.user", "User"),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.role.assistant",
+        "Assistant",
+    ),
+    (
+        ns::CONVERSATION,
+        "en",
+        "transcript.role.reasoning",
+        "Reasoning",
+    ),
+    (ns::CONVERSATION, "en", "transcript.role.process", "Process"),
+    (ns::CONVERSATION, "en", "transcript.role.notice", "Notice"),
+    (ns::CONVERSATION, "en", "transcript.role.error", "Error"),
+    (ns::CONVERSATION, "zh", "transcript.role.user", "用户"),
+    (ns::CONVERSATION, "zh", "transcript.role.assistant", "助手"),
+    (ns::CONVERSATION, "zh", "transcript.role.reasoning", "推理"),
+    (ns::CONVERSATION, "zh", "transcript.role.process", "过程"),
+    (ns::CONVERSATION, "zh", "transcript.role.notice", "通知"),
+    (ns::CONVERSATION, "zh", "transcript.role.error", "错误"),
+    (ns::CONVERSATION, "ja", "transcript.role.user", "ユーザー"),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.role.assistant",
+        "アシスタント",
+    ),
+    (ns::CONVERSATION, "ja", "transcript.role.reasoning", "推論"),
+    (
+        ns::CONVERSATION,
+        "ja",
+        "transcript.role.process",
+        "プロセス",
+    ),
+    (ns::CONVERSATION, "ja", "transcript.role.notice", "通知"),
+    (ns::CONVERSATION, "ja", "transcript.role.error", "エラー"),
+    (ns::CONVERSATION, "es", "transcript.role.user", "Usuario"),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.role.assistant",
+        "Asistente",
+    ),
+    (
+        ns::CONVERSATION,
+        "es",
+        "transcript.role.reasoning",
+        "Razonamiento",
+    ),
+    (ns::CONVERSATION, "es", "transcript.role.process", "Proceso"),
+    (ns::CONVERSATION, "es", "transcript.role.notice", "Aviso"),
+    (ns::CONVERSATION, "es", "transcript.role.error", "Error"),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.role.user",
+        "Utilisateur",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.role.assistant",
+        "Assistant",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.role.reasoning",
+        "Raisonnement",
+    ),
+    (
+        ns::CONVERSATION,
+        "fr",
+        "transcript.role.process",
+        "Processus",
+    ),
+    (ns::CONVERSATION, "fr", "transcript.role.notice", "Avis"),
+    (ns::CONVERSATION, "fr", "transcript.role.error", "Erreur"),
+    (ns::CONVERSATION, "de", "transcript.role.user", "Benutzer"),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.role.assistant",
+        "Assistent",
+    ),
+    (
+        ns::CONVERSATION,
+        "de",
+        "transcript.role.reasoning",
+        "Reasoning",
+    ),
+    (ns::CONVERSATION, "de", "transcript.role.process", "Prozess"),
+    (ns::CONVERSATION, "de", "transcript.role.notice", "Hinweis"),
+    (ns::CONVERSATION, "de", "transcript.role.error", "Fehler"),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.role.user",
+        "Пользователь",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.role.assistant",
+        "Ассистент",
+    ),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.role.reasoning",
+        "Рассуждение",
+    ),
+    (ns::CONVERSATION, "ru", "transcript.role.process", "Процесс"),
+    (
+        ns::CONVERSATION,
+        "ru",
+        "transcript.role.notice",
+        "Уведомление",
+    ),
+    (ns::CONVERSATION, "ru", "transcript.role.error", "Ошибка"),
+    (ns::CONVERSATION, "pt", "transcript.role.user", "Usuário"),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.role.assistant",
+        "Assistente",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.role.reasoning",
+        "Raciocínio",
+    ),
+    (
+        ns::CONVERSATION,
+        "pt",
+        "transcript.role.process",
+        "Processo",
+    ),
+    (ns::CONVERSATION, "pt", "transcript.role.notice", "Aviso"),
+    (ns::CONVERSATION, "pt", "transcript.role.error", "Erro"),
 ];
 
 impl MessageCatalog {
@@ -251,6 +822,23 @@ pub enum PresentationCopy {
     TranscriptRunning,
     ProcessStepCountOne,
     ProcessStepCountOther,
+    TranscriptToolRunning,
+    TranscriptToolCalling,
+    TranscriptToolCompleted,
+    TranscriptToolLifecycle,
+    TranscriptTurnStarted,
+    TranscriptTurnFinished,
+    TranscriptCommandRunning,
+    TranscriptCommandFinished,
+    TranscriptAgentError,
+    TranscriptAttachments,
+    ListSeparator,
+    TranscriptRoleUser,
+    TranscriptRoleAssistant,
+    TranscriptRoleReasoning,
+    TranscriptRoleProcess,
+    TranscriptRoleNotice,
+    TranscriptRoleError,
     WorkspaceSectionWorkspaces,
     WorkspaceSectionSessions,
     WorkspaceAdd,
@@ -274,7 +862,7 @@ pub enum PresentationCopy {
 }
 
 impl PresentationCopy {
-    pub const ALL: [Self; 50] = [
+    pub const ALL: [Self; 67] = [
         Self::ComposerPlaceholder,
         Self::ComposerPlaceholderDefault,
         Self::ComposerSteerQueue,
@@ -305,6 +893,23 @@ impl PresentationCopy {
         Self::TranscriptRunning,
         Self::ProcessStepCountOne,
         Self::ProcessStepCountOther,
+        Self::TranscriptToolRunning,
+        Self::TranscriptToolCalling,
+        Self::TranscriptToolCompleted,
+        Self::TranscriptToolLifecycle,
+        Self::TranscriptTurnStarted,
+        Self::TranscriptTurnFinished,
+        Self::TranscriptCommandRunning,
+        Self::TranscriptCommandFinished,
+        Self::TranscriptAgentError,
+        Self::TranscriptAttachments,
+        Self::ListSeparator,
+        Self::TranscriptRoleUser,
+        Self::TranscriptRoleAssistant,
+        Self::TranscriptRoleReasoning,
+        Self::TranscriptRoleProcess,
+        Self::TranscriptRoleNotice,
+        Self::TranscriptRoleError,
         Self::WorkspaceSectionWorkspaces,
         Self::WorkspaceSectionSessions,
         Self::WorkspaceAdd,
@@ -360,6 +965,23 @@ impl PresentationCopy {
             TranscriptRunning => (ns::CHAT, "row.running"),
             ProcessStepCountOne => (ns::TRAJECTORY, "summary.steps.one"),
             ProcessStepCountOther => (ns::TRAJECTORY, "summary.steps.other"),
+            TranscriptToolRunning => (ns::CONVERSATION, "transcript.toolRunning"),
+            TranscriptToolCalling => (ns::CONVERSATION, "transcript.toolCalling"),
+            TranscriptToolCompleted => (ns::CONVERSATION, "transcript.toolCompleted"),
+            TranscriptToolLifecycle => (ns::CONVERSATION, "transcript.toolLifecycle"),
+            TranscriptTurnStarted => (ns::CONVERSATION, "transcript.turnStarted"),
+            TranscriptTurnFinished => (ns::CONVERSATION, "transcript.turnFinished"),
+            TranscriptCommandRunning => (ns::CONVERSATION, "transcript.commandRunning"),
+            TranscriptCommandFinished => (ns::CONVERSATION, "transcript.commandFinished"),
+            TranscriptAgentError => (ns::CONVERSATION, "transcript.agentError"),
+            TranscriptAttachments => (ns::TRAJECTORY, "layout.fileAttachments"),
+            ListSeparator => (ns::CHAT, "message.turnProcess.separator"),
+            TranscriptRoleUser => (ns::CONVERSATION, "transcript.role.user"),
+            TranscriptRoleAssistant => (ns::CONVERSATION, "transcript.role.assistant"),
+            TranscriptRoleReasoning => (ns::CONVERSATION, "transcript.role.reasoning"),
+            TranscriptRoleProcess => (ns::CONVERSATION, "transcript.role.process"),
+            TranscriptRoleNotice => (ns::CONVERSATION, "transcript.role.notice"),
+            TranscriptRoleError => (ns::CONVERSATION, "transcript.role.error"),
             WorkspaceSectionWorkspaces => (ns::WORKSPACE, "section.workspaces"),
             WorkspaceSectionSessions => (ns::WORKSPACE, "section.sessions"),
             WorkspaceAdd => (ns::WORKSPACE, "workspace.add"),
@@ -420,6 +1042,39 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn adapter_rows_are_complete_for_every_shipped_locale() {
+        let keys = ADAPTER_MESSAGES
+            .iter()
+            .map(|(_, _, key, _)| *key)
+            .collect::<std::collections::BTreeSet<_>>();
+        for locale in Locale::ALL {
+            let catalog = MessageCatalog::new(locale);
+            for key in keys.iter().copied() {
+                assert!(
+                    catalog
+                        .table
+                        .contains_key(&(ns::CONVERSATION, locale.code(), key)),
+                    "{} missing adapter row {key}",
+                    locale.code()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn catalog_rows_are_one_fixed_generated_table() {
+        let catalog = MessageCatalog::new(Locale::En);
+        assert_eq!(
+            catalog.table.len(),
+            generated::MESSAGES.len() + ADAPTER_MESSAGES.len()
+        );
+        assert_eq!(
+            PresentationCopy::TranscriptAttachments.resolve_with(&catalog, &[("count", "3")]),
+            "Files ×3"
+        );
     }
 
     #[test]

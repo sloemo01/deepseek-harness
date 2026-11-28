@@ -256,23 +256,19 @@ pub fn LocaleBinding(#[prop(into)] locale: Signal<Locale>) -> impl IntoView {
     });
 }
 
-/// Shared catalog ownership for one Leptos composition. The `Rc` is replaced
-/// only when the locale signal changes; renderers clone the cheap handle while
-/// the immutable generated dictionary rows remain the sole large state.
-pub type SharedMessageCatalog = Rc<MessageCatalog>;
+/// Shared catalog ownership for one Leptos composition. Locale switches mutate
+/// only the two-byte locale discriminator; the generated dictionary table is
+/// never rebuilt and renderers borrow it synchronously.
+pub type SharedMessageCatalog = MessageCatalog;
 
 /// Register a locale signal and its shared message catalog as Leptos context
 /// for presentation adapters.
 pub fn provide_locale(locale: RwSignal<Locale>) -> RwSignal<Locale> {
     provide_context(locale);
-    let catalog = RwSignal::new(Rc::new(MessageCatalog::new(locale.get_untracked())));
+    let catalog = RwSignal::new(MessageCatalog::new(locale.get_untracked()));
     Effect::new(move |_| {
         let locale = locale.get();
-        catalog.update(|current| {
-            if current.locale() != locale {
-                *current = Rc::new(MessageCatalog::new(locale));
-            }
-        });
+        catalog.update(|current| current.set_locale(locale));
     });
     provide_context(catalog);
     locale
@@ -294,8 +290,8 @@ pub fn use_message_catalog() -> RwSignal<SharedMessageCatalog> {
 pub fn localized_copy(
     catalog: RwSignal<SharedMessageCatalog>,
     key: PresentationCopy,
-) -> impl Fn() -> String + Clone + 'static {
-    move || catalog.with(|catalog| key.resolve(catalog))
+) -> Signal<String> {
+    Signal::derive(move || catalog.with(|catalog| key.resolve(catalog)))
 }
 
 /// Browser document title projection matching the oracle rule:

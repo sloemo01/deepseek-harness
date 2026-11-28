@@ -87,6 +87,36 @@ pub enum TranscriptRowKind {
     Error,
 }
 
+/// Structured row content. `Raw` is user/model/tool data; every other variant
+/// is product chrome that renderers must translate through typed dictionaries.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TranscriptRowContent {
+    Raw(String),
+    UserMessage { text: String, attachments: usize },
+    ToolRunning { name: String },
+    ToolResult { text: Option<String> },
+    ToolLifecycle { event: String },
+    TurnStarted,
+    TurnFinished,
+    CommandRunning { name: String },
+    CommandFinished { text: Option<String> },
+    AgentError { message: Option<String> },
+    ToolCalling { name: String },
+    Group(Vec<TranscriptRowContent>),
+}
+
+impl TranscriptRowContent {
+    /// Raw text when this content is exactly one data payload. Template and
+    /// grouped content intentionally have no raw-text interpretation.
+    pub fn raw_text(&self) -> Option<&str> {
+        match self {
+            Self::Raw(text) => Some(text),
+            Self::UserMessage { text, .. } if !text.is_empty() => Some(text),
+            _ => None,
+        }
+    }
+}
+
 /// Machine-readable row metadata. Renderers translate these variants through
 /// the locale catalog rather than treating projection internals as copy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,18 +129,23 @@ pub enum TranscriptRowDetail {
 pub struct TranscriptRow {
     pub key: String,
     pub kind: TranscriptRowKind,
-    pub text: String,
+    pub content: TranscriptRowContent,
     pub detail: Option<TranscriptRowDetail>,
     pub seq: Option<i64>,
     pub streaming: bool,
 }
 
 impl TranscriptRow {
-    fn durable(kind: TranscriptRowKind, seq: i64, ordinal: usize, text: String) -> Self {
+    fn durable(
+        kind: TranscriptRowKind,
+        seq: i64,
+        ordinal: usize,
+        content: TranscriptRowContent,
+    ) -> Self {
         Self {
             key: format!("seq:{seq}:{ordinal}"),
             kind,
-            text,
+            content,
             detail: None,
             seq: Some(seq),
             streaming: false,
@@ -122,6 +157,7 @@ impl TranscriptRow {
 struct LiveStreamBlock {
     kind: Option<TranscriptRowKind>,
     text: String,
+    tool_name: Option<String>,
 }
 
 /// Reconnect-safe transcript projection. A snapshot replaces durable state;
@@ -180,8 +216,15 @@ impl TranscriptProjection {
                 && last.kind == TranscriptRowKind::Process
                 && !last.streaming
             {
-                last.text.push('\n');
-                last.text.push_str(&row.text);
+                let existing =
+                    std::mem::replace(&mut last.content, TranscriptRowContent::Group(Vec::new()));
+                last.content = match existing {
+                    TranscriptRowContent::Group(mut entries) => {
+                        entries.push(row.content);
+                        TranscriptRowContent::Group(entries)
+                    }
+                    first => TranscriptRowContent::Group(vec![first, row.content]),
+                };
                 let count = match last.detail {
                     Some(TranscriptRowDetail::ProcessSteps(count)) => count,
                     _ => 1,
@@ -291,10 +334,13 @@ impl TranscriptProjection {
             }
             Some("tool-call-delta") => {
                 block.kind = Some(TranscriptRowKind::Process);
-                if block.text.is_empty() {
-                    let name = chunk.get("name").and_then(Value::as_str).unwrap_or("tool");
-                    block.text = format!("Calling {name}");
-                }
+                block.tool_name = Some(
+                    chunk
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("tool")
+                        .into(),
+                );
             }
             Some("block-end") => {
                 let end_block = chunk.get("block").unwrap_or(&Value::Null);
@@ -317,12 +363,12 @@ impl TranscriptProjection {
                     }
                     Some("tool-call") => {
                         block.kind = Some(TranscriptRowKind::Process);
-                        block.text = format!(
-                            "Calling {}",
+                        block.tool_name = Some(
                             end_block
                                 .get("name")
                                 .and_then(Value::as_str)
                                 .unwrap_or("tool")
+                                .into(),
                         );
                     }
                     _ => {}
@@ -338,13 +384,21 @@ impl TranscriptProjection {
         };
         self.rows.retain(|row| !row.key.starts_with("live:"));
         for (index, block) in &self.live_blocks {
-            if block.text.trim().is_empty() {
+            if block.text.trim().is_empty() && block.tool_name.is_none() {
                 continue;
             }
+            let kind = block.kind.clone().unwrap_or(TranscriptRowKind::Assistant);
+            let content = if kind == TranscriptRowKind::Process {
+                TranscriptRowContent::ToolCalling {
+                    name: block.tool_name.clone().unwrap_or_else(|| "tool".into()),
+                }
+            } else {
+                TranscriptRowContent::Raw(block.text.clone())
+            };
             self.rows.push(TranscriptRow {
                 key: format!("live:{attempt_id}:{index}"),
-                kind: block.kind.clone().unwrap_or(TranscriptRowKind::Assistant),
-                text: block.text.clone(),
+                kind,
+                content,
                 detail: Some(TranscriptRowDetail::Streaming),
                 seq: None,
                 streaming: true,
@@ -409,13 +463,16 @@ pub fn project_event(event: &SessionWireEvent) -> Vec<TranscriptRow> {
             if data.pointer("/source/kind").and_then(Value::as_str) != Some("user") {
                 return Vec::new();
             }
-            content_text(data.get("content"))
-                .map(|text| {
+            message_content(data.get("content"))
+                .map(|content| {
                     vec![TranscriptRow::durable(
                         TranscriptRowKind::User,
                         event.seq,
                         0,
-                        text,
+                        TranscriptRowContent::UserMessage {
+                            text: content.text,
+                            attachments: content.files,
+                        },
                     )]
                 })
                 .unwrap_or_default()
@@ -427,7 +484,7 @@ pub fn project_event(event: &SessionWireEvent) -> Vec<TranscriptRow> {
                 TranscriptRowKind::Process,
                 event.seq,
                 0,
-                format!("Running {name}"),
+                TranscriptRowContent::ToolRunning { name: name.into() },
             )]
         }
         "tool/result" => {
@@ -435,7 +492,7 @@ pub fn project_event(event: &SessionWireEvent) -> Vec<TranscriptRow> {
                 .get("isError")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
-            let text = content_text(data.get("content")).unwrap_or_else(|| "Tool completed".into());
+            let text = content_plain_text(data.get("content")).map(|text| truncate(&text, 400));
             vec![TranscriptRow::durable(
                 if is_error {
                     TranscriptRowKind::Error
@@ -444,7 +501,7 @@ pub fn project_event(event: &SessionWireEvent) -> Vec<TranscriptRow> {
                 },
                 event.seq,
                 0,
-                truncate(&text, 400),
+                TranscriptRowContent::ToolResult { text },
             )]
         }
         kind if kind.starts_with("tool/") => {
@@ -453,31 +510,32 @@ pub fn project_event(event: &SessionWireEvent) -> Vec<TranscriptRow> {
                 TranscriptRowKind::Process,
                 event.seq,
                 0,
-                label,
+                TranscriptRowContent::ToolLifecycle { event: label },
             )]
         }
         "turn/start" => vec![TranscriptRow::durable(
             TranscriptRowKind::Notice,
             event.seq,
             0,
-            "Turn started".into(),
+            TranscriptRowContent::TurnStarted,
         )],
         "turn/end" => vec![TranscriptRow::durable(
             TranscriptRowKind::Notice,
             event.seq,
             0,
-            "Turn finished".into(),
+            TranscriptRowContent::TurnFinished,
         )],
         "command/run" => vec![TranscriptRow::durable(
             TranscriptRowKind::Process,
             event.seq,
             0,
-            format!(
-                "Running command /{}",
-                data.get("name")
+            TranscriptRowContent::CommandRunning {
+                name: data
+                    .get("name")
                     .and_then(Value::as_str)
                     .unwrap_or("command")
-            ),
+                    .into(),
+            },
         )],
         "command/done" => vec![TranscriptRow::durable(
             if data.get("kind").and_then(Value::as_str) == Some("error") {
@@ -487,19 +545,17 @@ pub fn project_event(event: &SessionWireEvent) -> Vec<TranscriptRow> {
             },
             event.seq,
             0,
-            data.get("text")
-                .and_then(Value::as_str)
-                .unwrap_or("Command finished")
-                .into(),
+            TranscriptRowContent::CommandFinished {
+                text: data.get("text").and_then(Value::as_str).map(Into::into),
+            },
         )],
         "session/error" | "agent/error" => vec![TranscriptRow::durable(
             TranscriptRowKind::Error,
             event.seq,
             0,
-            data.get("message")
-                .and_then(Value::as_str)
-                .unwrap_or("Agent error")
-                .into(),
+            TranscriptRowContent::AgentError {
+                message: data.get("message").and_then(Value::as_str).map(Into::into),
+            },
         )],
         _ => Vec::new(),
     }
@@ -518,30 +574,37 @@ fn project_assistant_message(event: &SessionWireEvent) -> Vec<TranscriptRow> {
                 TranscriptRowKind::Assistant,
                 event.seq,
                 ordinal,
-                block
-                    .get("text")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .into(),
+                TranscriptRowContent::Raw(
+                    block
+                        .get("text")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .into(),
+                ),
             )),
             Some("reasoning") => rows.push(TranscriptRow::durable(
                 TranscriptRowKind::Reasoning,
                 event.seq,
                 ordinal,
-                block
-                    .get("text")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .into(),
+                TranscriptRowContent::Raw(
+                    block
+                        .get("text")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .into(),
+                ),
             )),
             Some("tool-call") => rows.push(TranscriptRow::durable(
                 TranscriptRowKind::Process,
                 event.seq,
                 ordinal,
-                format!(
-                    "Calling {}",
-                    block.get("name").and_then(Value::as_str).unwrap_or("tool")
-                ),
+                TranscriptRowContent::ToolCalling {
+                    name: block
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("tool")
+                        .into(),
+                },
             )),
             _ => {}
         }
@@ -549,7 +612,12 @@ fn project_assistant_message(event: &SessionWireEvent) -> Vec<TranscriptRow> {
     rows
 }
 
-fn content_text(content: Option<&Value>) -> Option<String> {
+struct MessageContent {
+    text: String,
+    files: usize,
+}
+
+fn content_parts(content: Option<&Value>) -> Option<(String, usize)> {
     let items = content?.as_array()?;
     let mut text = String::new();
     let mut files = 0usize;
@@ -565,17 +633,15 @@ fn content_text(content: Option<&Value>) -> Option<String> {
             _ => {}
         }
     }
-    if files > 0 {
-        if !text.is_empty() {
-            text.push_str("\n\n");
-        }
-        text.push_str(if files == 1 {
-            "[1 attachment]"
-        } else {
-            "[attachments]"
-        });
-    }
-    (!text.trim().is_empty()).then_some(text)
+    (!text.trim().is_empty() || files > 0).then_some((text, files))
+}
+
+fn message_content(content: Option<&Value>) -> Option<MessageContent> {
+    content_parts(content).map(|(text, files)| MessageContent { text, files })
+}
+
+fn content_plain_text(content: Option<&Value>) -> Option<String> {
+    content_parts(content).and_then(|(text, _)| (!text.trim().is_empty()).then_some(text))
 }
 
 fn truncate(text: &str, max_chars: usize) -> String {
@@ -628,7 +694,7 @@ mod tests {
             assistant_stream: None,
         });
         assert_eq!(projection.rows.len(), 1);
-        assert_eq!(projection.rows[0].text, "new");
+        assert_eq!(projection.rows[0].content.raw_text(), Some("new"));
     }
 
     #[test]
@@ -648,8 +714,58 @@ mod tests {
             projection.rows[0].detail,
             Some(TranscriptRowDetail::ProcessSteps(2))
         );
-        assert!(projection.rows[0].text.contains("Running read"));
-        assert!(projection.rows[0].text.contains("Running write"));
+        let TranscriptRowContent::Group(entries) = &projection.rows[0].content else {
+            panic!("contiguous process rows must group");
+        };
+        assert_eq!(
+            entries,
+            &[
+                TranscriptRowContent::ToolRunning {
+                    name: "read".into()
+                },
+                TranscriptRowContent::ToolRunning {
+                    name: "write".into()
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn live_tool_call_rows_are_structured_instead_of_english_copy() {
+        let mut projection = TranscriptProjection::default();
+        projection.apply_frame(SessionFollowFrame::AssistantStream {
+            frame: json!({"type":"start","attemptId":"a1","revision":1,"startedAfterSeq":0,"turn":1,"step":1}),
+        });
+        projection.apply_frame(SessionFollowFrame::AssistantStream {
+            frame: json!({"type":"chunk","attemptId":"a1","revision":1,"index":0,"time":1,"chunk":{"type":"tool-call-delta","index":0,"name":"read"}}),
+        });
+        assert_eq!(projection.rows.len(), 1);
+        assert_eq!(
+            projection.rows[0].content,
+            TranscriptRowContent::ToolCalling {
+                name: "read".into()
+            }
+        );
+        assert!(projection.rows[0].streaming);
+    }
+
+    #[test]
+    fn user_attachments_are_structured_instead_of_english_placeholders() {
+        let event = SessionWireEvent {
+            event_type: "user/message".into(),
+            seq: 1,
+            time: 0,
+            data: json!({"content":[{"type":"text","text":"look"},{"type":"image","url":"https://example.test/image.png"}],"source":{"kind":"user"}}),
+            ignorable: None,
+        };
+        let rows = project_event(&event);
+        assert_eq!(
+            rows[0].content,
+            TranscriptRowContent::UserMessage {
+                text: "look".into(),
+                attachments: 1,
+            }
+        );
     }
 
     #[test]
@@ -680,13 +796,15 @@ mod tests {
             projection
                 .rows
                 .iter()
-                .any(|row| row.kind == TranscriptRowKind::Assistant && row.text == "hello")
+                .any(|row| row.kind == TranscriptRowKind::Assistant
+                    && row.content.raw_text() == Some("hello"))
         );
         assert!(
             projection
                 .rows
                 .iter()
-                .any(|row| row.kind == TranscriptRowKind::Reasoning && row.text == "think")
+                .any(|row| row.kind == TranscriptRowKind::Reasoning
+                    && row.content.raw_text() == Some("think"))
         );
     }
 
@@ -737,7 +855,7 @@ mod tests {
             projection
                 .rows
                 .iter()
-                .filter(|row| row.text == "answer")
+                .filter(|row| row.content.raw_text() == Some("answer"))
                 .count(),
             1
         );

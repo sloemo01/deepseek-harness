@@ -48,12 +48,13 @@ fn SessionRow(
                 PresentationCopy::SessionStatusIdle
             };
             let mut text = status.resolve(catalog);
+            let separator = PresentationCopy::ListSeparator.resolve(catalog);
             if pinned {
-                text.push_str(" · ");
+                text.push_str(&separator);
                 text.push_str(&PresentationCopy::SessionRowPinned.resolve(catalog));
             }
             if archived {
-                text.push_str(" · ");
+                text.push_str(&separator);
                 text.push_str(&PresentationCopy::SessionRowArchived.resolve(catalog));
             }
             text
@@ -124,6 +125,7 @@ pub fn WorkspaceNavigator(
     let workspace_path = RwSignal::new(String::new());
     let catalog = use_message_catalog();
     let workspaces_heading = localized_copy(catalog, PresentationCopy::WorkspaceSectionWorkspaces);
+    let workspaces_label = localized_copy(catalog, PresentationCopy::WorkspaceSectionWorkspaces);
     let sessions_heading = localized_copy(catalog, PresentationCopy::WorkspaceSectionSessions);
     let add_workspace_text = localized_copy(catalog, PresentationCopy::WorkspaceAdd);
     let add_workspace_label = localized_copy(catalog, PresentationCopy::WorkspaceAdd);
@@ -164,7 +166,7 @@ pub fn WorkspaceNavigator(
         })
     };
     view! {
-        <aside class="dsh-workspace-nav">
+        <aside class="dsh-workspace-nav" aria-label=workspaces_label>
             <div class="dsh-nav-heading">
                 <h2>{workspaces_heading}</h2>
             </div>
