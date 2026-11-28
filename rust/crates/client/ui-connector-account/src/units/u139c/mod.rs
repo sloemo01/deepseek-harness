@@ -1,9 +1,43 @@
-//! Local observation of Host-owned connector account operations.
+//! Native Rust/GPUI migration of connector account registration, observation, and surfaces.
+
+pub mod client;
+pub mod locales;
+pub mod presentation;
+pub mod registry;
+pub mod render;
+pub mod state;
+pub mod types;
+
+pub use client::{
+    ConnectorAccountController, ConnectorAccountFace, ConnectorAccountStreamEvent,
+    ConnectorAccountStreamItem, ConnectorBundleAccountFace, ConnectorClientRuntime,
+    ConnectorSurfaceRegistry, INJECT, apply, observe_connector_accounts_stream,
+};
+pub use presentation::{
+    AccountCommandPort, AccountCommandState, BadgeTone, CommandRunOutcome, PluginsBadgeSubject,
+    StateDotState, activation_auto_dismisses, activation_visible, badge_tone, failure_alert_text,
+    run_account_command, state_dot_state,
+};
+pub use registry::{
+    AccountViewProjection, ConnectorAccountError, ConnectorAccountRegistration,
+    ConnectorAccountResult, ConnectorAccountSource, ConnectorAccounts, Present,
+    RegistrationDisposer,
+};
+pub use state::{
+    BrowserAccounts, ConnectorAccountNotice, ConnectorAccountsState, authorization_origin_allowed,
+    authorization_page_allowed, parse_authorization_url,
+};
+pub use types::{
+    ConnectorAccountButton, ConnectorAccountButtonVariant, ConnectorAccountCommand,
+    ConnectorAccountConfirmation, ConnectorAccountCopy, ConnectorAccountDisplay,
+    ConnectorAccountEntry, ConnectorAccountFailure, ConnectorAccountNote,
+    ConnectorAccountOperation, ConnectorAccountOperationRef, ConnectorAccountPhase,
+    ConnectorAccountResultRef, ConnectorAccountView, ConnectorAccountsView, ConnectorOperation,
+    ConnectorOperationId, ConnectorOperationOutcome, ConnectorOperationResult, LocalizedText,
+    OperationId,
+};
 
 use std::collections::{BTreeMap, BTreeSet};
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OperationId(pub String);
 
 pub struct Running<U> {
     pub id: OperationId,
@@ -73,7 +107,6 @@ impl<U: Ord + Clone, C: Clone, D> Accounts<U, C, D> {
     }
     pub fn dispose(&mut self) {
         self.disposed = true;
-        self.linked = false;
         self.followed.clear();
     }
 
@@ -140,11 +173,6 @@ impl<U: Ord + Clone, C: Clone, D> Accounts<U, C, D> {
         self.sequence += 1;
         self.notice = Some((self.sequence, notice));
     }
-}
-
-pub fn authorization_origin_allowed(scheme: &str, hostname: &str) -> bool {
-    scheme == "https"
-        || (scheme == "http" && matches!(hostname, "127.0.0.1" | "localhost" | "[::1]"))
 }
 
 #[cfg(test)]

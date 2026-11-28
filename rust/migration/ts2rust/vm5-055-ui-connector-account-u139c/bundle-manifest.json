@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-055-ui-connector-account-u139c",
+  "file_count": 9,
+  "files": [
+    "packages/client/ui-connector-account/src/client/components.tsx",
+    "packages/client/ui-connector-account/src/client/index.ts",
+    "packages/client/ui-connector-account/src/client/locales.ts",
+    "packages/client/ui-connector-account/src/client/state.ts",
+    "packages/client/ui-connector-account/src/client/types.ts",
+    "packages/client/ui-connector-account/src/css-modules.d.ts",
+    "packages/client/ui-connector-account/src/index.ts",
+    "packages/client/ui-connector-account/src/types.ts",
+    "packages/client/ui-connector-account/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

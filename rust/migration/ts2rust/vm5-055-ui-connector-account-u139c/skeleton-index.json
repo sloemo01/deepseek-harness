@@ -1,0 +1,96 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-connector-account/src/client/components.tsx",
+      "lines": 224,
+      "bytes": 10966
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/client/index.ts",
+      "lines": 92,
+      "bytes": 4594
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/client/locales.ts",
+      "lines": 87,
+      "bytes": 2912
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/client/state.ts",
+      "lines": 143,
+      "bytes": 5918
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/client/types.ts",
+      "lines": 45,
+      "bytes": 2310
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/index.ts",
+      "lines": 164,
+      "bytes": 6871
+    },
+    {
+      "path": "packages/client/ui-connector-account/src/types.ts",
+      "lines": 165,
+      "bytes": 7935
+    },
+    {
+      "path": "packages/client/ui-connector-account/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 146
+    }
+  ],
+  "interfaces": [
+    "ConnectorAccountsState",
+    "ConnectorAccountFace",
+    "ConnectorBundleAccountFace",
+    "Registered",
+    "ConnectorOperation",
+    "ConnectorOperationResult",
+    "ConnectorAccountView",
+    "ConnectorAccountConfirmation",
+    "ConnectorAccountButton",
+    "ConnectorAccountNote",
+    "ConnectorAccountFailure",
+    "ConnectorAccountDisplay",
+    "ConnectorAccountCopy",
+    "ConnectorAccountEntry",
+    "ConnectorAccountsView",
+    "ConnectorAccountSource",
+    "ConnectorAccountOperation",
+    "ConnectorAccountRegistration"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "FaceProps",
+    "BundleFaceProps",
+    "ConnectorAccountKey",
+    "ConnectorAccountNotice",
+    "ConnectorOperationId",
+    "AnyConnectorAccountView",
+    "ConnectorOperationKindOf",
+    "ConnectorAccountPhase",
+    "ConnectorAccountCommand"
+  ],
+  "functions": [
+    "useAccountCommand",
+    "Confirm",
+    "ConnectorAccountSectionEntry",
+    "accountOf",
+    "ConnectorAccountBadgeEntry",
+    "ConnectorAccountActivationEntry",
+    "ConnectorAccountToastEntry",
+    "registerBundle",
+    "apply",
+    "openAuthorizationPage",
+    "registeredOf"
+  ],
+  "jsxRoots": 7
+}
