@@ -1,0 +1,105 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/session/session-persistence-jsonl/src/lease.ts",
+      "lines": 136,
+      "bytes": 6374
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/migration-verifier.ts",
+      "lines": 201,
+      "bytes": 6858
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/storage.ts",
+      "lines": 585,
+      "bytes": 24799
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/testing/generation.ts",
+      "lines": 17,
+      "bytes": 530
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/win32.ts",
+      "lines": 209,
+      "bytes": 8595
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/worker.ts",
+      "lines": 57,
+      "bytes": 2042
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/zstd-private-decoder.ts",
+      "lines": 179,
+      "bytes": 6628
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/zstd-public-decoder.ts",
+      "lines": 41,
+      "bytes": 1247
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/zstd.ts",
+      "lines": 157,
+      "bytes": 6073
+    }
+  ],
+  "interfaces": [
+    "VerificationRequest",
+    "JsonlHandleStorage",
+    "StorageHandleState",
+    "PendingSession",
+    "Win32Bindings",
+    "Win32ErrnoException",
+    "VerificationRequest",
+    "NodeZstdPrivateHandle",
+    "NodeZstdPrivateState",
+    "ZstdFrameRange",
+    "ZstdFrameScan",
+    "ZstdFrameDecoder"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "HeldLock",
+    "VerificationResponse",
+    "MoveFileExW",
+    "CreateSemaphoreW",
+    "WaitForSingleObject",
+    "ReleaseSemaphore",
+    "CloseHandle",
+    "GetLastError",
+    "NodeZstdPrivateWriteState",
+    "NodeZstdPrivateStream"
+  ],
+  "functions": [
+    "isLockContention",
+    "workerSpawn",
+    "verifyCurrentGenerationInWorker",
+    "runVerificationWorker",
+    "verifierAbortError",
+    "createJsonlGenerationTestRuntime",
+    "win32",
+    "errnoCode",
+    "win32Error",
+    "isENOENT",
+    "isEEXIST",
+    "assertDirectory",
+    "publishNewFileWin32",
+    "acquireLockHandleWin32",
+    "releaseLockHandleWin32",
+    "ensureDurableDirectoryWin32",
+    "createLeafDirectoryWin32",
+    "parseRequest",
+    "verify",
+    "privateZstdStream",
+    "scanZstdFrames",
+    "compressZstdFrame",
+    "decompressZstdFrame",
+    "createZstdFrameDecoder",
+    "decompressZstdPrefix"
+  ],
+  "jsxRoots": 0
+}

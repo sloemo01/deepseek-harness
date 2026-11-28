@@ -1,0 +1,3617 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:37:40.093Z",
+  "fileCount": 9,
+  "files": [
+    {
+      "path": "packages/session/session-persistence-jsonl/src/lease.ts",
+      "bytes": 6374,
+      "lines": 136,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdir",
+                "local": "mkdir"
+              },
+              {
+                "imported": "open",
+                "local": "open"
+              },
+              {
+                "imported": "stat",
+                "local": "stat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileHandle",
+                "local": "FileHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/node-addon-system/flock",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "tryLockExclusive",
+                "local": "tryLockExclusive"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-persistence",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionAlreadyOwnedError",
+                "local": "SessionAlreadyOwnedError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./win32.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "acquireLockHandleWin32",
+                "local": "acquireLockHandleWin32"
+              },
+              {
+                "imported": "releaseLockHandleWin32",
+                "local": "releaseLockHandleWin32"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "SessionWriteLease"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const LEASE_FILENAME = 'session.lock'",
+          "variables": [
+            {
+              "name": "LEASE_FILENAME",
+              "type": null,
+              "initializer": "'session.lock'"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "HeldLock",
+          "exported": false,
+          "modifiers": [],
+          "text": "type HeldLock =\n  | { readonly kind: 'posix'; readonly handle: FileHandle }\n  | { readonly kind: 'win32'; readonly handle: number }",
+          "aliasType": "| { readonly kind: 'posix'; readonly handle: FileHandle }\n  | { readonly kind: 'win32'; readonly handle: number }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isLockContention",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isLockContention(error: unknown): boolean {\n  const code = (error as NodeJS.ErrnoException | null)?.code\n  // flock(2) reports EAGAIN; some libcs spell it EWOULDBLOCK.\n  return code === 'EAGAIN' || code === 'EWOULDBLOCK'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const code = (error as NodeJS.ErrnoException | null)?.code\n  // flock(2) reports EAGAIN; some libcs spell it EWOULDBLOCK.\n  return code === 'EAGAIN' || code === 'EWOULDBLOCK'\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SessionWriteLease",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SessionWriteLease {\n  private released = false\n\n  private constructor(private readonly held: HeldLock) {}\n\n  /**\n   * Acquire the session directory's kernel write lock.\n   * @param dir - the session's artifact directory (created if absent).\n   * @param id - the session the lock guards, for error identities.\n   * @returns the held lock.\n   * @throws {SessionAlreadyOwnedError} while another holder keeps the lock.\n   */\n  static async acquire(dir: string, id: SessionId): Promise<SessionWriteLease> {\n    const path = join(dir, LEASE_FILENAME)\n    // Owner-only like materializePosix's directories: the lock may create the\n    // session directory first, and both creators must agree on the mode.\n    await mkdir(dir, { recursive: true, mode: 0o700 })\n    /* v8 ignore start -- native Windows coverage exercises this platform branch; Linux covers the POSIX peer */\n    if (process.platform === 'win32') {\n      let handle: number\n      try {\n        handle = await acquireLockHandleWin32(path)\n      } catch (error: unknown) {\n        // Sharing violation: another handle already holds the write exclusion.\n        if ((error as NodeJS.ErrnoException | null)?.code === 'EBUSY') throw new SessionAlreadyOwnedError(id)\n        throw error\n      }\n      return new SessionWriteLease({ kind: 'win32', handle })\n    }\n    /* v8 ignore stop */\n    // Bounded retry: locking an inode a releasing creator just unlinked (or a\n    // recreated path) re-opens the fresh file; steady state needs one pass.\n    for (let attempt = 0; attempt < 3; attempt += 1) {\n      const handle = await open(path, 'w')\n      try {\n        try {\n          await tryLockExclusive(handle.fd)\n        } catch (error: unknown) {\n          if (isLockContention(error)) throw new SessionAlreadyOwnedError(id)\n          throw error\n        }\n        const held = await handle.stat({ bigint: true })\n        const current = await stat(path, { bigint: true }).catch((error: unknown) => {\n          if ((error as NodeJS.ErrnoException | null)?.code === 'ENOENT') return undefined\n          throw error\n        })\n        if (current !== undefined && current.ino === held.ino && current.dev === held.dev) {\n          return new SessionWriteLease({ kind: 'posix', handle })\n        }\n      } catch (error: unknown) {\n        await handle.close()\n        throw error\n      }\n      // The locked inode is no longer the file at the lock path: start over\n      // against whatever now stands there.\n      await handle.close()\n    }\n    throw new SessionAlreadyOwnedError(id)\n  }\n\n  /**\n   * Release the kernel lock by closing its descriptor or handle. The POSIX\n   * lock file is never removed: every acquired lock belongs to a\n   * materialized or materializing session, and keeping the file preserves\n   * the stable inode later lockers verify against. Idempotent.\n   */\n  async release(): Promise<void> {\n    if (this.released) return\n    this.released = true\n    /* v8 ignore start -- native Windows coverage exercises this platform branch; Linux covers the POSIX peer */\n    if (this.held.kind === 'win32') {\n      await releaseLockHandleWin32(this.held.handle)\n      return\n    }\n    /* v8 ignore stop */\n    await this.held.handle.close()\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "released",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "held",
+                  "type": "HeldLock",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "acquire",
+              "modifiers": [
+                "StaticKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SessionWriteLease>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "dir",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionWriteLease>",
+              "body": "{\n    const path = join(dir, LEASE_FILENAME)\n    // Owner-only like materializePosix's directories: the lock may create the\n    // session directory first, and both creators must agree on the mode.\n    await mkdir(dir, { recursive: true, mode: 0o700 })\n    /* v8 ignore start -- native Windows coverage exercises this platform branch; Linux covers the POSIX peer */\n    if (process.platform === 'win32') {\n      let handle: number\n      try {\n        handle = await acquireLockHandleWin32(path)\n      } catch (error: unknown) {\n        // Sharing violation: another handle already holds the write exclusion.\n        if ((error as NodeJS.ErrnoException | null)?.code === 'EBUSY') throw new SessionAlreadyOwnedError(id)\n        throw error\n      }\n      return new SessionWriteLease({ kind: 'win32', handle })\n    }\n    /* v8 ignore stop */\n    // Bounded retry: locking an inode a releasing creator just unlinked (or a\n    // recreated path) re-opens the fresh file; steady state needs one pass.\n    for (let attempt = 0; attempt < 3; attempt += 1) {\n      const handle = await open(path, 'w')\n      try {\n        try {\n          await tryLockExclusive(handle.fd)\n        } catch (error: unknown) {\n          if (isLockContention(error)) throw new SessionAlreadyOwnedError(id)\n          throw error\n        }\n        const held = await handle.stat({ bigint: true })\n        const current = await stat(path, { bigint: true }).catch((error: unknown) => {\n          if ((error as NodeJS.ErrnoException | null)?.code === 'ENOENT') return undefined\n          throw error\n        })\n        if (current !== undefined && current.ino === held.ino && current.dev === held.dev) {\n          return new SessionWriteLease({ kind: 'posix', handle })\n        }\n      } catch (error: unknown) {\n        await handle.close()\n        throw error\n      }\n      // The locked inode is no longer the file at the lock path: start over\n      // against whatever now stands there.\n      await handle.close()\n    }\n    throw new SessionAlreadyOwnedError(id)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "release",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.released) return\n    this.released = true\n    /* v8 ignore start -- native Windows coverage exercises this platform branch; Linux covers the POSIX peer */\n    if (this.held.kind === 'win32') {\n      await releaseLockHandleWin32(this.held.handle)\n      return\n    }\n    /* v8 ignore stop */\n    await this.held.handle.close()\n  }",
+              "async": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/migration-verifier.ts",
+      "bytes": 6858,
+      "lines": 201,
+      "imports": [
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:worker_threads",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Worker",
+                "local": "Worker"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:worker_threads",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkerOptions",
+                "local": "WorkerOptions"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./format.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonlCompression",
+                "local": "JsonlCompression"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./generation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonlExpectedPrefix",
+                "local": "JsonlExpectedPrefix"
+              },
+              {
+                "imported": "JsonlVerifiedGeneration",
+                "local": "JsonlVerifiedGeneration"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "verifyCurrentGenerationInWorker"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "VerificationRequest",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface VerificationRequest {\n  readonly path: string\n  readonly compression: JsonlCompression\n  readonly expectedId: string\n  readonly expectedEventCount: number\n  readonly expectedPrefix?: JsonlExpectedPrefix\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "compression",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JsonlCompression",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expectedId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expectedEventCount",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expectedPrefix",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JsonlExpectedPrefix",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "VerificationResponse",
+          "exported": false,
+          "modifiers": [],
+          "text": "type VerificationResponse =\n  | { readonly ok: true; readonly result: JsonlVerifiedGeneration }\n  | { readonly ok: false; readonly message: string; readonly stack?: string }",
+          "aliasType": "| { readonly ok: true; readonly result: JsonlVerifiedGeneration }\n  | { readonly ok: false; readonly message: string; readonly stack?: string }"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MAX_CONCURRENT_VERIFIERS = 2",
+          "variables": [
+            {
+              "name": "MAX_CONCURRENT_VERIFIERS",
+              "type": null,
+              "initializer": "2"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "VerificationScheduler",
+          "exported": false,
+          "modifiers": [],
+          "text": "class VerificationScheduler {\n  private active = 0\n  private readonly waiting: Array<{ grant(): void }> = []\n\n  async run<T>(operation: () => Promise<T>, signal?: AbortSignal): Promise<T> {\n    const permit = this.acquire(signal)\n    if (permit !== undefined) await permit\n    try {\n      signal?.throwIfAborted()\n      return await operation()\n    } finally {\n      this.release()\n    }\n  }\n\n  private acquire(signal?: AbortSignal): Promise<void> | undefined {\n    signal?.throwIfAborted()\n    if (this.active < MAX_CONCURRENT_VERIFIERS) {\n      this.active += 1\n      return\n    }\n    return new Promise<void>((resolve, reject) => {\n      const waiter = {\n        grant: (): void => {\n          signal?.removeEventListener('abort', abort)\n          resolve()\n        },\n      }\n      const abort = (): void => {\n        const index = this.waiting.indexOf(waiter)\n        this.waiting.splice(index, 1)\n        reject(verifierAbortError(signal))\n      }\n      this.waiting.push(waiter)\n      signal?.addEventListener('abort', abort, { once: true })\n    })\n  }\n\n  private release(): void {\n    const next = this.waiting.shift()\n    if (next === undefined) {\n      this.active -= 1\n      return\n    }\n    next.grant()\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "active",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "waiting",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Array<{ grant(): void }>",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "run",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<T>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "operation",
+                  "type": "() => Promise<T>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<T>",
+              "body": "{\n    const permit = this.acquire(signal)\n    if (permit !== undefined) await permit\n    try {\n      signal?.throwIfAborted()\n      return await operation()\n    } finally {\n      this.release()\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "acquire",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void> | undefined",
+              "body": "{\n    signal?.throwIfAborted()\n    if (this.active < MAX_CONCURRENT_VERIFIERS) {\n      this.active += 1\n      return\n    }\n    return new Promise<void>((resolve, reject) => {\n      const waiter = {\n        grant: (): void => {\n          signal?.removeEventListener('abort', abort)\n          resolve()\n        },\n      }\n      const abort = (): void => {\n        const index = this.waiting.indexOf(waiter)\n        this.waiting.splice(index, 1)\n        reject(verifierAbortError(signal))\n      }\n      this.waiting.push(waiter)\n      signal?.addEventListener('abort', abort, { once: true })\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "release",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const next = this.waiting.shift()\n    if (next === undefined) {\n      this.active -= 1\n      return\n    }\n    next.grant()\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const verificationScheduler = new VerificationScheduler()",
+          "variables": [
+            {
+              "name": "verificationScheduler",
+              "type": null,
+              "initializer": "new VerificationScheduler()"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "workerSpawn",
+          "exported": false,
+          "modifiers": [],
+          "text": "function workerSpawn(request: VerificationRequest): { readonly entry: string | URL; readonly options: WorkerOptions } {\n  // The single-file runtime resolves string Worker entries through its embedded filesystem.\n  /* v8 ignore next 3 -- built-worker coverage owns the bundled path. */\n  if (!import.meta.url.endsWith('.ts')) {\n    return {\n      entry: fileURLToPath(new URL('./worker.cjs', import.meta.url)),\n      options: { workerData: request, execArgv: [] },\n    }\n  }\n  const workerEntry = new URL('./worker.ts', import.meta.url)\n  const bootstrap = [\n    `import { register as registerEsm } from ${JSON.stringify(import.meta.resolve('tsx/esm/api'))}`,\n    `import { register as registerCjs } from ${JSON.stringify(import.meta.resolve('tsx/cjs/api'))}`,\n    'registerCjs()',\n    'registerEsm()',\n    `await import(${JSON.stringify(workerEntry.href)})`,\n  ].join('\\n')\n  return {\n    entry: new URL(`data:text/javascript,${encodeURIComponent(bootstrap)}`),\n    options: {\n      workerData: request,\n      execArgv: [],\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "request",
+              "type": "VerificationRequest",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ readonly entry: string | URL; readonly options: WorkerOptions }",
+          "body": "{\n  // The single-file runtime resolves string Worker entries through its embedded filesystem.\n  /* v8 ignore next 3 -- built-worker coverage owns the bundled path. */\n  if (!import.meta.url.endsWith('.ts')) {\n    return {\n      entry: fileURLToPath(new URL('./worker.cjs', import.meta.url)),\n      options: { workerData: request, execArgv: [] },\n    }\n  }\n  const workerEntry = new URL('./worker.ts', import.meta.url)\n  const bootstrap = [\n    `import { register as registerEsm } from ${JSON.stringify(import.meta.resolve('tsx/esm/api'))}`,\n    `import { register as registerCjs } from ${JSON.stringify(import.meta.resolve('tsx/cjs/api'))}`,\n    'registerCjs()',\n    'registerEsm()',\n    `await import(${JSON.stringify(workerEntry.href)})`,\n  ].join('\\n')\n  return {\n    entry: new URL(`data:text/javascript,${encodeURIComponent(bootstrap)}`),\n    options: {\n      workerData: request,\n      execArgv: [],\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "verifyCurrentGenerationInWorker",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function verifyCurrentGenerationInWorker(\n  path: string,\n  compression: JsonlCompression,\n  expectedId: string,\n  expectedEventCount: number,\n  expectedPrefix?: JsonlExpectedPrefix,\n  signal?: AbortSignal,\n): Promise<JsonlVerifiedGeneration> {\n  return verificationScheduler.run(() => runVerificationWorker(\n    path,\n    compression,\n    expectedId,\n    expectedEventCount,\n    expectedPrefix,\n    signal,\n  ), signal)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "compression",
+              "type": "JsonlCompression",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expectedId",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expectedEventCount",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expectedPrefix",
+              "type": "JsonlExpectedPrefix",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<JsonlVerifiedGeneration>",
+          "body": "{\n  return verificationScheduler.run(() => runVerificationWorker(\n    path,\n    compression,\n    expectedId,\n    expectedEventCount,\n    expectedPrefix,\n    signal,\n  ), signal)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runVerificationWorker",
+          "exported": false,
+          "modifiers": [],
+          "text": "function runVerificationWorker(\n  path: string,\n  compression: JsonlCompression,\n  expectedId: string,\n  expectedEventCount: number,\n  expectedPrefix?: JsonlExpectedPrefix,\n  signal?: AbortSignal,\n): Promise<JsonlVerifiedGeneration> {\n  signal?.throwIfAborted()\n  const request: VerificationRequest = {\n    path, compression, expectedId, expectedEventCount,\n    ...(expectedPrefix === undefined ? {} : { expectedPrefix }),\n  }\n  const { entry, options } = workerSpawn(request)\n  const worker = new Worker(entry, options)\n  return new Promise((resolve, reject) => {\n    let settled = false\n    let success: Extract<VerificationResponse, { ok: true }> | undefined\n    const cleanup = (): void => {\n      signal?.removeEventListener('abort', abort)\n    }\n    const fail = (error: Error): void => {\n      /* v8 ignore next -- a late error/exit races only after another terminal callback settled. */\n      if (settled) return\n      settled = true\n      cleanup()\n      void worker.terminate().then(\n        () => { reject(error) },\n        (cleanup: unknown) => {\n          reject(new AggregateError([error, cleanup], 'migration verifier termination failed'))\n        },\n      )\n    }\n    worker.once('message', (value: unknown) => {\n      /* v8 ignore next -- a duplicate message races only after another terminal callback settled. */\n      if (settled) return\n      if (typeof value !== 'object' || value === null || typeof (value as { ok?: unknown }).ok !== 'boolean') {\n        fail(new Error('migration verifier returned an invalid response'))\n        return\n      }\n      const response = value as VerificationResponse\n      if (!response.ok) {\n        const error = new Error(response.message)\n        if (response.stack !== undefined) error.stack = response.stack\n        fail(error)\n        return\n      }\n      success = response\n    })\n    worker.once('error', fail)\n    worker.once('exit', (code) => {\n      if (settled) return\n      settled = true\n      cleanup()\n      if (success === undefined) {\n        reject(new Error(`migration verifier exited before reporting a result (code ${code})`))\n      } else if (code !== 0) {\n        reject(new Error(`migration verifier exited after reporting a result (code ${code})`))\n      } else {\n        resolve(success.result)\n      }\n    })\n    const abort = (): void => { fail(verifierAbortError(signal)) }\n    signal?.addEventListener('abort', abort, { once: true })\n  })\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "compression",
+              "type": "JsonlCompression",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expectedId",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expectedEventCount",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expectedPrefix",
+              "type": "JsonlExpectedPrefix",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<JsonlVerifiedGeneration>",
+          "body": "{\n  signal?.throwIfAborted()\n  const request: VerificationRequest = {\n    path, compression, expectedId, expectedEventCount,\n    ...(expectedPrefix === undefined ? {} : { expectedPrefix }),\n  }\n  const { entry, options } = workerSpawn(request)\n  const worker = new Worker(entry, options)\n  return new Promise((resolve, reject) => {\n    let settled = false\n    let success: Extract<VerificationResponse, { ok: true }> | undefined\n    const cleanup = (): void => {\n      signal?.removeEventListener('abort', abort)\n    }\n    const fail = (error: Error): void => {\n      /* v8 ignore next -- a late error/exit races only after another terminal callback settled. */\n      if (settled) return\n      settled = true\n      cleanup()\n      void worker.terminate().then(\n        () => { reject(error) },\n        (cleanup: unknown) => {\n          reject(new AggregateError([error, cleanup], 'migration verifier termination failed'))\n        },\n      )\n    }\n    worker.once('message', (value: unknown) => {\n      /* v8 ignore next -- a duplicate message races only after another terminal callback settled. */\n      if (settled) return\n      if (typeof value !== 'object' || value === null || typeof (value as { ok?: unknown }).ok !== 'boolean') {\n        fail(new Error('migration verifier returned an invalid response'))\n        return\n      }\n      const response = value as VerificationResponse\n      if (!response.ok) {\n        const error = new Error(response.message)\n        if (response.stack !== undefined) error.stack = response.stack\n        fail(error)\n        return\n      }\n      success = response\n    })\n    worker.once('error', fail)\n    worker.once('exit', (code) => {\n      if (settled) return\n      settled = true\n      cleanup()\n      if (success === undefined) {\n        reject(new Error(`migration verifier exited before reporting a result (code ${code})`))\n      } else if (code !== 0) {\n        reject(new Error(`migration verifier exited after reporting a result (code ${code})`))\n      } else {\n        resolve(success.result)\n      }\n    })\n    const abort = (): void => { fail(verifierAbortError(signal)) }\n    signal?.addEventListener('abort', abort, { once: true })\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "verifierAbortError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function verifierAbortError(signal?: AbortSignal): Error {\n  const reason: unknown = signal?.reason\n  return reason instanceof Error\n    ? reason\n    : new Error('migration verifier aborted', { cause: reason })\n}",
+          "params": [
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Error",
+          "body": "{\n  const reason: unknown = signal?.reason\n  return reason instanceof Error\n    ? reason\n    : new Error('migration verifier aborted', { cause: reason })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/storage.ts",
+      "bytes": 24799,
+      "lines": 585,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "errorChain",
+                "local": "errorChain"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              },
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              },
+              {
+                "imported": "SessionHeader",
+                "local": "SessionHeader"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              },
+              {
+                "imported": "SessionLogOffset",
+                "local": "SessionLogOffset"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-persistence",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertContiguous",
+                "local": "assertContiguous"
+              },
+              {
+                "imported": "SessionAlreadyExistsError",
+                "local": "SessionAlreadyExistsError"
+              },
+              {
+                "imported": "materializeAppendBatch",
+                "local": "materializeAppendBatch"
+              },
+              {
+                "imported": "SessionAlreadyOwnedError",
+                "local": "SessionAlreadyOwnedError"
+              },
+              {
+                "imported": "SessionHandleClosedError",
+                "local": "SessionHandleClosedError"
+              },
+              {
+                "imported": "SessionPersistenceNotFoundError",
+                "local": "SessionPersistenceNotFoundError"
+              },
+              {
+                "imported": "SessionPersistenceRevision",
+                "local": "SessionPersistenceRevision"
+              },
+              {
+                "imported": "SessionReadOnlyError",
+                "local": "SessionReadOnlyError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-persistence",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionAccess",
+                "local": "SessionAccess"
+              },
+              {
+                "imported": "SessionHandle",
+                "local": "SessionHandle"
+              },
+              {
+                "imported": "SessionHandleAppendOptions",
+                "local": "SessionHandleAppendOptions"
+              },
+              {
+                "imported": "SessionHandleFlushOptions",
+                "local": "SessionHandleFlushOptions"
+              },
+              {
+                "imported": "SessionHandleReadOptions",
+                "local": "SessionHandleReadOptions"
+              },
+              {
+                "imported": "SessionHandleReadResult",
+                "local": "SessionHandleReadResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./lease.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionWriteLease",
+                "local": "SessionWriteLease"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "JsonlHandleStorage",
+        "StorageHandleState",
+        "JsonlSessionHandle",
+        "PendingSession",
+        "JsonlBackendTracker"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const LIVE_WRITE_BATCH_MAX_DELAY_MS = 200",
+          "variables": [
+            {
+              "name": "LIVE_WRITE_BATCH_MAX_DELAY_MS",
+              "type": null,
+              "initializer": "200"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JsonlHandleStorage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JsonlHandleStorage {\n  /** Append encoded lines; `isMaterialized` selects create-vs-extend publication. */\n  persistBatch(\n    header: SessionHeader,\n    events: readonly SessionEvent[],\n    isMaterialized: boolean,\n    inheritedEventCount: SessionLogOffset,\n  ): Promise<void>\n  /** Materialize the header-only artifact for an explicitly flushed empty session. */\n  persistHeader(header: SessionHeader, inheritedEventCount: SessionLogOffset): Promise<void>\n  /** Truncate a torn physical tail before the first new append lands. */\n  truncateTornTail(header: SessionHeader, truncateTo: number): Promise<void>\n  /** Resolve the current-generation artifact path, or `undefined` when absent. */\n  resolveCurrentLog(id: SessionId, signal?: AbortSignal): Promise<string | undefined>\n  /** Read and validate the stored log at `path`, including its established event aliasing state. */\n  readStoredLog(path: string, expectedId: SessionId, signal?: AbortSignal): Promise<SessionHandleReadResult>\n  /** Whether the id is still a created-but-unmaterialized session here. */\n  hasPendingSession(id: SessionId): boolean\n  /** Acquire the session's cross-process write lock in its artifact directory. */\n  acquireWriteLease(header: SessionHeader): Promise<SessionWriteLease>\n  /** Drop the handle's bookkeeping on close. */\n  releaseHandle(handle: JsonlSessionHandle, materialized: boolean): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "persistBatch",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "persistHeader",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "truncateTornTail",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resolveCurrentLog",
+              "modifiers": [],
+              "type": "Promise<string | undefined>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "readStoredLog",
+              "modifiers": [],
+              "type": "Promise<SessionHandleReadResult>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "hasPendingSession",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "acquireWriteLease",
+              "modifiers": [],
+              "type": "Promise<SessionWriteLease>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "releaseHandle",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "StorageHandleState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface StorageHandleState {\n  /** The stored next-seq (the logical end this handle knows). */\n  cursor: number\n  /** Whether the session has a durable artifact yet. */\n  materialized: boolean\n  /** Torn-tail truncation point, consumed by the first new append. */\n  tornTruncateTo?: number | undefined\n  /** Complete events recovered from the torn final frame; the first mutation rewrites them durably. */\n  recoveredTail?: SessionEvent[] | undefined\n  /** Exact fork-inherited prefix length stored with the log; `0` when unseeded. */\n  inheritedEventCount: SessionLogOffset\n  /** The validated stored prefix from a write open, served to reads until the first append. */\n  primed?: SessionHandleReadResult | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cursor",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "materialized",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tornTruncateTo",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "recoveredTail",
+              "modifiers": [],
+              "type": "SessionEvent[] | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inheritedEventCount",
+              "modifiers": [],
+              "type": "SessionLogOffset",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "primed",
+              "modifiers": [],
+              "type": "SessionHandleReadResult | undefined",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "JsonlSessionHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class JsonlSessionHandle implements SessionHandle {\n  private chain: Promise<unknown> = Promise.resolve()\n  private closing: Promise<void> | undefined\n  private observedLength = 0\n  /** Routed live events awaiting their batching deadline (persistence-owned copies). */\n  private buffered: SessionEvent[] = []\n  private batchTimer: ReturnType<typeof setTimeout> | undefined\n  /** Set when a drain failed; the automatic timer stays quiet until the next drain. */\n  private drainPaused = false\n  private draining: Promise<void> | undefined\n\n  constructor(\n    private readonly storage: JsonlHandleStorage,\n    readonly id: SessionId,\n    readonly header: SessionHeader,\n    readonly access: SessionAccess,\n    private readonly state: StorageHandleState,\n    /** The cross-process write lock; a create handle acquires it lazily at first materialization. */\n    private lease?: SessionWriteLease,\n  ) {}\n\n  /** Exact fork-inherited prefix length stored with this session's log. */\n  get inheritedEventCount(): SessionLogOffset {\n    return this.state.inheritedEventCount\n  }\n\n  /** Completion of an already-started close, including its final durability drain. */\n  get closeCompletion(): Promise<void> | undefined { return this.closing }\n\n  /**\n   * Read a slice of the valid contiguous logical log; see the seam contract.\n   * @param offset - first logical seq to include (default 0).\n   * @param length - maximum events returned (default: the rest).\n   * @param options - optional cancellation.\n   * @returns a slice carrying the aliasing state established by its producer.\n   */\n  async read(offset = 0, length = Number.MAX_SAFE_INTEGER, options?: SessionHandleReadOptions): Promise<SessionHandleReadResult> {\n    // Closed-handle refusal precedes argument validation: a closed handle\n    // rejects SessionHandleClosedError regardless of the arguments.\n    this.assertOpen('read')\n    if (!Number.isSafeInteger(offset) || offset < 0) {\n      throw new TypeError(`read offset must be a non-negative safe integer, got ${String(offset)}`)\n    }\n    if (!Number.isSafeInteger(length) || length < 0) {\n      throw new TypeError(`read length must be a non-negative safe integer, got ${String(length)}`)\n    }\n    options?.signal?.throwIfAborted()\n    let result: SessionHandleReadResult\n    const primed = this.state.primed\n    if (primed !== undefined) {\n      if (this.access === 'write') {\n        result = this.readPrimed(primed, offset, length)\n      } else {\n        const currentPath = await this.storage.resolveCurrentLog(this.id, options?.signal)\n        if (currentPath === undefined) {\n          result = this.readPrimed(primed, offset, length)\n        } else {\n          this.state.primed = undefined\n          result = await this.readCurrent(currentPath, offset, length, options?.signal)\n        }\n      }\n    } else if (this.access === 'write' && !this.state.materialized) {\n      result = { eventState: 'detached', events: [] }\n    } else {\n      const currentPath = await this.storage.resolveCurrentLog(this.id, options?.signal)\n      if (currentPath !== undefined) {\n        result = await this.readCurrent(currentPath, offset, length, options?.signal)\n      } else if (this.storage.hasPendingSession(this.id)) {\n        result = { eventState: 'detached', events: [] }\n      } else {\n        throw new SessionPersistenceNotFoundError(this.id)\n      }\n    }\n    return result\n  }\n\n  /** Read one slice from the prepared historical prefix retained by this handle. */\n  private readPrimed(source: SessionHandleReadResult, offset: number, length: number): SessionHandleReadResult {\n    this.observedLength = Math.max(this.observedLength, source.events.length)\n    return { eventState: source.eventState, events: source.events.slice(offset, offset + length) }\n  }\n\n  /** Read one current physical generation and enforce this handle's monotonic view. */\n  private async readCurrent(\n    path: string,\n    offset: number,\n    length: number,\n    signal?: AbortSignal,\n  ): Promise<SessionHandleReadResult> {\n    const source = await this.storage.readStoredLog(path, this.id, signal)\n    if (source.events.length < this.observedLength) {\n      throw new Error(`session \"${this.id}\": stored log shrank below a previously observed prefix (${source.events.length} < ${this.observedLength})`)\n    }\n    this.observedLength = source.events.length\n    return {\n      eventState: source.eventState,\n      events: source.events.slice(offset, offset + length),\n    }\n  }\n\n  /**\n   * Durably append a contiguous batch; see the seam contract.\n   * @param events - the contiguous batch in seq order.\n   * @param options - optional cancellation observed before the write starts.\n   */\n  async append(events: readonly SessionEvent[], options?: SessionHandleAppendOptions): Promise<void> {\n    this.assertOpen('append')\n    // Validate and deep-snapshot the batch HERE, before queueing behind the\n    // chain, so the checked value is exactly the value persisted.\n    const batch = materializeAppendBatch(events)\n    return this.run('append', async () => {\n      options?.signal?.throwIfAborted()\n      await this.persistContiguous(batch)\n    })\n  }\n\n  /**\n   * Durability barrier; materializes the artifact when nothing has been\n   * appended yet, so an explicitly flushed empty session survives this process.\n   * @param options - optional cancellation observed before the barrier starts.\n   */\n  flush(options?: SessionHandleFlushOptions): Promise<void> {\n    return this.run('flush', async () => {\n      options?.signal?.throwIfAborted()\n      if (this.access !== 'write') throw new SessionReadOnlyError(this.id, 'flush')\n      if (this.state.materialized) return // appends are durable on resolution\n      await this.ensureLease()\n      await this.storage.persistHeader(this.header, this.state.inheritedEventCount)\n      this.state.materialized = true\n    })\n  }\n\n  /**\n   * Release the handle; see the seam contract. Idempotent and uncancellable.\n   * A write handle first drains its routed live buffer through the still-open\n   * storage, so backend teardown loses nothing regardless of which fiber\n   * unwinds first; a drain or lock-release failure still frees the in-process\n   * claim, then rejects — both failures together reject as one\n   * `AggregateError`.\n   * @returns settlement of the release.\n   */\n  close(): Promise<void> {\n    return this.closing ??= (async () => {\n      let drainFailure: unknown\n      // Producers on other fibers may still publish while close waits for\n      // in-flight mutations (root disposal is concurrent), so drain again\n      // until a full pass leaves the routed buffer empty. The chain never\n      // rejects because run() swallows each operation's rejection after its\n      // caller observed it.\n      for (;;) {\n        try {\n          await this.drainLive()\n        } catch (error: unknown) {\n          drainFailure = error\n          break\n        }\n        await this.chain\n        if (this.buffered.length === 0) break\n      }\n      // After a drain failure the chain may still hold in-flight mutations.\n      await this.chain\n      // Free the in-process claim no matter how the kernel-lock release\n      // fares: a skipped releaseHandle would wedge the id in this process\n      // behind a lock the kernel may already have dropped.\n      const failures: Error[] = []\n      if (drainFailure !== undefined) {\n        failures.push(drainFailure instanceof Error ? drainFailure : new Error(errorChain(drainFailure)))\n      }\n      try {\n        await this.lease?.release()\n      } catch (releaseFailure: unknown) {\n        /* v8 ignore next -- lock releases reject with Error */\n        failures.push(releaseFailure instanceof Error ? releaseFailure : new Error(errorChain(releaseFailure)))\n      }\n      this.storage.releaseHandle(this, this.state.materialized)\n      if (failures.length > 1) throw new AggregateError(failures, `session \"${this.id}\": close failed to drain and to release its write lock`)\n      if (failures[0] !== undefined) throw failures[0]\n    })()\n  }\n\n  /** `await using` support: delegates to {@link close}. */\n  [Symbol.asyncDispose](): Promise<void> {\n    return this.close()\n  }\n\n  /**\n   * Buffer one published live session event and arm the bounded batching\n   * window when it is idle. The routing installer is the only caller.\n   * @param event - the live event, retained as a persistence-owned copy.\n   * @param reportBackgroundFailure - observes a deadline-driven drain failure\n   *   (the events stay buffered; the next {@link drainLive} retries loudly).\n   */\n  enqueueLive(event: SessionEvent, reportBackgroundFailure: (error: unknown) => void): void {\n    this.buffered.push(structuredClone(event))\n    if (this.batchTimer !== undefined || this.drainPaused) return\n    this.batchTimer = setTimeout(() => {\n      this.batchTimer = undefined\n      this.drainLive().catch(reportBackgroundFailure)\n    }, LIVE_WRITE_BATCH_MAX_DELAY_MS)\n  }\n\n  /**\n   * Durably drain the routed live buffer through the mutation chain;\n   * concurrent callers join one drain, and a failure retains the batch in\n   * order so `session/flush` can retry and reject loudly.\n   */\n  drainLive(): Promise<void> {\n    return this.draining ??= this.drainBuffered().finally(() => {\n      this.draining = undefined\n    })\n  }\n\n  private async drainBuffered(): Promise<void> {\n    if (this.batchTimer !== undefined) {\n      clearTimeout(this.batchTimer)\n      this.batchTimer = undefined\n    }\n    this.drainPaused = false\n    while (this.buffered.length > 0) {\n      // Capture inside the chained turn so events landing while an earlier\n      // batch writes coalesce into the next one, in order.\n      await this.enqueueChain(async () => {\n        // Only this single-flight drain splices the buffer, so the batch the\n        // while-guard saw is still here when the chained turn runs.\n        const batch = this.buffered.splice(0)\n        try {\n          await this.persistContiguous(materializeAppendBatch(batch))\n        } catch (error: unknown) {\n          this.buffered = batch.concat(this.buffered)\n          this.drainPaused = true\n          throw error\n        }\n      })\n    }\n  }\n\n  /** The shared durable-append body: contiguity, ownership, torn-tail repair, storage write, state advance. */\n  private async persistContiguous(batch: readonly SessionEvent[]): Promise<void> {\n    if (this.access !== 'write') throw new SessionReadOnlyError(this.id, 'append')\n    if (batch.length === 0) return\n    await this.ensureLease()\n    assertContiguous(this.id, batch, this.state.cursor)\n    // Commit any pending torn-tail repair first, clearing each step's state\n    // only once it lands so a failed step retries on the next mutation:\n    // truncate the torn bytes, then durably rewrite the complete events\n    // recovered from them (already counted in the primed cursor).\n    if (this.state.tornTruncateTo !== undefined) {\n      await this.storage.truncateTornTail(this.header, this.state.tornTruncateTo)\n      this.state.tornTruncateTo = undefined\n    }\n    if (this.state.recoveredTail !== undefined) {\n      if (this.state.recoveredTail.length > 0) {\n        await this.storage.persistBatch(this.header, this.state.recoveredTail, this.state.materialized, this.state.inheritedEventCount)\n      }\n      this.state.recoveredTail = undefined\n    }\n    await this.storage.persistBatch(this.header, batch, this.state.materialized, this.state.inheritedEventCount)\n    this.state.materialized = true\n    this.state.cursor += batch.length\n    this.state.primed = undefined\n    this.observedLength = this.state.cursor\n  }\n\n  /**\n   * Hold the cross-process write lock before this session's first durable\n   * write. An open write handle holds it from construction; a create handle\n   * acquires it here — immediately before the first log bytes publish — and\n   * keeps it through close even when materialization then fails, so a\n   * materializing session stays exclusively owned across retries.\n   */\n  private async ensureLease(): Promise<void> {\n    this.lease ??= await this.storage.acquireWriteLease(this.header)\n  }\n\n  /** Serialize one operation onto the chain without the closed-handle refusal (drain-from-close). */\n  private enqueueChain(op: () => Promise<void>): Promise<void> {\n    const next = this.chain.then(op)\n    this.chain = next.catch(() => {})\n    return next\n  }\n\n  /** Serialize one public mutating operation onto this handle's chain. */\n  private async run(operation: string, op: () => Promise<void>): Promise<void> {\n    this.assertOpen(operation)\n    return this.enqueueChain(async () => {\n      this.assertOpen(operation)\n      return op()\n    })\n  }\n\n  private assertOpen(operation: string): void {\n    if (this.closing !== undefined) throw new SessionHandleClosedError(this.id, operation)\n  }\n}",
+          "heritage": [
+            "implements SessionHandle"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "chain",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<unknown>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "Promise.resolve()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "closing",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "observedLength",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "buffered",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "SessionEvent[]",
+              "optional": false,
+              "readonly": false,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "batchTimer",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ReturnType<typeof setTimeout> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "drainPaused",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "draining",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "storage",
+                  "type": "JsonlHandleStorage",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "header",
+                  "type": "SessionHeader",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "access",
+                  "type": "SessionAccess",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "state",
+                  "type": "StorageHandleState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "lease",
+                  "type": "SessionWriteLease",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "inheritedEventCount",
+              "modifiers": [],
+              "type": "SessionLogOffset",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "SessionLogOffset",
+              "body": "{\n    return this.state.inheritedEventCount\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "closeCompletion",
+              "modifiers": [],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void> | undefined",
+              "body": "{ return this.closing }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "read",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SessionHandleReadResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "offset",
+                  "type": null,
+                  "optional": false,
+                  "variadic": false,
+                  "default": "0"
+                },
+                {
+                  "name": "length",
+                  "type": null,
+                  "optional": false,
+                  "variadic": false,
+                  "default": "Number.MAX_SAFE_INTEGER"
+                },
+                {
+                  "name": "options",
+                  "type": "SessionHandleReadOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionHandleReadResult>",
+              "body": "{\n    // Closed-handle refusal precedes argument validation: a closed handle\n    // rejects SessionHandleClosedError regardless of the arguments.\n    this.assertOpen('read')\n    if (!Number.isSafeInteger(offset) || offset < 0) {\n      throw new TypeError(`read offset must be a non-negative safe integer, got ${String(offset)}`)\n    }\n    if (!Number.isSafeInteger(length) || length < 0) {\n      throw new TypeError(`read length must be a non-negative safe integer, got ${String(length)}`)\n    }\n    options?.signal?.throwIfAborted()\n    let result: SessionHandleReadResult\n    const primed = this.state.primed\n    if (primed !== undefined) {\n      if (this.access === 'write') {\n        result = this.readPrimed(primed, offset, length)\n      } else {\n        const currentPath = await this.storage.resolveCurrentLog(this.id, options?.signal)\n        if (currentPath === undefined) {\n          result = this.readPrimed(primed, offset, length)\n        } else {\n          this.state.primed = undefined\n          result = await this.readCurrent(currentPath, offset, length, options?.signal)\n        }\n      }\n    } else if (this.access === 'write' && !this.state.materialized) {\n      result = { eventState: 'detached', events: [] }\n    } else {\n      const currentPath = await this.storage.resolveCurrentLog(this.id, options?.signal)\n      if (currentPath !== undefined) {\n        result = await this.readCurrent(currentPath, offset, length, options?.signal)\n      } else if (this.storage.hasPendingSession(this.id)) {\n        result = { eventState: 'detached', events: [] }\n      } else {\n        throw new SessionPersistenceNotFoundError(this.id)\n      }\n    }\n    return result\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readPrimed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "SessionHandleReadResult",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "source",
+                  "type": "SessionHandleReadResult",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "offset",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "length",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "SessionHandleReadResult",
+              "body": "{\n    this.observedLength = Math.max(this.observedLength, source.events.length)\n    return { eventState: source.eventState, events: source.events.slice(offset, offset + length) }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readCurrent",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SessionHandleReadResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "offset",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "length",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionHandleReadResult>",
+              "body": "{\n    const source = await this.storage.readStoredLog(path, this.id, signal)\n    if (source.events.length < this.observedLength) {\n      throw new Error(`session \"${this.id}\": stored log shrank below a previously observed prefix (${source.events.length} < ${this.observedLength})`)\n    }\n    this.observedLength = source.events.length\n    return {\n      eventState: source.eventState,\n      events: source.events.slice(offset, offset + length),\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "append",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "events",
+                  "type": "readonly SessionEvent[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "SessionHandleAppendOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.assertOpen('append')\n    // Validate and deep-snapshot the batch HERE, before queueing behind the\n    // chain, so the checked value is exactly the value persisted.\n    const batch = materializeAppendBatch(events)\n    return this.run('append', async () => {\n      options?.signal?.throwIfAborted()\n      await this.persistContiguous(batch)\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "flush",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "options",
+                  "type": "SessionHandleFlushOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.run('flush', async () => {\n      options?.signal?.throwIfAborted()\n      if (this.access !== 'write') throw new SessionReadOnlyError(this.id, 'flush')\n      if (this.state.materialized) return // appends are durable on resolution\n      await this.ensureLease()\n      await this.storage.persistHeader(this.header, this.state.inheritedEventCount)\n      this.state.materialized = true\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "close",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.closing ??= (async () => {\n      let drainFailure: unknown\n      // Producers on other fibers may still publish while close waits for\n      // in-flight mutations (root disposal is concurrent), so drain again\n      // until a full pass leaves the routed buffer empty. The chain never\n      // rejects because run() swallows each operation's rejection after its\n      // caller observed it.\n      for (;;) {\n        try {\n          await this.drainLive()\n        } catch (error: unknown) {\n          drainFailure = error\n          break\n        }\n        await this.chain\n        if (this.buffered.length === 0) break\n      }\n      // After a drain failure the chain may still hold in-flight mutations.\n      await this.chain\n      // Free the in-process claim no matter how the kernel-lock release\n      // fares: a skipped releaseHandle would wedge the id in this process\n      // behind a lock the kernel may already have dropped.\n      const failures: Error[] = []\n      if (drainFailure !== undefined) {\n        failures.push(drainFailure instanceof Error ? drainFailure : new Error(errorChain(drainFailure)))\n      }\n      try {\n        await this.lease?.release()\n      } catch (releaseFailure: unknown) {\n        /* v8 ignore next -- lock releases reject with Error */\n        failures.push(releaseFailure instanceof Error ? releaseFailure : new Error(errorChain(releaseFailure)))\n      }\n      this.storage.releaseHandle(this, this.state.materialized)\n      if (failures.length > 1) throw new AggregateError(failures, `session \"${this.id}\": close failed to drain and to release its write lock`)\n      if (failures[0] !== undefined) throw failures[0]\n    })()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Symbol.asyncDispose]",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.close()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "enqueueLive",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "event",
+                  "type": "SessionEvent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reportBackgroundFailure",
+                  "type": "(error: unknown) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.buffered.push(structuredClone(event))\n    if (this.batchTimer !== undefined || this.drainPaused) return\n    this.batchTimer = setTimeout(() => {\n      this.batchTimer = undefined\n      this.drainLive().catch(reportBackgroundFailure)\n    }, LIVE_WRITE_BATCH_MAX_DELAY_MS)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "drainLive",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.draining ??= this.drainBuffered().finally(() => {\n      this.draining = undefined\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "drainBuffered",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.batchTimer !== undefined) {\n      clearTimeout(this.batchTimer)\n      this.batchTimer = undefined\n    }\n    this.drainPaused = false\n    while (this.buffered.length > 0) {\n      // Capture inside the chained turn so events landing while an earlier\n      // batch writes coalesce into the next one, in order.\n      await this.enqueueChain(async () => {\n        // Only this single-flight drain splices the buffer, so the batch the\n        // while-guard saw is still here when the chained turn runs.\n        const batch = this.buffered.splice(0)\n        try {\n          await this.persistContiguous(materializeAppendBatch(batch))\n        } catch (error: unknown) {\n          this.buffered = batch.concat(this.buffered)\n          this.drainPaused = true\n          throw error\n        }\n      })\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "persistContiguous",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "batch",
+                  "type": "readonly SessionEvent[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.access !== 'write') throw new SessionReadOnlyError(this.id, 'append')\n    if (batch.length === 0) return\n    await this.ensureLease()\n    assertContiguous(this.id, batch, this.state.cursor)\n    // Commit any pending torn-tail repair first, clearing each step's state\n    // only once it lands so a failed step retries on the next mutation:\n    // truncate the torn bytes, then durably rewrite the complete events\n    // recovered from them (already counted in the primed cursor).\n    if (this.state.tornTruncateTo !== undefined) {\n      await this.storage.truncateTornTail(this.header, this.state.tornTruncateTo)\n      this.state.tornTruncateTo = undefined\n    }\n    if (this.state.recoveredTail !== undefined) {\n      if (this.state.recoveredTail.length > 0) {\n        await this.storage.persistBatch(this.header, this.state.recoveredTail, this.state.materialized, this.state.inheritedEventCount)\n      }\n      this.state.recoveredTail = undefined\n    }\n    await this.storage.persistBatch(this.header, batch, this.state.materialized, this.state.inheritedEventCount)\n    this.state.materialized = true\n    this.state.cursor += batch.length\n    this.state.primed = undefined\n    this.observedLength = this.state.cursor\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "ensureLease",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.lease ??= await this.storage.acquireWriteLease(this.header)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "enqueueChain",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "op",
+                  "type": "() => Promise<void>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const next = this.chain.then(op)\n    this.chain = next.catch(() => {})\n    return next\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "run",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "operation",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "op",
+                  "type": "() => Promise<void>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.assertOpen(operation)\n    return this.enqueueChain(async () => {\n      this.assertOpen(operation)\n      return op()\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "assertOpen",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "operation",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.closing !== undefined) throw new SessionHandleClosedError(this.id, operation)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PendingSession",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PendingSession {\n  readonly header: SessionHeader\n  readonly revision: SessionPersistenceRevision\n  /** Exact fork-inherited prefix length supplied at create. */\n  readonly inheritedEventCount: SessionLogOffset\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "header",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "revision",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionPersistenceRevision",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inheritedEventCount",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionLogOffset",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "JsonlBackendTracker",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class JsonlBackendTracker {\n  /** Every open handle; teardown closes what remains. */\n  readonly openHandles = new Set<SessionHandle>()\n  /** `null` marks a claim whose handle is still being constructed. */\n  private readonly writers = new Map<SessionId, JsonlSessionHandle | null>()\n  private readonly pending = new Map<SessionId, PendingSession>()\n  private counter = 0\n\n  /** @param name - backend label used in in-memory revision tokens and teardown errors. */\n  constructor(private readonly name: string) {}\n\n  /**\n   * Claim write ownership and record the created session as pending, making\n   * it observable to this process before it materializes. Before\n   * materialization this registration is the only guard — session ids do not\n   * collide across processes, and no durable artifact exists for another\n   * process to open; the handle takes the cross-process lock at its first\n   * materializing write.\n   * @param header - the validated detached header.\n   * @param inheritedEventCount - the exact fork-inherited prefix length.\n   * @throws {SessionAlreadyExistsError} when a concurrent create or an open\n   *   write handle holds the id — for create, the duplicate is the fact.\n   */\n  registerCreated(header: SessionHeader, inheritedEventCount: SessionLogOffset): void {\n    if (this.writers.has(header.id)) throw new SessionAlreadyExistsError(header.id)\n    this.writers.set(header.id, null)\n    this.pending.set(header.id, {\n      header,\n      revision: brandString<SessionPersistenceRevision>(`memory:${this.name}:${++this.counter}`),\n      inheritedEventCount,\n    })\n  }\n\n  /**\n   * Claim write ownership for an existing session.\n   * @param id - the session to claim.\n   * @throws {SessionAlreadyOwnedError} when an active write handle exists.\n   */\n  claimWrite(id: SessionId): void {\n    if (this.writers.has(id)) throw new SessionAlreadyOwnedError(id)\n    this.writers.set(id, null)\n  }\n\n  /**\n   * Roll a failed write open back.\n   * @param id - the session whose claim is dropped.\n   */\n  releaseClaim(id: SessionId): void {\n    this.writers.delete(id)\n  }\n\n  /**\n   * The pending entry for a created-but-unmaterialized session, if any.\n   * @param id - the session to look up.\n   * @returns the pending header and in-memory revision.\n   */\n  pendingOf(id: SessionId): PendingSession | undefined {\n    return this.pending.get(id)\n  }\n\n  /**\n   * Whether this process still tracks a created-but-unmaterialized session.\n   * @param id - the session to test.\n   * @returns true while the pending entry exists.\n   */\n  hasPending(id: SessionId): boolean {\n    return this.pending.has(id)\n  }\n\n  /**\n   * Join an already-started writer close before reading its stored history.\n   * @param id - Session whose writer may still be draining.\n   * @returns completion of that writer's close, or undefined when no close is active.\n   */\n  closeCompletion(id: SessionId): Promise<void> | undefined {\n    return this.writers.get(id)?.closeCompletion\n  }\n\n  /**\n   * Iterate the pending sessions for listing.\n   * @returns the pending entries, keyed by session id.\n   */\n  pendingEntries(): IterableIterator<[SessionId, PendingSession]> {\n    return this.pending.entries()\n  }\n\n  /**\n   * Drop a pending entry once the session materialized durably.\n   * @param id - the session that reached durable storage.\n   */\n  materialized(id: SessionId): void {\n    this.pending.delete(id)\n  }\n\n  /**\n   * Track one open handle for teardown and, for a write handle, bind it as\n   * the session's live event route.\n   * @param handle - the just-constructed handle.\n   * @returns the same handle, for construction-site chaining.\n   */\n  adopt(handle: JsonlSessionHandle): JsonlSessionHandle {\n    this.openHandles.add(handle)\n    if (handle.access === 'write') this.writers.set(handle.id, handle)\n    return handle\n  }\n\n  /**\n   * Release one handle's bookkeeping on close. A write handle drops its\n   * ownership claim; a creator that never materialized leaves nothing behind —\n   * the session never existed.\n   * @param handle - the closing handle.\n   * @param materialized - whether the session reached durable storage.\n   */\n  release(handle: JsonlSessionHandle, materialized: boolean): void {\n    this.openHandles.delete(handle)\n    if (handle.access !== 'write') return\n    this.writers.delete(handle.id)\n    if (!materialized) this.pending.delete(handle.id)\n  }\n\n  /**\n   * Drain and flush every active write handle — the service-wide durability\n   * barrier behind `SessionPersistence.flush`.\n   * @throws {AggregateError} naming each session whose flush failed; the\n   *   remaining handles still flush.\n   */\n  async flushAll(): Promise<void> {\n    const errors: unknown[] = []\n    for (const writer of [...this.writers.values()]) {\n      if (writer === null) continue // a claim mid-construction routes nothing yet\n      try {\n        await writer.drainLive()\n        await writer.flush()\n      } catch (error: unknown) {\n        // A handle closed during the sweep counts as flushed: close itself\n        // drained the routed buffer durably before refusing this flush.\n        if (error instanceof SessionHandleClosedError) continue\n        errors.push(error)\n      }\n    }\n    if (errors.length > 0) throw new AggregateError(errors, `${this.name} flush failed`)\n  }\n\n  /**\n   * Install the backend's live session routing and teardown. Persistence\n   * enforces one active write handle per id, so the listeners route published\n   * sessions' events by id; the teardown effect closes every open handle —\n   * close drains the routed buffer — and aggregates failures. This provider\n   * owns no separate storage connection, so closing handles is the complete\n   * teardown. The returned effect removes listeners before closing handles.\n   * @param ctx - the backend's resource-owning context.\n   * @returns the disposer to run after persistence consumers finish unloading.\n   */\n  install(ctx: Context): () => Promise<void> {\n    const { writers, openHandles, name } = this\n    return ctx.effect(function* () {\n      yield async () => {\n        const errors: unknown[] = []\n        for (const handle of [...openHandles]) {\n          try {\n            await handle.close()\n          } catch (error: unknown) {\n            errors.push(error)\n          }\n        }\n        if (errors.length > 0) throw new AggregateError(errors, `${name} dispose failed`)\n      }\n      yield ctx.on('session/event', (session: Session, event) => {\n        writers.get(session.id)?.enqueueLive(event, (error) => {\n          ctx.logger.warn(`session-persistence: background write for session \"${session.id}\" failed (buffered events retained): ${String(error)}`)\n        })\n      })\n      yield ctx.on('session/flush', (session: Session) => {\n        const writer = writers.get(session.id)\n        if (writer === null || writer === undefined) return undefined\n        return (async () => {\n          await writer.drainLive()\n          await writer.flush()\n        })()\n      })\n      yield ctx.on('session/disposed', (session: Session) => {\n        const writer = writers.get(session.id)\n        if (writer === null || writer === undefined) return\n        writer.close().catch((error: unknown) => {\n          ctx.logger.warn(`session-persistence: final drain for session \"${session.id}\" failed: ${String(error)}`)\n        })\n      })\n    }, `${this.name} live routing and open handles`)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "openHandles",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<SessionHandle>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "writers",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<SessionId, JsonlSessionHandle | null>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "pending",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<SessionId, PendingSession>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "counter",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "registerCreated",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "header",
+                  "type": "SessionHeader",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "inheritedEventCount",
+                  "type": "SessionLogOffset",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.writers.has(header.id)) throw new SessionAlreadyExistsError(header.id)\n    this.writers.set(header.id, null)\n    this.pending.set(header.id, {\n      header,\n      revision: brandString<SessionPersistenceRevision>(`memory:${this.name}:${++this.counter}`),\n      inheritedEventCount,\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "claimWrite",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.writers.has(id)) throw new SessionAlreadyOwnedError(id)\n    this.writers.set(id, null)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "releaseClaim",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.writers.delete(id)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "pendingOf",
+              "modifiers": [],
+              "type": "PendingSession | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "PendingSession | undefined",
+              "body": "{\n    return this.pending.get(id)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "hasPending",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    return this.pending.has(id)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "closeCompletion",
+              "modifiers": [],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void> | undefined",
+              "body": "{\n    return this.writers.get(id)?.closeCompletion\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "pendingEntries",
+              "modifiers": [],
+              "type": "IterableIterator<[SessionId, PendingSession]>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "IterableIterator<[SessionId, PendingSession]>",
+              "body": "{\n    return this.pending.entries()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "materialized",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.pending.delete(id)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "adopt",
+              "modifiers": [],
+              "type": "JsonlSessionHandle",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "handle",
+                  "type": "JsonlSessionHandle",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JsonlSessionHandle",
+              "body": "{\n    this.openHandles.add(handle)\n    if (handle.access === 'write') this.writers.set(handle.id, handle)\n    return handle\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "release",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "handle",
+                  "type": "JsonlSessionHandle",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "materialized",
+                  "type": "boolean",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.openHandles.delete(handle)\n    if (handle.access !== 'write') return\n    this.writers.delete(handle.id)\n    if (!materialized) this.pending.delete(handle.id)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "flushAll",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const errors: unknown[] = []\n    for (const writer of [...this.writers.values()]) {\n      if (writer === null) continue // a claim mid-construction routes nothing yet\n      try {\n        await writer.drainLive()\n        await writer.flush()\n      } catch (error: unknown) {\n        // A handle closed during the sweep counts as flushed: close itself\n        // drained the routed buffer durably before refusing this flush.\n        if (error instanceof SessionHandleClosedError) continue\n        errors.push(error)\n      }\n    }\n    if (errors.length > 0) throw new AggregateError(errors, `${this.name} flush failed`)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "install",
+              "modifiers": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => Promise<void>",
+              "body": "{\n    const { writers, openHandles, name } = this\n    return ctx.effect(function* () {\n      yield async () => {\n        const errors: unknown[] = []\n        for (const handle of [...openHandles]) {\n          try {\n            await handle.close()\n          } catch (error: unknown) {\n            errors.push(error)\n          }\n        }\n        if (errors.length > 0) throw new AggregateError(errors, `${name} dispose failed`)\n      }\n      yield ctx.on('session/event', (session: Session, event) => {\n        writers.get(session.id)?.enqueueLive(event, (error) => {\n          ctx.logger.warn(`session-persistence: background write for session \"${session.id}\" failed (buffered events retained): ${String(error)}`)\n        })\n      })\n      yield ctx.on('session/flush', (session: Session) => {\n        const writer = writers.get(session.id)\n        if (writer === null || writer === undefined) return undefined\n        return (async () => {\n          await writer.drainLive()\n          await writer.flush()\n        })()\n      })\n      yield ctx.on('session/disposed', (session: Session) => {\n        const writer = writers.get(session.id)\n        if (writer === null || writer === undefined) return\n        writer.close().catch((error: unknown) => {\n          ctx.logger.warn(`session-persistence: final drain for session \"${session.id}\" failed: ${String(error)}`)\n        })\n      })\n    }, `${this.name} live routing and open handles`)\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/testing/generation.ts",
+      "bytes": 530,
+      "lines": 17,
+      "imports": [
+        {
+          "module": "../generation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createJsonlGenerationRuntime",
+                "local": "createJsonlGenerationRuntime"
+              },
+              {
+                "imported": "JsonlGenerationRuntime",
+                "local": "JsonlGenerationRuntime"
+              },
+              {
+                "imported": "JsonlGenerationRuntimeOverrides",
+                "local": "JsonlGenerationRuntimeOverrides"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "createJsonlGenerationTestRuntime"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createJsonlGenerationTestRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createJsonlGenerationTestRuntime(\n  overrides: JsonlGenerationRuntimeOverrides = {},\n): JsonlGenerationRuntime {\n  return createJsonlGenerationRuntime(overrides)\n}",
+          "params": [
+            {
+              "name": "overrides",
+              "type": "JsonlGenerationRuntimeOverrides",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "JsonlGenerationRuntime",
+          "body": "{\n  return createJsonlGenerationRuntime(overrides)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/win32.ts",
+      "bytes": 8595,
+      "lines": 209,
+      "imports": [
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createHash",
+                "local": "createHash"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdtemp",
+                "local": "mkdtemp"
+              },
+              {
+                "imported": "rm",
+                "local": "rm"
+              },
+              {
+                "imported": "stat",
+                "local": "stat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "parse",
+                "local": "parse"
+              },
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              },
+              {
+                "imported": "toNamespacedPath",
+                "local": "toNamespacedPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "publishNewFileWin32",
+        "acquireLockHandleWin32",
+        "releaseLockHandleWin32",
+        "ensureDurableDirectoryWin32"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MoveFileExW",
+          "exported": false,
+          "modifiers": [],
+          "text": "type MoveFileExW = (existing: string, replacement: string, flags: number) => number",
+          "aliasType": "(existing: string, replacement: string, flags: number) => number"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CreateSemaphoreW",
+          "exported": false,
+          "modifiers": [],
+          "text": "type CreateSemaphoreW = (security: null, initial: number, maximum: number, name: string) => number",
+          "aliasType": "(security: null, initial: number, maximum: number, name: string) => number"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WaitForSingleObject",
+          "exported": false,
+          "modifiers": [],
+          "text": "type WaitForSingleObject = (handle: number, milliseconds: number) => number",
+          "aliasType": "(handle: number, milliseconds: number) => number"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ReleaseSemaphore",
+          "exported": false,
+          "modifiers": [],
+          "text": "type ReleaseSemaphore = (handle: number, count: number, previous: null) => number",
+          "aliasType": "(handle: number, count: number, previous: null) => number"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CloseHandle",
+          "exported": false,
+          "modifiers": [],
+          "text": "type CloseHandle = (handle: number) => number",
+          "aliasType": "(handle: number) => number"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GetLastError",
+          "exported": false,
+          "modifiers": [],
+          "text": "type GetLastError = () => number",
+          "aliasType": "() => number"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Win32Bindings",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Win32Bindings {\n  moveFileExW: MoveFileExW\n  createSemaphoreW: CreateSemaphoreW\n  waitForSingleObject: WaitForSingleObject\n  releaseSemaphore: ReleaseSemaphore\n  closeHandle: CloseHandle\n  getLastError: GetLastError\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "moveFileExW",
+              "modifiers": [],
+              "type": "MoveFileExW",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "createSemaphoreW",
+              "modifiers": [],
+              "type": "CreateSemaphoreW",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "waitForSingleObject",
+              "modifiers": [],
+              "type": "WaitForSingleObject",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "releaseSemaphore",
+              "modifiers": [],
+              "type": "ReleaseSemaphore",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "closeHandle",
+              "modifiers": [],
+              "type": "CloseHandle",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "getLastError",
+              "modifiers": [],
+              "type": "GetLastError",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Win32ErrnoException",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Win32ErrnoException extends NodeJS.ErrnoException {\n  win32Code: number\n  dest: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends NodeJS.ErrnoException"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "win32Code",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dest",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MOVEFILE_WRITE_THROUGH = 0x00000008",
+          "variables": [
+            {
+              "name": "MOVEFILE_WRITE_THROUGH",
+              "type": null,
+              "initializer": "0x00000008"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const WAIT_OBJECT_0 = 0",
+          "variables": [
+            {
+              "name": "WAIT_OBJECT_0",
+              "type": null,
+              "initializer": "0"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const WAIT_TIMEOUT = 0x00000102",
+          "variables": [
+            {
+              "name": "WAIT_TIMEOUT",
+              "type": null,
+              "initializer": "0x00000102"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ERROR_FILE_NOT_FOUND = 2",
+          "variables": [
+            {
+              "name": "ERROR_FILE_NOT_FOUND",
+              "type": null,
+              "initializer": "2"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ERROR_PATH_NOT_FOUND = 3",
+          "variables": [
+            {
+              "name": "ERROR_PATH_NOT_FOUND",
+              "type": null,
+              "initializer": "3"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ERROR_ACCESS_DENIED = 5",
+          "variables": [
+            {
+              "name": "ERROR_ACCESS_DENIED",
+              "type": null,
+              "initializer": "5"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ERROR_NOT_SAME_DEVICE = 17",
+          "variables": [
+            {
+              "name": "ERROR_NOT_SAME_DEVICE",
+              "type": null,
+              "initializer": "17"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ERROR_SHARING_VIOLATION = 32",
+          "variables": [
+            {
+              "name": "ERROR_SHARING_VIOLATION",
+              "type": null,
+              "initializer": "32"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ERROR_FILE_EXISTS = 80",
+          "variables": [
+            {
+              "name": "ERROR_FILE_EXISTS",
+              "type": null,
+              "initializer": "80"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ERROR_INVALID_NAME = 123",
+          "variables": [
+            {
+              "name": "ERROR_INVALID_NAME",
+              "type": null,
+              "initializer": "123"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ERROR_ALREADY_EXISTS = 183",
+          "variables": [
+            {
+              "name": "ERROR_ALREADY_EXISTS",
+              "type": null,
+              "initializer": "183"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "let bindings: Win32Bindings | undefined",
+          "variables": [
+            {
+              "name": "bindings",
+              "type": "Win32Bindings | undefined",
+              "initializer": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "win32",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function win32(): Promise<Win32Bindings> {\n  if (bindings !== undefined) return bindings\n  const koffi = (await import('koffi')).default\n  const kernel32 = koffi.load('kernel32.dll')\n  bindings = {\n    moveFileExW: kernel32.func('__stdcall', 'MoveFileExW', 'int', ['str16', 'str16', 'uint']) as MoveFileExW,\n    createSemaphoreW: kernel32.func('__stdcall', 'CreateSemaphoreW', 'intptr', ['void*', 'int', 'int', 'str16']) as CreateSemaphoreW,\n    waitForSingleObject: kernel32.func('__stdcall', 'WaitForSingleObject', 'uint', ['intptr', 'uint']) as WaitForSingleObject,\n    releaseSemaphore: kernel32.func('__stdcall', 'ReleaseSemaphore', 'int', ['intptr', 'int', 'void*']) as ReleaseSemaphore,\n    closeHandle: kernel32.func('__stdcall', 'CloseHandle', 'int', ['intptr']) as CloseHandle,\n    getLastError: kernel32.func('__stdcall', 'GetLastError', 'uint', []) as GetLastError,\n  }\n  return bindings\n}",
+          "params": [],
+          "returnType": "Promise<Win32Bindings>",
+          "body": "{\n  if (bindings !== undefined) return bindings\n  const koffi = (await import('koffi')).default\n  const kernel32 = koffi.load('kernel32.dll')\n  bindings = {\n    moveFileExW: kernel32.func('__stdcall', 'MoveFileExW', 'int', ['str16', 'str16', 'uint']) as MoveFileExW,\n    createSemaphoreW: kernel32.func('__stdcall', 'CreateSemaphoreW', 'intptr', ['void*', 'int', 'int', 'str16']) as CreateSemaphoreW,\n    waitForSingleObject: kernel32.func('__stdcall', 'WaitForSingleObject', 'uint', ['intptr', 'uint']) as WaitForSingleObject,\n    releaseSemaphore: kernel32.func('__stdcall', 'ReleaseSemaphore', 'int', ['intptr', 'int', 'void*']) as ReleaseSemaphore,\n    closeHandle: kernel32.func('__stdcall', 'CloseHandle', 'int', ['intptr']) as CloseHandle,\n    getLastError: kernel32.func('__stdcall', 'GetLastError', 'uint', []) as GetLastError,\n  }\n  return bindings\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "errnoCode",
+          "exported": false,
+          "modifiers": [],
+          "text": "function errnoCode(win32Code: number): string {\n  switch (win32Code) {\n    case ERROR_FILE_NOT_FOUND:\n    case ERROR_PATH_NOT_FOUND:\n      return 'ENOENT'\n    case ERROR_ACCESS_DENIED:\n      return 'EACCES'\n    case ERROR_NOT_SAME_DEVICE:\n      return 'EXDEV'\n    case ERROR_SHARING_VIOLATION:\n      return 'EBUSY'\n    case ERROR_FILE_EXISTS:\n    case ERROR_ALREADY_EXISTS:\n      return 'EEXIST'\n    case ERROR_INVALID_NAME:\n      return 'EINVAL'\n    default:\n      return 'EIO'\n  }\n}",
+          "params": [
+            {
+              "name": "win32Code",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  switch (win32Code) {\n    case ERROR_FILE_NOT_FOUND:\n    case ERROR_PATH_NOT_FOUND:\n      return 'ENOENT'\n    case ERROR_ACCESS_DENIED:\n      return 'EACCES'\n    case ERROR_NOT_SAME_DEVICE:\n      return 'EXDEV'\n    case ERROR_SHARING_VIOLATION:\n      return 'EBUSY'\n    case ERROR_FILE_EXISTS:\n    case ERROR_ALREADY_EXISTS:\n      return 'EEXIST'\n    case ERROR_INVALID_NAME:\n      return 'EINVAL'\n    default:\n      return 'EIO'\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "win32Error",
+          "exported": false,
+          "modifiers": [],
+          "text": "function win32Error(syscall: string, win32Code: number, path: string, dest: string): Win32ErrnoException {\n  const code = errnoCode(win32Code)\n  const error = new Error(`${syscall} ${code} (Win32 ${win32Code}): ${path} -> ${dest}`) as Win32ErrnoException\n  error.code = code\n  error.errno = win32Code\n  error.syscall = syscall\n  error.path = path\n  error.dest = dest\n  error.win32Code = win32Code\n  return error\n}",
+          "params": [
+            {
+              "name": "syscall",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "win32Code",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "dest",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Win32ErrnoException",
+          "body": "{\n  const code = errnoCode(win32Code)\n  const error = new Error(`${syscall} ${code} (Win32 ${win32Code}): ${path} -> ${dest}`) as Win32ErrnoException\n  error.code = code\n  error.errno = win32Code\n  error.syscall = syscall\n  error.path = path\n  error.dest = dest\n  error.win32Code = win32Code\n  return error\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isENOENT",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isENOENT(error: unknown): boolean {\n  return (error as NodeJS.ErrnoException | null)?.code === 'ENOENT'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return (error as NodeJS.ErrnoException | null)?.code === 'ENOENT'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isEEXIST",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isEEXIST(error: unknown): boolean {\n  return (error as NodeJS.ErrnoException | null)?.code === 'EEXIST'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return (error as NodeJS.ErrnoException | null)?.code === 'EEXIST'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertDirectory",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function assertDirectory(path: string): Promise<boolean> {\n  try {\n    // A bare drive root is already short, and Node rejects its extended-length\n    // spelling as EISDIR. Descendants retain the namespace for long-path probes.\n    const probe = path === parse(path).root ? path : toNamespacedPath(path)\n    const info = await stat(probe)\n    if (info.isDirectory()) return true\n    const error = new Error(`path exists but is not a directory: ${path}`) as NodeJS.ErrnoException\n    error.code = 'ENOTDIR'\n    error.path = path\n    throw error\n  } catch (error) {\n    if (isENOENT(error)) return false\n    throw error\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  try {\n    // A bare drive root is already short, and Node rejects its extended-length\n    // spelling as EISDIR. Descendants retain the namespace for long-path probes.\n    const probe = path === parse(path).root ? path : toNamespacedPath(path)\n    const info = await stat(probe)\n    if (info.isDirectory()) return true\n    const error = new Error(`path exists but is not a directory: ${path}`) as NodeJS.ErrnoException\n    error.code = 'ENOTDIR'\n    error.path = path\n    throw error\n  } catch (error) {\n    if (isENOENT(error)) return false\n    throw error\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "publishNewFileWin32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function publishNewFileWin32(existing: string, replacement: string): Promise<void> {\n  const api = await win32()\n  const ok = api.moveFileExW(toNamespacedPath(existing), toNamespacedPath(replacement), MOVEFILE_WRITE_THROUGH)\n  if (ok === 0) throw win32Error('MoveFileExW', api.getLastError(), existing, replacement)\n}",
+          "params": [
+            {
+              "name": "existing",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "replacement",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const api = await win32()\n  const ok = api.moveFileExW(toNamespacedPath(existing), toNamespacedPath(replacement), MOVEFILE_WRITE_THROUGH)\n  if (ok === 0) throw win32Error('MoveFileExW', api.getLastError(), existing, replacement)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "acquireLockHandleWin32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function acquireLockHandleWin32(path: string): Promise<number> {\n  const api = await win32()\n  const name = `Local\\\\dsh-session-lock-${createHash('sha256').update(resolve(path).toLowerCase()).digest('hex')}`\n  const handle = api.createSemaphoreW(null, 1, 1, name)\n  if (handle === 0) throw win32Error('CreateSemaphoreW', api.getLastError(), path, name)\n  const wait = api.waitForSingleObject(handle, 0)\n  if (wait === WAIT_OBJECT_0) return handle\n  api.closeHandle(handle)\n  if (wait === WAIT_TIMEOUT) throw win32Error('WaitForSingleObject', ERROR_SHARING_VIOLATION, path, name)\n  throw win32Error('WaitForSingleObject', api.getLastError(), path, name)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<number>",
+          "body": "{\n  const api = await win32()\n  const name = `Local\\\\dsh-session-lock-${createHash('sha256').update(resolve(path).toLowerCase()).digest('hex')}`\n  const handle = api.createSemaphoreW(null, 1, 1, name)\n  if (handle === 0) throw win32Error('CreateSemaphoreW', api.getLastError(), path, name)\n  const wait = api.waitForSingleObject(handle, 0)\n  if (wait === WAIT_OBJECT_0) return handle\n  api.closeHandle(handle)\n  if (wait === WAIT_TIMEOUT) throw win32Error('WaitForSingleObject', ERROR_SHARING_VIOLATION, path, name)\n  throw win32Error('WaitForSingleObject', api.getLastError(), path, name)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "releaseLockHandleWin32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function releaseLockHandleWin32(handle: number): Promise<void> {\n  const api = await win32()\n  const released = api.releaseSemaphore(handle, 1, null)\n  const closed = api.closeHandle(handle)\n  if (released === 0 || closed === 0) throw win32Error('ReleaseSemaphore', api.getLastError(), `handle:${handle}`, `handle:${handle}`)\n}",
+          "params": [
+            {
+              "name": "handle",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const api = await win32()\n  const released = api.releaseSemaphore(handle, 1, null)\n  const closed = api.closeHandle(handle)\n  if (released === 0 || closed === 0) throw win32Error('ReleaseSemaphore', api.getLastError(), `handle:${handle}`, `handle:${handle}`)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ensureDurableDirectoryWin32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function ensureDurableDirectoryWin32(target: string): Promise<void> {\n  const absolute = resolve(target)\n  const root = parse(absolute).root\n  await assertDirectory(root)\n\n  const segments = absolute.slice(root.length).split(/[\\\\/]+/).filter(part => part.length > 0)\n  let current = root\n  for (const segment of segments) {\n    const next = join(current, segment)\n    if (!await assertDirectory(next)) await createLeafDirectoryWin32(current, next)\n    current = next\n  }\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const absolute = resolve(target)\n  const root = parse(absolute).root\n  await assertDirectory(root)\n\n  const segments = absolute.slice(root.length).split(/[\\\\/]+/).filter(part => part.length > 0)\n  let current = root\n  for (const segment of segments) {\n    const next = join(current, segment)\n    if (!await assertDirectory(next)) await createLeafDirectoryWin32(current, next)\n    current = next\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createLeafDirectoryWin32",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function createLeafDirectoryWin32(parent: string, target: string): Promise<void> {\n  // Keep the staging component independent of the target basename so a legal\n  // 255-byte target component does not make mkdtemp's sibling name too long.\n  const staging = await mkdtemp(toNamespacedPath(join(parent, '.dsh-mkdir-')))\n  try {\n    await publishNewFileWin32(staging, target)\n  } catch (error) {\n    await rm(staging, { recursive: true, force: true })\n    if (isEEXIST(error) && await assertDirectory(target)) return\n    throw error\n  }\n}",
+          "params": [
+            {
+              "name": "parent",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "target",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  // Keep the staging component independent of the target basename so a legal\n  // 255-byte target component does not make mkdtemp's sibling name too long.\n  const staging = await mkdtemp(toNamespacedPath(join(parent, '.dsh-mkdir-')))\n  try {\n    await publishNewFileWin32(staging, target)\n  } catch (error) {\n    await rm(staging, { recursive: true, force: true })\n    if (isEEXIST(error) && await assertDirectory(target)) return\n    throw error\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/worker.ts",
+      "bytes": 2042,
+      "lines": 57,
+      "imports": [
+        {
+          "module": "node:worker_threads",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parentPort",
+                "local": "parentPort"
+              },
+              {
+                "imported": "workerData",
+                "local": "workerData"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./generation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "verifyJsonlCurrentGeneration",
+                "local": "verifyJsonlCurrentGeneration"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./generation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonlExpectedPrefix",
+                "local": "JsonlExpectedPrefix"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./format.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonlCompression",
+                "local": "JsonlCompression"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "VerificationRequest",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface VerificationRequest {\n  readonly path: string\n  readonly compression: JsonlCompression\n  readonly expectedId: string\n  readonly expectedEventCount: number\n  readonly expectedPrefix?: JsonlExpectedPrefix\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "compression",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JsonlCompression",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expectedId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expectedEventCount",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expectedPrefix",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JsonlExpectedPrefix",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseRequest",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseRequest(value: unknown): VerificationRequest {\n  if (typeof value !== 'object' || value === null) throw new Error('migration verifier request must be an object')\n  const request = value as Partial<VerificationRequest>\n  if (typeof request.path !== 'string'\n    || request.compression !== 'none' && request.compression !== 'zstd'\n    || typeof request.expectedId !== 'string'\n    || !Number.isSafeInteger(request.expectedEventCount)\n    || (request.expectedEventCount as number) < 0\n    || request.expectedPrefix !== undefined\n      && (!Number.isSafeInteger(request.expectedPrefix.bytes)\n        || request.expectedPrefix.bytes < 0\n        || !/^[0-9a-f]{64}$/.test(request.expectedPrefix.digest))) {\n    throw new Error('migration verifier request is malformed')\n  }\n  return request as VerificationRequest\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "VerificationRequest",
+          "body": "{\n  if (typeof value !== 'object' || value === null) throw new Error('migration verifier request must be an object')\n  const request = value as Partial<VerificationRequest>\n  if (typeof request.path !== 'string'\n    || request.compression !== 'none' && request.compression !== 'zstd'\n    || typeof request.expectedId !== 'string'\n    || !Number.isSafeInteger(request.expectedEventCount)\n    || (request.expectedEventCount as number) < 0\n    || request.expectedPrefix !== undefined\n      && (!Number.isSafeInteger(request.expectedPrefix.bytes)\n        || request.expectedPrefix.bytes < 0\n        || !/^[0-9a-f]{64}$/.test(request.expectedPrefix.digest))) {\n    throw new Error('migration verifier request is malformed')\n  }\n  return request as VerificationRequest\n}",
+          "async": false
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (parentPort === null) throw new Error('migration verifier requires a parent port')"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const port = parentPort",
+          "variables": [
+            {
+              "name": "port",
+              "type": null,
+              "initializer": "parentPort"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const request = parseRequest(workerData)",
+          "variables": [
+            {
+              "name": "request",
+              "type": null,
+              "initializer": "parseRequest(workerData)"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "verify",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function verify(): Promise<void> {\n  try {\n    const result = await verifyJsonlCurrentGeneration(\n      request.path,\n      request.compression,\n      request.expectedId,\n      request.expectedEventCount,\n      request.expectedPrefix,\n    )\n    port.postMessage({ ok: true, result })\n  } catch (error: unknown) {\n    const failure = error instanceof Error ? error : new Error(String(error))\n    port.postMessage({ ok: false, message: failure.message, stack: failure.stack })\n  } finally {\n    port.close()\n  }\n}",
+          "params": [],
+          "returnType": "Promise<void>",
+          "body": "{\n  try {\n    const result = await verifyJsonlCurrentGeneration(\n      request.path,\n      request.compression,\n      request.expectedId,\n      request.expectedEventCount,\n      request.expectedPrefix,\n    )\n    port.postMessage({ ok: true, result })\n  } catch (error: unknown) {\n    const failure = error instanceof Error ? error : new Error(String(error))\n    port.postMessage({ ok: false, message: failure.message, stack: failure.stack })\n  } finally {\n    port.close()\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "void verify()"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/zstd-private-decoder.ts",
+      "bytes": 6628,
+      "lines": 179,
+      "imports": [
+        {
+          "module": "node:buffer",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "constants",
+                "local": "bufferConstants"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:zlib",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createZstdDecompress",
+                "local": "createZstdDecompress"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./zstd.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ZstdFrameDecoder",
+                "local": "ZstdFrameDecoder"
+              },
+              {
+                "imported": "ZstdFrameRange",
+                "local": "ZstdFrameRange"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "NodePrivateZstdFrameDecoder"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DECODE_CHUNK_SIZE = 1024 * 1024",
+          "variables": [
+            {
+              "name": "DECODE_CHUNK_SIZE",
+              "type": null,
+              "initializer": "1024 * 1024"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NodeZstdPrivateHandle",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface NodeZstdPrivateHandle {\n  writeSync(\n    flushFlag: number,\n    input: Buffer,\n    inputOffset: number,\n    inputLength: number,\n    output: Buffer,\n    outputOffset: number,\n    outputLength: number,\n  ): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "writeSync",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "NodeZstdPrivateWriteState",
+          "exported": false,
+          "modifiers": [],
+          "text": "type NodeZstdPrivateWriteState = Uint32Array & { 0: number; 1: number }",
+          "aliasType": "Uint32Array & { 0: number; 1: number }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NodeZstdPrivateState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface NodeZstdPrivateState {\n  [key: symbol]: unknown\n  _handle: NodeZstdPrivateHandle | null\n  _writeState: NodeZstdPrivateWriteState\n  _defaultFlushFlag: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "IndexSignature",
+              "name": null,
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "_handle",
+              "modifiers": [],
+              "type": "NodeZstdPrivateHandle | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "_writeState",
+              "modifiers": [],
+              "type": "NodeZstdPrivateWriteState",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "_defaultFlushFlag",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "NodeZstdPrivateStream",
+          "exported": false,
+          "modifiers": [],
+          "text": "type NodeZstdPrivateStream = ReturnType<typeof createZstdDecompress> & NodeZstdPrivateState",
+          "aliasType": "ReturnType<typeof createZstdDecompress> & NodeZstdPrivateState"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "privateZstdStream",
+          "exported": false,
+          "modifiers": [],
+          "text": "function privateZstdStream(\n  stream: ReturnType<typeof createZstdDecompress>,\n): { stream: NodeZstdPrivateStream; errorKey: symbol } | undefined {\n  const candidate = stream as unknown as Partial<NodeZstdPrivateState>\n  const handle = candidate._handle\n  const errorKey = Reflect.ownKeys(stream).find((key): key is symbol => (\n    typeof key === 'symbol' && key.description === 'kError'\n  ))\n  /* v8 ignore next -- one test runtime exposes one Node-private shape; the Node 24/26 matrix checks compatibility. */\n  if (\n    typeof handle !== 'object' || handle === null\n    || typeof (handle as { writeSync?: unknown }).writeSync !== 'function'\n    || !(candidate._writeState instanceof Uint32Array)\n    || candidate._writeState.length < 2\n    || typeof candidate._defaultFlushFlag !== 'number'\n    || errorKey === undefined\n    || candidate[errorKey] !== null\n  ) return undefined\n  return { stream: stream as NodeZstdPrivateStream, errorKey }\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "ReturnType<typeof createZstdDecompress>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ stream: NodeZstdPrivateStream; errorKey: symbol } | undefined",
+          "body": "{\n  const candidate = stream as unknown as Partial<NodeZstdPrivateState>\n  const handle = candidate._handle\n  const errorKey = Reflect.ownKeys(stream).find((key): key is symbol => (\n    typeof key === 'symbol' && key.description === 'kError'\n  ))\n  /* v8 ignore next -- one test runtime exposes one Node-private shape; the Node 24/26 matrix checks compatibility. */\n  if (\n    typeof handle !== 'object' || handle === null\n    || typeof (handle as { writeSync?: unknown }).writeSync !== 'function'\n    || !(candidate._writeState instanceof Uint32Array)\n    || candidate._writeState.length < 2\n    || typeof candidate._defaultFlushFlag !== 'number'\n    || errorKey === undefined\n    || candidate[errorKey] !== null\n  ) return undefined\n  return { stream: stream as NodeZstdPrivateStream, errorKey }\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "NodePrivateZstdFrameDecoder",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class NodePrivateZstdFrameDecoder implements ZstdFrameDecoder {\n  private readonly output = Buffer.allocUnsafe(DECODE_CHUNK_SIZE)\n  private decoderError?: Error\n  private started = false\n  private closed = false\n\n  private constructor(\n    private readonly stream: NodeZstdPrivateStream,\n    private readonly errorKey: symbol,\n  ) {\n    this.stream.on('error', (error: Error) => {\n      this.decoderError ??= error\n    })\n  }\n\n  /**\n   * Create the optimized decoder when this Node release exposes the expected\n   * private stream shape.\n   * @returns a shared decoder, or `undefined` when callers must use the public fallback.\n   */\n  static create(): NodePrivateZstdFrameDecoder | undefined {\n    const stream = createZstdDecompress({ chunkSize: DECODE_CHUNK_SIZE })\n    const privateAccess = privateZstdStream(stream)\n    /* v8 ignore next -- reached only when a supported Node release changes its private stream shape. */\n    if (privateAccess !== undefined) {\n      return new NodePrivateZstdFrameDecoder(privateAccess.stream, privateAccess.errorKey)\n    }\n    /* v8 ignore next -- the active Node runtime passed the private-shape probe above. */\n    stream.close()\n    /* v8 ignore next -- the active Node runtime passed the private-shape probe above. */\n    return undefined\n  }\n\n  /** @inheritdoc */\n  public *decode(source: Buffer, frames: readonly ZstdFrameRange[]): Generator<Buffer, void, void> {\n    if (this.started) throw new Error('Zstandard frame decoder was already started')\n    if (this.closed) throw new Error('cannot start a closed Zstandard frame decoder')\n    this.started = true\n    try {\n      for (const frame of frames) {\n        try {\n          yield this.decodeFrame(source.subarray(frame.start, frame.end))\n        } catch (error) {\n          throw new Error(`corrupt Zstandard session log: frame at byte ${frame.start} failed validation`, {\n            cause: error,\n          })\n        }\n      }\n    } finally {\n      this.close()\n    }\n  }\n\n  /** Decode one frame; its returned scratch view remains valid until the next call. */\n  private decodeFrame(input: Buffer): Buffer {\n    const handle = this.stream._handle\n    /* v8 ignore next -- decode() rejects closed instances before entering this private frame operation. */\n    if (this.closed || handle === null) throw new Error('cannot decode with a closed Zstandard frame decoder')\n\n    let inputOffset = 0\n    let inputRemaining = input.length\n    let outputBytes = 0\n    const fullChunks: Buffer[] = []\n    for (;;) {\n      handle.writeSync(\n        this.stream._defaultFlushFlag,\n        input,\n        inputOffset,\n        inputRemaining,\n        this.output,\n        0,\n        this.output.length,\n      )\n      if (this.decoderError !== undefined) throw this.decoderError\n      const internalError = this.stream[this.errorKey]\n      if (internalError !== null) {\n        if (internalError instanceof Error) throw internalError\n        throw new Error('Zstandard decoder exposed a non-Error internal failure')\n      }\n\n      const outputAfter = this.stream._writeState[0]\n      const inputAfter = this.stream._writeState[1]\n      const consumed = inputRemaining - inputAfter\n      const produced = this.output.length - outputAfter\n      if (produced > 0) {\n        outputBytes += produced\n        /* v8 ignore next -- Buffer cannot materialize a frame beyond its own process-wide maximum length. */\n        if (outputBytes > bufferConstants.MAX_LENGTH) {\n          throw new Error(`Zstandard frame output exceeds ${bufferConstants.MAX_LENGTH} bytes`)\n        }\n      }\n\n      if (outputAfter !== 0) {\n        /* v8 ignore next -- structurally scanned ranges contain exactly one complete frame and no trailing bytes. */\n        if (inputAfter !== 0) throw new Error('Zstandard frame decoder left trailing input')\n        const finalChunk = this.output.subarray(0, produced)\n        if (fullChunks.length === 0) return finalChunk\n        if (produced > 0) fullChunks.push(Buffer.from(finalChunk))\n        const onlyChunk = fullChunks[0] as Buffer\n        return fullChunks.length === 1\n          ? onlyChunk\n          : Buffer.concat(fullChunks, outputBytes)\n      }\n      fullChunks.push(Buffer.from(this.output))\n      inputOffset += consumed\n      inputRemaining = inputAfter\n    }\n  }\n\n  /** @inheritdoc */\n  close(): void {\n    if (this.closed) return\n    this.closed = true\n    this.stream.close()\n  }\n}",
+          "heritage": [
+            "implements ZstdFrameDecoder"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "output",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "Buffer.allocUnsafe(DECODE_CHUNK_SIZE)"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "decoderError",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Error",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "started",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "closed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "stream",
+                  "type": "NodeZstdPrivateStream",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "errorKey",
+                  "type": "symbol",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.stream.on('error', (error: Error) => {\n      this.decoderError ??= error\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "create",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "NodePrivateZstdFrameDecoder | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "NodePrivateZstdFrameDecoder | undefined",
+              "body": "{\n    const stream = createZstdDecompress({ chunkSize: DECODE_CHUNK_SIZE })\n    const privateAccess = privateZstdStream(stream)\n    /* v8 ignore next -- reached only when a supported Node release changes its private stream shape. */\n    if (privateAccess !== undefined) {\n      return new NodePrivateZstdFrameDecoder(privateAccess.stream, privateAccess.errorKey)\n    }\n    /* v8 ignore next -- the active Node runtime passed the private-shape probe above. */\n    stream.close()\n    /* v8 ignore next -- the active Node runtime passed the private-shape probe above. */\n    return undefined\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "decode",
+              "modifiers": [
+                "PublicKeyword"
+              ],
+              "type": "Generator<Buffer, void, void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "source",
+                  "type": "Buffer",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "frames",
+                  "type": "readonly ZstdFrameRange[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Generator<Buffer, void, void>",
+              "body": "{\n    if (this.started) throw new Error('Zstandard frame decoder was already started')\n    if (this.closed) throw new Error('cannot start a closed Zstandard frame decoder')\n    this.started = true\n    try {\n      for (const frame of frames) {\n        try {\n          yield this.decodeFrame(source.subarray(frame.start, frame.end))\n        } catch (error) {\n          throw new Error(`corrupt Zstandard session log: frame at byte ${frame.start} failed validation`, {\n            cause: error,\n          })\n        }\n      }\n    } finally {\n      this.close()\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "decodeFrame",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Buffer",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "input",
+                  "type": "Buffer",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Buffer",
+              "body": "{\n    const handle = this.stream._handle\n    /* v8 ignore next -- decode() rejects closed instances before entering this private frame operation. */\n    if (this.closed || handle === null) throw new Error('cannot decode with a closed Zstandard frame decoder')\n\n    let inputOffset = 0\n    let inputRemaining = input.length\n    let outputBytes = 0\n    const fullChunks: Buffer[] = []\n    for (;;) {\n      handle.writeSync(\n        this.stream._defaultFlushFlag,\n        input,\n        inputOffset,\n        inputRemaining,\n        this.output,\n        0,\n        this.output.length,\n      )\n      if (this.decoderError !== undefined) throw this.decoderError\n      const internalError = this.stream[this.errorKey]\n      if (internalError !== null) {\n        if (internalError instanceof Error) throw internalError\n        throw new Error('Zstandard decoder exposed a non-Error internal failure')\n      }\n\n      const outputAfter = this.stream._writeState[0]\n      const inputAfter = this.stream._writeState[1]\n      const consumed = inputRemaining - inputAfter\n      const produced = this.output.length - outputAfter\n      if (produced > 0) {\n        outputBytes += produced\n        /* v8 ignore next -- Buffer cannot materialize a frame beyond its own process-wide maximum length. */\n        if (outputBytes > bufferConstants.MAX_LENGTH) {\n          throw new Error(`Zstandard frame output exceeds ${bufferConstants.MAX_LENGTH} bytes`)\n        }\n      }\n\n      if (outputAfter !== 0) {\n        /* v8 ignore next -- structurally scanned ranges contain exactly one complete frame and no trailing bytes. */\n        if (inputAfter !== 0) throw new Error('Zstandard frame decoder left trailing input')\n        const finalChunk = this.output.subarray(0, produced)\n        if (fullChunks.length === 0) return finalChunk\n        if (produced > 0) fullChunks.push(Buffer.from(finalChunk))\n        const onlyChunk = fullChunks[0] as Buffer\n        return fullChunks.length === 1\n          ? onlyChunk\n          : Buffer.concat(fullChunks, outputBytes)\n      }\n      fullChunks.push(Buffer.from(this.output))\n      inputOffset += consumed\n      inputRemaining = inputAfter\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "close",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (this.closed) return\n    this.closed = true\n    this.stream.close()\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/zstd-public-decoder.ts",
+      "bytes": 1247,
+      "lines": 41,
+      "imports": [
+        {
+          "module": "node:zlib",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "zstdDecompressSync",
+                "local": "zstdDecompressSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./zstd.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ZstdFrameDecoder",
+                "local": "ZstdFrameDecoder"
+              },
+              {
+                "imported": "ZstdFrameRange",
+                "local": "ZstdFrameRange"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PublicZstdFrameDecoder"
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "PublicZstdFrameDecoder",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class PublicZstdFrameDecoder implements ZstdFrameDecoder {\n  private started = false\n  private closed = false\n\n  /** @inheritdoc */\n  public *decode(source: Buffer, frames: readonly ZstdFrameRange[]): Generator<Buffer, void, void> {\n    if (this.started) throw new Error('Zstandard frame decoder was already started')\n    if (this.closed) throw new Error('cannot start a closed Zstandard frame decoder')\n    this.started = true\n    try {\n      for (const { start, end } of frames) {\n        let decoded: Buffer\n        try {\n          decoded = zstdDecompressSync(source.subarray(start, end))\n        } catch (error) {\n          throw new Error(`corrupt Zstandard session log: frame at byte ${start} failed validation`, {\n            cause: error,\n          })\n        }\n        yield decoded\n      }\n    } finally {\n      this.close()\n    }\n  }\n\n  /** @inheritdoc */\n  close(): void {\n    this.closed = true\n  }\n}",
+          "heritage": [
+            "implements ZstdFrameDecoder"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "started",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "closed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "decode",
+              "modifiers": [
+                "PublicKeyword"
+              ],
+              "type": "Generator<Buffer, void, void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "source",
+                  "type": "Buffer",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "frames",
+                  "type": "readonly ZstdFrameRange[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Generator<Buffer, void, void>",
+              "body": "{\n    if (this.started) throw new Error('Zstandard frame decoder was already started')\n    if (this.closed) throw new Error('cannot start a closed Zstandard frame decoder')\n    this.started = true\n    try {\n      for (const { start, end } of frames) {\n        let decoded: Buffer\n        try {\n          decoded = zstdDecompressSync(source.subarray(start, end))\n        } catch (error) {\n          throw new Error(`corrupt Zstandard session log: frame at byte ${start} failed validation`, {\n            cause: error,\n          })\n        }\n        yield decoded\n      }\n    } finally {\n      this.close()\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "close",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.closed = true\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/src/zstd.ts",
+      "bytes": 6073,
+      "lines": 157,
+      "imports": [
+        {
+          "module": "node:zlib",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "constants",
+                "local": "constants"
+              },
+              {
+                "imported": "zstdCompress",
+                "local": "zstdCompress"
+              },
+              {
+                "imported": "zstdDecompress",
+                "local": "zstdDecompress"
+              },
+              {
+                "imported": "ZstdOptions",
+                "local": "ZstdOptions"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "promisify",
+                "local": "promisify"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./zstd-private-decoder.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NodePrivateZstdFrameDecoder",
+                "local": "NodePrivateZstdFrameDecoder"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./zstd-public-decoder.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PublicZstdFrameDecoder",
+                "local": "PublicZstdFrameDecoder"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ZstdFrameRange",
+        "ZstdFrameScan",
+        "scanZstdFrames",
+        "compressZstdFrame",
+        "decompressZstdFrame",
+        "ZstdFrameDecoder",
+        "createZstdFrameDecoder",
+        "decompressZstdPrefix"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ZSTD_MAGIC = 0xFD2FB528",
+          "variables": [
+            {
+              "name": "ZSTD_MAGIC",
+              "type": null,
+              "initializer": "0xFD2FB528"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const zstdCompressAsync = promisify(zstdCompress)",
+          "variables": [
+            {
+              "name": "zstdCompressAsync",
+              "type": null,
+              "initializer": "promisify(zstdCompress)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const zstdDecompressAsync = promisify(zstdDecompress)",
+          "variables": [
+            {
+              "name": "zstdDecompressAsync",
+              "type": null,
+              "initializer": "promisify(zstdDecompress)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CHECKSUM_OPTIONS: ZstdOptions = {\n  params: { [constants.ZSTD_c_checksumFlag]: 1 },\n}",
+          "variables": [
+            {
+              "name": "CHECKSUM_OPTIONS",
+              "type": "ZstdOptions",
+              "initializer": "{\n  params: { [constants.ZSTD_c_checksumFlag]: 1 },\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const INCOMPLETE_FRAME_OPTIONS: ZstdOptions = {\n  finishFlush: constants.ZSTD_e_flush,\n}",
+          "variables": [
+            {
+              "name": "INCOMPLETE_FRAME_OPTIONS",
+              "type": "ZstdOptions",
+              "initializer": "{\n  finishFlush: constants.ZSTD_e_flush,\n}"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ZstdFrameRange",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ZstdFrameRange {\n  /** Inclusive frame start. */\n  start: number\n  /** Exclusive frame end. */\n  end: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "start",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "end",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ZstdFrameScan",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ZstdFrameScan {\n  /** Complete frames in file order. */\n  frames: ZstdFrameRange[]\n  /** Start of an incomplete final frame, when EOF interrupts one. */\n  tornStart?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "frames",
+              "modifiers": [],
+              "type": "ZstdFrameRange[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tornStart",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scanZstdFrames",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function scanZstdFrames(buffer: Buffer, maxFrames = Number.POSITIVE_INFINITY): ZstdFrameScan {\n  const frames: ZstdFrameRange[] = []\n  let offset = 0\n\n  while (offset < buffer.length) {\n    const start = offset\n    if (buffer.length - offset < 4) return { frames, tornStart: start }\n    if (buffer.readUInt32LE(offset) !== ZSTD_MAGIC) {\n      throw new Error(`corrupt Zstandard session log: invalid frame magic at byte ${offset}`)\n    }\n    offset += 4\n\n    if (offset === buffer.length) return { frames, tornStart: start }\n    const descriptor = buffer.readUInt8(offset)\n    offset += 1\n    if ((descriptor & 0x18) !== 0) {\n      throw new Error(`corrupt Zstandard session log: reserved frame-header bit at byte ${offset - 1}`)\n    }\n\n    const contentSizeFlag = descriptor >>> 6\n    const singleSegment = (descriptor & 0x20) !== 0\n    const checksum = (descriptor & 0x04) !== 0\n    const dictionaryFlag = descriptor & 0x03\n    const dictionaryBytes = dictionaryFlag === 3 ? 4 : dictionaryFlag\n    const contentSizeBytes = contentSizeFlag === 0\n      ? (singleSegment ? 1 : 0)\n      : 1 << contentSizeFlag\n    const remainingHeaderBytes = (singleSegment ? 0 : 1) + dictionaryBytes + contentSizeBytes\n    if (buffer.length - offset < remainingHeaderBytes) return { frames, tornStart: start }\n    offset += remainingHeaderBytes\n\n    for (;;) {\n      if (buffer.length - offset < 3) return { frames, tornStart: start }\n      const blockHeader = buffer.readUIntLE(offset, 3)\n      offset += 3\n      const lastBlock = (blockHeader & 1) !== 0\n      const blockType = (blockHeader >>> 1) & 0x03\n      const blockSize = blockHeader >>> 3\n      if (blockType === 0x03) {\n        throw new Error(`corrupt Zstandard session log: reserved block type at byte ${offset - 3}`)\n      }\n      const payloadBytes = blockType === 0x01 ? 1 : blockSize\n      if (buffer.length - offset < payloadBytes) return { frames, tornStart: start }\n      offset += payloadBytes\n      if (lastBlock) break\n    }\n\n    if (checksum) {\n      if (buffer.length - offset < 4) return { frames, tornStart: start }\n      offset += 4\n    }\n    frames.push({ start, end: offset })\n    if (frames.length === maxFrames) return { frames }\n  }\n\n  return { frames }\n}",
+          "params": [
+            {
+              "name": "buffer",
+              "type": "Buffer",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxFrames",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "Number.POSITIVE_INFINITY"
+            }
+          ],
+          "returnType": "ZstdFrameScan",
+          "body": "{\n  const frames: ZstdFrameRange[] = []\n  let offset = 0\n\n  while (offset < buffer.length) {\n    const start = offset\n    if (buffer.length - offset < 4) return { frames, tornStart: start }\n    if (buffer.readUInt32LE(offset) !== ZSTD_MAGIC) {\n      throw new Error(`corrupt Zstandard session log: invalid frame magic at byte ${offset}`)\n    }\n    offset += 4\n\n    if (offset === buffer.length) return { frames, tornStart: start }\n    const descriptor = buffer.readUInt8(offset)\n    offset += 1\n    if ((descriptor & 0x18) !== 0) {\n      throw new Error(`corrupt Zstandard session log: reserved frame-header bit at byte ${offset - 1}`)\n    }\n\n    const contentSizeFlag = descriptor >>> 6\n    const singleSegment = (descriptor & 0x20) !== 0\n    const checksum = (descriptor & 0x04) !== 0\n    const dictionaryFlag = descriptor & 0x03\n    const dictionaryBytes = dictionaryFlag === 3 ? 4 : dictionaryFlag\n    const contentSizeBytes = contentSizeFlag === 0\n      ? (singleSegment ? 1 : 0)\n      : 1 << contentSizeFlag\n    const remainingHeaderBytes = (singleSegment ? 0 : 1) + dictionaryBytes + contentSizeBytes\n    if (buffer.length - offset < remainingHeaderBytes) return { frames, tornStart: start }\n    offset += remainingHeaderBytes\n\n    for (;;) {\n      if (buffer.length - offset < 3) return { frames, tornStart: start }\n      const blockHeader = buffer.readUIntLE(offset, 3)\n      offset += 3\n      const lastBlock = (blockHeader & 1) !== 0\n      const blockType = (blockHeader >>> 1) & 0x03\n      const blockSize = blockHeader >>> 3\n      if (blockType === 0x03) {\n        throw new Error(`corrupt Zstandard session log: reserved block type at byte ${offset - 3}`)\n      }\n      const payloadBytes = blockType === 0x01 ? 1 : blockSize\n      if (buffer.length - offset < payloadBytes) return { frames, tornStart: start }\n      offset += payloadBytes\n      if (lastBlock) break\n    }\n\n    if (checksum) {\n      if (buffer.length - offset < 4) return { frames, tornStart: start }\n      offset += 4\n    }\n    frames.push({ start, end: offset })\n    if (frames.length === maxFrames) return { frames }\n  }\n\n  return { frames }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compressZstdFrame",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function compressZstdFrame(input: Buffer | string): Promise<Buffer> {\n  return zstdCompressAsync(input, CHECKSUM_OPTIONS)\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "Buffer | string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Buffer>",
+          "body": "{\n  return zstdCompressAsync(input, CHECKSUM_OPTIONS)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decompressZstdFrame",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function decompressZstdFrame(input: Buffer): Promise<Buffer> {\n  return zstdDecompressAsync(input)\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "Buffer",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Buffer>",
+          "body": "{\n  return zstdDecompressAsync(input)\n}",
+          "async": true
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ZstdFrameDecoder",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ZstdFrameDecoder {\n  /**\n   * Decode and checksum complete frames in source order. Each yielded buffer\n   * remains valid only until the iterator advances to the next frame.\n   * @param source - concatenated Zstandard frame bytes.\n   * @param frames - structurally complete ranges within `source`.\n   * @returns one plaintext buffer per frame.\n   */\n  decode(source: Buffer, frames: readonly ZstdFrameRange[]): Generator<Buffer, void, void>\n  /** Release decoder-owned resources; repeated calls are harmless. */\n  close(): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "decode",
+              "modifiers": [],
+              "type": "Generator<Buffer, void, void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "close",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createZstdFrameDecoder",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createZstdFrameDecoder(): ZstdFrameDecoder {\n  return NodePrivateZstdFrameDecoder.create() ?? new PublicZstdFrameDecoder()\n}",
+          "params": [],
+          "returnType": "ZstdFrameDecoder",
+          "body": "{\n  return NodePrivateZstdFrameDecoder.create() ?? new PublicZstdFrameDecoder()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decompressZstdPrefix",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function decompressZstdPrefix(input: Buffer): Promise<Buffer> {\n  return zstdDecompressAsync(input, INCOMPLETE_FRAME_OPTIONS)\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "Buffer",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Buffer>",
+          "body": "{\n  return zstdDecompressAsync(input, INCOMPLETE_FRAME_OPTIONS)\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
