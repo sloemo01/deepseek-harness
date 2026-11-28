@@ -1,0 +1,16 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-060-mcp-manager-u109b",
+  "file_count": 2,
+  "files": [
+    "packages/mcp/mcp-manager/src/index.ts",
+    "packages/mcp/mcp-manager/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

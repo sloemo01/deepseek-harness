@@ -1,0 +1,1511 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:52:45.616Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/mcp/mcp-manager/src/index.ts",
+      "bytes": 31807,
+      "lines": 701,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Remote",
+                "local": "Remote"
+              },
+              {
+                "imported": "TypertRemoteService",
+                "local": "TypertRemoteService"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              },
+              {
+                "imported": "VolatileSnapshot",
+                "local": "VolatileSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-timeout",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MAX_TIMER_DELAY_MS",
+                "local": "MAX_TIMER_DELAY_MS"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-credentials",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseCredentialKey",
+                "local": "parseCredentialKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-mcp-client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpClientHost",
+                "local": "McpClientHost"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-mcp-client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpCloseResult",
+                "local": "McpCloseResult"
+              },
+              {
+                "imported": "McpOAuthAuthorization",
+                "local": "McpOAuthAuthorization"
+              },
+              {
+                "imported": "McpProbeOptions",
+                "local": "McpProbeOptions"
+              },
+              {
+                "imported": "McpProbeResult",
+                "local": "McpProbeResult"
+              },
+              {
+                "imported": "McpServerInstance",
+                "local": "McpServerInstance"
+              },
+              {
+                "imported": "ReconnectConfig",
+                "local": "ReconnectConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-mcp-client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Config",
+                "local": "McpClientConfig"
+              },
+              {
+                "imported": "McpOAuthAttemptId",
+                "local": "McpOAuthAttemptId"
+              },
+              {
+                "imported": "McpOAuthAttemptView",
+                "local": "McpOAuthAttemptView"
+              },
+              {
+                "imported": "McpOAuthConfigInput",
+                "local": "McpOAuthConfigInput"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "deepEqualJson",
+                "local": "deepEqualJson"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpManagedServerStatus",
+                "local": "McpManagedServerStatus"
+              },
+              {
+                "imported": "McpManagedServerView",
+                "local": "McpManagedServerView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "McpManagedServerEntry",
+        "Config",
+        "McpServerRegistration",
+        "McpServerManager"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { McpManagedServerStatus, McpManagedServerView } from './types.ts'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "McpManagedServerEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface McpManagedServerEntry {\n  /** Optional OAuth configuration; each entry owns a distinct stable credential key, and the MCP client host resolves the rest. */\n  oauth?: McpOAuthConfigInput\n  /** Which transport the instance uses. */\n  transport: 'stdio' | 'streamable-http'\n  /** stdio: executable used to start the server; `''` while unset. */\n  command: string\n  /** stdio: arguments passed without shell interpolation. */\n  args: string[]\n  /** stdio: extra child environment; values may use `${credential:…}` templates. */\n  env: Record<string, string>\n  /** stdio: working directory for the child process. */\n  cwd: string\n  /** streamable-http: MCP endpoint URL; `''` while unset. */\n  url: string\n  /** streamable-http: extra request headers; values may use templates. */\n  headers: Record<string, string>\n  /** Durable intent: whether the entry asks for a running instance. */\n  enabled: boolean\n  /** Per-tool-call timeout override in milliseconds; omission uses the mcp-client default. */\n  toolCallTimeoutMs?: number\n  /** Per-attempt startup budget in milliseconds; the manager schema defaults to 30000. */\n  startupTimeoutMs: number\n  /** Cleanup budget override in milliseconds; omission uses the mcp-client default. */\n  closeTimeoutMs?: number\n  /** Reconnect policy; the MCP client host validates it, and omission uses the mcp-client defaults. */\n  reconnect?: ReconnectConfig\n  /** `on-demand` keeps the server's tools out of every tool list until an agent loads them; default `eager`. */\n  toolLoading: 'eager' | 'on-demand'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "oauth",
+              "modifiers": [],
+              "type": "McpOAuthConfigInput",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "transport",
+              "modifiers": [],
+              "type": "'stdio' | 'streamable-http'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "command",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "args",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [],
+              "type": "Record<string, string>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "headers",
+              "modifiers": [],
+              "type": "Record<string, string>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "enabled",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolCallTimeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startupTimeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "closeTimeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reconnect",
+              "modifiers": [],
+              "type": "ReconnectConfig",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolLoading",
+              "modifiers": [],
+              "type": "'eager' | 'on-demand'",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Managed servers keyed by `serverName`. */\n  servers: Volatile<Record<string, McpManagedServerEntry>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "servers",
+              "modifiers": [],
+              "type": "Volatile<Record<string, McpManagedServerEntry>>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EntryInput",
+          "exported": false,
+          "modifiers": [],
+          "text": "type EntryInput = Omit<McpManagedServerEntry, 'command' | 'url' | 'args' | 'env' | 'cwd' | 'headers' | 'enabled' | 'startupTimeoutMs' | 'toolLoading'>\n  & Partial<Pick<McpManagedServerEntry, 'command' | 'url' | 'args' | 'env' | 'cwd' | 'headers' | 'enabled' | 'startupTimeoutMs' | 'toolLoading'>>",
+          "aliasType": "Omit<McpManagedServerEntry, 'command' | 'url' | 'args' | 'env' | 'cwd' | 'headers' | 'enabled' | 'startupTimeoutMs' | 'toolLoading'>\n  & Partial<Pick<McpManagedServerEntry, 'command' | 'url' | 'args' | 'env' | 'cwd' | 'headers' | 'enabled' | 'startupTimeoutMs' | 'toolLoading'>>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConfigInput",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ConfigInput {\n  servers?: Record<string, EntryInput>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "servers",
+              "modifiers": [],
+              "type": "Record<string, EntryInput>",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "McpServerRegistration",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type McpServerRegistration = Omit<EntryInput, 'enabled'>",
+          "aliasType": "Omit<EntryInput, 'enabled'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ResolvedEntry",
+          "exported": false,
+          "modifiers": [],
+          "text": "type ResolvedEntry = VolatileSnapshot<McpManagedServerEntry>",
+          "aliasType": "VolatileSnapshot<McpManagedServerEntry>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ServerEntrySchema = z.object({\n  oauth: z.any(),\n  transport: z.union(['stdio', 'streamable-http']).required(),\n  command: z.string().default(''),\n  args: z.array(String).default([]),\n  env: z.dict(String).default({}),\n  cwd: z.string().default(''),\n  url: z.string().default(''),\n  headers: z.dict(String).default({}),\n  enabled: z.boolean().default(true),\n  toolCallTimeoutMs: z.number(),\n  startupTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(30_000),\n  closeTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS),\n  reconnect: z.any(),\n  toolLoading: z.union(['eager', 'on-demand']).default('eager'),\n}) as z<EntryInput, McpManagedServerEntry>",
+          "variables": [
+            {
+              "name": "ServerEntrySchema",
+              "type": null,
+              "initializer": "z.object({\n  oauth: z.any(),\n  transport: z.union(['stdio', 'streamable-http']).required(),\n  command: z.string().default(''),\n  args: z.array(String).default([]),\n  env: z.dict(String).default({}),\n  cwd: z.string().default(''),\n  url: z.string().default(''),\n  headers: z.dict(String).default({}),\n  enabled: z.boolean().default(true),\n  toolCallTimeoutMs: z.number(),\n  startupTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(30_000),\n  closeTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS),\n  reconnect: z.any(),\n  toolLoading: z.union(['eager', 'on-demand']).default('eager'),\n}) as z<EntryInput, McpManagedServerEntry>"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ManagedRecord",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ManagedRecord {\n  oauth?: McpOAuthAuthorization\n  /** Pending local grant deletion owns replacement of this record. */\n  signingOut?: boolean\n  /** Entry before template expansion, retained for change detection. */\n  entrySnapshot: ResolvedEntry\n  /** The server instance the host mounted for this entry. */\n  instance?: McpServerInstance\n  probes: Map<AbortController, Promise<McpProbeResult>>\n  failure?: McpCloseResult\n  /** Set when unmount begins: late activation callbacks must publish nothing. */\n  retired?: boolean\n  /** Disposer of the status-cell subscription, once attached. */\n  detachStatus?: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "oauth",
+              "modifiers": [],
+              "type": "McpOAuthAuthorization",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signingOut",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "entrySnapshot",
+              "modifiers": [],
+              "type": "ResolvedEntry",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "instance",
+              "modifiers": [],
+              "type": "McpServerInstance",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "probes",
+              "modifiers": [],
+              "type": "Map<AbortController, Promise<McpProbeResult>>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "failure",
+              "modifiers": [],
+              "type": "McpCloseResult",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "retired",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detachStatus",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** The MCP server manager. */\n    mcpManager: McpServerManager\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** The MCP server manager. */\n    mcpManager: McpServerManager\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "McpServerManager",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "DefaultKeyword"
+          ],
+          "text": "export default class McpServerManager extends TypertRemoteService {\n  /** Schema for {@link Config}; Settings exposes its volatile fields. */\n  static Config = z.object({\n    servers: z.dict(ServerEntrySchema).default({}).volatile(),\n  }) as z<ConfigInput, Config>\n\n  static inject = ['tools']\n\n  private readonly ownerContext: Context\n  /** Validates, mounts, probes, and authorizes the servers below the manager's fiber. */\n  private readonly host: McpClientHost\n  private readonly instances = new Map<string, ManagedRecord>()\n  private readonly statuses = new Map<string, McpManagedServerStatus>()\n  /** Plugin-contributed entries, each owned by its registering plugin's effect. */\n  private readonly registrations = new Map<string, ResolvedEntry>()\n  /** Wake callbacks of active `watch` streams. */\n  private readonly watchers = new Set<() => void>()\n  /** Aborted at service dispose so `watch` streams end. */\n  private readonly lifetime = new AbortController()\n  /** Settled operation tail serializing every lifecycle operation. */\n  private tail: Promise<unknown> = Promise.resolve()\n  /** Set at service dispose: refuse new operations while queued ones drain. */\n  private stopped = false\n\n  /**\n   * Validate the resolved server configuration.\n   * @param ctx - the manager's plugin context; children mount under its fiber.\n   * @param config - resolved manager configuration with live references.\n   */\n  constructor(ctx: Context, public config: Config) {\n    super(ctx, 'mcpManager')\n    this.ownerContext = ctx\n    this.host = new McpClientHost(ctx)\n    this.validateEntries(config.servers.get())\n  }\n\n  /**\n   * Validate Config updates and reconcile the initial server set. Teardown\n   * cancels probes and unmounts every instance, retaining cleanup failures in\n   * the readable status registry.\n   */\n  * [Service.init](): Generator<() => Promise<void> | void, void, void> {\n    yield async () => {\n      this.stop()\n      // The tail never rejects: every enqueue swallows its own settlement.\n      await this.tail\n      for (const [name, record] of [...this.instances]) await this.unmount(name, record)\n    }\n    const owner = this.ctx.fiber\n    const registrations = this.registrations\n    this.ctx.on('internal/config', (fiber, next) => {\n      const raw: unknown = next()\n      if (fiber !== owner) return raw\n      const servers = McpServerManager.Config(raw as ConfigInput).servers.get()\n      const taken = Object.keys(servers).find(name => registrations.has(name))\n      if (taken !== undefined) throw new Error(`servers.${taken}: a plugin already registers this server name — rename the entry key`)\n      this.validateEntries({ ...servers, ...Object.fromEntries(registrations) })\n      return raw\n    })\n    this.ctx.on('internal/plugin', (fiber) => {\n      if (fiber === owner && fiber.uid === null) this.stop()\n    }, { global: true })\n    this.ctx.on('loader/volatile-update', () => { void this.entriesChanged('config reconcile') })\n    // The service is visible to dependents only once this fiber is ACTIVE, so\n    // the first reconcile waits for activation instead of racing it.\n    void this.ctx.fiber.await().then(\n      () => {\n        void this.schedule(() => this.reconcileOnce(), 'initial reconcile')\n      },\n      /* v8 ignore next 2 -- init is this fiber's whole startup and this registration is its\n         last statement, so a rejected activation cannot reach a registered continuation */\n      () => undefined,\n    )\n  }\n\n  /**\n   * Read configured and registered servers and retained runtime records without mounting or probing.\n   * @returns configured entries in document order, then registered entries, then retained records for removed entries.\n   */\n  list(): McpManagedServerView[] {\n    const entries = this.entries()\n    return [...new Set([...Object.keys(entries), ...this.instances.keys()])].map((name) => {\n      const authorization = this.instances.get(name)?.oauth?.current()\n      return {\n        name,\n        configured: Object.hasOwn(entries, name),\n        status: this.currentStatus(name, entries),\n        ...authorization === undefined ? {} : { authorization },\n      }\n    })\n  }\n\n  /**\n   * Contribute one server for the calling plugin's lifetime. A registered\n   * entry is enabled while registered; its removal awaits the instance's\n   * unmount, so plugin disposal withdraws the server's tools before settling.\n   * @param name - server key and tool namespace, unique across configured and registered servers.\n   * @param entry - transport, endpoint, and budgets, validated like a configured entry.\n   * @returns an idempotent disposer that removes the registration.\n   * @throws when the name is taken, the entry is invalid, or the manager is disposed.\n   */\n  register(name: string, entry: McpServerRegistration): () => void {\n    const resolved = ServerEntrySchema({ ...entry, enabled: true })\n    const dispose = this.ctx.effect(() => {\n      if (this.stopped) throw new Error('mcp-manager: the manager is disposed')\n      if (Object.hasOwn(this.config.servers.get(), name) || this.registrations.has(name)) {\n        throw new Error(`mcp-manager: server \"${name}\" is already configured or registered`)\n      }\n      this.validateEntries({ ...this.entries(), [name]: resolved })\n      this.registrations.set(name, resolved)\n      void this.entriesChanged(`registration of \"${name}\"`)\n      return () => {\n        this.registrations.delete(name)\n        // A stopping manager unmounts every instance itself.\n        if (!this.stopped) return this.entriesChanged(`removal of \"${name}\"`)\n      }\n    }, 'mcpManager.register()')\n    return () => void dispose()\n  }\n\n  /**\n   * Stream server views for a management surface: the current list on\n   * subscription, then the complete list again after each status or entry change.\n   * @param signal - subscription lifetime; aborting ends only this stream.\n   * @returns coalesced server lists until the subscriber or the manager stops.\n   */\n  @Remote({ mode: 'stream' })\n  async* watch(signal: AbortSignal): AsyncIterable<McpManagedServerView[]> {\n    const ended = AbortSignal.any([signal, this.lifetime.signal])\n    // Read through a call: the flag changes while the stream awaits.\n    const aborted = (): boolean => ended.aborted\n    let wake = Promise.withResolvers<void>()\n    let dirty = true\n    const notify = (): void => {\n      dirty = true\n      wake.resolve()\n    }\n    this.watchers.add(notify)\n    ended.addEventListener('abort', notify, { once: true })\n    try {\n      while (!aborted()) {\n        if (!dirty) await wake.promise\n        if (aborted()) break\n        dirty = false\n        wake = Promise.withResolvers<void>()\n        yield this.list()\n      }\n    } finally {\n      this.watchers.delete(notify)\n      ended.removeEventListener('abort', notify)\n    }\n  }\n\n  /**\n   * Rebuild one server from its current entry: dispose the live instance (if\n   * any) and mount a fresh one with a fresh reconnect budget. Incomplete\n   * cleanup blocks replacement until the Host restarts.\n   * @param name - the configured or registered server key.\n   * @throws when the manager is disposed, no such entry exists, or cleanup is incomplete.\n   */\n  @Remote\n  async restart(name: string): Promise<void> {\n    await this.enqueue(async () => {\n      if (this.entries()[name] === undefined) {\n        throw new Error(`mcp-manager: unknown server \"${name}\" — it is neither configured nor registered`)\n      }\n      await this.remount(name)\n    })\n  }\n\n  /**\n   * Probe one server for a management surface; see {@link McpServerManager.probe}.\n   * @param name - the configured or registered server key.\n   * @param signal - caller cancellation.\n   * @returns the stage-classified probe outcome and independent cleanup result.\n   */\n  @Remote('probe')\n  probeFromClient(name: string, signal: AbortSignal): Promise<McpProbeResult> {\n    return this.probe(name, { signal })\n  }\n\n  /**\n   * Probe one configured server without touching its live instance: resolve\n   * the entry's templates, connect, list tools, close. A disabled entry can be\n   * probed — that is how a management surface tests it before enabling.\n   * Configuration changes and manager disposal cancel the probe.\n   * @param name - the configured or registered server key.\n   * @param options - probe budget, listing caps, and abort signal.\n   * @returns the stage-classified probe outcome and independent cleanup result.\n   * @throws when the manager is disposed, the entry is absent or changing, cleanup is\n   * incomplete, options are invalid, or a required credentials provider is missing.\n   */\n  async probe(name: string, options?: McpProbeOptions): Promise<McpProbeResult> {\n    const record = this.recordFor(name)\n    const entry = record.entrySnapshot\n    const lifetime = new AbortController()\n    const owner = record\n    const signal = options?.signal === undefined ? lifetime.signal : AbortSignal.any([lifetime.signal, options.signal])\n    const done = this.host.probe(this.clientConfig(name, entry), { ...options, signal }).then((result) => {\n      const closure = { closeConfirmed: result.closeConfirmed,\n        ...result.cleanupError === undefined ? {} : { cleanupError: result.cleanupError } }\n      if (!closure.closeConfirmed || closure.cleanupError !== undefined) {\n        this.setStatus(name, { state: 'failed', reason: 'cleanup', result: this.retainCleanupFailure(owner, closure) })\n      }\n      return result\n    }).finally(() => { owner.probes.delete(lifetime) })\n    owner.probes.set(lifetime, done)\n    return done\n  }\n\n  /**\n   * Start explicit OAuth authorization, retaining the active grant until a successful commit.\n   * @param name - configured or registered OAuth entry, including disabled entries.\n   * @returns current attempt progress; absent services, changing entries, or failed cleanup reject.\n   */\n  async startAuthorization(name: string): Promise<McpOAuthAttemptView> {\n    return this.authorizationFor(name).start()\n  }\n\n  /**\n   * Cancel the selected attempt and drain its work; an admitted credential commit completes.\n   * @param name - managed entry.\n   * @param id - selected attempt; stale or absent attempts are ignored.\n   */\n  async cancelAuthorization(name: string, id: McpOAuthAttemptId): Promise<void> {\n    await this.instances.get(name)?.oauth?.cancel(id)\n  }\n\n  /**\n   * Drain authorization, probes, and connections before deleting the local grant; retain client registration.\n   * A configuration change before deletion preserves the grant and rejects.\n   * @param name - configured or registered OAuth entry; cleanup failure preserves the grant and blocks replacement.\n   */\n  async signOut(name: string): Promise<void> {\n    const record = this.recordFor(name)\n    const oauth = record.entrySnapshot.oauth\n    if (oauth === undefined) throw new Error('mcp-manager: OAuth is not configured for this server')\n    const credentials = this.ownerContext.get('credentials')\n    if (credentials === undefined) throw new Error('mcp-manager: OAuth requires a credentials provider')\n    const key = parseCredentialKey(oauth.credentialKey)\n    // Validation keeps credential keys unique, so only the unchanged entry owns the key. A rename while\n    // cleanup is awaited can hand the key to another entry, so deletion checks again after cleanup.\n    const assertUnchanged = (): void => {\n      if (this.instances.get(name) !== record || !deepEqualJson(this.entries()[name], record.entrySnapshot)) {\n        throw new Error('mcp-manager: server configuration changed before sign-out')\n      }\n    }\n    record.signingOut = true\n    this.retire(record)\n    await this.enqueue(async () => {\n      assertUnchanged()\n      const closed = await this.closeRecord(name, record)\n      if (!closed) throw new Error('mcp-manager: sign-out requires completed connection and authorization cleanup')\n      assertUnchanged()\n      try { await credentials.deleteRecord(key) }\n      finally {\n        this.instances.delete(name)\n        await this.remount(name)\n      }\n    }).finally(() => { record.signingOut = false })\n  }\n\n  private authorizationFor(name: string): McpOAuthAuthorization {\n    const record = this.recordFor(name)\n    const config = this.clientConfig(name, record.entrySnapshot)\n    if (config.transport !== 'streamable-http' || config.oauth === undefined) throw new Error('mcp-manager: OAuth is not configured for this server')\n    return record.oauth ??= this.host.authorization({ ...config, oauth: config.oauth }, () => {\n      this.notifyStatus(name, this.currentStatus(name))\n    })\n  }\n\n  private recordFor(name: string): ManagedRecord {\n    if (this.stopped) throw new Error('mcp-manager: the manager is disposed')\n    const entry = this.entries()[name]\n    if (entry === undefined) throw new Error(`mcp-manager: unknown server \"${name}\"`)\n    let record = this.instances.get(name)\n    if (record === undefined) {\n      record = { entrySnapshot: entry, probes: new Map() }\n      this.instances.set(name, record)\n    }\n    if (record.retired || !deepEqualJson(entry, record.entrySnapshot)) throw new Error(`mcp-manager: configuration for \"${name}\" is changing`)\n    if (record.failure !== undefined) throw new Error(`mcp-manager: cleanup for \"${name}\" is incomplete; restart the Host`)\n    return record\n  }\n\n  private retire(record: ManagedRecord): void {\n    record.retired = true\n    record.detachStatus?.()\n    record.oauth?.retire()\n    for (const lifetime of record.probes.keys()) lifetime.abort()\n  }\n\n  private stop(): void {\n    this.stopped = true\n    this.lifetime.abort()\n    for (const record of this.instances.values()) this.retire(record)\n  }\n\n  /** Configured entries in document order, followed by registered entries. */\n  private entries(): Readonly<Record<string, ResolvedEntry>> {\n    return { ...this.config.servers.get(), ...Object.fromEntries(this.registrations) }\n  }\n\n  /** Retire records whose entry changed or disappeared, then queue reconciliation. */\n  private entriesChanged(what: string): Promise<void> {\n    const entries = this.entries()\n    for (const [name, record] of this.instances) {\n      if (!deepEqualJson(record.entrySnapshot, entries[name])) this.retire(record)\n    }\n    this.changed()\n    return this.schedule(() => this.reconcileOnce(), what)\n  }\n\n  /** Wake every `watch` stream. */\n  private changed(): void {\n    for (const notify of this.watchers) notify()\n  }\n\n  /** Queue one lifecycle operation on the serialized tail and contain its failure. */\n  private schedule(op: () => Promise<void>, what: string): Promise<void> {\n    return this.enqueue(op).catch((error: unknown) => {\n      this.ctx.logger.error(`mcp-manager: ${what} failed`)\n      this.ctx.logger.error(error)\n    })\n  }\n\n  /** Serialize one operation behind every queued predecessor. */\n  private enqueue<T>(op: () => Promise<T>): Promise<T> {\n    const run = this.tail.then(async () => {\n      if (this.stopped) {\n        throw new Error('mcp-manager: the manager is disposed')\n      }\n      return op()\n    })\n    this.tail = run.then(() => undefined, () => undefined)\n    return run\n  }\n\n  /** Reconcile the live instance set against the current entries. */\n  private async reconcileOnce(): Promise<void> {\n    const servers = this.entries()\n    for (const [name, record] of this.instances) {\n      const entry = servers[name]\n      if ((!record.retired || record.signingOut) && entry !== undefined && deepEqualJson(entry, record.entrySnapshot)) continue\n      await this.unmount(name, record)\n    }\n    for (const name of this.statuses.keys()) {\n      if (servers[name] === undefined && !this.instances.has(name)) this.statuses.delete(name)\n    }\n    this.changed()\n    for (const [name, entry] of Object.entries(servers)) {\n      const record = this.instances.get(name)\n      if (record?.retired || record?.failure !== undefined) continue\n      if (!entry.enabled) {\n        this.setStatus(name, { state: 'disabled' })\n        continue\n      }\n      if (record?.instance !== undefined) continue\n      this.mount(name, entry, record)\n    }\n  }\n\n  private async remount(name: string): Promise<void> {\n    const record = this.instances.get(name)\n    if (record?.signingOut) {\n      if (!await this.closeRecord(name, record)) throw new Error(`mcp-manager: cleanup for \"${name}\" is incomplete; restart the Host`)\n      return\n    }\n    if (record !== undefined && !await this.unmount(name, record)) {\n      throw new Error(`mcp-manager: cleanup for \"${name}\" is incomplete; restart the Host`)\n    }\n    const entry = this.entries()[name]\n    if (entry === undefined || this.stopped) return\n    if (!entry.enabled) {\n      this.setStatus(name, { state: 'disabled' })\n      return\n    }\n    this.mount(name, entry)\n  }\n\n  private mount(name: string, entry: ResolvedEntry, existing?: ManagedRecord): void {\n    if (this.stopped || !deepEqualJson(this.entries()[name], entry)) return\n    const record: ManagedRecord = existing ?? { entrySnapshot: entry, probes: new Map() }\n    this.instances.set(name, record)\n    this.setStatus(name, { state: 'connecting', attempt: 0 })\n    const instance = record.instance = this.host.mount(this.clientConfig(name, entry))\n    void instance.ready.then((cell) => {\n      if (record.retired) return\n      const publish = (): void => {\n        if (record.retired) return\n        const status = cell.current()\n        if (status.state === 'failed' && status.reason === 'unclosed-generation') {\n          const hadFailure = record.failure !== undefined\n          const result = this.retainCleanupFailure(record, cell.closure())\n          this.setStatus(name, hadFailure ? { state: 'failed', reason: 'cleanup', result } : status)\n        } else if (record.failure === undefined) this.setStatus(name, status)\n      }\n      record.detachStatus = cell.onChange(publish)\n      publish()\n    }).catch((error: unknown) => {\n      if (record.retired || this.stopped) return\n      void this.schedule(async () => {\n        if (record.retired) return\n        if (await this.unmount(name, record)) this.setStatus(name, { state: 'failed', reason: 'load', lastError: String(error) })\n      }, `failed startup of \"${name}\"`)\n    })\n  }\n\n  private async unmount(name: string, record: ManagedRecord): Promise<boolean> {\n    if (!await this.closeRecord(name, record)) return false\n    this.instances.delete(name)\n    return true\n  }\n\n  private async closeRecord(name: string, record: ManagedRecord): Promise<boolean> {\n    this.retire(record)\n    const [closure] = await Promise.all([\n      record.instance?.dispose(),\n      record.oauth?.dispose().then((result) => {\n        if (result.cleanupError !== undefined) this.retainCleanupFailure(record, result)\n      }),\n      Promise.allSettled([...record.probes.values()]),\n    ])\n    if (closure !== undefined && (!closure.closeConfirmed || closure.cleanupError !== undefined)) this.retainCleanupFailure(record, closure)\n    if (record.failure !== undefined) {\n      this.setStatus(name, { state: 'failed', reason: 'cleanup', result: record.failure })\n      return false\n    }\n    if (record.oauth?.current() !== undefined) {\n      delete record.oauth\n      this.notifyStatus(name, this.currentStatus(name))\n    }\n    return true\n  }\n\n  /** Retain the first cleanup diagnostic and every unconfirmed transport closure. */\n  private retainCleanupFailure(record: ManagedRecord, result: McpCloseResult): McpCloseResult {\n    return record.failure = { ...result, ...record.failure,\n      closeConfirmed: result.closeConfirmed && record.failure?.closeConfirmed !== false }\n  }\n\n  /**\n   * Publish changed statuses for configured or registered entries and retained runtime records.\n   * Removed entries with incomplete cleanup remain observable; disposed managers\n   * retain the final status without emitting events.\n   */\n  private setStatus(name: string, status: McpManagedServerStatus): void {\n    // A lifecycle operation that entered before disposal may still be\n    // finishing while the service is torn down; nothing may emit for a\n    // manager that is no longer live.\n    if (this.entries()[name] === undefined && !this.instances.has(name)) return\n    const previous = this.statuses.get(name)\n    if (previous !== undefined && deepEqualJson(previous, status)) return\n    this.statuses.set(name, status)\n    this.notifyStatus(name, status)\n  }\n\n  private currentStatus(name: string, entries = this.entries()): McpManagedServerStatus {\n    return this.statuses.get(name)\n      ?? (entries[name]?.enabled ? { state: 'connecting', attempt: 0 } : { state: 'disabled' })\n  }\n\n  /** Wake `watch` streams and emit `mcp-manager/status` while the manager is live. */\n  private notifyStatus(name: string, status: McpManagedServerStatus): void {\n    if (this.stopped) return\n    this.changed()\n    void this.ctx.parallel('mcp-manager/status', name, status).catch((error: unknown) => {\n      this.ctx.logger.error(`mcp-manager: a mcp-manager/status listener failed for \"${name}\"`)\n      this.ctx.logger.error(error)\n    })\n  }\n\n  /**\n   * Reject entries the manager could not act on: an OAuth credential key that is\n   * malformed or that another entry already owns, OAuth on stdio, a missing or\n   * cross-transport field, and whatever the MCP client host refuses in the\n   * entry's client configuration, such as an invalid entry key, a malformed\n   * template token, or an invalid reconnect policy. Runs at composition load, at\n   * every settings write, and at registration, so a broken entry is refused where\n   * it is written instead of silently disabling its server.\n   * @param entries - resolved entries keyed by server name.\n   */\n  private validateEntries(entries: Readonly<Record<string, ResolvedEntry>>): void {\n    const oauthKeys = new Set<string>()\n    for (const [name, entry] of Object.entries(entries)) {\n      const path = `servers.${name}`\n      this.clientConfig(name, entry)\n      if (entry.oauth !== undefined) {\n        if (entry.transport !== 'streamable-http') throw new Error(path + ': OAuth requires streamable-http')\n        try { parseCredentialKey(entry.oauth.credentialKey) }\n        catch (error) { throw new Error(`${path}.oauth.credentialKey: ${(error as TypeError).message}`, { cause: error }) }\n        if (oauthKeys.has(entry.oauth.credentialKey)) throw new Error(path + ': OAuth credentialKey is already assigned to another server')\n        oauthKeys.add(entry.oauth.credentialKey)\n      }\n      if (entry.transport === 'stdio') {\n        if (entry.command === '') {\n          throw new Error(`${path}: a stdio server requires \"command\"`)\n        }\n        if (entry.url !== '') {\n          throw new Error(`${path}: \"url\" is not a stdio field — remove it or set transport: streamable-http`)\n        }\n        if (Object.keys(entry.headers).length > 0) {\n          throw new Error(`${path}: \"headers\" is not a stdio field — remove it or set transport: streamable-http`)\n        }\n      } else {\n        if (entry.url === '') {\n          throw new Error(`${path}: a streamable-http server requires \"url\"`)\n        }\n        if (entry.command !== '') {\n          throw new Error(`${path}: \"command\" is not a streamable-http field — remove it or set transport: stdio`)\n        }\n        if (entry.args.length > 0) {\n          throw new Error(`${path}: \"args\" is not a streamable-http field — remove it or set transport: stdio`)\n        }\n        if (Object.keys(entry.env).length > 0) {\n          throw new Error(`${path}: \"env\" is not a streamable-http field — remove it or set transport: stdio`)\n        }\n        if (entry.cwd !== '') {\n          throw new Error(`${path}: \"cwd\" is not a streamable-http field — remove it or set transport: stdio`)\n        }\n      }\n    }\n  }\n\n  /**\n   * Resolve an entry's client configuration through the MCP client host while\n   * retaining template strings for runtime expansion. Non-strict startup exposes\n   * connection failures through status; the manager schema supplies its startup budget.\n   */\n  private clientConfig(name: string, entry: ResolvedEntry): McpClientConfig {\n    const shared = {\n      serverName: name,\n      failOnStartupError: false as const,\n      expandTemplates: true,\n      ...entry.closeTimeoutMs === undefined ? {} : { closeTimeoutMs: entry.closeTimeoutMs },\n      ...entry.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: entry.toolCallTimeoutMs },\n      startupTimeoutMs: entry.startupTimeoutMs,\n      ...entry.reconnect === undefined ? {} : { reconnect: entry.reconnect },\n      toolLoading: entry.toolLoading,\n    }\n    const path = ['servers', name]\n    if (entry.transport === 'stdio') {\n      return this.host.validate({\n        transport: 'stdio',\n        command: entry.command,\n        args: [...entry.args],\n        env: { ...entry.env },\n        cwd: entry.cwd,\n        ...shared,\n      }, path)\n    }\n    return this.host.validate({\n      transport: 'streamable-http',\n      ...entry.oauth === undefined ? {} : { oauth: { ...entry.oauth } },\n      url: entry.url,\n      headers: { ...entry.headers },\n      ...shared,\n    }, path)\n  }\n}",
+          "heritage": [
+            "extends TypertRemoteService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    servers: z.dict(ServerEntrySchema).default({}).volatile(),\n  }) as z<ConfigInput, Config>"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['tools']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ownerContext",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Context",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "host",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "McpClientHost",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "instances",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, ManagedRecord>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "statuses",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, McpManagedServerStatus>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "registrations",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, ResolvedEntry>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "watchers",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<() => void>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "lifetime",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "tail",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<unknown>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "Promise.resolve()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stopped",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'mcpManager')\n    this.ownerContext = ctx\n    this.host = new McpClientHost(ctx)\n    this.validateEntries(config.servers.get())\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Service.init]",
+              "modifiers": [],
+              "type": "Generator<() => Promise<void> | void, void, void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Generator<() => Promise<void> | void, void, void>",
+              "body": "{\n    yield async () => {\n      this.stop()\n      // The tail never rejects: every enqueue swallows its own settlement.\n      await this.tail\n      for (const [name, record] of [...this.instances]) await this.unmount(name, record)\n    }\n    const owner = this.ctx.fiber\n    const registrations = this.registrations\n    this.ctx.on('internal/config', (fiber, next) => {\n      const raw: unknown = next()\n      if (fiber !== owner) return raw\n      const servers = McpServerManager.Config(raw as ConfigInput).servers.get()\n      const taken = Object.keys(servers).find(name => registrations.has(name))\n      if (taken !== undefined) throw new Error(`servers.${taken}: a plugin already registers this server name — rename the entry key`)\n      this.validateEntries({ ...servers, ...Object.fromEntries(registrations) })\n      return raw\n    })\n    this.ctx.on('internal/plugin', (fiber) => {\n      if (fiber === owner && fiber.uid === null) this.stop()\n    }, { global: true })\n    this.ctx.on('loader/volatile-update', () => { void this.entriesChanged('config reconcile') })\n    // The service is visible to dependents only once this fiber is ACTIVE, so\n    // the first reconcile waits for activation instead of racing it.\n    void this.ctx.fiber.await().then(\n      () => {\n        void this.schedule(() => this.reconcileOnce(), 'initial reconcile')\n      },\n      /* v8 ignore next 2 -- init is this fiber's whole startup and this registration is its\n         last statement, so a rejected activation cannot reach a registered continuation */\n      () => undefined,\n    )\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [],
+              "type": "McpManagedServerView[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "McpManagedServerView[]",
+              "body": "{\n    const entries = this.entries()\n    return [...new Set([...Object.keys(entries), ...this.instances.keys()])].map((name) => {\n      const authorization = this.instances.get(name)?.oauth?.current()\n      return {\n        name,\n        configured: Object.hasOwn(entries, name),\n        status: this.currentStatus(name, entries),\n        ...authorization === undefined ? {} : { authorization },\n      }\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "entry",
+                  "type": "McpServerRegistration",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const resolved = ServerEntrySchema({ ...entry, enabled: true })\n    const dispose = this.ctx.effect(() => {\n      if (this.stopped) throw new Error('mcp-manager: the manager is disposed')\n      if (Object.hasOwn(this.config.servers.get(), name) || this.registrations.has(name)) {\n        throw new Error(`mcp-manager: server \"${name}\" is already configured or registered`)\n      }\n      this.validateEntries({ ...this.entries(), [name]: resolved })\n      this.registrations.set(name, resolved)\n      void this.entriesChanged(`registration of \"${name}\"`)\n      return () => {\n        this.registrations.delete(name)\n        // A stopping manager unmounts every instance itself.\n        if (!this.stopped) return this.entriesChanged(`removal of \"${name}\"`)\n      }\n    }, 'mcpManager.register()')\n    return () => void dispose()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "watch",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "AsyncIterable<McpManagedServerView[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<McpManagedServerView[]>",
+              "body": "{\n    const ended = AbortSignal.any([signal, this.lifetime.signal])\n    // Read through a call: the flag changes while the stream awaits.\n    const aborted = (): boolean => ended.aborted\n    let wake = Promise.withResolvers<void>()\n    let dirty = true\n    const notify = (): void => {\n      dirty = true\n      wake.resolve()\n    }\n    this.watchers.add(notify)\n    ended.addEventListener('abort', notify, { once: true })\n    try {\n      while (!aborted()) {\n        if (!dirty) await wake.promise\n        if (aborted()) break\n        dirty = false\n        wake = Promise.withResolvers<void>()\n        yield this.list()\n      }\n    } finally {\n      this.watchers.delete(notify)\n      ended.removeEventListener('abort', notify)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "restart",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.enqueue(async () => {\n      if (this.entries()[name] === undefined) {\n        throw new Error(`mcp-manager: unknown server \"${name}\" — it is neither configured nor registered`)\n      }\n      await this.remount(name)\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "probeFromClient",
+              "modifiers": [],
+              "type": "Promise<McpProbeResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<McpProbeResult>",
+              "body": "{\n    return this.probe(name, { signal })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "probe",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<McpProbeResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "McpProbeOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<McpProbeResult>",
+              "body": "{\n    const record = this.recordFor(name)\n    const entry = record.entrySnapshot\n    const lifetime = new AbortController()\n    const owner = record\n    const signal = options?.signal === undefined ? lifetime.signal : AbortSignal.any([lifetime.signal, options.signal])\n    const done = this.host.probe(this.clientConfig(name, entry), { ...options, signal }).then((result) => {\n      const closure = { closeConfirmed: result.closeConfirmed,\n        ...result.cleanupError === undefined ? {} : { cleanupError: result.cleanupError } }\n      if (!closure.closeConfirmed || closure.cleanupError !== undefined) {\n        this.setStatus(name, { state: 'failed', reason: 'cleanup', result: this.retainCleanupFailure(owner, closure) })\n      }\n      return result\n    }).finally(() => { owner.probes.delete(lifetime) })\n    owner.probes.set(lifetime, done)\n    return done\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "startAuthorization",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<McpOAuthAttemptView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<McpOAuthAttemptView>",
+              "body": "{\n    return this.authorizationFor(name).start()\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cancelAuthorization",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "McpOAuthAttemptId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.instances.get(name)?.oauth?.cancel(id)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "signOut",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const record = this.recordFor(name)\n    const oauth = record.entrySnapshot.oauth\n    if (oauth === undefined) throw new Error('mcp-manager: OAuth is not configured for this server')\n    const credentials = this.ownerContext.get('credentials')\n    if (credentials === undefined) throw new Error('mcp-manager: OAuth requires a credentials provider')\n    const key = parseCredentialKey(oauth.credentialKey)\n    // Validation keeps credential keys unique, so only the unchanged entry owns the key. A rename while\n    // cleanup is awaited can hand the key to another entry, so deletion checks again after cleanup.\n    const assertUnchanged = (): void => {\n      if (this.instances.get(name) !== record || !deepEqualJson(this.entries()[name], record.entrySnapshot)) {\n        throw new Error('mcp-manager: server configuration changed before sign-out')\n      }\n    }\n    record.signingOut = true\n    this.retire(record)\n    await this.enqueue(async () => {\n      assertUnchanged()\n      const closed = await this.closeRecord(name, record)\n      if (!closed) throw new Error('mcp-manager: sign-out requires completed connection and authorization cleanup')\n      assertUnchanged()\n      try { await credentials.deleteRecord(key) }\n      finally {\n        this.instances.delete(name)\n        await this.remount(name)\n      }\n    }).finally(() => { record.signingOut = false })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "authorizationFor",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "McpOAuthAuthorization",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "McpOAuthAuthorization",
+              "body": "{\n    const record = this.recordFor(name)\n    const config = this.clientConfig(name, record.entrySnapshot)\n    if (config.transport !== 'streamable-http' || config.oauth === undefined) throw new Error('mcp-manager: OAuth is not configured for this server')\n    return record.oauth ??= this.host.authorization({ ...config, oauth: config.oauth }, () => {\n      this.notifyStatus(name, this.currentStatus(name))\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "recordFor",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ManagedRecord",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ManagedRecord",
+              "body": "{\n    if (this.stopped) throw new Error('mcp-manager: the manager is disposed')\n    const entry = this.entries()[name]\n    if (entry === undefined) throw new Error(`mcp-manager: unknown server \"${name}\"`)\n    let record = this.instances.get(name)\n    if (record === undefined) {\n      record = { entrySnapshot: entry, probes: new Map() }\n      this.instances.set(name, record)\n    }\n    if (record.retired || !deepEqualJson(entry, record.entrySnapshot)) throw new Error(`mcp-manager: configuration for \"${name}\" is changing`)\n    if (record.failure !== undefined) throw new Error(`mcp-manager: cleanup for \"${name}\" is incomplete; restart the Host`)\n    return record\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "retire",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "record",
+                  "type": "ManagedRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    record.retired = true\n    record.detachStatus?.()\n    record.oauth?.retire()\n    for (const lifetime of record.probes.keys()) lifetime.abort()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stop",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.stopped = true\n    this.lifetime.abort()\n    for (const record of this.instances.values()) this.retire(record)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "entries",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Readonly<Record<string, ResolvedEntry>>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Readonly<Record<string, ResolvedEntry>>",
+              "body": "{\n    return { ...this.config.servers.get(), ...Object.fromEntries(this.registrations) }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "entriesChanged",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "what",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const entries = this.entries()\n    for (const [name, record] of this.instances) {\n      if (!deepEqualJson(record.entrySnapshot, entries[name])) this.retire(record)\n    }\n    this.changed()\n    return this.schedule(() => this.reconcileOnce(), what)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "changed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    for (const notify of this.watchers) notify()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "schedule",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "op",
+                  "type": "() => Promise<void>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "what",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.enqueue(op).catch((error: unknown) => {\n      this.ctx.logger.error(`mcp-manager: ${what} failed`)\n      this.ctx.logger.error(error)\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "enqueue",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<T>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "op",
+                  "type": "() => Promise<T>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<T>",
+              "body": "{\n    const run = this.tail.then(async () => {\n      if (this.stopped) {\n        throw new Error('mcp-manager: the manager is disposed')\n      }\n      return op()\n    })\n    this.tail = run.then(() => undefined, () => undefined)\n    return run\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "reconcileOnce",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const servers = this.entries()\n    for (const [name, record] of this.instances) {\n      const entry = servers[name]\n      if ((!record.retired || record.signingOut) && entry !== undefined && deepEqualJson(entry, record.entrySnapshot)) continue\n      await this.unmount(name, record)\n    }\n    for (const name of this.statuses.keys()) {\n      if (servers[name] === undefined && !this.instances.has(name)) this.statuses.delete(name)\n    }\n    this.changed()\n    for (const [name, entry] of Object.entries(servers)) {\n      const record = this.instances.get(name)\n      if (record?.retired || record?.failure !== undefined) continue\n      if (!entry.enabled) {\n        this.setStatus(name, { state: 'disabled' })\n        continue\n      }\n      if (record?.instance !== undefined) continue\n      this.mount(name, entry, record)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "remount",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const record = this.instances.get(name)\n    if (record?.signingOut) {\n      if (!await this.closeRecord(name, record)) throw new Error(`mcp-manager: cleanup for \"${name}\" is incomplete; restart the Host`)\n      return\n    }\n    if (record !== undefined && !await this.unmount(name, record)) {\n      throw new Error(`mcp-manager: cleanup for \"${name}\" is incomplete; restart the Host`)\n    }\n    const entry = this.entries()[name]\n    if (entry === undefined || this.stopped) return\n    if (!entry.enabled) {\n      this.setStatus(name, { state: 'disabled' })\n      return\n    }\n    this.mount(name, entry)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "mount",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "entry",
+                  "type": "ResolvedEntry",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "existing",
+                  "type": "ManagedRecord",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.stopped || !deepEqualJson(this.entries()[name], entry)) return\n    const record: ManagedRecord = existing ?? { entrySnapshot: entry, probes: new Map() }\n    this.instances.set(name, record)\n    this.setStatus(name, { state: 'connecting', attempt: 0 })\n    const instance = record.instance = this.host.mount(this.clientConfig(name, entry))\n    void instance.ready.then((cell) => {\n      if (record.retired) return\n      const publish = (): void => {\n        if (record.retired) return\n        const status = cell.current()\n        if (status.state === 'failed' && status.reason === 'unclosed-generation') {\n          const hadFailure = record.failure !== undefined\n          const result = this.retainCleanupFailure(record, cell.closure())\n          this.setStatus(name, hadFailure ? { state: 'failed', reason: 'cleanup', result } : status)\n        } else if (record.failure === undefined) this.setStatus(name, status)\n      }\n      record.detachStatus = cell.onChange(publish)\n      publish()\n    }).catch((error: unknown) => {\n      if (record.retired || this.stopped) return\n      void this.schedule(async () => {\n        if (record.retired) return\n        if (await this.unmount(name, record)) this.setStatus(name, { state: 'failed', reason: 'load', lastError: String(error) })\n      }, `failed startup of \"${name}\"`)\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unmount",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "record",
+                  "type": "ManagedRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    if (!await this.closeRecord(name, record)) return false\n    this.instances.delete(name)\n    return true\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "closeRecord",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "record",
+                  "type": "ManagedRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    this.retire(record)\n    const [closure] = await Promise.all([\n      record.instance?.dispose(),\n      record.oauth?.dispose().then((result) => {\n        if (result.cleanupError !== undefined) this.retainCleanupFailure(record, result)\n      }),\n      Promise.allSettled([...record.probes.values()]),\n    ])\n    if (closure !== undefined && (!closure.closeConfirmed || closure.cleanupError !== undefined)) this.retainCleanupFailure(record, closure)\n    if (record.failure !== undefined) {\n      this.setStatus(name, { state: 'failed', reason: 'cleanup', result: record.failure })\n      return false\n    }\n    if (record.oauth?.current() !== undefined) {\n      delete record.oauth\n      this.notifyStatus(name, this.currentStatus(name))\n    }\n    return true\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "retainCleanupFailure",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "McpCloseResult",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "record",
+                  "type": "ManagedRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "result",
+                  "type": "McpCloseResult",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "McpCloseResult",
+              "body": "{\n    return record.failure = { ...result, ...record.failure,\n      closeConfirmed: result.closeConfirmed && record.failure?.closeConfirmed !== false }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "setStatus",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "status",
+                  "type": "McpManagedServerStatus",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    // A lifecycle operation that entered before disposal may still be\n    // finishing while the service is torn down; nothing may emit for a\n    // manager that is no longer live.\n    if (this.entries()[name] === undefined && !this.instances.has(name)) return\n    const previous = this.statuses.get(name)\n    if (previous !== undefined && deepEqualJson(previous, status)) return\n    this.statuses.set(name, status)\n    this.notifyStatus(name, status)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "currentStatus",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "McpManagedServerStatus",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "entries",
+                  "type": null,
+                  "optional": false,
+                  "variadic": false,
+                  "default": "this.entries()"
+                }
+              ],
+              "returnType": "McpManagedServerStatus",
+              "body": "{\n    return this.statuses.get(name)\n      ?? (entries[name]?.enabled ? { state: 'connecting', attempt: 0 } : { state: 'disabled' })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "notifyStatus",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "status",
+                  "type": "McpManagedServerStatus",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.stopped) return\n    this.changed()\n    void this.ctx.parallel('mcp-manager/status', name, status).catch((error: unknown) => {\n      this.ctx.logger.error(`mcp-manager: a mcp-manager/status listener failed for \"${name}\"`)\n      this.ctx.logger.error(error)\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "validateEntries",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "entries",
+                  "type": "Readonly<Record<string, ResolvedEntry>>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const oauthKeys = new Set<string>()\n    for (const [name, entry] of Object.entries(entries)) {\n      const path = `servers.${name}`\n      this.clientConfig(name, entry)\n      if (entry.oauth !== undefined) {\n        if (entry.transport !== 'streamable-http') throw new Error(path + ': OAuth requires streamable-http')\n        try { parseCredentialKey(entry.oauth.credentialKey) }\n        catch (error) { throw new Error(`${path}.oauth.credentialKey: ${(error as TypeError).message}`, { cause: error }) }\n        if (oauthKeys.has(entry.oauth.credentialKey)) throw new Error(path + ': OAuth credentialKey is already assigned to another server')\n        oauthKeys.add(entry.oauth.credentialKey)\n      }\n      if (entry.transport === 'stdio') {\n        if (entry.command === '') {\n          throw new Error(`${path}: a stdio server requires \"command\"`)\n        }\n        if (entry.url !== '') {\n          throw new Error(`${path}: \"url\" is not a stdio field — remove it or set transport: streamable-http`)\n        }\n        if (Object.keys(entry.headers).length > 0) {\n          throw new Error(`${path}: \"headers\" is not a stdio field — remove it or set transport: streamable-http`)\n        }\n      } else {\n        if (entry.url === '') {\n          throw new Error(`${path}: a streamable-http server requires \"url\"`)\n        }\n        if (entry.command !== '') {\n          throw new Error(`${path}: \"command\" is not a streamable-http field — remove it or set transport: stdio`)\n        }\n        if (entry.args.length > 0) {\n          throw new Error(`${path}: \"args\" is not a streamable-http field — remove it or set transport: stdio`)\n        }\n        if (Object.keys(entry.env).length > 0) {\n          throw new Error(`${path}: \"env\" is not a streamable-http field — remove it or set transport: stdio`)\n        }\n        if (entry.cwd !== '') {\n          throw new Error(`${path}: \"cwd\" is not a streamable-http field — remove it or set transport: stdio`)\n        }\n      }\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "clientConfig",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "McpClientConfig",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "entry",
+                  "type": "ResolvedEntry",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "McpClientConfig",
+              "body": "{\n    const shared = {\n      serverName: name,\n      failOnStartupError: false as const,\n      expandTemplates: true,\n      ...entry.closeTimeoutMs === undefined ? {} : { closeTimeoutMs: entry.closeTimeoutMs },\n      ...entry.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: entry.toolCallTimeoutMs },\n      startupTimeoutMs: entry.startupTimeoutMs,\n      ...entry.reconnect === undefined ? {} : { reconnect: entry.reconnect },\n      toolLoading: entry.toolLoading,\n    }\n    const path = ['servers', name]\n    if (entry.transport === 'stdio') {\n      return this.host.validate({\n        transport: 'stdio',\n        command: entry.command,\n        args: [...entry.args],\n        env: { ...entry.env },\n        cwd: entry.cwd,\n        ...shared,\n      }, path)\n    }\n    return this.host.validate({\n      transport: 'streamable-http',\n      ...entry.oauth === undefined ? {} : { oauth: { ...entry.oauth } },\n      url: entry.url,\n      headers: { ...entry.headers },\n      ...shared,\n    }, path)\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/mcp/mcp-manager/src/types.ts",
+      "bytes": 2291,
+      "lines": 52,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-mcp-client/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpCloseResult",
+                "local": "McpCloseResult"
+              },
+              {
+                "imported": "McpConnectionStatus",
+                "local": "McpConnectionStatus"
+              },
+              {
+                "imported": "McpOAuthAttemptView",
+                "local": "McpOAuthAttemptView"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "McpManagedServerStatus",
+        "McpManagedServerView"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "McpManagedServerStatus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type McpManagedServerStatus =\n  | McpConnectionStatus\n  | { state: 'disabled' }\n  | { state: 'failed'; reason: 'load'; lastError: string }\n  | { state: 'failed'; reason: 'cleanup'; result: McpCloseResult }",
+          "aliasType": "| McpConnectionStatus\n  | { state: 'disabled' }\n  | { state: 'failed'; reason: 'load'; lastError: string }\n  | { state: 'failed'; reason: 'cleanup'; result: McpCloseResult }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "McpManagedServerView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface McpManagedServerView {\n  /** The latest explicit authorization attempt for an OAuth entry, until its owner is retired. */\n  authorization?: McpOAuthAttemptView\n  /** The configured `servers` key or registered name; also the instance's `serverName` tool namespace. */\n  name: string\n  /** Whether a configured or registered entry still exists; false for retained cleanup failures after removal. */\n  configured: boolean\n  /** Current runtime status. */\n  status: McpManagedServerStatus\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "authorization",
+              "modifiers": [],
+              "type": "McpOAuthAttemptView",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "configured",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [],
+              "type": "McpManagedServerStatus",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Events {\n    /**\n     * A managed server's connection status or authorization view changed;\n     * read `list()` for the current authorization view. Emitted while the\n     * manager is live and either the entry is configured or registered, or a\n     * runtime record remains. Removed entries may emit cleanup\n     * failures; `watch` and `list()` report removals.\n     * Lifecycle operations do not wait for listeners. Synchronous throws and\n     * returned promise rejections are logged without skipping other listeners.\n     * @param name - the configured `servers` key or registered name.\n     * @param status - the status now current for that server.\n     * @mode parallel\n     */\n    'mcp-manager/status'(name: string, status: McpManagedServerStatus): void | Promise<void>\n  }\n}",
+          "moduleBody": "{\n  interface Events {\n    /**\n     * A managed server's connection status or authorization view changed;\n     * read `list()` for the current authorization view. Emitted while the\n     * manager is live and either the entry is configured or registered, or a\n     * runtime record remains. Removed entries may emit cleanup\n     * failures; `watch` and `list()` report removals.\n     * Lifecycle operations do not wait for listeners. Synchronous throws and\n     * returned promise rejections are logged without skipping other listeners.\n     * @param name - the configured `servers` key or registered name.\n     * @param status - the status now current for that server.\n     * @mode parallel\n     */\n    'mcp-manager/status'(name: string, status: McpManagedServerStatus): void | Promise<void>\n  }\n}"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
