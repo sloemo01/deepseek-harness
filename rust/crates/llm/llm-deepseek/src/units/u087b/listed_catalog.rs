@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 
 use dsh_llm_llm::units::u085a::{LlmError, LlmModelBadge, ModelModality, ToolUpdate};
 
-use super::request_pricing::MAX_IMAGE_BYTES;
 use super::listing::{ClientRequirement, ListedBadge, ListedCapabilities, ListingEntry};
+use super::request_pricing::MAX_IMAGE_BYTES;
 use super::types::{DeepSeekCatalogModel, ImagePixelBudget};
 
 /// Field overrides for one model; unset fields and empty lists inherit the underlying entry.
@@ -311,22 +311,21 @@ pub fn resolve_listed_catalog(input: &ListedCatalogInput<'_>) -> Result<ListedCa
         .collect();
     let mut problems: Vec<String> = Vec::new();
     let mut override_errors: Vec<String> = Vec::new();
-    let with_override = |model: &DeepSeekCatalogModel,
-                         override_errors: &mut Vec<String>|
-     -> DeepSeekCatalogModel {
-        let Some(layer) = input.overrides.get(&model.id) else {
-            return model.clone();
+    let with_override =
+        |model: &DeepSeekCatalogModel, override_errors: &mut Vec<String>| -> DeepSeekCatalogModel {
+            let Some(layer) = input.overrides.get(&model.id) else {
+                return model.clone();
+            };
+            let candidate = layered(model, layer);
+            if let Err(error) = validate_merged_model(&candidate) {
+                override_errors.push(format!(
+                    "modelOverrides.{} does not apply ({error})",
+                    model.id
+                ));
+                return model.clone();
+            }
+            candidate
         };
-        let candidate = layered(model, layer);
-        if let Err(error) = validate_merged_model(&candidate) {
-            override_errors.push(format!(
-                "modelOverrides.{} does not apply ({error})",
-                model.id
-            ));
-            return model.clone();
-        }
-        candidate
-    };
     if input.listing.is_none() {
         let mut resolution = Vec::new();
         for model in input.supported {
@@ -348,7 +347,12 @@ pub fn resolve_listed_catalog(input: &ListedCatalogInput<'_>) -> Result<ListedCa
     let mut refusals: HashMap<String, CatalogRefusal> = HashMap::new();
     let mut badges: HashMap<String, LlmModelBadge> = HashMap::new();
     for entry in listing {
-        if let Some(refusal) = gate_of(entry, supported.contains_key(entry.id.as_str()), input.client_version, &mut problems) {
+        if let Some(refusal) = gate_of(
+            entry,
+            supported.contains_key(entry.id.as_str()),
+            input.client_version,
+            &mut problems,
+        ) {
             refusals.insert(entry.id.clone(), refusal);
             continue;
         }
@@ -368,7 +372,10 @@ pub fn resolve_listed_catalog(input: &ListedCatalogInput<'_>) -> Result<ListedCa
             .get(entry.id.as_str())
             .copied()
             .unwrap_or(&fallback);
-        let merged = with_override(&listed(base, entry, &facts, input.route_max_tokens), &mut override_errors);
+        let merged = with_override(
+            &listed(base, entry, &facts, input.route_max_tokens),
+            &mut override_errors,
+        );
         offered.push(merged);
         match &entry.badge {
             None => {}
@@ -376,10 +383,7 @@ pub fn resolve_listed_catalog(input: &ListedCatalogInput<'_>) -> Result<ListedCa
                 badges.insert(entry.id.clone(), badge.clone());
             }
             Some(ListedBadge::Invalid { reason, .. }) => {
-                problems.push(format!(
-                    "model \"{}\" shows no badge: {reason}",
-                    entry.id
-                ));
+                problems.push(format!("model \"{}\" shows no badge: {reason}", entry.id));
             }
         }
     }
@@ -404,7 +408,8 @@ pub fn resolve_listed_catalog(input: &ListedCatalogInput<'_>) -> Result<ListedCa
             resolution.push(resolve_entry_defaults(merged));
         }
     }
-    let offered: Vec<DeepSeekCatalogModel> = resolution.iter().take(offered.len()).cloned().collect();
+    let offered: Vec<DeepSeekCatalogModel> =
+        resolution.iter().take(offered.len()).cloned().collect();
     Ok(ListedCatalog {
         offered,
         resolution,

@@ -331,8 +331,8 @@ impl RequestFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dsh_llm_llm::units::u085a::{AttachmentId, ImageAttachmentRef, ImageMediaType};
     use crate::units::u087b::types::ImageVariantId;
+    use dsh_llm_llm::units::u085a::{AttachmentId, ImageAttachmentRef, ImageMediaType};
 
     fn version(variant: &str) -> RequestImageVersion {
         RequestImageVersion {

@@ -701,7 +701,10 @@ mod tests {
             inline_json["messages"][0]["content"][1]["source"],
             serde_json::json!({"type":"base64","media_type":"image/png","data":"aGk="})
         );
-        let files = HashMap::from([(attachment.attachment_id.to_string(), crate::units::u087b::types::DeepSeekFileId::new("file-1"))]);
+        let files = HashMap::from([(
+            attachment.attachment_id.to_string(),
+            crate::units::u087b::types::DeepSeekFileId::new("file-1"),
+        )]);
         let uploaded = serialize(
             &options(history.clone()),
             &connection(),

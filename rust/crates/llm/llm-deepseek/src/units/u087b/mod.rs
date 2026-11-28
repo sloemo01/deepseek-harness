@@ -2,6 +2,7 @@
 //! replay validation, streaming translation, request pricing, Files recovery,
 //! extension merging, and durable upload-index behavior.
 
+pub mod config;
 pub mod host;
 pub mod image_tokens;
 pub mod listed_catalog;
@@ -19,11 +20,11 @@ pub mod serialize;
 pub mod sse;
 pub mod translate;
 pub mod transport;
-pub mod config;
 pub mod types;
 pub mod upload_index;
 pub mod wire_types;
 
+pub use config::*;
 pub use host::*;
 pub use image_tokens::*;
 pub use listed_catalog::*;
@@ -41,7 +42,6 @@ pub use serialize::*;
 pub use sse::*;
 pub use translate::*;
 pub use transport::*;
-pub use config::*;
 pub use types::*;
 pub use upload_index::*;
 pub use wire_types::*;

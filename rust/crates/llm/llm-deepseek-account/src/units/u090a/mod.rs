@@ -15,9 +15,7 @@ use dsh_account_deepseek_auth::units::u004a::{
     AuthorizeFailure, DeepSeekAuth, DeepSeekAuthBilling, DeepSeekAuthConnection,
     DeepSeekAuthDestination, DeepSeekAuthKind, DeepSeekAuthRequest,
 };
-use dsh_llm_llm::units::u085a::{
-    ACCOUNT_QUOTA_EXCEEDED_CODE, LlmError, QUOTA_EXCEEDED_CODE,
-};
+use dsh_llm_llm::units::u085a::{ACCOUNT_QUOTA_EXCEEDED_CODE, LlmError, QUOTA_EXCEEDED_CODE};
 use dsh_llm_llm::units::u085b::types as canonical_types;
 use dsh_llm_llm::units::u085c as canonical_runtime;
 use dsh_llm_llm_deepseek::units::u087b as deepseek;
@@ -122,8 +120,9 @@ pub fn resolve_override(id: &str, override_: &ModelOverride) -> Result<ModelOver
     };
     let mut options = deepseek::config::DeepSeekOptions::default();
     options.models = Some(vec![input]);
-    deepseek::config::resolve_adapter_options(&options, None)
-        .map_err(|error| format!("llm-deepseek-account: modelOverrides.{id} is invalid: {error}"))?;
+    deepseek::config::resolve_adapter_options(&options, None).map_err(|error| {
+        format!("llm-deepseek-account: modelOverrides.{id} is invalid: {error}")
+    })?;
     Ok(override_.clone())
 }
 
@@ -141,10 +140,8 @@ pub fn resolve_account_options(
     let environment_base_url = environment
         .and_then(|snapshot| snapshot.get(deepseek::config::BASE_URL_ENV))
         .map(|entry| entry.value);
-    let protocol = deepseek::config::resolve_adapter_options(
-        options,
-        environment_base_url.as_deref(),
-    )?;
+    let protocol =
+        deepseek::config::resolve_adapter_options(options, environment_base_url.as_deref())?;
     let mut validated = HashMap::new();
     for (id, override_) in overrides {
         validated.insert(id.clone(), resolve_override(id, override_)?);
@@ -198,7 +195,11 @@ impl DeepSeekAccountPlugin {
     }
 
     fn resolved(&self) -> Result<ResolvedAccountOptions, String> {
-        let options = self.options.read().expect("account options poisoned").clone();
+        let options = self
+            .options
+            .read()
+            .expect("account options poisoned")
+            .clone();
         let overrides = self
             .overrides
             .read()
@@ -267,9 +268,7 @@ impl AccountPluginHandles {
 
 fn authorize_error(error: AuthorizeFailure) -> LlmError {
     match error {
-        AuthorizeFailure::Auth(error) => {
-            LlmError::new(error.to_string(), error.code().as_str())
-        }
+        AuthorizeFailure::Auth(error) => LlmError::new(error.to_string(), error.code().as_str()),
         // The oracle propagates store failures unchanged; the native auth hook
         // carries an LlmError channel, so the store failure text is surfaced
         // under its own stable code.
@@ -368,9 +367,8 @@ impl DeepSeekAccountPlugin {
                             let reject = reject.clone();
                             let tasks = tasks.clone();
                             Box::pin(async move {
-                                let revoked_now = revoked
-                                    .as_ref()
-                                    .is_some_and(|token| token.is_cancelled());
+                                let revoked_now =
+                                    revoked.as_ref().is_some_and(|token| token.is_cancelled());
                                 let mapped = if revoked_now {
                                     signed_out_mid_request(error)
                                 } else if error.failure.code == QUOTA_EXCEEDED_CODE {
@@ -399,9 +397,7 @@ impl DeepSeekAccountPlugin {
                                 // it mounts. Once the credential it carried is signed out, by
                                 // the user or by the rejection above, the request ends this
                                 // route's tasks itself.
-                                if revoked
-                                    .as_ref()
-                                    .is_some_and(|token| token.is_cancelled())
+                                if revoked.as_ref().is_some_and(|token| token.is_cancelled())
                                     && let Some(tasks) = &tasks
                                 {
                                     tasks.cancel_account_tasks(PROVIDER);
@@ -411,9 +407,7 @@ impl DeepSeekAccountPlugin {
                                 as deepseek::types::BoxFutureSend<LlmError>
                         })
                             as Arc<
-                                dyn Fn(
-                                        LlmError,
-                                    ) -> deepseek::types::BoxFutureSend<LlmError>
+                                dyn Fn(LlmError) -> deepseek::types::BoxFutureSend<LlmError>
                                     + Send
                                     + Sync,
                             >;
@@ -432,8 +426,7 @@ impl DeepSeekAccountPlugin {
                     dyn Fn(
                             deepseek::types::DeepSeekConnectionOptions,
                             String,
-                        )
-                            -> deepseek::types::BoxFutureSend<
+                        ) -> deepseek::types::BoxFutureSend<
                             Result<Option<DeepSeekRequestAuth>, LlmError>,
                         > + Send
                         + Sync,
@@ -461,8 +454,7 @@ impl DeepSeekAccountPlugin {
                 as Arc<
                     dyn Fn(
                             String,
-                        )
-                            -> deepseek::types::BoxFutureSend<
+                        ) -> deepseek::types::BoxFutureSend<
                             Result<Option<deepseek::types::Headers>, String>,
                         > + Send
                         + Sync,
@@ -500,7 +492,10 @@ impl DeepSeekAccountPlugin {
                     .resolved()
                     .map_err(|error| LlmError::new(error, "INVALID_CONFIG"))?;
                 let input = deepseek::listed_catalog::ListedCatalogInput {
-                    listing: view.listing.as_ref().map(|listing| listing.entries.as_slice()),
+                    listing: view
+                        .listing
+                        .as_ref()
+                        .map(|listing| listing.entries.as_slice()),
                     supported: &supported,
                     overrides: &resolved.model_overrides,
                     route_max_tokens: resolved.protocol.max_tokens,
@@ -623,7 +618,10 @@ impl DeepSeekAccountPlugin {
                         return Ok(Vec::new());
                     }
                     let input = deepseek::listed_catalog::ListedCatalogInput {
-                        listing: view.listing.as_ref().map(|listing| listing.entries.as_slice()),
+                        listing: view
+                            .listing
+                            .as_ref()
+                            .map(|listing| listing.entries.as_slice()),
                         supported: &deepseek::config::resolve_adapter_options(
                             &deepseek::config::DeepSeekOptions::default(),
                             None,
@@ -676,8 +674,7 @@ impl DeepSeekAccountPlugin {
                 as Arc<
                     dyn Fn(
                             String,
-                        )
-                            -> deepseek::types::BoxFutureSend<
+                        ) -> deepseek::types::BoxFutureSend<
                             Result<Vec<canonical_types::LlmDiscoveredModel>, LlmError>,
                         > + Send
                         + Sync,
@@ -720,9 +717,17 @@ impl dsh_cordis::Plugin for DeepSeekAccountPlugin {
 
     async fn apply(&self, ctx: &dsh_cordis::Context) -> anyhow::Result<()> {
         let this = Arc::new(Self {
-            options: RwLock::new(self.options.read().expect("account options poisoned").clone()),
+            options: RwLock::new(
+                self.options
+                    .read()
+                    .expect("account options poisoned")
+                    .clone(),
+            ),
             overrides: RwLock::new(
-                self.overrides.read().expect("account overrides poisoned").clone(),
+                self.overrides
+                    .read()
+                    .expect("account overrides poisoned")
+                    .clone(),
             ),
             listing_options: self.listing_options.clone(),
             environment: self.environment.clone(),

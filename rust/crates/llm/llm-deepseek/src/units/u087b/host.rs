@@ -22,9 +22,7 @@ use super::listing::ModelListing;
 use super::listing_cache::{ListingCacheDependencies, ModelListingCache};
 use super::listing_config::ListingSettings;
 use super::model_info::{catalog_model_info, model_info};
-use super::types::{
-    BoxFutureSend, DeepSeekConnectionOptions, DeepSeekRequestAuth, Headers,
-};
+use super::types::{BoxFutureSend, DeepSeekConnectionOptions, DeepSeekRequestAuth, Headers};
 use crate::units::u087a::DeepSeekAdapter;
 
 /// Connection facts of one operation: protocol settings plus the catalog
@@ -260,7 +258,9 @@ impl canonical_runtime::LlmAdapter for DeepSeekRouteAdapter {
         provider: String,
         model: String,
         signal: Option<CancellationToken>,
-    ) -> canonical_runtime::BoxFutureSend<Result<canonical_runtime::PreparedAdapterCall, canonical_runtime::LlmError>> {
+    ) -> canonical_runtime::BoxFutureSend<
+        Result<canonical_runtime::PreparedAdapterCall, canonical_runtime::LlmError>,
+    > {
         Box::pin(async move {
             if provider != self.provider {
                 return Err(canonical_runtime::LlmError::new(
@@ -279,11 +279,14 @@ impl canonical_runtime::LlmAdapter for DeepSeekRouteAdapter {
                 &self.dependencies.client_version,
             )
             .map_err(|error| canonical_error(&error))?;
-            let resolved = canonical_resolved_info(model_info(&connection.protocol, &provider, &model))?;
+            let resolved =
+                canonical_resolved_info(model_info(&connection.protocol, &provider, &model))?;
             let this = self.clone();
             Ok(canonical_runtime::PreparedAdapterCall {
                 model: resolved,
-                dispatch: Arc::new(move |options| this.connection_stream(connection.clone(), options)),
+                dispatch: Arc::new(move |options| {
+                    this.connection_stream(connection.clone(), options)
+                }),
             })
         })
     }
@@ -370,10 +373,10 @@ pub fn register_deepseek_provider(
             },
         ) as canonical_runtime::ModelDiscoveryFn
     };
-    let discovery = runtime
-        .register_model_discovery(settings_ns, discover)
-        .ok();
-    let policy = (dependencies.options)().ok().map(|c| c.protocol.retry_policy);
+    let discovery = runtime.register_model_discovery(settings_ns, discover).ok();
+    let policy = (dependencies.options)()
+        .ok()
+        .map(|c| c.protocol.retry_policy);
     Ok(DeepSeekProviderRegistration {
         adapter: registration,
         discovery,

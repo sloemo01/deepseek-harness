@@ -1358,9 +1358,7 @@ impl LlmAdapter for DeepSeekAdapter {
         async fn map_request_error(
             error: LlmError,
             on_request_error: &Option<
-                Arc<
-                    dyn Fn(LlmError) -> BoxFutureSend<LlmError> + Send + Sync,
-                >,
+                Arc<dyn Fn(LlmError) -> BoxFutureSend<LlmError> + Send + Sync>,
             >,
         ) -> LlmError {
             match on_request_error {
@@ -1384,10 +1382,7 @@ impl LlmAdapter for DeepSeekAdapter {
         } else if let Some(key) = &bearer_key {
             request = request.bearer_auth(key);
         }
-        let response = request
-            .json(&body)
-            .send()
-            .await;
+        let response = request.json(&body).send().await;
         let response = match response {
             Ok(response) => response,
             Err(error) => {

@@ -12,8 +12,7 @@ use async_trait::async_trait;
 
 use dsh_account_deepseek_auth::units::u004a::{
     CredentialRef, DeepSeekApiKeyHeader, DeepSeekAuth, DeepSeekAuthBilling, DeepSeekAuthConnection,
-    DeepSeekAuthDestination, DeepSeekAuthErrorCode, DeepSeekAuthKind,
-    DeepSeekAuthRequest,
+    DeepSeekAuthDestination, DeepSeekAuthErrorCode, DeepSeekAuthKind, DeepSeekAuthRequest,
 };
 use dsh_llm_llm::units::u085a::{INVALID_CREDENTIAL_CODE, LlmError};
 use dsh_llm_llm::units::u085b::types as canonical_types;
@@ -60,7 +59,12 @@ fn origin_of(url: &str) -> Option<String> {
         .port()
         .map(|port| format!(":{port}"))
         .unwrap_or_default();
-    Some(format!("{}://{}{}", parsed.scheme(), parsed.host_str()?, port))
+    Some(format!(
+        "{}://{}{}",
+        parsed.scheme(),
+        parsed.host_str()?,
+        port
+    ))
 }
 
 /// Resolve API-key, listing, and protocol settings together, mirroring the
@@ -79,10 +83,8 @@ pub fn resolve_api_key_options(
     let environment_base_url = environment
         .and_then(|snapshot| snapshot.get(deepseek::config::BASE_URL_ENV))
         .map(|entry| entry.value);
-    let protocol = deepseek::config::resolve_adapter_options(
-        options,
-        environment_base_url.as_deref(),
-    )?;
+    let protocol =
+        deepseek::config::resolve_adapter_options(options, environment_base_url.as_deref())?;
     let listed = origin_of(&protocol.base_url).as_deref() == Some(OFFICIAL_ORIGIN)
         && deepseek::config::is_built_in_catalog(&protocol.models);
     Ok(ResolvedApiKeyOptions {
@@ -139,7 +141,9 @@ impl DeepSeekApiKeyPlugin {
                 models_timeout_ms,
                 models_max_age_ms,
             },
-            api_key_env: RwLock::new(api_key_env.unwrap_or_else(|| DEFAULT_CREDENTIAL_REFERENCE.into())),
+            api_key_env: RwLock::new(
+                api_key_env.unwrap_or_else(|| DEFAULT_CREDENTIAL_REFERENCE.into()),
+            ),
             environment,
             client_version: dsh_llm_llm::units::u085a::attribution::AttributionIdentity::default()
                 .version,
@@ -150,7 +154,11 @@ impl DeepSeekApiKeyPlugin {
     }
 
     fn resolved(&self) -> Result<ResolvedApiKeyOptions, String> {
-        let options = self.options.read().expect("api-key options poisoned").clone();
+        let options = self
+            .options
+            .read()
+            .expect("api-key options poisoned")
+            .clone();
         let reference = self
             .api_key_env
             .read()
@@ -173,7 +181,10 @@ impl DeepSeekApiKeyPlugin {
         api_key_env: Option<String>,
     ) -> Result<(), String> {
         if let Some(reference) = api_key_env {
-            *self.api_key_env.write().expect("api-key reference poisoned") = reference;
+            *self
+                .api_key_env
+                .write()
+                .expect("api-key reference poisoned") = reference;
         }
         *self.options.write().expect("api-key options poisoned") = config;
         self.resolved().map(|_| ())
@@ -199,7 +210,10 @@ impl PluginHandles {
             return Ok(());
         };
         let next = resolved.listing.is_some();
-        let mut following = self.following.lock().expect("api-key follow state poisoned");
+        let mut following = self
+            .following
+            .lock()
+            .expect("api-key follow state poisoned");
         if next != *following {
             self.listings.invalidate();
         }
@@ -250,10 +264,7 @@ impl DeepSeekApiKeyPlugin {
     /// Mount the route against the unified LLM runtime. Consumes the `llm`
     /// runtime service and the `deepseekAuth` authentication service, exactly
     /// the oracle's `inject` list.
-    pub fn apply(
-        self: Arc<Self>,
-        ctx: &dsh_cordis::Context,
-    ) -> anyhow::Result<PluginHandles> {
+    pub fn apply(self: Arc<Self>, ctx: &dsh_cordis::Context) -> anyhow::Result<PluginHandles> {
         let runtime = ctx
             .get::<canonical_runtime::LlmRuntime>(canonical_runtime::LLM_RUNTIME_SERVICE_KEY)
             .ok_or_else(|| {
@@ -331,8 +342,7 @@ impl DeepSeekApiKeyPlugin {
                     dyn Fn(
                             deepseek::types::DeepSeekConnectionOptions,
                             String,
-                        )
-                            -> deepseek::types::BoxFutureSend<
+                        ) -> deepseek::types::BoxFutureSend<
                             Result<Option<DeepSeekRequestAuth>, LlmError>,
                         > + Send
                         + Sync,
@@ -361,8 +371,7 @@ impl DeepSeekApiKeyPlugin {
                 as Arc<
                     dyn Fn(
                             String,
-                        )
-                            -> deepseek::types::BoxFutureSend<
+                        ) -> deepseek::types::BoxFutureSend<
                             Result<Option<deepseek::types::Headers>, String>,
                         > + Send
                         + Sync,
@@ -381,7 +390,8 @@ impl DeepSeekApiKeyPlugin {
         )
         .map_err(|error| anyhow::anyhow!(error.to_string()))?;
 
-        let reported_listing = std::sync::Mutex::new(Option::<deepseek::listing::ModelListing>::None);
+        let reported_listing =
+            std::sync::Mutex::new(Option::<deepseek::listing::ModelListing>::None);
         let connection_of = {
             let plugin = self.clone();
             let reported_listing = Arc::new(reported_listing);
@@ -398,7 +408,10 @@ impl DeepSeekApiKeyPlugin {
                     }
                     Some(view) => {
                         let input = deepseek::listed_catalog::ListedCatalogInput {
-                            listing: view.listing.as_ref().map(|listing| listing.entries.as_slice()),
+                            listing: view
+                                .listing
+                                .as_ref()
+                                .map(|listing| listing.entries.as_slice()),
                             supported: &resolved.protocol.models,
                             overrides: &std::collections::HashMap::new(),
                             route_max_tokens: resolved.protocol.max_tokens,
@@ -407,9 +420,8 @@ impl DeepSeekApiKeyPlugin {
                         let catalog = deepseek::listed_catalog::resolve_listed_catalog(&input)
                             .map_err(|error| LlmError::new(error, "INVALID_CONFIG"))?;
                         {
-                            let mut reported = reported_listing
-                                .lock()
-                                .expect("reported listing poisoned");
+                            let mut reported =
+                                reported_listing.lock().expect("reported listing poisoned");
                             if reported.as_ref() != view.listing.as_ref() {
                                 *reported = view.listing.clone();
                                 for problem in &catalog.problems {
@@ -422,7 +434,10 @@ impl DeepSeekApiKeyPlugin {
                 };
                 let mut protocol = resolved.protocol.clone();
                 protocol.models = base.resolution.clone();
-                Ok(RouteConnection { protocol, catalog: base })
+                Ok(RouteConnection {
+                    protocol,
+                    catalog: base,
+                })
             }
         };
 
@@ -506,9 +521,12 @@ impl DeepSeekApiKeyPlugin {
                         .resolved()
                         .map_err(|error| LlmError::new(error, "INVALID_CONFIG"))?;
                     let discovered = if resolved.listing.is_none() {
-                        if (resolve_auth)(resolved.protocol.clone(), resolved.protocol.base_url.clone())
-                            .await?
-                            .is_none()
+                        if (resolve_auth)(
+                            resolved.protocol.clone(),
+                            resolved.protocol.base_url.clone(),
+                        )
+                        .await?
+                        .is_none()
                         {
                             return Ok(Vec::new());
                         }
@@ -530,7 +548,10 @@ impl DeepSeekApiKeyPlugin {
                             return Ok(Vec::new());
                         }
                         let input = deepseek::listed_catalog::ListedCatalogInput {
-                            listing: view.listing.as_ref().map(|listing| listing.entries.as_slice()),
+                            listing: view
+                                .listing
+                                .as_ref()
+                                .map(|listing| listing.entries.as_slice()),
                             supported: &resolved.protocol.models,
                             overrides: &std::collections::HashMap::new(),
                             route_max_tokens: resolved.protocol.max_tokens,
@@ -578,8 +599,7 @@ impl DeepSeekApiKeyPlugin {
                 as Arc<
                     dyn Fn(
                             String,
-                        )
-                            -> deepseek::types::BoxFutureSend<
+                        ) -> deepseek::types::BoxFutureSend<
                             Result<Vec<canonical_types::LlmDiscoveredModel>, LlmError>,
                         > + Send
                         + Sync,
@@ -648,10 +668,18 @@ impl dsh_cordis::Plugin for DeepSeekApiKeyPlugin {
         // The trait mount keeps no handles for the host; integration layers that
         // forward volatile updates use `DeepSeekApiKeyPlugin::apply` directly.
         let this = Arc::new(Self {
-            options: RwLock::new(self.options.read().expect("api-key options poisoned").clone()),
+            options: RwLock::new(
+                self.options
+                    .read()
+                    .expect("api-key options poisoned")
+                    .clone(),
+            ),
             listing_options: self.listing_options.clone(),
             api_key_env: RwLock::new(
-                self.api_key_env.read().expect("api-key reference poisoned").clone(),
+                self.api_key_env
+                    .read()
+                    .expect("api-key reference poisoned")
+                    .clone(),
             ),
             environment: self.environment.clone(),
             client_version: self.client_version.clone(),
@@ -692,7 +720,9 @@ mod tests {
         )
         .unwrap();
         assert_eq!(resolved.api_key_env.as_str(), "DEEPSEEK_API_KEY");
-        let listing = resolved.listing.expect("official built-in catalog follows the listing");
+        let listing = resolved
+            .listing
+            .expect("official built-in catalog follows the listing");
         assert_eq!(listing.url, "https://api.deepseek.com/models");
         assert_eq!(listing.timing.timeout_ms, 5_000.0);
         assert_eq!(listing.timing.max_age_ms, 600_000);

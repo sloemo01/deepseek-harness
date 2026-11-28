@@ -13,7 +13,9 @@ use dsh_llm_llm::units::u085a::{
 };
 
 use super::listing_config::MAX_TIMER_DELAY_MS;
-use super::request_pricing::{DEFAULT_MAX_IMAGES_PER_REQUEST, DEFAULT_MAX_REQUEST_FILES_BYTES, MAX_IMAGE_BYTES};
+use super::request_pricing::{
+    DEFAULT_MAX_IMAGES_PER_REQUEST, DEFAULT_MAX_REQUEST_FILES_BYTES, MAX_IMAGE_BYTES,
+};
 use super::types::{
     DeepSeekCatalogModel, DeepSeekConnectionOptions, DeepSeekFilePolicy, ImagePixelBudget,
     ImagePixelBudgetLow, RequestDefaults,
@@ -174,7 +176,9 @@ fn positive_safe_integer(value: f64) -> bool {
 /// Whether a resolved catalog is the built-in one, which is what a `models`
 /// setting nobody customized resolves to.
 pub fn is_built_in_catalog(models: &[DeepSeekCatalogModel]) -> bool {
-    resolve_models(None).map(|built_in| built_in == models).unwrap_or(false)
+    resolve_models(None)
+        .map(|built_in| built_in == models)
+        .unwrap_or(false)
 }
 
 /// Resolve, validate, and detach the advisory model catalog.
@@ -390,8 +394,9 @@ pub fn resolve_adapter_options(
             return Err("llm-deepseek: maxTokens must be a positive safe integer".into());
         }
     }
-    let stream_idle_timeout_ms =
-        config.stream_idle_timeout_ms.unwrap_or(DEFAULT_STREAM_IDLE_TIMEOUT_MS as f64);
+    let stream_idle_timeout_ms = config
+        .stream_idle_timeout_ms
+        .unwrap_or(DEFAULT_STREAM_IDLE_TIMEOUT_MS as f64);
     if !stream_idle_timeout_ms.is_finite()
         || stream_idle_timeout_ms <= 0.0
         || stream_idle_timeout_ms > MAX_TIMER_DELAY_MS as f64
@@ -491,8 +496,9 @@ pub fn resolve_adapter_options(
             "llm-deepseek: fileUploadRetryDelayMs must be an integer from 1 through {MAX_TIMER_DELAY_MS}"
         ));
     }
-    let files_api_timeout_ms =
-        config.files_api_timeout_ms.unwrap_or(DEFAULT_FILES_API_TIMEOUT_MS as f64);
+    let files_api_timeout_ms = config
+        .files_api_timeout_ms
+        .unwrap_or(DEFAULT_FILES_API_TIMEOUT_MS as f64);
     if !files_api_timeout_ms.is_finite()
         || files_api_timeout_ms <= 0.0
         || files_api_timeout_ms > MAX_TIMER_DELAY_MS as f64
@@ -529,9 +535,7 @@ pub fn resolve_adapter_options(
     let file_quota_cleanup_batch = config
         .file_quota_cleanup_batch
         .unwrap_or(DEFAULT_FILE_QUOTA_CLEANUP_BATCH as f64);
-    if !positive_safe_integer(file_quota_cleanup_batch)
-        || file_quota_cleanup_batch > 1_000.0
-    {
+    if !positive_safe_integer(file_quota_cleanup_batch) || file_quota_cleanup_batch > 1_000.0 {
         return Err(
             "llm-deepseek: fileQuotaCleanupBatch must be an integer from 1 through 1000".into(),
         );
@@ -541,8 +545,7 @@ pub fn resolve_adapter_options(
         .clone()
         .or_else(|| environment_base_url.map(str::to_owned))
         .unwrap_or_else(|| PUBLIC_BASE_URL.into());
-    let parsed = url::Url::parse(&base_url)
-        .map_err(|_| invalid_base_url_message())?;
+    let parsed = url::Url::parse(&base_url).map_err(|_| invalid_base_url_message())?;
     if !(parsed.scheme() == "http" || parsed.scheme() == "https")
         || !parsed.username().is_empty()
         || parsed.password().is_some()
@@ -551,16 +554,18 @@ pub fn resolve_adapter_options(
     {
         return Err(invalid_base_url_message());
     }
-    let retry_policy = resolve_retry_policy(config.retry_policy.as_ref()).map_err(|error| {
-        format!("llm-deepseek: retryPolicy {}", error.failure.message)
-    })?;
+    let retry_policy = resolve_retry_policy(config.retry_policy.as_ref())
+        .map_err(|error| format!("llm-deepseek: retryPolicy {}", error.failure.message))?;
     Ok(DeepSeekConnectionOptions {
         base_url,
         defaults: RequestDefaults {
             thinking: config.thinking.clone(),
             reasoning_effort: config.reasoning_effort.clone(),
         },
-        max_tokens: config.max_tokens.map(|value| value as u64).unwrap_or(DEFAULT_MAX_TOKENS),
+        max_tokens: config
+            .max_tokens
+            .map(|value| value as u64)
+            .unwrap_or(DEFAULT_MAX_TOKENS),
         default_context_window: config
             .default_context_window
             .map(|value| value as u64)
@@ -659,8 +664,7 @@ mod tests {
         assert_eq!(resolved.base_url, "https://gateway.internal/anthropic");
         let mut options = DeepSeekOptions::default();
         options.base_url = Some("https://explicit.example.com".into());
-        let resolved =
-            resolve_adapter_options(&options, Some("https://gateway.internal")).unwrap();
+        let resolved = resolve_adapter_options(&options, Some("https://gateway.internal")).unwrap();
         assert_eq!(resolved.base_url, "https://explicit.example.com");
     }
 }
