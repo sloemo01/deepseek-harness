@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/host/authentication-desktop/src/index.ts",
+      "lines": 43,
+      "bytes": 2034
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}
