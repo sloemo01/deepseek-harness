@@ -1,0 +1,3593 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:42:26.838Z",
+  "fileCount": 21,
+  "files": [
+    {
+      "path": "packages/api/session-controller/src/archived-session-gate.ts",
+      "bytes": 2691,
+      "lines": 60,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Plugin",
+                "local": "Plugin"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-workspace",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "underArchivedSession"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ArchivedSessionGate: Plugin.Object<void> = {\n  name: 'archived-session-gate',\n  inject: ['agents', 'sessions', 'workspaceRegistry'],\n  apply(ctx: Context): void {\n    ctx.on('agent/pre-step', (payload, next) =>\n      underArchivedSession(ctx, payload.agent)\n        ? Promise.resolve({ kind: 'reject' as const })\n        : next())\n  },\n}",
+          "variables": [
+            {
+              "name": "ArchivedSessionGate",
+              "type": "Plugin.Object<void>",
+              "initializer": "{\n  name: 'archived-session-gate',\n  inject: ['agents', 'sessions', 'workspaceRegistry'],\n  apply(ctx: Context): void {\n    ctx.on('agent/pre-step', (payload, next) =>\n      underArchivedSession(ctx, payload.agent)\n        ? Promise.resolve({ kind: 'reject' as const })\n        : next())\n  },\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "underArchivedSession",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function underArchivedSession(ctx: Context, agent: Agent): boolean {\n  const archived = ctx.workspaceRegistry.archivedSessionIds\n  let header = agent.session.header\n  const visited = new Set<SessionId>()\n  while (!visited.has(header.id)) {\n    if (archived.includes(header.id)) return true\n    visited.add(header.id)\n    if (header.origin !== 'subagent' || header.parentSession === undefined) return false\n    const parent = ctx.sessions.get(header.parentSession)\n    if (parent === undefined) return archived.includes(header.parentSession)\n    header = parent.header\n  }\n  return false\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "agent",
+              "type": "Agent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const archived = ctx.workspaceRegistry.archivedSessionIds\n  let header = agent.session.header\n  const visited = new Set<SessionId>()\n  while (!visited.has(header.id)) {\n    if (archived.includes(header.id)) return true\n    visited.add(header.id)\n    if (header.origin !== 'subagent' || header.parentSession === undefined) return false\n    const parent = ctx.sessions.get(header.parentSession)\n    if (parent === undefined) return archived.includes(header.parentSession)\n    header = parent.header\n  }\n  return false\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/contract/snapshot.ts",
+      "bytes": 4134,
+      "lines": 95,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-attachment",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileAttachmentRef",
+                "local": "FileAttachmentRef"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subagent/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubagentAddress",
+                "local": "SubagentAddress"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteFailure",
+                "local": "RemoteFailure"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionRequestId",
+                "local": "SessionRequestId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PendingSubmissionImage",
+        "PendingSubmissionImageAttachment",
+        "PendingSubmissionFileAttachment",
+        "PendingSubmissionAttachment",
+        "PendingSubmissionPlacement",
+        "PendingSubmission",
+        "OpenState",
+        "PromptError",
+        "SessionSnapshot"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PendingSubmissionImage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PendingSubmissionImage {\n  /** Browser-owned preview URL; its lifecycle belongs to the submitter, never this snapshot. */\n  readonly previewUrl: string\n  /** Browser file name, when the file had one. */\n  readonly name?: string\n  /** Intrinsic pixel width, when the submitter has probed it. */\n  readonly width?: number\n  /** Intrinsic pixel height, when the submitter has probed it. */\n  readonly height?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "previewUrl",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "width",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "height",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PendingSubmissionImageAttachment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PendingSubmissionImageAttachment {\n  readonly type: 'image'\n  readonly value: PendingSubmissionImage\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'image'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "value",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PendingSubmissionImage",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PendingSubmissionFileAttachment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PendingSubmissionFileAttachment {\n  readonly type: 'file'\n  readonly value: FileAttachmentRef\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'file'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "value",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "FileAttachmentRef",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PendingSubmissionAttachment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PendingSubmissionAttachment =\n  | PendingSubmissionImageAttachment\n  | PendingSubmissionFileAttachment",
+          "aliasType": "| PendingSubmissionImageAttachment\n  | PendingSubmissionFileAttachment"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PendingSubmissionPlacement",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PendingSubmissionPlacement = 'transcript' | 'queued' | 'steering'",
+          "aliasType": "'transcript' | 'queued' | 'steering'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PendingSubmission",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PendingSubmission {\n  /** The prompt RPC identity; the durable `user/message` source echoes it as `rpcId`. */\n  readonly requestId: SessionRequestId\n  /** Surface fixed at submission time; Inbox acceptance does not move a Chat echo into the dock. */\n  readonly placement: PendingSubmissionPlacement\n  /** Client wall-clock ms when the submission began. */\n  readonly time: number\n  /** Prompt text exactly as it will be sent (one text block). */\n  readonly text: string\n  /** Ordered image previews and durable file metadata matching the prompt attachments. */\n  readonly attachments: readonly PendingSubmissionAttachment[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "requestId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionRequestId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "placement",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PendingSubmissionPlacement",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "time",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "attachments",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly PendingSubmissionAttachment[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "OpenState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type OpenState = 'cold' | 'loading' | 'open' | 'error'",
+          "aliasType": "'cold' | 'loading' | 'open' | 'error'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PromptError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PromptError {\n  readonly op: 'send' | 'stop'\n  readonly error: RemoteFailure\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "op",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'send' | 'stop'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "RemoteFailure",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionSnapshot {\n  readonly sessionId: SessionId\n  /** Local prompt-submission echoes the Host accepted and that are not yet observed as durable events or queue occurrences. */\n  readonly pendingSubmissions: readonly PendingSubmission[]\n  readonly running: boolean\n  readonly subagent: {\n    readonly address: SubagentAddress\n  } | null\n  readonly removed: boolean\n  readonly openState: OpenState\n  readonly openError: RemoteFailure | null\n  readonly hasMore: boolean\n  /** This Client Session has exposed an incomplete history window; remains true across replacements. */\n  readonly historyWasPartial: boolean\n  /** Whether historyLoadStatus is loading, including Turn-jump requests. */\n  readonly loadingOlder: boolean\n  /** History request status; pendingConsumption retains an unpublished ordinary page. */\n  readonly historyLoadStatus: 'idle' | 'loading' | 'pendingConsumption' | 'error'\n  readonly promptError: PromptError | null\n  readonly blank: boolean\n  readonly lastAgentError: string | null\n  /** A prompt call has begun on this Client Session object. */\n  readonly promptAttempted: boolean\n  /** The first accepted prompt has not reached a durable `turn/start` event. */\n  readonly awaitingFirstTurn: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pendingSubmissions",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly PendingSubmission[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "running",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subagent",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{\n    readonly address: SubagentAddress\n  } | null",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "removed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openState",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "OpenState",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openError",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "RemoteFailure | null",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hasMore",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "historyWasPartial",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "loadingOlder",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "historyLoadStatus",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'idle' | 'loading' | 'pendingConsumption' | 'error'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "promptError",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PromptError | null",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "blank",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lastAgentError",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | null",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "promptAttempted",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "awaitingFirstTurn",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/ordered-baseline.ts",
+      "bytes": 1694,
+      "lines": 44,
+      "imports": [],
+      "exports": [
+        "mergeOrderedBaseline"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mergeOrderedBaseline",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function mergeOrderedBaseline<T>(\n  current: readonly T[],\n  baseline: readonly T[],\n  keyOf: (value: T) => unknown,\n): T[] {\n  const baselineByKey = new Map<unknown, T>()\n  for (const value of baseline) baselineByKey.set(keyOf(value), value)\n\n  const merged = current\n    .map(value => baselineByKey.get(keyOf(value)))\n    .filter((value): value is T => value !== undefined)\n  const mergedKeys = new Set(merged.map(keyOf))\n\n  for (let index = 0; index < baseline.length; index++) {\n    const value = baseline[index]\n    /* v8 ignore next -- dense-array guard: index is bounded by baseline.length. */\n    if (value === undefined || mergedKeys.has(keyOf(value))) continue\n    let insertion = merged.length\n    for (let following = index + 1; following < baseline.length; following++) {\n      const candidate = baseline[following]\n      /* v8 ignore next -- dense-array guard: following is bounded by baseline.length. */\n      if (candidate === undefined) continue\n      const known = merged.findIndex(item => keyOf(item) === keyOf(candidate))\n      if (known !== -1) {\n        insertion = known\n        break\n      }\n    }\n    merged.splice(insertion, 0, value)\n    mergedKeys.add(keyOf(value))\n  }\n  return merged\n}",
+          "params": [
+            {
+              "name": "current",
+              "type": "readonly T[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "baseline",
+              "type": "readonly T[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "keyOf",
+              "type": "(value: T) => unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "T[]",
+          "body": "{\n  const baselineByKey = new Map<unknown, T>()\n  for (const value of baseline) baselineByKey.set(keyOf(value), value)\n\n  const merged = current\n    .map(value => baselineByKey.get(keyOf(value)))\n    .filter((value): value is T => value !== undefined)\n  const mergedKeys = new Set(merged.map(keyOf))\n\n  for (let index = 0; index < baseline.length; index++) {\n    const value = baseline[index]\n    /* v8 ignore next -- dense-array guard: index is bounded by baseline.length. */\n    if (value === undefined || mergedKeys.has(keyOf(value))) continue\n    let insertion = merged.length\n    for (let following = index + 1; following < baseline.length; following++) {\n      const candidate = baseline[following]\n      /* v8 ignore next -- dense-array guard: following is bounded by baseline.length. */\n      if (candidate === undefined) continue\n      const known = merged.findIndex(item => keyOf(item) === keyOf(candidate))\n      if (known !== -1) {\n        insertion = known\n        break\n      }\n    }\n    merged.splice(insertion, 0, value)\n    mergedKeys.add(keyOf(value))\n  }\n  return merged\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/scope.ts",
+      "bytes": 2879,
+      "lines": 77,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "CordisContext"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Fiber",
+                "local": "Fiber"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-gateway/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientRemote",
+                "local": "ClientRemote"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TypertRemoteScopeApi",
+                "local": "TypertRemoteScopeApi"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "AgentContext",
+        "AgentScopeHandle",
+        "createScope",
+        "scopeOf",
+        "scopeIdentityOf"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AgentContext",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type AgentContext = Omit<Context, 'remote'> & {\n  readonly remote: ClientRemote & TypertRemoteScopeApi<'agent'>\n}",
+          "aliasType": "Omit<Context, 'remote'> & {\n  readonly remote: ClientRemote & TypertRemoteScopeApi<'agent'>\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const kScope = Symbol('dsh.client.scope')",
+          "variables": [
+            {
+              "name": "kScope",
+              "type": null,
+              "initializer": "Symbol('dsh.client.scope')"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ScopeIdentity",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ScopeIdentity {\n  readonly sessionId: SessionId\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AgentScopeHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface AgentScopeHandle {\n  /**\n   * Tagged context: scope-owned registrations and scoped dispatch both go\n   * through it (passing it as the dispatch subject routes to this generation's\n   * tagged listeners plus every untagged one).\n   */\n  ctx: AgentContext\n  /** Backing fiber (dispose tears down every scope-owned registration). */\n  fiber: Fiber\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "ctx",
+              "modifiers": [],
+              "type": "AgentContext",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fiber",
+              "modifiers": [],
+              "type": "Fiber",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "agentScope",
+          "exported": false,
+          "modifiers": [],
+          "text": "function agentScope(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createScope",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createScope(ctx: Context, key: SessionId): AgentScopeHandle {\n  const fiber = ctx.plugin(agentScope)\n  const identity: ScopeIdentity = { sessionId: key }\n  const scoped = fiber.ctx.extend({\n    [kScope]: identity,\n    [CordisContext.filter](listenerCtx: Context): boolean {\n      const tag = scopeIdentityOf(listenerCtx)\n      return tag === undefined || tag === identity\n    },\n  }) as AgentContext\n  return {\n    fiber,\n    ctx: scoped,\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "SessionId",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "AgentScopeHandle",
+          "body": "{\n  const fiber = ctx.plugin(agentScope)\n  const identity: ScopeIdentity = { sessionId: key }\n  const scoped = fiber.ctx.extend({\n    [kScope]: identity,\n    [CordisContext.filter](listenerCtx: Context): boolean {\n      const tag = scopeIdentityOf(listenerCtx)\n      return tag === undefined || tag === identity\n    },\n  }) as AgentContext\n  return {\n    fiber,\n    ctx: scoped,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scopeOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function scopeOf(ctx: Context): SessionId | undefined {\n  return scopeIdentityOf(ctx)?.sessionId\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionId | undefined",
+          "body": "{\n  return scopeIdentityOf(ctx)?.sessionId\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scopeIdentityOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function scopeIdentityOf(ctx: Context): ScopeIdentity | undefined {\n  return (ctx as Context & { [kScope]?: ScopeIdentity })[kScope]\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ScopeIdentity | undefined",
+          "body": "{\n  return (ctx as Context & { [kScope]?: ScopeIdentity })[kScope]\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/session-wire-event.ts",
+      "bytes": 2007,
+      "lines": 47,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/surface",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "validateSessionEventData",
+                "local": "validateSessionEventData"
+              },
+              {
+                "imported": "validateSurfaceMetadata",
+                "local": "validateSurfaceMetadata"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionWireEvent",
+                "local": "SessionWireEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "assertSessionWireEvent"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertSessionWireEvent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function assertSessionWireEvent(value: unknown): asserts value is SessionWireEvent {\n  const subject = 'session wire event'\n  if (typeof value !== 'object' || value === null || Array.isArray(value)) {\n    throw new Error(`${subject} must be an object`)\n  }\n  const event = value as Record<string, unknown>\n  for (const key of Object.keys(event)) {\n    switch (key) {\n      case 'type':\n      case 'seq':\n      case 'time':\n      case 'data':\n      case 'ignorable':\n      case 'surfaceOp':\n      case 'sourceEventSeqs':\n        break\n      default:\n        throw new Error(`${subject} has unexpected field ${key}`)\n    }\n  }\n  const seq = event['seq']\n  if (typeof event['type'] !== 'string'\n    || typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq < 0 || Object.is(seq, -0)\n    || typeof event['time'] !== 'number' || !Number.isSafeInteger(event['time'])\n    || !Object.hasOwn(event, 'data') || event['data'] === undefined\n    || (Object.hasOwn(event, 'ignorable') && event['ignorable'] !== true)) {\n    throw new Error(`${subject} has an invalid envelope`)\n  }\n  // Event names and payloads are merge-extensible; only event-local owner rules run here.\n  const current = event as SessionEvent\n  validateSurfaceMetadata(current)\n  validateSessionEventData(current, subject)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "asserts value is SessionWireEvent",
+          "body": "{\n  const subject = 'session wire event'\n  if (typeof value !== 'object' || value === null || Array.isArray(value)) {\n    throw new Error(`${subject} must be an object`)\n  }\n  const event = value as Record<string, unknown>\n  for (const key of Object.keys(event)) {\n    switch (key) {\n      case 'type':\n      case 'seq':\n      case 'time':\n      case 'data':\n      case 'ignorable':\n      case 'surfaceOp':\n      case 'sourceEventSeqs':\n        break\n      default:\n        throw new Error(`${subject} has unexpected field ${key}`)\n    }\n  }\n  const seq = event['seq']\n  if (typeof event['type'] !== 'string'\n    || typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq < 0 || Object.is(seq, -0)\n    || typeof event['time'] !== 'number' || !Number.isSafeInteger(event['time'])\n    || !Object.hasOwn(event, 'data') || event['data'] === undefined\n    || (Object.hasOwn(event, 'ignorable') && event['ignorable'] !== true)) {\n    throw new Error(`${subject} has an invalid envelope`)\n  }\n  // Event names and payloads are merge-extensible; only event-local owner rules run here.\n  const current = event as SessionEvent\n  validateSurfaceMetadata(current)\n  validateSessionEventData(current, subject)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/buffered-pages.ts",
+      "bytes": 1597,
+      "lines": 42,
+      "imports": [
+        {
+          "module": "../contract/events.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEventLikeEntry",
+                "local": "SessionEventLikeEntry"
+              },
+              {
+                "imported": "SessionLiveEventEntry",
+                "local": "SessionLiveEventEntry"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PageRule",
+        "tailPageStart",
+        "isDurableEntry"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PageRule",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PageRule {\n  readonly minMessages: number\n  readonly minTurns: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "minMessages",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "minTurns",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "tailPageStart",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function tailPageStart(\n  entries: readonly { readonly event: { readonly type: string } }[],\n  rule: PageRule | undefined,\n): number {\n  if (rule === undefined) return 0\n  let messages = 0\n  let turns = 0\n  for (let index = entries.length - 1; index > 0; index--) {\n    const type = entries[index]?.event.type\n    if (type === 'user/message' || type === 'assistant/message') messages++\n    if (type !== 'turn/start') continue\n    turns++\n    if (messages >= rule.minMessages && turns >= rule.minTurns) return index\n  }\n  return 0\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "readonly { readonly event: { readonly type: string } }[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rule",
+              "type": "PageRule | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  if (rule === undefined) return 0\n  let messages = 0\n  let turns = 0\n  for (let index = entries.length - 1; index > 0; index--) {\n    const type = entries[index]?.event.type\n    if (type === 'user/message' || type === 'assistant/message') messages++\n    if (type !== 'turn/start') continue\n    turns++\n    if (messages >= rule.minMessages && turns >= rule.minTurns) return index\n  }\n  return 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isDurableEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isDurableEntry(entry: SessionEventLikeEntry): entry is SessionLiveEventEntry {\n  return entry.type === 'event'\n}",
+          "params": [
+            {
+              "name": "entry",
+              "type": "SessionEventLikeEntry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "entry is SessionLiveEventEntry",
+          "body": "{\n  return entry.type === 'event'\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/directories.ts",
+      "bytes": 2213,
+      "lines": 42,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/sessions.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ISessions",
+                "local": "ISessions"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./service.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionListState",
+                "local": "SessionListState"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "selectSessionDirectory",
+        "sessionDirectory"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "projectedString",
+          "exported": false,
+          "modifiers": [],
+          "text": "function projectedString(values: object | undefined, key: string): string | undefined {\n  if (values === undefined) return undefined\n  const value: unknown = Reflect.get(values, key)\n  return typeof value === 'string' ? value : undefined\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "object | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  if (values === undefined) return undefined\n  const value: unknown = Reflect.get(values, key)\n  return typeof value === 'string' ? value : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "selectSessionDirectory",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function selectSessionDirectory(state: SessionListState, sessionId: SessionId): string | undefined {\n  return projectedString(state.projectionsBySession[sessionId]?.values, 'workingDirectory')\n    ?? projectedString(state.byId[sessionId]?.projectionValues, 'workingDirectory')\n    ?? state.byId[sessionId]?.cwd\n}",
+          "params": [
+            {
+              "name": "state",
+              "type": "SessionListState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sessionId",
+              "type": "SessionId",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  return projectedString(state.projectionsBySession[sessionId]?.values, 'workingDirectory')\n    ?? projectedString(state.byId[sessionId]?.projectionValues, 'workingDirectory')\n    ?? state.byId[sessionId]?.cwd\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sessionDirectory",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function sessionDirectory(sessions: ISessions, sessionId: SessionId): string | undefined {\n  const live: unknown = sessions.binding(sessionId)?.session.projections.faceOf('workingDirectory').getSnapshot()\n  return (typeof live === 'string' ? live : undefined) ?? selectSessionDirectory(sessions.list.getSnapshot(), sessionId)\n}",
+          "params": [
+            {
+              "name": "sessions",
+              "type": "ISessions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sessionId",
+              "type": "SessionId",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const live: unknown = sessions.binding(sessionId)?.session.projections.faceOf('workingDirectory').getSnapshot()\n  return (typeof live === 'string' ? live : undefined) ?? selectSessionDirectory(sessions.list.getSnapshot(), sessionId)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/facets.ts",
+      "bytes": 3754,
+      "lines": 78,
+      "imports": [
+        {
+          "module": "../contract/sessions.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionRetainInfo",
+                "local": "SessionRetainInfo"
+              },
+              {
+                "imported": "SessionRetainOptions",
+                "local": "SessionRetainOptions"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionReferenceSource",
+                "local": "SessionReferenceSource"
+              },
+              {
+                "imported": "SessionRetainFacet",
+                "local": "SessionRetainFacet"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "heldFacets",
+        "RetainedUse",
+        "FirstStatement",
+        "shiftRetention"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "FacetCounts",
+          "exported": false,
+          "modifiers": [],
+          "text": "type FacetCounts = NonNullable<SessionRetainInfo['retainedFacets']>",
+          "aliasType": "NonNullable<SessionRetainInfo['retainedFacets']>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "heldFacets",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function heldFacets(facets: SessionRetainOptions['facets']): readonly SessionRetainFacet[] {\n  if (facets === undefined) return []\n  return (Object.keys(facets) as SessionRetainFacet[]).filter(facet => facets[facet] === true)\n}",
+          "params": [
+            {
+              "name": "facets",
+              "type": "SessionRetainOptions['facets']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly SessionRetainFacet[]",
+          "body": "{\n  if (facets === undefined) return []\n  return (Object.keys(facets) as SessionRetainFacet[]).filter(facet => facets[facet] === true)\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RetainedUse",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RetainedUse {\n  readonly source: SessionReferenceSource\n  readonly facets: readonly SessionRetainFacet[]\n  readonly connected: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionReferenceSource",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "facets",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly SessionRetainFacet[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "connected",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "freezeRetainedBy",
+          "exported": false,
+          "modifiers": [],
+          "text": "function freezeRetainedBy(counts: Partial<Record<SessionReferenceSource, number>>): SessionRetainInfo['retainedBy'] {\n  Object.setPrototypeOf(counts, null)\n  return Object.freeze(counts)\n}",
+          "params": [
+            {
+              "name": "counts",
+              "type": "Partial<Record<SessionReferenceSource, number>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionRetainInfo['retainedBy']",
+          "body": "{\n  Object.setPrototypeOf(counts, null)\n  return Object.freeze(counts)\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const EMPTY_RETAIN_INFO: SessionRetainInfo = Object.freeze({ referenceCount: 0, retainedBy: freezeRetainedBy({}) })",
+          "variables": [
+            {
+              "name": "EMPTY_RETAIN_INFO",
+              "type": "SessionRetainInfo",
+              "initializer": "Object.freeze({ referenceCount: 0, retainedBy: freezeRetainedBy({}) })"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "shiftRetention",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function shiftRetention(info: SessionRetainInfo, use: RetainedUse, delta: 1 | -1): SessionRetainInfo {\n  const referenceCount = info.referenceCount + delta\n  if (referenceCount === 0) return EMPTY_RETAIN_INFO\n  const { [use.source]: sourceCount = 0, ...otherSources } = info.retainedBy\n  const nextSource = sourceCount + delta\n  const retainedBy = freezeRetainedBy(nextSource > 0 ? { ...otherSources, [use.source]: nextSource } : otherSources)\n  const retainedFacets = shiftFacetCounts(info.retainedFacets, use.facets, delta)\n  const connectionCount = (info.connectionCount ?? 0) + (use.connected ? delta : 0)\n  return Object.freeze({\n    referenceCount,\n    retainedBy,\n    ...(retainedFacets === undefined ? {} : { retainedFacets }),\n    ...(connectionCount === 0 ? {} : { connectionCount }),\n  })\n}",
+          "params": [
+            {
+              "name": "info",
+              "type": "SessionRetainInfo",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "use",
+              "type": "RetainedUse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "delta",
+              "type": "1 | -1",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionRetainInfo",
+          "body": "{\n  const referenceCount = info.referenceCount + delta\n  if (referenceCount === 0) return EMPTY_RETAIN_INFO\n  const { [use.source]: sourceCount = 0, ...otherSources } = info.retainedBy\n  const nextSource = sourceCount + delta\n  const retainedBy = freezeRetainedBy(nextSource > 0 ? { ...otherSources, [use.source]: nextSource } : otherSources)\n  const retainedFacets = shiftFacetCounts(info.retainedFacets, use.facets, delta)\n  const connectionCount = (info.connectionCount ?? 0) + (use.connected ? delta : 0)\n  return Object.freeze({\n    referenceCount,\n    retainedBy,\n    ...(retainedFacets === undefined ? {} : { retainedFacets }),\n    ...(connectionCount === 0 ? {} : { connectionCount }),\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "shiftFacetCounts",
+          "exported": false,
+          "modifiers": [],
+          "text": "function shiftFacetCounts(\n  counts: FacetCounts | undefined,\n  facets: readonly SessionRetainFacet[],\n  delta: 1 | -1,\n): FacetCounts | undefined {\n  if (facets.length === 0) return counts\n  // The facet key type is empty in programs where no owner has declared a facet, so counts are built over strings.\n  const next = new Map<string, number>(Object.entries(counts ?? {}))\n  for (const facet of facets) next.set(facet, (next.get(facet) ?? 0) + delta)\n  const positive = [...next].filter(([, count]) => count > 0)\n  if (positive.length === 0) return undefined\n  // Facet names are dictionary keys, including names also present on Object.prototype.\n  const record: FacetCounts = Object.assign(Object.create(null) as object, Object.fromEntries(positive))\n  return Object.freeze(record)\n}",
+          "params": [
+            {
+              "name": "counts",
+              "type": "FacetCounts | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "facets",
+              "type": "readonly SessionRetainFacet[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "delta",
+              "type": "1 | -1",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "FacetCounts | undefined",
+          "body": "{\n  if (facets.length === 0) return counts\n  // The facet key type is empty in programs where no owner has declared a facet, so counts are built over strings.\n  const next = new Map<string, number>(Object.entries(counts ?? {}))\n  for (const facet of facets) next.set(facet, (next.get(facet) ?? 0) + delta)\n  const positive = [...next].filter(([, count]) => count > 0)\n  if (positive.length === 0) return undefined\n  // Facet names are dictionary keys, including names also present on Object.prototype.\n  const record: FacetCounts = Object.assign(Object.create(null) as object, Object.fromEntries(positive))\n  return Object.freeze(record)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/history-records.ts",
+      "bytes": 1708,
+      "lines": 50,
+      "imports": [
+        {
+          "module": "../../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionHistoryRecord",
+                "local": "SessionHistoryRecord"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/events.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEventLikeEntry",
+                "local": "SessionEventLikeEntry"
+              },
+              {
+                "imported": "SessionLiveEventEntry",
+                "local": "SessionLiveEventEntry"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "historyEntries",
+        "historyRecords",
+        "historyRecordFirstSeq",
+        "historyRecordLastSeq"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "historyEntries",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function historyEntries(\n  records: readonly SessionHistoryRecord[],\n): readonly SessionEventLikeEntry[] {\n  // Both views share the same validated objects.\n  const aligned: readonly unknown[] = records\n  return aligned as readonly SessionEventLikeEntry[]\n}",
+          "params": [
+            {
+              "name": "records",
+              "type": "readonly SessionHistoryRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly SessionEventLikeEntry[]",
+          "body": "{\n  // Both views share the same validated objects.\n  const aligned: readonly unknown[] = records\n  return aligned as readonly SessionEventLikeEntry[]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "historyRecords",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function historyRecords(\n  entries: readonly SessionLiveEventEntry[],\n): readonly SessionHistoryRecord[] {\n  const aligned: readonly unknown[] = entries\n  return aligned as readonly SessionHistoryRecord[]\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "readonly SessionLiveEventEntry[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly SessionHistoryRecord[]",
+          "body": "{\n  const aligned: readonly unknown[] = entries\n  return aligned as readonly SessionHistoryRecord[]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "historyRecordFirstSeq",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function historyRecordFirstSeq(record: SessionHistoryRecord): number {\n  return record.event.seq\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "SessionHistoryRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return record.event.seq\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "historyRecordLastSeq",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function historyRecordLastSeq(record: SessionHistoryRecord): number {\n  return record.event.seq\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "SessionHistoryRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return record.event.seq\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/lineage.ts",
+      "bytes": 3758,
+      "lines": 97,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-projection/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionProjectionSummaryValues",
+                "local": "SessionProjectionSummaryValues"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionSummary",
+                "local": "SessionSummary"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TitledSessionSummary",
+        "SessionListEntry",
+        "flattenLineage"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TitledSessionSummary",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TitledSessionSummary extends SessionSummary {\n  title?: string\n  /**\n   * The row's summary projection values, never the full projection set. A\n   * connected Session's client store may hold more values from its\n   * control/follow baseline; those are outside the list contract and must not\n   * be read here.\n   */\n  projectionValues?: Readonly<Partial<SessionProjectionSummaryValues>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends SessionSummary"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "projectionValues",
+              "modifiers": [],
+              "type": "Readonly<Partial<SessionProjectionSummaryValues>>",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionListEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionListEntry {\n  sessionId: SessionId\n  title?: string\n  updatedAt: number\n  running: boolean\n  /**\n   * New Session presentation and reuse eligibility, reconciled with\n   * `sessionListMetadata`; lists hide blank sessions (filtering stays with the consumer).\n   */\n  blank: boolean\n  parentSessionId?: SessionId\n  /** Coarse durable origin for navigation filtering; not a continuation capability. */\n  origin?: 'subagent'\n  /** Format classification supplied by the Host list. */\n  formatStatus?: SessionSummary['formatStatus']\n  cwd?: string\n  /**\n   * The row's summary projection values, never the full projection set; see\n   * `TitledSessionSummary.projectionValues`.\n   */\n  projectionValues?: Readonly<Partial<SessionProjectionSummaryValues>>\n  /** Lineage indent depth: root = 0; the UI just multiplies by the indent width. */\n  depth: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "updatedAt",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "running",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "blank",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "parentSessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "origin",
+              "modifiers": [],
+              "type": "'subagent'",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "formatStatus",
+              "modifiers": [],
+              "type": "SessionSummary['formatStatus']",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "projectionValues",
+              "modifiers": [],
+              "type": "Readonly<Partial<SessionProjectionSummaryValues>>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "depth",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "flattenLineage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function flattenLineage(\n  summaries: readonly TitledSessionSummary[],\n): SessionListEntry[] {\n  const byId = new Map<SessionId, TitledSessionSummary>()\n  for (const s of summaries) byId.set(s.sessionId, s)\n\n  const children = new Map<SessionId, TitledSessionSummary[]>()\n  const roots: TitledSessionSummary[] = []\n  for (const s of summaries) {\n    // Historical ordinary forks may retain a parent id without being subagents.\n    if (s.origin === 'subagent' && s.parentSessionId !== undefined && byId.has(s.parentSessionId)) {\n      const list = children.get(s.parentSessionId) ?? []\n      list.push(s)\n      children.set(s.parentSessionId, list)\n    } else {\n      roots.push(s) // root, or an orphan whose parent is absent from summaries (degrade to root, never drop)\n    }\n  }\n\n  const out: SessionListEntry[] = []\n  const visited = new Set<SessionId>()\n  const walk = (s: TitledSessionSummary, depth: number): void => {\n    if (visited.has(s.sessionId)) {\n      console.warn(`[session-controller] lineage cycle at ${s.sessionId}; emitting as root`)\n      return\n    }\n    visited.add(s.sessionId)\n    const { agentAvailable: _agentAvailable, ...row } = s\n    out.push({\n      ...row,\n      depth,\n    })\n    const kids = children.get(s.sessionId)\n    if (kids === undefined) return\n    for (const kid of kids) walk(kid, depth + 1)\n  }\n  for (const root of roots) walk(root, 0)\n  // Cycle members (unreachable from any root): emit as roots so no entry is lost.\n  for (const s of summaries) {\n    if (!visited.has(s.sessionId)) walk(s, 0)\n  }\n  return out\n}",
+          "params": [
+            {
+              "name": "summaries",
+              "type": "readonly TitledSessionSummary[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionListEntry[]",
+          "body": "{\n  const byId = new Map<SessionId, TitledSessionSummary>()\n  for (const s of summaries) byId.set(s.sessionId, s)\n\n  const children = new Map<SessionId, TitledSessionSummary[]>()\n  const roots: TitledSessionSummary[] = []\n  for (const s of summaries) {\n    // Historical ordinary forks may retain a parent id without being subagents.\n    if (s.origin === 'subagent' && s.parentSessionId !== undefined && byId.has(s.parentSessionId)) {\n      const list = children.get(s.parentSessionId) ?? []\n      list.push(s)\n      children.set(s.parentSessionId, list)\n    } else {\n      roots.push(s) // root, or an orphan whose parent is absent from summaries (degrade to root, never drop)\n    }\n  }\n\n  const out: SessionListEntry[] = []\n  const visited = new Set<SessionId>()\n  const walk = (s: TitledSessionSummary, depth: number): void => {\n    if (visited.has(s.sessionId)) {\n      console.warn(`[session-controller] lineage cycle at ${s.sessionId}; emitting as root`)\n      return\n    }\n    visited.add(s.sessionId)\n    const { agentAvailable: _agentAvailable, ...row } = s\n    out.push({\n      ...row,\n      depth,\n    })\n    const kids = children.get(s.sessionId)\n    if (kids === undefined) return\n    for (const kid of kids) walk(kid, depth + 1)\n  }\n  for (const root of roots) walk(root, 0)\n  // Cycle members (unreachable from any root): emit as roots so no entry is lost.\n  for (const s of summaries) {\n    if (!visited.has(s.sessionId)) walk(s, 0)\n  }\n  return out\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/notifier.ts",
+      "bytes": 2848,
+      "lines": 98,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "notifySubscribers",
+                "local": "notifySubscribers"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Notifier"
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "Notifier",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class Notifier {\n  private listeners = new Set<() => void>()\n  private dirty = false\n  private notifyPending = false\n  private scheduled: 'none' | 'microtask' | 'frame' = 'none'\n  private scheduleGeneration = 0\n\n  /** @param rebuild - snapshot rebuild function injected by the owner (writes the owner's snapshotCache). */\n  constructor(private readonly rebuild: () => void) {}\n\n  /**\n   * uSES subscription entry.\n   * @param listener - change callback.\n   * @returns the unsubscribe function.\n   */\n  subscribe(listener: () => void): () => void {\n    this.listeners.add(listener)\n    return () => {\n      this.listeners.delete(listener)\n    }\n  }\n\n  /** Mark the snapshot dirty and notify in a microtask. */\n  markDirty(): void {\n    this.dirty = true\n    this.notifyPending = true\n    if (this.scheduled === 'microtask') return\n    this.schedule('microtask')\n  }\n\n  /** Mark the snapshot dirty and publish cumulative state at most once per frame. */\n  markFrameDirty(): void {\n    this.dirty = true\n    this.notifyPending = true\n    if (this.scheduled !== 'none') return\n    this.schedule(typeof globalThis.requestAnimationFrame === 'function' ? 'frame' : 'microtask')\n  }\n\n  /**\n   * Synchronous flush: controlled-input writes must notify in the same tick as\n   * onChange, or React rolls the DOM back to the stale value and the caret jumps to the end.\n   */\n  notifyNow(): void {\n    this.dirty = true\n    this.notifyPending = true\n    this.invalidateSchedule()\n    this.flush()\n  }\n\n  /**\n   * Pre-getSnapshot check: rebuild synchronously when dirty (read path\n   * before first subscribe / while unobserved). Notification stays pending.\n   */\n  ensureFresh(): void {\n    if (!this.dirty) return\n    this.dirty = false\n    this.rebuild()\n  }\n\n  private schedule(kind: 'microtask' | 'frame'): void {\n    const generation = ++this.scheduleGeneration\n    this.scheduled = kind\n    const publish = () => {\n      if (generation !== this.scheduleGeneration) return\n      this.scheduled = 'none'\n      this.flush()\n    }\n    if (kind === 'frame') {\n      globalThis.requestAnimationFrame(publish)\n    } else {\n      queueMicrotask(publish)\n    }\n  }\n\n  private invalidateSchedule(): void {\n    this.scheduleGeneration++\n    this.scheduled = 'none'\n  }\n\n  private flush(): void {\n    if (!this.notifyPending) return\n    if (this.listeners.size === 0) return // lazy: dirty (if still set) rebuilds on next getSnapshot\n    this.notifyPending = false\n    if (this.dirty) {\n      this.dirty = false\n      this.rebuild()\n    }\n    notifySubscribers(this.listeners, '[session-controller]')\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "listeners",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Set<() => void>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "dirty",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "notifyPending",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "scheduled",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "'none' | 'microtask' | 'frame'",
+              "optional": false,
+              "readonly": false,
+              "initializer": "'none'"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "scheduleGeneration",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "rebuild",
+                  "type": "() => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "subscribe",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "listener",
+                  "type": "() => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    this.listeners.add(listener)\n    return () => {\n      this.listeners.delete(listener)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "markDirty",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.dirty = true\n    this.notifyPending = true\n    if (this.scheduled === 'microtask') return\n    this.schedule('microtask')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "markFrameDirty",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.dirty = true\n    this.notifyPending = true\n    if (this.scheduled !== 'none') return\n    this.schedule(typeof globalThis.requestAnimationFrame === 'function' ? 'frame' : 'microtask')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "notifyNow",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.dirty = true\n    this.notifyPending = true\n    this.invalidateSchedule()\n    this.flush()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "ensureFresh",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (!this.dirty) return\n    this.dirty = false\n    this.rebuild()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "schedule",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "kind",
+                  "type": "'microtask' | 'frame'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const generation = ++this.scheduleGeneration\n    this.scheduled = kind\n    const publish = () => {\n      if (generation !== this.scheduleGeneration) return\n      this.scheduled = 'none'\n      this.flush()\n    }\n    if (kind === 'frame') {\n      globalThis.requestAnimationFrame(publish)\n    } else {\n      queueMicrotask(publish)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "invalidateSchedule",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.scheduleGeneration++\n    this.scheduled = 'none'\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "flush",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (!this.notifyPending) return\n    if (this.listeners.size === 0) return // lazy: dirty (if still set) rebuilds on next getSnapshot\n    this.notifyPending = false\n    if (this.dirty) {\n      this.dirty = false\n      this.rebuild()\n    }\n    notifySubscribers(this.listeners, '[session-controller]')\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/remotes.ts",
+      "bytes": 1626,
+      "lines": 45,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-api-gateway/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientRemote",
+                "local": "ClientRemote"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-commands/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CommandSubmitAttachment",
+                "local": "CommandSubmitAttachment"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subagent/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubagentInterruptReceipt",
+                "local": "SubagentInterruptReceipt"
+              },
+              {
+                "imported": "SubagentPromptReceipt",
+                "local": "SubagentPromptReceipt"
+              },
+              {
+                "imported": "SubagentPromptRequest",
+                "local": "SubagentPromptRequest"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteResult",
+                "local": "RemoteResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../transport.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionRemote",
+                "local": "SessionRemote"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "SessionCommandsRemote",
+        "SessionSubagentsRemote",
+        "SessionRemotes"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionCommandsRemote",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionCommandsRemote {\n  execute(\n    agentId: SessionId,\n    line: string,\n    attachments: readonly CommandSubmitAttachment[],\n    signal?: AbortSignal,\n  ): Promise<RemoteResult<object | undefined>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "execute",
+              "modifiers": [],
+              "type": "Promise<RemoteResult<object | undefined>>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionSubagentsRemote",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionSubagentsRemote {\n  prompt(\n    request: SubagentPromptRequest,\n    signal?: AbortSignal,\n  ): Promise<RemoteResult<SubagentPromptReceipt>>\n  interruptByUser(\n    childSessionId: SessionId,\n  ): Promise<RemoteResult<SubagentInterruptReceipt>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "prompt",
+              "modifiers": [],
+              "type": "Promise<RemoteResult<SubagentPromptReceipt>>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "interruptByUser",
+              "modifiers": [],
+              "type": "Promise<RemoteResult<SubagentInterruptReceipt>>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionRemotes",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionRemotes {\n  readonly $stream: ClientRemote['$stream']\n  readonly commands: SessionCommandsRemote\n  readonly session: SessionRemote\n  readonly subagents: SessionSubagentsRemote\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "$stream",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ClientRemote['$stream']",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "commands",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionCommandsRemote",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionRemote",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subagents",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionSubagentsRemote",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/client/time-zone.ts",
+      "bytes": 514,
+      "lines": 15,
+      "imports": [],
+      "exports": [
+        "resolvedClientTimeZone"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolvedClientTimeZone",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolvedClientTimeZone(): string {\n  const timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone\n  if (typeof timeZone !== 'string' || timeZone.length === 0) {\n    throw new Error('browser time zone is unavailable')\n  }\n  return timeZone\n}",
+          "params": [],
+          "returnType": "string",
+          "body": "{\n  const timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone\n  if (typeof timeZone !== 'string' || timeZone.length === 0) {\n    throw new Error('browser time zone is unavailable')\n  }\n  return timeZone\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/continuation.ts",
+      "bytes": 2470,
+      "lines": 59,
+      "imports": [
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-projection",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ProjectionDefinition",
+                "local": "ProjectionDefinition"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionSeq",
+                "local": "SessionSeq"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandNumber",
+                "local": "brandNumber"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ContinuationState",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CONTINUABLE_FAILURES: ReadonlySet<string> = new Set([\n  'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'EMPTY_RESPONSE', 'STREAM_CLOSED',\n])",
+          "variables": [
+            {
+              "name": "CONTINUABLE_FAILURES",
+              "type": "ReadonlySet<string>",
+              "initializer": "new Set([\n  'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'EMPTY_RESPONSE', 'STREAM_CLOSED',\n])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const endingSchema = z.number().int().nonnegative().transform(brandNumber<SessionSeq>).nullable()",
+          "variables": [
+            {
+              "name": "endingSchema",
+              "type": null,
+              "initializer": "z.number().int().nonnegative().transform(brandNumber<SessionSeq>).nullable()"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const stateSchema = z.object({\n  admitted: z.boolean(),\n  failedAttempt: z.boolean(),\n  ending: endingSchema,\n})",
+          "variables": [
+            {
+              "name": "stateSchema",
+              "type": null,
+              "initializer": "z.object({\n  admitted: z.boolean(),\n  failedAttempt: z.boolean(),\n  ending: endingSchema,\n})"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ContinuationState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ContinuationState = z.infer<typeof stateSchema>",
+          "aliasType": "z.infer<typeof stateSchema>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EMPTY: ContinuationState = { admitted: false, failedAttempt: false, ending: null }",
+          "variables": [
+            {
+              "name": "EMPTY",
+              "type": "ContinuationState",
+              "initializer": "{ admitted: false, failedAttempt: false, ending: null }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const continuationProjectionDefinition = {\n  key: 'conversationContinuation',\n  stateVersion: 4,\n  stateSchema,\n  init: (): ContinuationState => EMPTY,\n  apply: (state, event) => {\n    switch (event.type) {\n      case 'turn/start':\n        return EMPTY\n      case 'step/start':\n      case 'assistant/message':\n        return state.failedAttempt ? { ...state, failedAttempt: false } : state\n      case 'user/message':\n        return !state.admitted && event.surfaceOp === 'append'\n          && ((event.data.source.kind === 'user' && event.data.content.length > 0)\n            || (event.data.source.kind === 'retry' && event.data.content.length === 0))\n          ? { ...state, admitted: true } : state\n      case 'assistant/attempt':\n        return state.failedAttempt ? state : { ...state, failedAttempt: true }\n      case 'turn/end': {\n        const ending = event.data.reason.kind === 'error' && CONTINUABLE_FAILURES.has(event.data.reason.error.code)\n          && state.admitted && state.failedAttempt ? event.seq : null\n        return ending === null ? EMPTY : { ...EMPTY, ending }\n      }\n      default:\n        return state\n    }\n  },\n  wire: {\n    viewSchema: endingSchema,\n    view: (state: ContinuationState) => state.ending,\n  },\n} satisfies ProjectionDefinition<'conversationContinuation', ContinuationState>",
+          "variables": [
+            {
+              "name": "continuationProjectionDefinition",
+              "type": null,
+              "initializer": "{\n  key: 'conversationContinuation',\n  stateVersion: 4,\n  stateSchema,\n  init: (): ContinuationState => EMPTY,\n  apply: (state, event) => {\n    switch (event.type) {\n      case 'turn/start':\n        return EMPTY\n      case 'step/start':\n      case 'assistant/message':\n        return state.failedAttempt ? { ...state, failedAttempt: false } : state\n      case 'user/message':\n        return !state.admitted && event.surfaceOp === 'append'\n          && ((event.data.source.kind === 'user' && event.data.content.length > 0)\n            || (event.data.source.kind === 'retry' && event.data.content.length === 0))\n          ? { ...state, admitted: true } : state\n      case 'assistant/attempt':\n        return state.failedAttempt ? state : { ...state, failedAttempt: true }\n      case 'turn/end': {\n        const ending = event.data.reason.kind === 'error' && CONTINUABLE_FAILURES.has(event.data.reason.error.code)\n          && state.admitted && state.failedAttempt ? event.seq : null\n        return ending === null ? EMPTY : { ...EMPTY, ending }\n      }\n      default:\n        return state\n    }\n  },\n  wire: {\n    viewSchema: endingSchema,\n    view: (state: ContinuationState) => state.ending,\n  },\n} satisfies ProjectionDefinition<'conversationContinuation', ContinuationState>"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/file-references.ts",
+      "bytes": 1520,
+      "lines": 43,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-file-reference",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-file-reference/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileReferenceCandidate",
+                "local": "FileReferenceCandidate"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Remote",
+                "local": "Remote"
+              },
+              {
+                "imported": "TypertRemoteService",
+                "local": "TypertRemoteService"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SessionFileReferences"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Host owner of the `fileReferences` Remote namespace. */\n    sessionFileReferences: SessionFileReferences\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Host owner of the `fileReferences` Remote namespace. */\n    sessionFileReferences: SessionFileReferences\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SessionFileReferences",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SessionFileReferences extends TypertRemoteService {\n  static inject = ['fileReferences', 'typert']\n\n  /** @param ctx - Host context carrying the selected file-reference provider. */\n  constructor(ctx: Context) {\n    super(ctx, 'sessionFileReferences', { namespace: 'fileReferences' })\n  }\n\n  /**\n   * List file and directory candidates for one Agent's working directory.\n   * @param agent - target Agent resolved from the Session identity on the wire.\n   * @param query - path text following `@` or `@\"`.\n   * @param signal - caller cancellation.\n   * @returns deterministic path-only candidates from the composed provider.\n   */\n  @Remote\n  list(\n    agent: Agent,\n    query: string,\n    signal: AbortSignal,\n  ): Promise<FileReferenceCandidate[]> {\n    return this.ctx.fileReferences.list(agent, query, signal)\n  }\n}",
+          "heritage": [
+            "extends TypertRemoteService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['fileReferences', 'typert']"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'sessionFileReferences', { namespace: 'fileReferences' })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [],
+              "type": "Promise<FileReferenceCandidate[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "agent",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "query",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FileReferenceCandidate[]>",
+              "body": "{\n    return this.ctx.fileReferences.list(agent, query, signal)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default SessionFileReferences"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/history/assistant-stream.ts",
+      "bytes": 4302,
+      "lines": 103,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionSeq",
+                "local": "SessionSeq"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonValue",
+                "local": "JsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../assistant-stream.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionAssistantStreamAccumulator",
+                "local": "SessionAssistantStreamAccumulator"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionAssistantStreamBaseline",
+                "local": "SessionAssistantStreamBaseline"
+              },
+              {
+                "imported": "SessionAssistantStreamFrame",
+                "local": "SessionAssistantStreamFrame"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./listener.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ListenerBuffer",
+                "local": "ListenerBuffer"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SessionAssistantStreamsListener"
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "SessionAssistantStreamsListener",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SessionAssistantStreamsListener {\n  private readonly streams = new Map<SessionId, SessionAssistantStreamAccumulator>()\n\n  /** @param ctx - service context owning the accumulator listeners. */\n  constructor(private readonly ctx: Context) {\n    ctx.on('agent/assistant-stream', ({ agent, frame }) => {\n      let stream = this.streams.get(agent.session.id)\n      if (stream === undefined) {\n        stream = new SessionAssistantStreamAccumulator()\n        this.streams.set(agent.session.id, stream)\n      }\n      stream.accept(frame, agent.session.seq === 0 ? -1 : SessionSeq(agent.session.seq - 1))\n    }, { global: true })\n    ctx.on('agent/disposed', ({ agent }) => { this.streams.delete(agent.session.id) }, { global: true })\n    ctx.effect(() => () => { this.streams.clear() }, 'session-controller.assistant-streams')\n  }\n\n  /**\n   * Bind one connection to a Session assistant stream.\n   * @param sessionId - Session to subscribe.\n   * @param signal - cancellation owned by the caller.\n   * @param queue - caller-owned raw notification buffer.\n   * @returns a listener the caller disposes.\n   */\n  bind(sessionId: SessionId, signal: AbortSignal,\n    queue: Pick<ListenerBuffer<AssistantEntry>, 'createInput' | 'capture'>): AssistantStreamListener {\n    return new AssistantStreamListener(this.ctx, sessionId, signal, () => {\n      return this.streams.get(sessionId)?.snapshot() ?? { revision: 0 }\n    }, queue)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "streams",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<SessionId, SessionAssistantStreamAccumulator>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    ctx.on('agent/assistant-stream', ({ agent, frame }) => {\n      let stream = this.streams.get(agent.session.id)\n      if (stream === undefined) {\n        stream = new SessionAssistantStreamAccumulator()\n        this.streams.set(agent.session.id, stream)\n      }\n      stream.accept(frame, agent.session.seq === 0 ? -1 : SessionSeq(agent.session.seq - 1))\n    }, { global: true })\n    ctx.on('agent/disposed', ({ agent }) => { this.streams.delete(agent.session.id) }, { global: true })\n    ctx.effect(() => () => { this.streams.clear() }, 'session-controller.assistant-streams')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "bind",
+              "modifiers": [],
+              "type": "AssistantStreamListener",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "queue",
+                  "type": "Pick<ListenerBuffer<AssistantEntry>, 'createInput' | 'capture'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AssistantStreamListener",
+              "body": "{\n    return new AssistantStreamListener(this.ctx, sessionId, signal, () => {\n      return this.streams.get(sessionId)?.snapshot() ?? { revision: 0 }\n    }, queue)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AssistantEntry",
+          "exported": false,
+          "modifiers": [],
+          "text": "type AssistantEntry = { type: 'assistant-stream'; frame: SessionAssistantStreamFrame }",
+          "aliasType": "{ type: 'assistant-stream'; frame: SessionAssistantStreamFrame }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AssistantItem",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface AssistantItem {\n  readonly type: 'assistant-stream'\n  readonly session: Session\n  readonly frame: SessionAssistantStreamFrame\n  readonly ordinal: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'assistant-stream'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Session",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "frame",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionAssistantStreamFrame",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ordinal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "AssistantStreamListener",
+          "exported": false,
+          "modifiers": [],
+          "text": "class AssistantStreamListener implements Disposable {\n  private readonly disposes: (() => void)[] = []\n  private ordinal = 0\n  private cut = 0\n\n  constructor(\n    ctx: Context,\n    sessionId: SessionId,\n    signal: AbortSignal,\n    private _snapshot: () => SessionAssistantStreamBaseline,\n    output: Pick<ListenerBuffer<AssistantEntry>, 'createInput' | 'capture'>) {\n    signal.throwIfAborted()\n    const input = output.createInput<AssistantItem>(item => this.transform(item))\n    try {\n      this.disposes.push(ctx.on('agent/assistant-stream', ({ agent, frame }) => {\n        if (agent.session.id !== sessionId) return\n        output.capture(() => {\n          const wire: SessionAssistantStreamFrame = frame.type === 'start'\n            ? { ...frame, startedAfterSeq: agent.session.seq === 0 ? -1 : SessionSeq(agent.session.seq - 1) }\n            : frame.type === 'chunk' ? { ...frame, chunk: frame.chunk as JsonValue } : frame\n          input.append({ type: 'assistant-stream', session: agent.session, frame: wire, ordinal: ++this.ordinal })\n        })\n      }, { global: true }))\n    } catch (error: unknown) {\n      this[Symbol.dispose]()\n      throw error\n    }\n  }\n\n  /** @returns the baseline and local arrival cut captured synchronously together. */\n  snapshot(): { baseline: SessionAssistantStreamBaseline; ordinal: number } {\n    return { baseline: this._snapshot(), ordinal: this.ordinal }\n  }\n\n  /** @param ordinal - local snapshot cut set before queue consumption. */\n  setOrdinalCut(ordinal: number): void {\n    this.cut = ordinal\n  }\n\n  private *transform(item: AssistantItem): Iterable<AssistantEntry> {\n    if (this.disposes.length === 0 || item.ordinal <= this.cut) return\n    yield { type: 'assistant-stream', frame: item.frame }\n  }\n\n  [Symbol.dispose](): void {\n    for (const dispose of this.disposes.splice(0).reverse()) dispose()\n  }\n}",
+          "heritage": [
+            "implements Disposable"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposes",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "(() => void)[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ordinal",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "cut",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "_snapshot",
+                  "type": "() => SessionAssistantStreamBaseline",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "output",
+                  "type": "Pick<ListenerBuffer<AssistantEntry>, 'createInput' | 'capture'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    signal.throwIfAborted()\n    const input = output.createInput<AssistantItem>(item => this.transform(item))\n    try {\n      this.disposes.push(ctx.on('agent/assistant-stream', ({ agent, frame }) => {\n        if (agent.session.id !== sessionId) return\n        output.capture(() => {\n          const wire: SessionAssistantStreamFrame = frame.type === 'start'\n            ? { ...frame, startedAfterSeq: agent.session.seq === 0 ? -1 : SessionSeq(agent.session.seq - 1) }\n            : frame.type === 'chunk' ? { ...frame, chunk: frame.chunk as JsonValue } : frame\n          input.append({ type: 'assistant-stream', session: agent.session, frame: wire, ordinal: ++this.ordinal })\n        })\n      }, { global: true }))\n    } catch (error: unknown) {\n      this[Symbol.dispose]()\n      throw error\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "snapshot",
+              "modifiers": [],
+              "type": "{ baseline: SessionAssistantStreamBaseline; ordinal: number }",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "{ baseline: SessionAssistantStreamBaseline; ordinal: number }",
+              "body": "{\n    return { baseline: this._snapshot(), ordinal: this.ordinal }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "setOrdinalCut",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ordinal",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.cut = ordinal\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "transform",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Iterable<AssistantEntry>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "item",
+                  "type": "AssistantItem",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Iterable<AssistantEntry>",
+              "body": "{\n    if (this.disposes.length === 0 || item.ordinal <= this.cut) return\n    yield { type: 'assistant-stream', frame: item.frame }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Symbol.dispose]",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    for (const dispose of this.disposes.splice(0).reverse()) dispose()\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/media-references.ts",
+      "bytes": 3843,
+      "lines": 85,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-attachment",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FsError",
+                "local": "FsError"
+              },
+              {
+                "imported": "FileSystem",
+                "local": "FileSystem"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "mime-types",
+          "clause": {
+            "default": "mime",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BASE_HEADERS = {\n  'X-Content-Type-Options': 'nosniff',\n  // HTML and SVG files may be opened directly on the authenticated API origin.\n  'Content-Security-Policy': \"sandbox; default-src 'none'\",\n}",
+          "variables": [
+            {
+              "name": "BASE_HEADERS",
+              "type": null,
+              "initializer": "{\n  'X-Content-Type-Options': 'nosniff',\n  // HTML and SVG files may be opened directly on the authenticated API origin.\n  'Content-Security-Policy': \"sandbox; default-src 'none'\",\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const NO_STORE = { ...BASE_HEADERS, 'Cache-Control': 'private, no-store' }",
+          "variables": [
+            {
+              "name": "NO_STORE",
+              "type": null,
+              "initializer": "{ ...BASE_HEADERS, 'Cache-Control': 'private, no-store' }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const VERSIONED = { ...BASE_HEADERS, 'Cache-Control': 'private, max-age=31536000, immutable' }",
+          "variables": [
+            {
+              "name": "VERSIONED",
+              "type": null,
+              "initializer": "{ ...BASE_HEADERS, 'Cache-Control': 'private, max-age=31536000, immutable' }"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "serveFile",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function serveFile(request: Request, fs: FileSystem, maxBytes: number): Promise<Response> {\n  const fail = (status: number, text: string): Response =>\n    new Response(request.method === 'HEAD' ? null : text, { status, headers: NO_STORE })\n  const params = new URL(request.url).searchParams\n  const path = params.get('path')\n  if (path === null || path.length === 0) return fail(400, 'missing path')\n  if (path.includes('\\0') || !isAbsolute(path)) return fail(400, 'absolute path required')\n  try {\n    const target = await fs.resolve(path, { signal: request.signal })\n    const info = await fs.stat(target, request.signal)\n    if (info === undefined) return fail(404, 'not found')\n    if (info.type !== 'file') return fail(403, 'not a regular file')\n    if (info.size !== undefined && info.size > maxBytes) return fail(413, 'file exceeds byte limit')\n    if (params.get('v') !== info.version) {\n      // Relative to the request URL, so deployment prefixes and the Desktop scheme are kept.\n      const location = `?${new URLSearchParams({ path, v: info.version }).toString()}`\n      return new Response(null, { status: 302, headers: { ...NO_STORE, Location: location } })\n    }\n    const headers: Record<string, string> = {\n      ...VERSIONED,\n      'Content-Type': mime.lookup(target.displayPath) || 'application/octet-stream',\n    }\n    if (request.method === 'HEAD') {\n      if (info.size !== undefined) headers['Content-Length'] = String(info.size)\n      return new Response(null, { headers })\n    }\n    const bytes = await fs.readBytes(target, request.signal, maxBytes)\n    headers['Content-Length'] = String(bytes.byteLength)\n    return new Response(bytes.slice(), { headers })\n  } catch (error: unknown) {\n    if (!(error instanceof FsError)) throw error\n    const statuses: Partial<Record<FsError['code'], number>> = {\n      FS_NOT_FOUND: 404,\n      FS_NOT_REGULAR_FILE: 403,\n      FS_PERMISSION_DENIED: 403,\n      FS_SANDBOX_DENIED: 403,\n      FS_TOO_LARGE: 413,\n      FS_ABORTED: 499,\n    }\n    return fail(statuses[error.code] ?? 500, error.code)\n  }\n}",
+          "params": [
+            {
+              "name": "request",
+              "type": "Request",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fs",
+              "type": "FileSystem",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Response>",
+          "body": "{\n  const fail = (status: number, text: string): Response =>\n    new Response(request.method === 'HEAD' ? null : text, { status, headers: NO_STORE })\n  const params = new URL(request.url).searchParams\n  const path = params.get('path')\n  if (path === null || path.length === 0) return fail(400, 'missing path')\n  if (path.includes('\\0') || !isAbsolute(path)) return fail(400, 'absolute path required')\n  try {\n    const target = await fs.resolve(path, { signal: request.signal })\n    const info = await fs.stat(target, request.signal)\n    if (info === undefined) return fail(404, 'not found')\n    if (info.type !== 'file') return fail(403, 'not a regular file')\n    if (info.size !== undefined && info.size > maxBytes) return fail(413, 'file exceeds byte limit')\n    if (params.get('v') !== info.version) {\n      // Relative to the request URL, so deployment prefixes and the Desktop scheme are kept.\n      const location = `?${new URLSearchParams({ path, v: info.version }).toString()}`\n      return new Response(null, { status: 302, headers: { ...NO_STORE, Location: location } })\n    }\n    const headers: Record<string, string> = {\n      ...VERSIONED,\n      'Content-Type': mime.lookup(target.displayPath) || 'application/octet-stream',\n    }\n    if (request.method === 'HEAD') {\n      if (info.size !== undefined) headers['Content-Length'] = String(info.size)\n      return new Response(null, { headers })\n    }\n    const bytes = await fs.readBytes(target, request.signal, maxBytes)\n    headers['Content-Length'] = String(bytes.byteLength)\n    return new Response(bytes.slice(), { headers })\n  } catch (error: unknown) {\n    if (!(error instanceof FsError)) throw error\n    const statuses: Partial<Record<FsError['code'], number>> = {\n      FS_NOT_FOUND: 404,\n      FS_NOT_REGULAR_FILE: 403,\n      FS_PERMISSION_DENIED: 403,\n      FS_SANDBOX_DENIED: 403,\n      FS_TOO_LARGE: 413,\n      FS_ABORTED: 499,\n    }\n    return fail(statuses[error.code] ?? 500, error.code)\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const SessionMediaReferences = {\n  inject: ['connection', 'fs', 'attachments'],\n  apply(ctx: Context): void {\n    const maxBytes = ctx.attachments.imageLimits.maxImageBytes\n    ctx.effect(() => ctx.connection.fetch.register({\n      path: '/api/file',\n      methods: ['GET', 'HEAD'],\n      requestBody: 'buffered',\n      fetch: request => serveFile(request, ctx.fs, maxBytes),\n    }), 'session-controller: /api/file')\n  },\n}",
+          "variables": [
+            {
+              "name": "SessionMediaReferences",
+              "type": null,
+              "initializer": "{\n  inject: ['connection', 'fs', 'attachments'],\n  apply(ctx: Context): void {\n    const maxBytes = ctx.attachments.imageLimits.maxImageBytes\n    ctx.effect(() => ctx.connection.fetch.register({\n      path: '/api/file',\n      methods: ['GET', 'HEAD'],\n      requestBody: 'buffered',\n      fetch: request => serveFile(request, ctx.fs, maxBytes),\n    }), 'session-controller: /api/file')\n  },\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/remote-events.ts",
+      "bytes": 396,
+      "lines": 15,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionControllerRemoteEvent",
+          "exported": false,
+          "modifiers": [],
+          "text": "type SessionControllerRemoteEvent =\n  | 'api-session/activity'\n  | 'api-session/added'\n  | 'api-session/error'\n  | 'api-session/removed'\n  | 'api-session/status'",
+          "aliasType": "| 'api-session/activity'\n  | 'api-session/added'\n  | 'api-session/error'\n  | 'api-session/removed'\n  | 'api-session/status'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-typert-protocol'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-typert-protocol' {\n  interface TypertRemoteEventSelection extends\n    Record<SessionControllerRemoteEvent, true> {}\n}",
+          "moduleBody": "{\n  interface TypertRemoteEventSelection extends\n    Record<SessionControllerRemoteEvent, true> {}\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/session-resource.ts",
+      "bytes": 2080,
+      "lines": 39,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TypertResourceResolveInput",
+                "local": "TypertResourceResolveInput"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionAddress",
+                "local": "SessionAddress"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "resolveSessionResource"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveSessionResource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveSessionResource(input: TypertResourceResolveInput): SessionId | undefined {\n  const { args, parameters } = input\n  const sessionParameter = parameters.find(parameter => parameter.name === 'sessionId' || parameter.wire === 'sessionId')\n  if (sessionParameter !== undefined) return args[sessionParameter.wire] as SessionId | undefined\n  for (const parameter of parameters) {\n    const value = args[parameter.wire]\n    if (typeof value !== 'object' || value === null || Array.isArray(value)) continue\n    const request = value as { readonly sessionId?: SessionId; readonly address?: SessionAddress }\n    const address = request.address\n    if (request.sessionId !== undefined && address !== undefined) {\n      throw new Error('Session resource request must not contain both sessionId and address')\n    }\n    return request.sessionId ?? (address === undefined ? undefined\n      : address.kind === 'session' ? address.sessionId : address.childSessionId)\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "TypertResourceResolveInput",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionId | undefined",
+          "body": "{\n  const { args, parameters } = input\n  const sessionParameter = parameters.find(parameter => parameter.name === 'sessionId' || parameter.wire === 'sessionId')\n  if (sessionParameter !== undefined) return args[sessionParameter.wire] as SessionId | undefined\n  for (const parameter of parameters) {\n    const value = args[parameter.wire]\n    if (typeof value !== 'object' || value === null || Array.isArray(value)) continue\n    const request = value as { readonly sessionId?: SessionId; readonly address?: SessionAddress }\n    const address = request.address\n    if (request.sessionId !== undefined && address !== undefined) {\n      throw new Error('Session resource request must not contain both sessionId and address')\n    }\n    return request.sessionId ?? (address === undefined ? undefined\n      : address.kind === 'session' ? address.sessionId : address.childSessionId)\n  }\n  return undefined\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/src/web/controller.ts",
+      "bytes": 3660,
+      "lines": 79,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "remoteErrorOf",
+                "local": "remoteErrorOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-query",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionObservation",
+                "local": "SessionObservation"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../history/controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HistoryController",
+                "local": "HistoryController"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../history.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "addressId",
+                "local": "addressId"
+              },
+              {
+                "imported": "rejectNotFound",
+                "local": "rejectNotFound"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../history/listener.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "EventListener",
+                "local": "EventListener"
+              },
+              {
+                "imported": "ListenerBuffer",
+                "local": "ListenerBuffer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../history/controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "history",
+                "local": "history"
+              },
+              {
+                "imported": "projections",
+                "local": "projections"
+              },
+              {
+                "imported": "resolveHistoryRequest",
+                "local": "resolveHistoryRequest"
+              },
+              {
+                "imported": "validateObservationAddress",
+                "local": "validateObservationAddress"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionFollowFrame",
+                "local": "SessionFollowFrame"
+              },
+              {
+                "imported": "SessionFollowRequest",
+                "local": "SessionFollowRequest"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WebController"
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "WebController",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WebController {\n\n  /**\n   * @param ctx - Host context carrying Session queries and identity projections.\n   * @param historyController - passive reading and listener construction.\n   * @param promote - background activation requested before an opening snapshot is delivered.\n   */\n  constructor(\n    private readonly ctx: Context,\n    private readonly historyController: HistoryController,\n    private readonly promote: (observation: SessionObservation) => void,\n  ) {}\n\n  /**\n   * Open a history snapshot and follow uncovered history and assistant notifications.\n   * @param request - Session identity, page budget, assistant output and optional activation (default false).\n   * @param signal - cancellation for opening and streaming.\n   * @returns an opening snapshot followed by uncovered queued increments.\n   */\n  async *follow(request: SessionFollowRequest, signal: AbortSignal): AsyncIterable<SessionFollowFrame> {\n    const sessionId = addressId(request.address)\n    const spec = resolveHistoryRequest(request)\n    using queue = new ListenerBuffer<SessionFollowFrame>(this.ctx, signal)\n    using listener = new EventListener(this.ctx, sessionId, signal, queue)\n    const streams = this.historyController.streamsListener\n    using assistantListener = request.assistantStream === true\n      ? streams.bind(sessionId, signal, queue)\n      : undefined\n    using observation = await this.historyController.usingObservation({ sessionId, projection: true }, signal)\n      .catch((error: unknown) => {\n        if (remoteErrorOf(error)?.code === 'session/not-found') rejectNotFound(request.address)\n        throw error\n      })\n    validateObservationAddress(request.address, observation)\n    let opening: SessionFollowFrame = {\n      type: 'snapshot',\n      header: { ...observation.header },\n      projections: projections(observation),\n      ...history(observation, spec),\n    }\n    listener.setCursor(opening.cursor)\n    if (assistantListener !== undefined) {\n      const { baseline: assistantStream, ordinal } = assistantListener.snapshot()\n      opening = { ...opening, assistantStream }\n      assistantListener.setOrdinalCut(ordinal)\n    }\n    // Increments come from the queue, so the opening ends this lease in every branch;\n    // activation continues on its own retained lease. Promotion starts before the opening is\n    // delivered, so a consumer that stops after the snapshot still gets the activation it asked for.\n    if (request.activate === true && !signal.aborted\n      && observation.header.origin !== 'subagent' && observation.source === 'prepared') {\n      const promotion = observation.retain()\n      observation[Symbol.dispose]()\n      try {\n        this.promote(promotion)\n      } catch (error: unknown) {\n        promotion[Symbol.dispose]()\n        throw error\n      }\n    } else {\n      observation[Symbol.dispose]()\n    }\n    yield opening\n    yield* queue.items()\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "historyController",
+                  "type": "HistoryController",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "promote",
+                  "type": "(observation: SessionObservation) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "follow",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "AsyncIterable<SessionFollowFrame>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionFollowRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<SessionFollowFrame>",
+              "body": "{\n    const sessionId = addressId(request.address)\n    const spec = resolveHistoryRequest(request)\n    using queue = new ListenerBuffer<SessionFollowFrame>(this.ctx, signal)\n    using listener = new EventListener(this.ctx, sessionId, signal, queue)\n    const streams = this.historyController.streamsListener\n    using assistantListener = request.assistantStream === true\n      ? streams.bind(sessionId, signal, queue)\n      : undefined\n    using observation = await this.historyController.usingObservation({ sessionId, projection: true }, signal)\n      .catch((error: unknown) => {\n        if (remoteErrorOf(error)?.code === 'session/not-found') rejectNotFound(request.address)\n        throw error\n      })\n    validateObservationAddress(request.address, observation)\n    let opening: SessionFollowFrame = {\n      type: 'snapshot',\n      header: { ...observation.header },\n      projections: projections(observation),\n      ...history(observation, spec),\n    }\n    listener.setCursor(opening.cursor)\n    if (assistantListener !== undefined) {\n      const { baseline: assistantStream, ordinal } = assistantListener.snapshot()\n      opening = { ...opening, assistantStream }\n      assistantListener.setOrdinalCut(ordinal)\n    }\n    // Increments come from the queue, so the opening ends this lease in every branch;\n    // activation continues on its own retained lease. Promotion starts before the opening is\n    // delivered, so a consumer that stops after the snapshot still gets the activation it asked for.\n    if (request.activate === true && !signal.aborted\n      && observation.header.origin !== 'subagent' && observation.source === 'prepared') {\n      const promotion = observation.retain()\n      observation[Symbol.dispose]()\n      try {\n        this.promote(promotion)\n      } catch (error: unknown) {\n        promotion[Symbol.dispose]()\n        throw error\n      }\n    } else {\n      observation[Symbol.dispose]()\n    }\n    yield opening\n    yield* queue.items()\n  }",
+              "async": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/session-controller/tsdown.config.ts",
+      "bytes": 165,
+      "lines": 8,
+      "imports": [
+        {
+          "module": "../../client/tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(\n  import.meta.dirname,\n  ['lib/types/index.js'],\n  { hostPhase: true },\n)"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
