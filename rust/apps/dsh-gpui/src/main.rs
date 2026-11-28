@@ -9,17 +9,11 @@ mod workspace_files;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
-
-use futures::FutureExt;
 
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
-};
-use dsh_api_terminal_controller::units::u004c::{
-    InventoryLoad, TerminalInventory, TerminalRemote, TerminalView as ControllerTerminalView,
-    preferred_shell, remember_shell,
 };
 use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
@@ -27,23 +21,16 @@ use dsh_client_central_workflows::{
 };
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
 use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
-use dsh_client_ui_chat::units::u115a::stats_pills::{
-    ComposerStatsOpen, StatsPillDispatch, StatsPillGesture, activity_pill_model,
-    apply_stats_pill_gesture, derive_stats_from_conversation_nodes, render_stat_pill,
-    select_session_stats, select_token_usage, usage_pill_model,
+use dsh_client_ui_chat::units::u115a::transcript::{
+    Row, TurnTailInteraction, merge_turn_tail_rows, render_row, rows,
 };
-use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
-use dsh_client_ui_chat::units::u120a::{
-    builtin_composer_dock_entries, resolve_composer_dock_entries,
-};
+use dsh_client_ui_chat::units::u116b::turn_tail::TurnTailViewModel;
+use dsh_client_ui_chat::units::u116c::framework::SessionEventLike;
+use dsh_client_ui_chat::units::u116c::turn_tail::transcript_tail_rows;
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
-use dsh_client_ui_conversation::units::u117c::context_meter::{
-    ContextMeterDispatch, ContextMeterGesture, ContextMeterState, render_context_meter,
-};
-use dsh_client_ui_conversation::units::u121c::{select_context_breakdown, select_context_pressure};
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
     locales::message as open_in_app_message,
@@ -86,12 +73,11 @@ use dsh_client_ui_sidebar_files::units::u162a::{
     EntryKind as FileEntryKind, FilesController, FilesNavigatorView, WorkspaceEntry,
 };
 use dsh_client_ui_sidebar_right::units::u161a::{
-    SidebarRightController, SidebarRightLayout, SidebarRightView, occurrence_key,
+    SidebarRightController, SidebarRightView, occurrence_key,
 };
 use dsh_client_ui_sidebar_terminal::units::u168c::{
     TerminalPhase, TerminalProcessState, TerminalStatus, TerminalViewState, fit_grid,
-    status_locale_key, terminal_copy, terminal_cursor_colors, terminal_row_styled_text,
-    terminal_status, terminal_title_parts, terminal_visible_rows,
+    status_locale_key, terminal_copy, terminal_status,
 };
 use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
@@ -148,14 +134,11 @@ actions!(
 struct ChatRuntime {
     assembler: ConversationAssembler,
     entries: Vec<api::SessionEventLikeEntry>,
-    projection_values: BTreeMap<String, Value>,
-    projection_unsubscribers: Vec<Box<dyn Fn() + Send + Sync + 'static>>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
     reference: Option<SessionReference>,
     error: Option<String>,
     revision: u64,
-    generation: u64,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
@@ -177,6 +160,35 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
                 "chunk": event.data.chunk,
             }),
         },
+    }
+}
+
+/// Convert one durable or transient entry into the framework event shape the
+/// chat turn-tail fold consumes. Surface placement markers decode through the
+/// same JSON envelope the durable log carries.
+fn session_event_like(entry: &api::SessionEventLikeEntry) -> SessionEventLike {
+    match entry {
+        api::SessionEventLikeEntry::Event(event) => SessionEventLike {
+            event_type: event.event_type.clone(),
+            seq: event.seq.max(0) as u64,
+            time: event.time.max(0) as u64,
+            data: event.data.clone(),
+            surface_op: event
+                .surface_op
+                .as_ref()
+                .and_then(|op| serde_json::from_value(op.clone()).ok()),
+        },
+        api::SessionEventLikeEntry::Transient(event) => SessionEventLike::new(
+            event.event_type.clone(),
+            event.seq.max(0.0) as u64,
+            event.time.max(0) as u64,
+            serde_json::json!({
+                "attemptId": event.data.attempt_id,
+                "turn": event.data.turn,
+                "step": event.data.step,
+                "chunk": event.data.chunk,
+            }),
+        ),
     }
 }
 
@@ -214,26 +226,6 @@ impl ChatRuntime {
     fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
         self.entries = entries;
         self.rebuild();
-        self.revision = self.revision.saturating_add(1);
-    }
-
-    fn replace_projection_values(&mut self, values: BTreeMap<String, Value>) {
-        if self.projection_values != values {
-            self.projection_values = values;
-            self.revision = self.revision.saturating_add(1);
-        }
-    }
-
-    fn install_projection_values(
-        &mut self,
-        values: BTreeMap<String, Value>,
-        unsubscribers: Vec<Box<dyn Fn() + Send + Sync + 'static>>,
-    ) {
-        for unsubscribe in self.projection_unsubscribers.drain(..) {
-            unsubscribe();
-        }
-        self.projection_unsubscribers = unsubscribers;
-        self.projection_values = values;
         self.revision = self.revision.saturating_add(1);
     }
 
@@ -276,84 +268,35 @@ fn install_session_runtime(
         return;
     };
     let entity = runtime_entity.clone();
-    let generation = entity.update(cx, |runtime, _| {
-        runtime.generation = runtime.generation.saturating_add(1);
-        runtime.generation
-    });
     cx.spawn(async move |cx| match reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
             let initial = source.snapshot().entries.clone();
-            let projections = binding.session.projections.clone();
-            let initial_projection_values = projections.values();
-            let (projection_tx, projection_rx) = mpsc::channel::<()>();
-            let projection_unsubscribers = [
-                "sessionStats",
-                "tokenUsage",
-                "contextPressure",
-                "contextBreakdown",
-            ]
-            .into_iter()
-            .map(|key| {
-                let projection_tx = projection_tx.clone();
-                projections.subscribe_key(
-                    key,
-                    Arc::new(move || {
-                        let _ = projection_tx.send(());
-                    }),
-                )
-            })
-            .collect::<Vec<_>>();
-            let current = entity
-                .update(cx, |runtime, cx| {
-                    if runtime.generation != generation {
-                        return false;
-                    }
-                    runtime.reference = Some(reference);
-                    runtime.session = Some(binding.session.clone());
-                    runtime.sessions = Some(sessions.clone());
-                    runtime.replace_entries(initial);
-                    runtime.install_projection_values(
-                        initial_projection_values,
-                        projection_unsubscribers,
-                    );
-                    cx.notify();
-                    true
-                })
-                .unwrap_or(false);
-            if !current {
-                return;
-            }
+            let _ = entity.update(cx, |runtime, cx| {
+                runtime.reference = Some(reference);
+                runtime.session = Some(binding.session.clone());
+                runtime.sessions = Some(sessions.clone());
+                runtime.replace_entries(initial);
+                cx.notify();
+            });
             let source = binding.event_source.clone();
             cx.spawn(async move |cx| {
                 let mut revision = 0;
                 loop {
                     gpui::Timer::after(std::time::Duration::from_millis(100)).await;
-                    let mut projections_changed = false;
-                    while projection_rx.try_recv().is_ok() {
-                        projections_changed = true;
-                    }
                     let window = source.snapshot();
-                    if window.revision == revision && !projections_changed {
+                    if window.revision == revision {
                         continue;
                     }
                     revision = window.revision;
                     let entries = window.entries.clone();
-                    let projection_values = projections_changed.then(|| projections.values());
-                    let current = entity
+                    if entity
                         .update(cx, |runtime, cx| {
-                            if runtime.generation != generation {
-                                return false;
-                            }
                             runtime.replace_entries(entries);
-                            if let Some(values) = projection_values {
-                                runtime.replace_projection_values(values);
-                            }
                             cx.notify();
-                            true
                         })
-                        .unwrap_or(false);
-                    if !current {
+                        .is_err()
+                    {
                         break;
                     }
                 }
@@ -380,6 +323,19 @@ fn row_resident_bytes(row: &Row) -> usize {
         Row::Process { title, running, .. } => {
             title.len() + running.as_ref().map_or(0, String::len)
         }
+        Row::TurnTail { data, .. } => data.closing.as_ref().map_or(0, |closing| {
+            closing
+                    .blocks
+                    .iter()
+                    .map(|block| match block {
+                        dsh_client_ui_chat::units::u115a::model::AssistantBlock::Text { text }
+                        | dsh_client_ui_chat::units::u115a::model::AssistantBlock::Reasoning {
+                            text,
+                        } => text.len(),
+                        _ => 0,
+                    })
+                    .sum()
+        }),
     };
     std::mem::size_of::<Row>() + text_bytes
 }
@@ -506,8 +462,6 @@ struct HarnessShell {
     sidebar_width: f32,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
-    composer_stats_open: ComposerStatsOpen,
-    context_meter: ContextMeterState,
     workspace_browser: Entity<WorkspaceBrowser>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: WorkspaceBrowserSnapshot,
@@ -516,23 +470,18 @@ struct HarnessShell {
     new_session_focus: FocusHandle,
     terminal_focus: FocusHandle,
     terminal_sidebar: SidebarRightController,
-    terminal_layouts: BTreeMap<String, SidebarRightLayout>,
-    terminal_manager: Arc<Mutex<TerminalManager>>,
-    terminal_remote: Arc<terminal::LocalTerminalRemote>,
-    terminal_storage: Arc<terminal::ProfileKeyValueStorage>,
-    terminal_inventories: BTreeMap<String, Arc<TerminalInventory>>,
-    terminal_views: BTreeMap<(String, String), Arc<ControllerTerminalView>>,
-    terminal_view_disposers: BTreeMap<(String, String), Box<dyn FnOnce()>>,
+    terminal_manager: TerminalManager,
     terminal_shells: Vec<terminal::TerminalShell>,
     terminal_selected_shell: Option<String>,
     terminal_error: Option<String>,
     terminal_scroll: ScrollHandle,
-    terminal_follow_bottom: bool,
     terminal_pump_started: bool,
     runtime: Entity<ChatRuntime>,
     runtime_revision: u64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
+    usage_open_turns: std::collections::BTreeSet<u32>,
+    copied_turn: Option<(u32, u64)>,
     sidebar_scroll: ScrollHandle,
     _central_effects: CentralWorkflowEffects,
     central_engine: CentralConversationEngine,
@@ -613,10 +562,7 @@ impl HarnessShell {
         let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
         let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
         let terminal_shutdown = cx.on_app_quit(|this, _| {
-            this.terminal_manager
-                .lock()
-                .expect("terminal manager")
-                .close_all();
+            this.terminal_manager.close_all();
             async move {}
         });
         let workspace_events = cx.subscribe(&workspace_browser, |this, _, event, cx| {
@@ -732,11 +678,6 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
-        let terminal_manager = Arc::new(Mutex::new(TerminalManager::default()));
-        let terminal_remote =
-            Arc::new(terminal::LocalTerminalRemote::new(terminal_manager.clone()));
-        let terminal_storage = Arc::new(terminal::ProfileKeyValueStorage::new());
-        let preferred_terminal_shell = preferred_shell(terminal_storage.as_ref());
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -762,8 +703,6 @@ impl HarnessShell {
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
-            composer_stats_open: ComposerStatsOpen::default(),
-            context_meter: ContextMeterState::default(),
             workspace_browser,
             right_sidebar,
             workspace_snapshot,
@@ -772,23 +711,18 @@ impl HarnessShell {
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
             terminal_focus: cx.focus_handle().tab_index(4).tab_stop(true),
             terminal_sidebar: SidebarRightController::new("gpui-local"),
-            terminal_layouts: BTreeMap::new(),
-            terminal_manager,
-            terminal_remote,
-            terminal_storage,
-            terminal_inventories: BTreeMap::new(),
-            terminal_views: BTreeMap::new(),
-            terminal_view_disposers: BTreeMap::new(),
+            terminal_manager: TerminalManager::default(),
             terminal_shells: discover_shells(),
-            terminal_selected_shell: preferred_terminal_shell,
+            terminal_selected_shell: None,
             terminal_error: None,
             terminal_scroll: ScrollHandle::new(),
-            terminal_follow_bottom: true,
             terminal_pump_started: false,
             runtime,
             runtime_revision: 0,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
+            usage_open_turns: std::collections::BTreeSet::new(),
+            copied_turn: None,
             sidebar_scroll: ScrollHandle::new(),
             _central_effects: central_effects,
             central_engine,
@@ -903,6 +837,19 @@ impl HarnessShell {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
             }
+            "session/fork" => match event.result {
+                Ok(value) => {
+                    if let Some(session) = value.get("sessionId").and_then(Value::as_str) {
+                        let session = session.to_owned();
+                        self.select_workspace_session(&session, cx);
+                    }
+                }
+                Err(error) => {
+                    self.runtime.update(cx, |runtime, _| {
+                        runtime.error = Some(format!("Session fork failed: {error}"));
+                    });
+                }
+            },
             "agentPresets/list" => {
                 if let Ok(value) = event.result {
                     self.agent_presets = Some(value);
@@ -972,38 +919,6 @@ impl HarnessShell {
 
     fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
         self.settings_values.get(ns)?.get("value")?.get(key)
-    }
-
-    fn performance_usage_mode(&self) -> PerformanceUsageMode {
-        self.setting("ui-chat", "performanceUsage")
-            .and_then(Value::as_str)
-            .and_then(PerformanceUsageMode::parse)
-            .unwrap_or_default()
-    }
-
-    fn handle_stats_pill_gesture(&mut self, gesture: StatsPillGesture, cx: &mut Context<Self>) {
-        apply_stats_pill_gesture(&mut self.composer_stats_open, gesture);
-        cx.notify();
-    }
-
-    fn handle_context_meter_gesture(
-        &mut self,
-        gesture: ContextMeterGesture,
-        cx: &mut Context<Self>,
-    ) {
-        match gesture {
-            ContextMeterGesture::Toggle => self.context_meter.toggle(),
-            ContextMeterGesture::Close => self.context_meter.close(),
-        }
-        cx.notify();
-    }
-
-    fn close_composer_popovers_on_escape(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
-        if event.keystroke.key == "escape" {
-            self.composer_stats_open = ComposerStatsOpen::default();
-            self.context_meter.close();
-            cx.notify();
-        }
     }
 
     fn persist_setting(&mut self, ns: &'static str, key: &'static str, value: Value) {
@@ -2056,23 +1971,6 @@ impl HarnessShell {
         self.open_terminal(None, window, cx);
     }
 
-    fn terminal_inventory(&mut self, session: &str) -> Arc<TerminalInventory> {
-        if let Some(inventory) = self.terminal_inventories.get(session) {
-            return inventory.clone();
-        }
-        let remote = self.terminal_remote.clone();
-        let session_id = session.to_owned();
-        let load: InventoryLoad = Arc::new(move || {
-            let remote = remote.clone();
-            let session = session_id.clone();
-            async move { remote.list(&session).await }.boxed()
-        });
-        let inventory = TerminalInventory::start(load);
-        self.terminal_inventories
-            .insert(session.to_owned(), inventory.clone());
-        inventory
-    }
-
     fn open_terminal(
         &mut self,
         shell_path: Option<String>,
@@ -2080,38 +1978,24 @@ impl HarnessShell {
         cx: &mut Context<Self>,
     ) {
         let shell = shell_path.or_else(|| self.terminal_selected_shell.clone());
-        if let Some(path) = shell.as_deref() {
-            remember_shell(self.terminal_storage.as_ref(), path);
+        match self.terminal_manager.create(shell.as_deref(), 120, 32) {
+            Ok(terminal_id) => {
+                self.terminal_error = None;
+                let key = self.terminal_sidebar.open_content(
+                    "terminal",
+                    Some(format!("sidebar://terminal/{terminal_id}")),
+                    Some(terminal_id),
+                    None,
+                );
+                self.terminal_sidebar.layout.primary.active = Some(key);
+                window.focus(&self.terminal_focus);
+            }
+            Err(error) => {
+                self.terminal_error = Some(error);
+                self.terminal_sidebar.layout.expanded = true;
+                self.terminal_sidebar.hidden = false;
+            }
         }
-        let session = self.session_id.0.clone();
-        let terminal_id = format!("terminal-{}", uuid::Uuid::new_v4().simple());
-        let inventory = self.terminal_inventory(&session);
-        let view = ControllerTerminalView::new(
-            session.clone(),
-            self.terminal_remote.clone(),
-            inventory,
-            self.terminal_storage.clone(),
-            terminal_id.clone(),
-            true,
-            shell,
-        );
-        let disposer = view.mount();
-        let view_key = (session.clone(), terminal_id.clone());
-        self.terminal_views.insert(view_key.clone(), view.clone());
-        self.terminal_view_disposers
-            .insert(view_key, Box::new(disposer));
-        self.terminal_error = None;
-        let key = self.terminal_sidebar.open_content(
-            "terminal",
-            Some(format!(
-                "sidebar://terminal/{}/{terminal_id}",
-                self.session_id.0
-            )),
-            Some(format!("{}/{terminal_id}", self.session_id.0)),
-            None,
-        );
-        self.terminal_sidebar.layout.primary.active = Some(key);
-        window.focus(&self.terminal_focus);
         cx.notify();
     }
 
@@ -2122,9 +2006,7 @@ impl HarnessShell {
             .chain(self.terminal_sidebar.layout.floating.values());
         for pane in panes {
             if let Some(tab) = pane.tabs.iter().find(|tab| occurrence_key(tab) == key) {
-                let content = tab.content_key.clone()?;
-                let (session, id) = content.split_once('/')?;
-                return (session == self.session_id.0).then(|| id.to_owned());
+                return tab.content_key.clone();
             }
         }
         None
@@ -2158,15 +2040,7 @@ impl HarnessShell {
 
     fn close_terminal_tab(&mut self, key: &str) {
         if let Some(terminal_id) = self.terminal_id_for_key(key) {
-            let view_key = (self.session_id.0.clone(), terminal_id);
-            if let Some(view) = self.terminal_views.remove(&view_key) {
-                self.runtime_handle.spawn(async move {
-                    let _ = view.close().await;
-                });
-            }
-            if let Some(dispose) = self.terminal_view_disposers.remove(&view_key) {
-                dispose();
-            }
+            self.terminal_manager.close(&terminal_id);
         }
         self.terminal_sidebar.close(key);
     }
@@ -2186,11 +2060,7 @@ impl HarnessShell {
                     .and_then(|pane| pane.active.clone())
             })?;
         let id = self.terminal_id_for_key(&key)?;
-        let terminal = self
-            .terminal_manager
-            .lock()
-            .expect("terminal manager")
-            .get(&self.session_id.0, &id)?;
+        let terminal = self.terminal_manager.get(&id)?;
         Some((key, terminal.snapshot()))
     }
 
@@ -2208,22 +2078,9 @@ impl HarnessShell {
             writable: running,
             error: snapshot.error.clone(),
             issue: None,
-            agent_controlled: snapshot.control == terminal::TerminalParty::Agent,
-            sandbox_mode: snapshot.sandbox_mode.map(|mode| match mode {
-                dsh_api_terminal_controller::units::u004b::types::TerminalSandboxMode::ReadOnly => {
-                    dsh_client_ui_sidebar_terminal::units::u168c::SandboxMode::ReadOnly
-                }
-                dsh_api_terminal_controller::units::u004b::types::TerminalSandboxMode::WorkspaceWrite => {
-                    dsh_client_ui_sidebar_terminal::units::u168c::SandboxMode::WorkspaceWrite
-                }
-                dsh_api_terminal_controller::units::u004b::types::TerminalSandboxMode::DangerFullAccess => {
-                    dsh_client_ui_sidebar_terminal::units::u168c::SandboxMode::DangerFullAccess
-                }
-            }),
+            agent_controlled: false,
+            sandbox_mode: None,
             screen_text: snapshot.screen.clone(),
-            encoded_output: snapshot.encoded_output.clone(),
-            styled_screen: snapshot.styled_screen.clone(),
-            theme: snapshot.theme.clone(),
             render_revision: snapshot.revision,
             acknowledged_revision: snapshot.revision,
             cols: snapshot.cols,
@@ -2237,11 +2094,10 @@ impl HarnessShell {
         let Some((_, snapshot)) = self.active_terminal() else {
             return;
         };
-        if let Some(view) = self
-            .terminal_views
-            .get(&(self.session_id.0.clone(), snapshot.id.clone()))
+        if let Some(terminal) = self.terminal_manager.get(&snapshot.id)
+            && let Err(error) = terminal.write(data, typed)
         {
-            view.write(data, typed);
+            self.terminal_error = Some(error);
         }
         cx.notify();
     }
@@ -2304,27 +2160,13 @@ impl HarnessShell {
             loop {
                 Timer::after(Duration::from_millis(50)).await;
                 let updated = view.update(cx, |this, cx| {
-                    let top = f32::from(-this.terminal_scroll.offset().y);
-                    let bottom = f32::from(this.terminal_scroll.max_offset().height);
-                    this.terminal_follow_bottom = bottom - top <= 20.0;
-                    let events = this
-                        .terminal_manager
-                        .lock()
-                        .expect("terminal manager")
-                        .drain_events();
+                    let events = this.terminal_manager.drain_events();
                     let dirty = events.iter().any(|event| {
-                        let (terminal::TerminalEvent::Output(id, _, _)
+                        let (terminal::TerminalEvent::Output(id)
                         | terminal::TerminalEvent::State(id)) = event;
-                        this.terminal_manager
-                            .lock()
-                            .expect("terminal manager")
-                            .get(&this.session_id.0, id)
-                            .is_some()
+                        this.terminal_manager.get(id).is_some()
                     });
                     if dirty {
-                        if this.terminal_follow_bottom {
-                            this.terminal_scroll.scroll_to_bottom();
-                        }
                         cx.notify();
                     }
                 });
@@ -2809,11 +2651,7 @@ impl HarnessShell {
         let p = theme.palette;
         let title = terminal_copy(cx, "title", &[]);
         let new_label = terminal_copy(cx, "new", &[]);
-        let snapshots = self
-            .terminal_manager
-            .lock()
-            .expect("terminal manager")
-            .list(&self.session_id.0);
+        let snapshots = self.terminal_manager.list();
         let active = self.active_terminal();
         let body_height = (height - 118.0).max(80.0);
         if let Some((cols, rows)) = fit_grid(
@@ -2827,11 +2665,9 @@ impl HarnessShell {
             for snapshot in &snapshots {
                 if snapshot.state == ProcessState::Running
                     && (snapshot.cols != cols || snapshot.rows != rows)
-                    && let Some(view) = self
-                        .terminal_views
-                        .get(&(self.session_id.0.clone(), snapshot.id.clone()))
+                    && let Some(terminal) = self.terminal_manager.get(&snapshot.id)
                 {
-                    view.resize(usize::from(cols), usize::from(rows));
+                    let _ = terminal.resize(cols, rows);
                 }
             }
         }
@@ -2848,23 +2684,13 @@ impl HarnessShell {
             let key = occurrence_key(&tab);
             let active_key =
                 self.terminal_sidebar.layout.primary.active.as_deref() == Some(key.as_str());
-            let terminal_snapshot = tab.content_key.as_deref().and_then(|content| {
-                content.split_once('/').and_then(|(_, id)| {
-                    self.terminal_manager
-                        .lock()
-                        .expect("terminal manager")
-                        .get(&self.session_id.0, id)
-                })
-            });
-            let terminal_title = terminal_snapshot
-                .as_ref()
+            let terminal_title = tab
+                .content_key
+                .as_deref()
+                .and_then(|id| self.terminal_manager.get(id))
                 .map(|terminal| terminal.snapshot().title)
                 .or(tab.title.clone())
                 .unwrap_or_else(|| title.to_string());
-            let terminal_badge = terminal_snapshot
-                .as_ref()
-                .filter(|terminal| terminal.snapshot().control == terminal::TerminalParty::Agent)
-                .map(|_| "agent");
             let select_key = key.clone();
             let close_key = key.clone();
             strip = strip.child(
@@ -2897,17 +2723,6 @@ impl HarnessShell {
                     }))
                     .child(icon("code-outline").size(12.0))
                     .child(truncated(terminal_title))
-                    .when_some(terminal_badge, |this, badge| {
-                        this.child(
-                            div()
-                                .px(px(4.0))
-                                .rounded(px(3.0))
-                                .text_size(px(9.0))
-                                .bg(p.alias_state_business_primary)
-                                .text_color(p.alias_label_on_color)
-                                .child(badge),
-                        )
-                    })
                     .child(
                         div()
                             .id(SharedString::from(format!("terminal-close-{close_key}")))
@@ -2990,23 +2805,26 @@ impl HarnessShell {
                 }
                 body = body.child(row);
             }
+            let lines: Vec<String> = if snapshot.screen.is_empty() {
+                vec![String::new()]
+            } else {
+                snapshot.screen.lines().map(str::to_owned).collect()
+            };
             let focused = self.terminal_focus.is_focused(window);
-            let screen_lines = div().flex().flex_col().min_w_0().children(
-                terminal_visible_rows(&snapshot.styled_screen)
-                    .iter()
-                    .map(|row| {
-                        div()
-                            .h(px(18.0))
-                            .whitespace_nowrap()
-                            .child(terminal_row_styled_text(
-                                row,
-                                &snapshot.theme,
-                                p.alias_label_primary,
-                                p.alias_bg_layer_1,
-                            ))
-                            .into_any_element()
-                    }),
-            );
+            let screen_lines = div()
+                .flex()
+                .flex_col()
+                .min_w_0()
+                .children(lines.into_iter().map(|line| {
+                    div()
+                        .h(px(18.0))
+                        .whitespace_nowrap()
+                        .child(if line.is_empty() {
+                            SharedString::from(" ")
+                        } else {
+                            SharedString::from(line)
+                        })
+                }));
             body = body.child(
                 div()
                     .id("terminal-screen")
@@ -3046,7 +2864,7 @@ impl HarnessShell {
                                 div()
                                     .absolute()
                                     .left(px(8.0 + f32::from(snapshot.cursor_col) * 7.8))
-                                    .top(px(8.0 + snapshot.styled_screen.cursor_row as f32 * 18.0))
+                                    .top(px(8.0 + f32::from(snapshot.cursor_row) * 18.0))
                                     .w(px(8.0))
                                     .h(px(17.0))
                                     .rounded(px(1.0))
@@ -4003,89 +3821,7 @@ impl HarnessShell {
                     ))
                     .child(send),
             );
-        let (stats, usage_projection, has_session) = {
-            let runtime = self.runtime.read(cx);
-            let snapshot = runtime.snapshot();
-            let stats = match select_session_stats(&runtime.projection_values) {
-                Some(projection) => projection.into(),
-                None => derive_stats_from_conversation_nodes(&snapshot.nodes),
-            };
-            (
-                stats,
-                select_token_usage(&runtime.projection_values),
-                runtime.session.is_some(),
-            )
-        };
-        let locale = cx
-            .try_global::<Catalog>()
-            .map_or(Locale::En, |catalog| catalog.locale());
-        let mode = self.performance_usage_mode();
-        let activity_model = activity_pill_model(stats, mode, locale);
-        let usage_model = usage_pill_model(usage_projection.as_ref(), mode, locale);
-        let stats_entity = cx.entity();
-        let stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
-            let _ = stats_entity.update(cx, |this, cx| this.handle_stats_pill_gesture(gesture, cx));
-        });
-        let context_entity = cx.entity();
-        let context_dispatch: ContextMeterDispatch = Rc::new(move |gesture, _window, cx| {
-            let _ = context_entity.update(cx, |this, cx| {
-                this.handle_context_meter_gesture(gesture, cx)
-            });
-        });
-        let mut dock = div()
-            .id("composer-dock")
-            .flex()
-            .items_center()
-            .justify_center()
-            .gap(px(12.0))
-            .max_w_full()
-            .pt(px(4.0));
-        if !hero {
-            dock = dock.min_h(px(22.0));
-        }
-        if !hero && has_session {
-            for entry in resolve_composer_dock_entries(builtin_composer_dock_entries()) {
-                match (entry.id, entry.component) {
-                    ("activity", "ActivityPill") => {
-                        if let Some(model) = activity_model.as_ref() {
-                            dock = dock.child(render_stat_pill(
-                                model,
-                                self.composer_stats_open.activity,
-                                &stats_dispatch,
-                                cx,
-                            ));
-                        }
-                    }
-                    ("usage", "UsagePill") => {
-                        if let Some(model) = usage_model.as_ref() {
-                            dock = dock.child(render_stat_pill(
-                                model,
-                                self.composer_stats_open.usage,
-                                &stats_dispatch,
-                                cx,
-                            ));
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
-        let language = locale.code();
-        if let Some(meter) =
-            render_context_meter(&self.context_meter, language, &context_dispatch, cx)
-        {
-            dock = dock.child(meter);
-        }
-        div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .w_full()
-            .on_key_down(
-                cx.listener(|this, event, _, cx| this.close_composer_popovers_on_escape(event, cx)),
-            )
-            .child(card)
-            .child(dock)
+        div().flex().justify_center().w_full().child(card)
     }
 
     fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -4119,9 +3855,19 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
-        let runtime_state = self.runtime.read(cx);
-        let snapshot = runtime_state.snapshot();
-        let runtime_error = runtime_state.error.clone();
+        let (snapshot, runtime_error, session_events, session_connected) = {
+            let runtime_state = self.runtime.read(cx);
+            (
+                runtime_state.snapshot(),
+                runtime_state.error.clone(),
+                runtime_state
+                    .entries
+                    .iter()
+                    .map(session_event_like)
+                    .collect::<Vec<SessionEventLike>>(),
+                runtime_state.session.is_some(),
+            )
+        };
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank = snapshot.nodes.is_empty()
             && snapshot.streaming.is_none()
@@ -4252,9 +3998,13 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
+            let merged_rows = merge_turn_tail_rows(
+                rows(&snapshot, chat_language),
+                transcript_tail_rows(&session_events),
+            );
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in rows(&snapshot, chat_language).into_iter().rev() {
+            for row in merged_rows.into_iter().rev() {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes
@@ -4280,9 +4030,134 @@ impl HarnessShell {
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
+            let detailed_usage = self
+                .setting("ui-chat", "performanceUsage")
+                .and_then(Value::as_str)
+                .and_then(PerformanceUsageMode::parse)
+                .unwrap_or_default()
+                == PerformanceUsageMode::Detailed;
+            let usage_open_turns = self.usage_open_turns.clone();
+            let copied_turn = self.copied_turn.map(|(turn, _)| turn);
+            let shell_entity = cx.entity();
+            let fork_allowed = session_connected;
+            let fork_session_id = self.session_id.0.clone();
+            let fork_bridge = self.host_bridge.clone();
+            let fork_events = self.host_events.clone();
+            let tail_locale = Locale::from_tag(chat_language).unwrap_or_default();
+            let now_ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|elapsed| elapsed.as_millis() as i64)
+                .unwrap_or(0);
+            let latest_tail_turn = transcript_rows
+                .iter()
+                .filter_map(|row| match row {
+                    Row::TurnTail { data, .. } => Some(data.turn),
+                    _ => None,
+                })
+                .max();
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    render_row(&transcript_rows[index], cx)
+                    match &transcript_rows[index] {
+                        Row::TurnTail {
+                            data,
+                            has_later_chat_node,
+                            ..
+                        } => {
+                            let turn = data.turn;
+                            let copy_text = data
+                                .closing
+                                .as_ref()
+                                .map(|closing| {
+                                    closing
+                                        .blocks
+                                        .iter()
+                                        .filter_map(|block| match block {
+                                            dsh_client_ui_chat::units::u115a::model::AssistantBlock::Text {
+                                                text,
+                                            } => Some(text.as_str()),
+                                            _ => None,
+                                        })
+                                        .collect::<String>()
+                                })
+                                .unwrap_or_default();
+                            let copy_action = {
+                                let entity = shell_entity.clone();
+                                let text = copy_text.clone();
+                                std::rc::Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                                    let mut epoch = 0_u64;
+                                    entity.update(cx, |this, cx| {
+                                        epoch = this
+                                            .copied_turn
+                                            .map(|(_, epoch)| epoch.saturating_add(1))
+                                            .unwrap_or(0);
+                                        this.copied_turn = Some((turn, epoch));
+                                        cx.notify();
+                                    });
+                                    let entity = entity.clone();
+                                    cx.spawn(async move |cx| {
+                                        gpui::Timer::after(std::time::Duration::from_secs(1))
+                                            .await;
+                                        entity.update(cx, |this, cx| {
+                                            if this.copied_turn == Some((turn, epoch)) {
+                                                this.copied_turn = None;
+                                                cx.notify();
+                                            }
+                                        });
+                                    })
+                                    .detach();
+                                })
+                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let usage_toggle = {
+                                let entity = shell_entity.clone();
+                                std::rc::Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                    entity.update(cx, |this, cx| {
+                                        if !this.usage_open_turns.insert(turn) {
+                                            this.usage_open_turns.remove(&turn);
+                                        }
+                                        cx.notify();
+                                    });
+                                })
+                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let branch_action = {
+                                let bridge = fork_bridge.clone();
+                                let events = fork_events.clone();
+                                let session_id = fork_session_id.clone();
+                                let at_seq = data.seq as i64;
+                                std::rc::Rc::new(move |_window: &mut Window, _cx: &mut App| {
+                                    bridge.spawn_rpc(
+                                        "session/fork",
+                                        vec![serde_json::json!({
+                                            "sessionId": session_id,
+                                            "atSeq": at_seq,
+                                        })],
+                                        events.clone(),
+                                    );
+                                })
+                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let interaction = TurnTailInteraction {
+                                view: TurnTailViewModel {
+                                    detailed_usage,
+                                    fork_allowed,
+                                    has_later_chat_node: *has_later_chat_node,
+                                    ends_with_response: latest_tail_turn == Some(turn)
+                                        && data.closing.is_some(),
+                                    usage_open: usage_open_turns.contains(&turn),
+                                    copied: copied_turn == Some(turn),
+                                    now_ms,
+                                },
+                                copy_action,
+                                branch_action,
+                                usage_toggle,
+                                locale: tail_locale,
+                            };
+                            render_row(&transcript_rows[index], Some(&interaction), cx)
+                        }
+                        _ => render_row(&transcript_rows[index], None, cx),
+                    }
                 } else {
                     div()
                         .flex()
@@ -4350,7 +4225,7 @@ impl Render for HarnessShell {
                 browser.replace_snapshot(snapshot, window, cx);
             });
         }
-        let (runtime_revision, central_events, remote_session_id, projection_values) = {
+        let (runtime_revision, central_events, remote_session_id) = {
             let runtime = self.runtime.read(cx);
             (
                 runtime.revision,
@@ -4359,32 +4234,11 @@ impl Render for HarnessShell {
                     .reference
                     .as_ref()
                     .map(|reference| reference.session_id().clone()),
-                runtime.projection_values.clone(),
             )
         };
-        self.context_meter.update(
-            select_context_pressure(&projection_values),
-            select_context_breakdown(&projection_values),
-        );
-        if self.performance_usage_mode() == PerformanceUsageMode::Compact {
-            self.composer_stats_open = ComposerStatsOpen::default();
-        }
         if let Some(session_id) = remote_session_id {
             if self.session_id.0 != session_id.as_str() {
-                let previous = std::mem::replace(
-                    &mut self.session_id,
-                    SessionId(session_id.as_str().to_owned()),
-                );
-                let prior_layout = std::mem::take(&mut self.terminal_sidebar.layout);
-                self.terminal_layouts.insert(previous.0, prior_layout);
-                self.terminal_sidebar.layout = self
-                    .terminal_layouts
-                    .get(&self.session_id.0)
-                    .cloned()
-                    .unwrap_or_default();
-                self.terminal_sidebar.session_id = self.session_id.0.clone();
-                self.terminal_scroll = ScrollHandle::new();
-                self.terminal_follow_bottom = true;
+                self.session_id = SessionId(session_id.as_str().to_owned());
                 self.workflow_panels.clear();
             }
             if self.right_sidebar.read(cx).controller.session_id != session_id.as_str() {
